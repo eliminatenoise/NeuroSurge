@@ -67,8 +67,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 3400,
-      "sha256": "17624bf3b8093e05db0c55dc1c8f2a7c6fd0432795124d970010cafccd1dbfe9"
+      "bytes": 3643,
+      "sha256": "7c29e9cd129c7c64e96d3f8d4bf374470a5427d2c48f5666fd2d07afe4f37922"
     },
     {
       "path": "START.html",
@@ -3931,6 +3931,11 @@
       "sha256": "e3fee091c84b67105cfd5a6155697671c1654e71a69a872835678fddd9a56a59"
     },
     {
+      "path": "scene/example/device-entry.js",
+      "bytes": 1471,
+      "sha256": "d25ba52717e2b1a3f8aa82d1e1717c23d7fa70cf797d50594df51838b5f58113"
+    },
+    {
       "path": "scene/example/early-load.mjs",
       "bytes": 6414,
       "sha256": "0a2877630baa7b317f8647e4607149c687bf576db8374ff6494fb0c1a89d6d01"
@@ -3972,8 +3977,8 @@
     },
     {
       "path": "scene/example/preview.html",
-      "bytes": 2668,
-      "sha256": "ffb69568d123056842c043b643f17220396c6c8b093ff00442bba11eb59195fc"
+      "bytes": 2758,
+      "sha256": "1638fc116ef7f07a8021924213a9d79e70d6871e6f48e1208579c667a1361a0a"
     },
     {
       "path": "scene/example/quiet.css",
