@@ -35,7 +35,7 @@ Phones use the lighter graphics for either Play link. The five Lite anatomy pack
 
 ## Play a local copy
 
-[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/lite-interactive-specimen-20261201/NeuroSurge-Lite.zip)
+[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/lite-browser-startup-20261201/NeuroSurge-Lite.zip)
 
 [Desktop launchers](https://eliminatenoise.github.io/NeuroSurge/START.html)
 

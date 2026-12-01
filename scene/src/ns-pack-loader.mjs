@@ -222,7 +222,7 @@ export async function runPackJob({ indexUrl = PACK_DEFAULTS.indexUrl, base = PAC
  */
 export function startPackLoader({ win = globalThis.window, indexUrl = PACK_DEFAULTS.indexUrl, base = PACK_DEFAULTS.base, moduleUrl = import.meta.url,
   expectedIndexSha256 = PACK_INDEX_SHA256, codec = 'gzip', requirePackedMeshes = false, onlyPack = null,
-  workerUrl = new URL('./ns-pack-worker.mjs', import.meta.url), onProgress = null, onSettled = null, useWorker = true, helloMs = PACK_WORKER_HELLO_MS } = {}) {
+  workerUrl = typeof __NS_PACK_WORKER__ === 'string' ? new URL(__NS_PACK_WORKER__, win.location.href) : new URL('./ns-pack-worker.mjs', import.meta.url), onProgress = null, onSettled = null, useWorker = true, helloMs = PACK_WORKER_HELLO_MS } = {}) {
   const repeatReaders = new Map();
   const packWatchers = [], arrived = []; // onPack listeners; the packs that came so far, [name, records] (for a late listener)
   const tellPack = (name, records, fns = packWatchers) => { for (const fn of fns) { try { fn(name, records); } catch { /* the picture only */ } } };
@@ -297,26 +297,52 @@ export function startPackLoader({ win = globalThis.window, indexUrl = PACK_DEFAU
       io: { fetch: win.fetch.bind(win), subtle: win.crypto && win.crypto.subtle, DecompressionStream: win.DecompressionStream, Response: win.Response, Blob: win.Blob,
         AbortController: win.AbortController, setTimeout: win.setTimeout.bind(win), clearTimeout: win.clearTimeout.bind(win) } });
   };
-  try {
-    if (useWorker && typeof win.Worker === 'function') {
+  let hello = false;
+  let noHello;
+  function clearHelloTimer() {
+    if (noHello !== undefined) win.clearTimeout(noHello);
+  }
+  function usePageAfterWorkerError(reason) {
+    clearHelloTimer();
+    if (worker) {
+      worker.onmessage = null;
+      worker.onerror = null;
+      try { worker.terminate(); } catch { /* Already closed. */ }
+      worker = null;
+    }
+    st.errors.push(reason);
+    try { onPage(); } catch (err) { st.mode = 'off'; fallBack(text(err)); }
+  }
+  if (useWorker && typeof win.Worker === 'function') {
+    try {
       worker = new win.Worker(workerUrl, { type: 'module' });
       st.mode = 'worker';
-      // a worker whose script never arrives says nothing, not even an error: after helloMs the job runs on the page
-      let hello = false;
-      const noHello = win.setTimeout(() => {
-        if (hello || !worker) return;
-        st.errors.push(`worker: no word for ${Math.round(helloMs / 1000)} s; the packs are read on the page`);
-        try { worker.terminate(); } catch { /* gone */ } worker = null;
-        try { onPage(); } catch (err) { st.mode = 'off'; fallBack(text(err)); }
+      noHello = win.setTimeout(() => {
+        if (!hello && worker) usePageAfterWorkerError(`worker: no word for ${Math.round(helloMs / 1000)} s; the packs are read on the page`);
       }, helloMs);
-      worker.onmessage = ev => { if (!hello) { hello = true; try { win.clearTimeout(noHello); } catch { /* gone */ } } onMessage(ev.data); };
-      worker.onerror = ev => { hello = true; try { win.clearTimeout(noHello); } catch { /* gone */ } fallBack(`worker: ${text(ev && ev.message || 'error')}`); };
+      worker.onmessage = ev => {
+        if (!hello) {
+          hello = true;
+          clearHelloTimer();
+        }
+        onMessage(ev.data);
+      };
+      worker.onerror = ev => {
+        ev?.preventDefault?.();
+        const message = 'worker: ' + text(ev?.message || 'error');
+        if (!hello) usePageAfterWorkerError(message);
+        else fallBack(message);
+      };
       worker.postMessage({ type: 'start', ...source });
-    } else onPage();
-  } catch (err) { st.mode = 'off'; fallBack(text(err)); }
+    } catch (err) {
+      usePageAfterWorkerError('worker: ' + text(err));
+    }
+  } else {
+    try { onPage(); } catch (err) { st.mode = 'off'; fallBack(text(err)); }
+  }
   return {
     /** The packed mesh for `<packet>/meshes/<file>.obj`, once; null = read the file itself. */
-    async get(key) {
+    async get(key, materialize = packedMesh) {
       const where = await indexP;
       const name = where && where.get(key);
       if (!name) {
@@ -346,18 +372,18 @@ export function startPackLoader({ win = globalThis.window, indexUrl = PACK_DEFAU
           repeatReaders.set(name, startPackLoader({win, indexUrl, base, moduleUrl, expectedIndexSha256,
             codec, requirePackedMeshes:true, onlyPack:name, workerUrl, useWorker, helloMs}));
         }
-        return repeatReaders.get(name).get(key);
+        return repeatReaders.get(name).get(key, materialize);
       }
       // Only a pack explicitly read twice needs a pristine copy for subsequent readers.
       if (onlyPack !== null) {
         st.served++;
         const mesh = {...rec.mesh, positions:rec.mesh.positions.slice(), indices:rec.mesh.indices.slice()};
-        return packedMesh({...rec, mesh});
+        return materialize({...rec, mesh});
       }
       pack.delete(key); // each mesh is handed out once (the game owns it from here); a second request reads the file
       if (pack.size === 0) { const i = arrived.findIndex(a => a[1] === pack); if (i >= 0) arrived.splice(i, 1); } // nothing left to show late
       st.served++;
-      return packedMesh(rec);
+      return materialize(rec);
     },
     /** The body rig file (made from the source meshes), or null when it cannot be had. */
     rig: () => rigP,

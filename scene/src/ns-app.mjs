@@ -2762,11 +2762,18 @@ export function frameTiming(lastMs, nowMs, events = [], lookMs = null) {
  * throws: a missing or failing module is null and its error text is in `errors`. `importer(url)` defaults to import().
  * @returns {Promise<{ colors, bodyMap, body, errors: { [name: string]: string } }>}
  */
-export async function loadOptionalModules(importer = url => import(url), { base = import.meta.url } = {}) {
+const bundledOptionalModules = {
+  colors: () => import('./ns-colors.mjs'),
+  bodyMap: () => import('./ns-bodymap.mjs'),
+  body: () => import('./ns-body.mjs')
+};
+export async function loadOptionalModules(importer, { base = import.meta.url } = {}) {
   const out = { colors: null, bodyMap: null, body: null, errors: {} };
   await Promise.all(Object.entries(OPTIONAL_MODULES).map(async ([name, spec]) => {
     try {
-      out[name] = await importer(new URL(spec, base).href);
+      const url = new URL(spec, base).href;
+      out[name] = importer ? await importer(url)
+        : base === import.meta.url ? await bundledOptionalModules[name]() : await import(url);
     } catch (err) {
       out.errors[name] = errorText(err);
     }

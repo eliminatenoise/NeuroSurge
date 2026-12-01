@@ -45,7 +45,7 @@ if (mode === 'boot') {
   try { let storage = null; try { storage = window.localStorage; } catch { storage = null; } early.bar = createLoadBar({ host: document.body, storage, early: true }); } catch { early.bar = null; }
   // the game's scripts as they arrive (the browser's resource timing): the real progress of the 'page' step
   try {
-    if (early.bar && typeof PerformanceObserver === 'function') {
+    if (typeof __NS_PACKED_BOOT__ === 'undefined' && early.bar && typeof PerformanceObserver === 'function') {
       let scripts = 0;
       const seen = new PerformanceObserver(list => {
         for (const e of list.getEntries()) if (/\.m?js(?:[?#]|$)/.test(e.name)) scripts++;
@@ -67,7 +67,8 @@ if (mode === 'boot') {
   } catch { early.loader = null; }
   // the loading picture, fed from the packs as they arrive (a picture only: if it cannot start, the game loads as before)
   try {
-    if (graphicsProfile(params) !== 'compact') early.assemblyReady = import('../src/ns-assembly.mjs').then(m => {
+    if (graphicsProfile(params) !== 'compact') early.assemblyModule = import('../src/ns-assembly.mjs');
+    if (early.assemblyModule) early.assemblyReady = early.assemblyModule.then(m => {
       if (!m.LOADING_PICTURE) return null;
       const host = document.getElementById('ns-app');
       if (!host) return null;

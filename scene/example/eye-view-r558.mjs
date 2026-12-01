@@ -13,14 +13,14 @@ import { start, startFullBodyStream, startFaceStream, BRAIN_START_MOTOR_FRAC } f
 import { PAGE, SHELL } from '../src/ns-text.mjs';
 import { DEG } from '../src/ns-math.mjs';
 import { R5_BIGBRAIN } from '../src/ns-scene-three.mjs';
-import { startAssembly, ASSEMBLY_EXPECTED_FILES, LOADING_PICTURE } from '../src/ns-assembly.mjs';
+
 import { bodyMuscleLayer } from '../src/ns-body.mjs';
 import { showControlsCard } from '../src/ns-controls-card.mjs';
 import { createLoadBar } from '../src/ns-load-progress.mjs';
 import { installLoadGuard, ADDRESS_REFUSED } from '../src/ns-load-guard.mjs';
 import { startPackLoader, readAll } from '../src/ns-pack-loader.mjs';
 import { editionPacks, editionOf, graphicsProfile } from './edition.mjs';
-import { packKeyOfUrl } from '../src/ns-pack.mjs';
+import { packKeyOfUrl, packedMesh } from '../src/ns-pack.mjs';
 
 // 17 November 2026 (user: "the field of view should be even wider, such that you can see everything from your eyes.
 // Including everything from the neck down"): 108 degrees up and down (about 136 across at 16:9), between the 90 of
@@ -178,7 +178,9 @@ const ownedBodyJobs = [], ownedFaceJobs = [], ownedStreamBindings = [];
 // the same card over (shared: true), tells the picture the game's first view and the game's own layer of each muscle,
 // and goes on feeding it what it fetches; a mesh the picture has already drawn is not drawn twice.
 const earlyStart = mode === 'boot' && window.__nsEarly ? window.__nsEarly : null;
-const assembly = mode === 'boot' && selectedGraphics !== 'compact' && LOADING_PICTURE ? startAssembly({ host: app, room: { fovYDeg: EYE_FOV_Y_DEG, pitchDeg: START_LOOK_PITCH_DEG }, shared: true }) : null;
+const assemblyModule = mode === 'boot' && selectedGraphics !== 'compact' ? await (earlyStart?.assemblyModule ?? import('../src/ns-assembly.mjs')).catch(() => null) : null;
+const ASSEMBLY_EXPECTED_FILES = assemblyModule?.ASSEMBLY_EXPECTED_FILES || 611;
+const assembly = assemblyModule?.LOADING_PICTURE ? assemblyModule.startAssembly({ host: app, room: { fovYDeg: EYE_FOV_Y_DEG, pitchDeg: START_LOOK_PITCH_DEG }, shared: true }) : null;
 if (assembly) assembly.useMuscleLayer(bodyMuscleLayer);
 if (mode === 'boot') app.dataset.nsPhase = 'loading';
 const controlsCard = mode === 'boot' ? (earlyStart && earlyStart.controlsCard) || showControlsCard({ host: document.body }) : null;
@@ -294,7 +296,7 @@ async function fetchText(url) {
 /** A mesh of a verified pack for this file, or null (then the file itself is fetched). */
 async function fetchPacked(url) {
   const key = packs ? packKeyOfUrl(url) : null;
-  const packed = key ? await packs.get(key) : null;
+  const packed = key ? await packs.get(key, packedMesh) : null;
   if (packed && assembly) assembly.noteMesh(url, packed.mesh);
   return packed;
 }

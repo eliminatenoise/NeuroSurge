@@ -4,11 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const preview = new URL('../scene/example/preview.html', import.meta.url);
 const html = readFileSync(preview, 'utf8');
-const entryTags = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)];
+const entryTags = [...html.matchAll(/<script\b[^>]*\bdata-game-router="([^"]+)"[^>]*>/gi)];
 const startupMarker = 'neurosurge.classic-start.v1';
-const guard = '../src/ns-load-guard.mjs';
-const earlyLoader = './early-load.mjs';
-const launcher = './eye-view-r558.mjs';
 let moduleNumber = 0;
 
 class Element extends EventTarget {
@@ -22,7 +19,7 @@ class Element extends EventTarget {
 }
 
 // Execute the shipped entry module with browser events under the test's control.
-// Module requests are recorded at append time. DOM load/error events are delivered explicitly.
+// The separate startup tests and browser checks execute the packaged downloader and real game.
 async function openPage(options, inspect) {
   const address = new URL('https://game.example/scene/example/preview.html' + (options.query || ''));
   const window = new EventTarget();
@@ -33,6 +30,7 @@ async function openPage(options, inspect) {
     return link;
   });
   const body = new Element();
+  const starts = [];
   const storage = options.storage || new Map();
   const navigations = [];
   const location = {
@@ -75,8 +73,13 @@ async function openPage(options, inspect) {
     // Import the browser module as ESM and resolve its static imports from the same file URL.
     const source = readFileSync(entry, 'utf8').replace(/(\bfrom\s*)(['"])(\.\.?\/[^'"]+)\2/g,
       (match, from, quote, specifier) => from + JSON.stringify(new URL(specifier, entry).href));
-    await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64') + '#' + (++moduleNumber));
-    await inspect({window, nodes, body, storage, styles, location, navigations, observers});
+    const {installGraphicsRoute} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64') + '#' + (++moduleNumber));
+    installGraphicsRoute(async () => {
+      starts.push(window.__nsGraphicsProfile);
+      if (starts.length === 1 && options.firstFailure) throw options.firstFailure;
+    });
+    await Promise.resolve();
+    await inspect({window, nodes, body, storage, styles, location, navigations, observers, starts});
   } finally {
     for (const [key, descriptor] of descriptors) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
@@ -88,27 +91,25 @@ async function openPage(options, inspect) {
 function assertStarted(page, profile, backend) {
   assert.equal(page.window.__nsGraphicsProfile, profile);
   assert.equal(page.window.__nsDrawingBackend, backend);
-  assert.deepEqual(page.body.children.map(script => script.src), [guard, earlyLoader]);
-  assert.ok(page.body.children.every(script => script.type === 'module'));
+  assert.deepEqual(page.starts, [profile]);
   assert.ok(page.styles.every(link => link.rel === 'stylesheet' && link.href === link.dataset.nsStyle));
   assert.ok(page.storage.has(startupMarker));
   assert.deepEqual(page.navigations, []);
 }
 
-for (const event of ['load', 'error']) {
-  test('shared startup requests the guard first and marks the launcher as required after early-loader ' + event, async () => {
-    await openPage({}, page => {
-      assertStarted(page, 'standard', 'auto');
-      const early = page.body.children[1];
-      early.dispatchEvent(new Event(event));
-      assert.deepEqual(page.body.children.map(script => script.src), [guard, earlyLoader, launcher]);
-      assert.equal(page.body.children[2].type, 'module');
-      assert.equal(page.body.children[2].dataset.nsNeeded, '');
-      early.dispatchEvent(new Event(event));
-      assert.equal(page.body.children.length, 3);
-    });
+test('download failure offers a fresh attempt in place with the selected renderer', async () => {
+  const firstFailure = Object.assign(new Error('HTTP 503'), {retryable:true});
+  await openPage({firstFailure}, async page => {
+    const retry = page.nodes.get('ns-retry-download');
+    assert.equal(retry.hidden, false);
+    assert.equal(retry.focused, true);
+    assert.equal(page.nodes.get('ns-start-message').textContent, 'HTTP 503');
+    await retry.onclick();
+    assert.equal(page.nodes.get('ns-start-options').hidden, true);
+    assert.deepEqual(page.starts, ['standard', 'standard']);
+    assert.deepEqual(page.navigations, []);
   });
-}
+});
 
 test('a recent interrupted start waits for a choice before loading the game', async () => {
   const storage = new Map();
@@ -119,6 +120,7 @@ test('a recent interrupted start waits for a choice before loading the game', as
     assert.match(page.nodes.get('ns-start-message').textContent, /previous game start did not finish/i);
     assert.equal(page.nodes.get('ns-start-compact').focused, true);
     assert.deepEqual(page.body.children, []);
+    assert.deepEqual(page.starts, []);
     assert.ok(page.styles.length > 0, 'the recovery page defers game styles');
     assert.doesNotMatch(html, /<link\b[^>]*\brel="(?:stylesheet|modulepreload)"/i);
     assert.ok(page.styles.every(link => !link.href));
@@ -161,6 +163,7 @@ test('explicit graphics choices preserve the requested backend and edition in th
   await openPage({liteDownload:true, storage}, page => {
     page.nodes.get('ns-start-detailed').onclick();
     assert.deepEqual(page.body.children, []);
+    assert.deepEqual(page.starts, []);
     assert.equal(page.storage.has(startupMarker), false);
     assert.deepEqual(page.navigations, ['https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=full&graphics=detail']);
   });
