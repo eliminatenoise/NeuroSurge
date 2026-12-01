@@ -459,14 +459,13 @@ try {
     finishLoading(phase, r && r.ok !== true ? r.error || status.error || null : null);
     if (phase === 'playing') {
       // Keep the tab's interrupted-start checkpoint through the first real game frames.
-      let checks = 0;
-      const stable = () => {
+      const minimumPlayTime = new Promise(resolve => window.setTimeout(resolve, 1500));
+      Promise.all([scene.initialFrames, minimumPlayTime]).then(([drawn]) => {
         const current = scene.status();
-        if (current.failed || current.stopped) return;
-        if (current.frames >= 6) window.dispatchEvent(new Event('neurosurge-stable-play'));
-        else if (++checks < 15) window.setTimeout(stable, 1000);
-      };
-      window.setTimeout(stable, 1500);
+        if (drawn && !current.failed && !current.stopped) {
+          window.dispatchEvent(new Event('neurosurge-stable-play'));
+        }
+      });
     }
     observations.ready = copy(r);
     observations.firstReadyReadback = summarizeInspect(scene.inspect());
@@ -714,4 +713,10 @@ window.__nsQA = Object.freeze({ assembly: () => assembly ? assembly.state() : nu
 window.__nsLoadingR302 = Object.freeze({ mode, configurationSignature: CONFIGURED_R302_SIGNATURE, ready,
   readback, runDeclaredCase, assertConfiguredBoot, stop, stopAfterConfiguredReady, assertStoppedUnchanged });
 if (guard) guard.takenOver(); // from here this launcher reports its own failures (failBoot -> finishLoading)
-window.addEventListener('pagehide', () => stop()); // finite caller never auto-restarts a completed/stopped App
+window.addEventListener('pagehide', event => {
+  if (event.persisted) scene?.suspend();
+  else stop();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) scene?.resume();
+});

@@ -7654,6 +7654,9 @@ export function start(params = {}) {
   // is loaded and drawn". performance marks 'ns:first-frame' and 'ns:body-complete' time both.
   let settleFirstView = null;
   const firstView = new Promise(resolve => { settleFirstView = resolve; });
+  // Startup recovery waits for six completed frames, including frames drawn after a tab resumes.
+  let settleInitialFrames;
+  const initialFrames = new Promise(resolve => { settleInitialFrames = resolve; });
   const markPerf = name => { try { if (perf && typeof perf.mark === 'function') perf.mark(name); } catch { /* marks are advisory */ } };
   let bodyStream = null, bodyStreaming = false, bodyFinished = false;
   // R5-integrate-core (D20): the face-muscle packet stream (R5-load startPacketStream, pinned manifest), its outcome and the
@@ -8507,6 +8510,7 @@ export function start(params = {}) {
       }
     }
     settle({ ok: false, error: lastError });
+    settleInitialFrames(false);
     if (viewGraph !== null && settleFirstView) { settleFirstView({ ok: false, error: lastError }); settleFirstView = null; }
     flushWaiters();
   }
@@ -14708,6 +14712,7 @@ export function start(params = {}) {
           frameMs = frameMs === null ? ms : 0.9 * frameMs + 0.1 * ms;
         }
         flushWaiters();
+        if (frames === 6) settleInitialFrames(true);
         if (frames === 1) {
           if (shell) shell.setStatus('');
           markPerf('ns:first-frame');
@@ -14760,6 +14765,7 @@ export function start(params = {}) {
     hud.dispose();
     if (shell) { shell.dispose(); shell = null; }
     settle({ ok: false, error: 'stopped' });
+    settleInitialFrames(false);
     if (viewGraph !== null && settleFirstView) { settleFirstView({ ok: false, error: 'stopped' }); settleFirstView = null; }
     flushWaiters();
   }
@@ -15208,5 +15214,5 @@ export function start(params = {}) {
   // Configured startup reuses the existing owned ready settlement on stop/fatal even if an asset promise ignores cancellation.
   const ready = viewGraph === null ? running : Promise.race([running, firstFrame]);
 
-  return Object.freeze({ stop, suspend, resume, status, ready, firstView, inspect, qa: qaApi });
+  return Object.freeze({ stop, suspend, resume, status, ready, firstView, initialFrames, inspect, qa: qaApi });
 }
