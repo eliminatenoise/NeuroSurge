@@ -1,6 +1,6 @@
-import { LITE_PACK_INDEX_SHA256 } from '../../lite/asset-pin.mjs';
+import { COMPACT_PACK_INDEX_SHA256 } from '../../lite/mobile-pack-pin.mjs';
 
-const liteBase = new URL('../../lite/packs/', import.meta.url);
+const compactBase = new URL('../../lite/mobile-packs/', import.meta.url);
 
 /** The edition an address asks for (25 November 2026, DESIGN-DECISIONS sections 212 and 217): 'lite', 'full' or
  * 'unknown'. The parameter's name and value are read without regard to capitals and to spaces round the value
@@ -15,8 +15,18 @@ export function editionOf(params) {
 }
 export function isLiteEdition(params) { return editionOf(params) === 'lite'; }
 
+export function graphicsProfile(params, selected = globalThis.window?.__nsGraphicsProfile) {
+  if (selected === 'standard' || selected === 'compact') return selected;
+  return isLiteEdition(params) ? 'compact' : 'standard';
+}
+
 export function editionPacks(params) {
-  if (!isLiteEdition(params)) return {};
-  return { base: liteBase.href, indexUrl: new URL('PACK-INDEX.json', liteBase).href,
-    expectedIndexSha256: LITE_PACK_INDEX_SHA256, codec: 'brotli' };
+  if (graphicsProfile(params) !== 'compact') return {};
+  return {
+    base: compactBase.href,
+    indexUrl: new URL('PACK-INDEX.json', compactBase).href,
+    expectedIndexSha256: COMPACT_PACK_INDEX_SHA256,
+    codec: 'gzip',
+    requirePackedMeshes: true
+  };
 }

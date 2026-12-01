@@ -77,7 +77,7 @@ export async function readAll(response, { onBytes, stallMs, setTimer, clearTimer
  * { type: 'again', what, error } (a first request failed and is made once more) | { type: 'done' }.
  * Never throws.
  */
-export async function runPackJob({ indexUrl = PACK_DEFAULTS.indexUrl, base = PACK_DEFAULTS.base, expectedIndexSha256 = PACK_INDEX_SHA256, codec = 'gzip', io, emit, stallMs = PACK_STALL_MS, answerMs = Math.min(PACK_ANSWER_MS, stallMs), parallel = PACK_PARALLEL, quietMs = PACK_QUIET_MS }) {
+export async function runPackJob({ indexUrl = PACK_DEFAULTS.indexUrl, base = PACK_DEFAULTS.base, expectedIndexSha256 = PACK_INDEX_SHA256, codec = 'gzip', onlyPack = null, io, emit, stallMs = PACK_STALL_MS, answerMs = Math.min(PACK_ANSWER_MS, stallMs), parallel = PACK_PARALLEL, quietMs = PACK_QUIET_MS }) {
   let packs, rigFile = null;
   // One request, whole and checked: the answer must begin within waitMs, no pause between bytes may last stallMs, and
   // the bytes must have the expected length and SHA-256 (where given). Throws otherwise.
@@ -110,16 +110,26 @@ export async function runPackJob({ indexUrl = PACK_DEFAULTS.indexUrl, base = PAC
   };
   let rawSizes, decode;
   try {
-    if (!io.subtle || (codec === 'gzip' && typeof io.DecompressionStream !== 'function')) throw new Error('this browser cannot inflate packs');
-    if (codec === 'brotli') {
-      try { new io.DecompressionStream('brotli'); }
-      catch { decode = (await import('../../lite/brotli.mjs')).decodeLiteBrotli; }
+    if (!io.subtle) throw new Error('this browser cannot verify mesh files');
+    try {
+      new io.DecompressionStream(codec);
+    } catch {
+      if (codec === 'brotli') decode = (await import('../../lite/brotli.mjs')).decodeLiteBrotli;
+      else if (codec === 'gzip') {
+        const module = await import('../../lite/pako-inflate.min.js');
+        const inflater = module.default || globalThis.pako;
+        decode = bytes => inflater.ungzip(bytes);
+      } else throw new Error('unsupported mesh compression');
     }
     let bytes;
     try { bytes = await twice('index', indexUrl, { sha256: expectedIndexSha256 }); }
     catch (err) { throw new Error(/sha256/.test(text(err)) ? 'the pack index is not the pinned one' : `${text(err)} for the pack index`); }
     const index = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     packs = validatePackIndex(index);
+    if (onlyPack !== null) {
+      packs = packs.filter(pack => pack.name === onlyPack);
+      if (packs.length !== 1) throw new Error('the requested pack is missing from the pinned index');
+    }
     rawSizes = new Map(index.packs.map(pack => [pack.name, pack.rawBytes]));
     rigFile = packIndexRig(index);
   } catch (err) { emit({ type: 'index-failed', error: text(err) }); emit({ type: 'done' }); return; }
@@ -142,7 +152,7 @@ export async function runPackJob({ indexUrl = PACK_DEFAULTS.indexUrl, base = PAC
       if (codec === 'brotli' && !(Number.isSafeInteger(rawBytes) && rawBytes > 0)) throw new Error('missing uncompressed pack size');
       const raw = decode ? decode(compressed, rawBytes)
         : new Uint8Array(await new io.Response(new io.Blob([compressed]).stream().pipeThrough(new io.DecompressionStream(codec))).arrayBuffer());
-      if (codec === 'brotli' && raw.byteLength !== rawBytes) throw new Error('uncompressed pack size mismatch');
+      if (rawBytes != null && raw.byteLength !== rawBytes) throw new Error('uncompressed pack size mismatch');
       const decoded = decodePack(raw);
       const meshes = [], transfer = [];
       for (const key of p.keys) {
@@ -211,8 +221,9 @@ export async function runPackJob({ indexUrl = PACK_DEFAULTS.indexUrl, base = PAC
  * packs that came before fn was set). fn must not change the meshes: they are the game's (the picture copies them).
  */
 export function startPackLoader({ win = globalThis.window, indexUrl = PACK_DEFAULTS.indexUrl, base = PACK_DEFAULTS.base, moduleUrl = import.meta.url,
-  expectedIndexSha256 = PACK_INDEX_SHA256, codec = 'gzip',
+  expectedIndexSha256 = PACK_INDEX_SHA256, codec = 'gzip', requirePackedMeshes = false, onlyPack = null,
   workerUrl = new URL('./ns-pack-worker.mjs', import.meta.url), onProgress = null, onSettled = null, useWorker = true, helloMs = PACK_WORKER_HELLO_MS } = {}) {
+  const repeatReaders = new Map();
   const packWatchers = [], arrived = []; // onPack listeners; the packs that came so far, [name, records] (for a late listener)
   const tellPack = (name, records, fns = packWatchers) => { for (const fn of fns) { try { fn(name, records); } catch { /* the picture only */ } } };
   const st = { mode: 'off', index: 'pending', packs: {}, rig: 'pending', files: 0, of: null, served: 0, missed: 0, again: 0, asked2: [], withoutRig: 0, errors: [] };
@@ -265,7 +276,7 @@ export function startPackLoader({ win = globalThis.window, indexUrl = PACK_DEFAU
         const map = new Map(m.meshes.map(x => [x.key, x]));
         // the loading picture first, synchronously, before any get() waiting for this pack goes on (a picture only: it
         // shows a body pack's meshes even if the rig file is then missing and the game reads the source files instead)
-        if (packWatchers.length) tellPack(m.name, m.meshes); else arrived.push([m.name, m.meshes, map]);
+        if (packWatchers.length) tellPack(m.name, m.meshes); else arrived.push([m.name, map]);
         res(map);
       }
       else { rec.status = 'failed'; rec.error = m.error; st.errors.push(`${m.name}: ${m.error}`); res(null); }
@@ -279,7 +290,7 @@ export function startPackLoader({ win = globalThis.window, indexUrl = PACK_DEFAU
     }
   };
   const fallBack = why => { if (st.index === 'pending') onMessage({ type: 'index-failed', error: why }); else st.errors.push(why); onMessage({ type: 'done' }); };
-  const source = { indexUrl: abs(indexUrl), base: abs(base), expectedIndexSha256, codec };
+  const source = { indexUrl: abs(indexUrl), base: abs(base), expectedIndexSha256, codec, onlyPack };
   const onPage = () => {
     st.mode = 'page';
     runPackJob({ ...source, emit: m => onMessage(m),
@@ -308,14 +319,43 @@ export function startPackLoader({ win = globalThis.window, indexUrl = PACK_DEFAU
     async get(key) {
       const where = await indexP;
       const name = where && where.get(key);
-      if (!name) { st.missed++; return null; }
+      if (!name) {
+        st.missed++;
+        if (requirePackedMeshes) throw new Error('The lightweight game could not verify its mesh index or an expected mesh.');
+        return null;
+      }
       // the body's coarse meshes only together with the rig made from their sources (see the head of this file)
-      if (PACK_NEEDS_RIG.includes(name) && (await rigP) === null) { st.withoutRig++; return null; }
+      if (PACK_NEEDS_RIG.includes(name) && (await rigP) === null) {
+        st.withoutRig++;
+        if (requirePackedMeshes) throw new Error('The lightweight game could not verify its body rig.');
+        return null;
+      }
       const pack = await packP.get(name);
       const rec = pack && pack.get(key);
-      if (!rec) { if (pack) st.again++; else st.missed++; return null; }
+      if (!rec) {
+        if (!pack) {
+          st.missed++;
+          if (requirePackedMeshes) throw new Error('The lightweight anatomy pack is unavailable: ' + name);
+          return null;
+        }
+        st.again++;
+        if (!requirePackedMeshes) return null;
+        // The first owner may have changed its geometry. Reload only this reduced
+        // pack, under the same integrity pin, when someone asks for the mesh again.
+        if (!repeatReaders.has(name)) {
+          repeatReaders.set(name, startPackLoader({win, indexUrl, base, moduleUrl, expectedIndexSha256,
+            codec, requirePackedMeshes:true, onlyPack:name, workerUrl, useWorker, helloMs}));
+        }
+        return repeatReaders.get(name).get(key);
+      }
+      // Only a pack explicitly read twice needs a pristine copy for subsequent readers.
+      if (onlyPack !== null) {
+        st.served++;
+        const mesh = {...rec.mesh, positions:rec.mesh.positions.slice(), indices:rec.mesh.indices.slice()};
+        return packedMesh({...rec, mesh});
+      }
       pack.delete(key); // each mesh is handed out once (the game owns it from here); a second request reads the file
-      if (pack.size === 0) { const i = arrived.findIndex(a => a[2] === pack); if (i >= 0) arrived.splice(i, 1); } // nothing left to show late
+      if (pack.size === 0) { const i = arrived.findIndex(a => a[1] === pack); if (i >= 0) arrived.splice(i, 1); } // nothing left to show late
       st.served++;
       return packedMesh(rec);
     },
@@ -327,9 +367,9 @@ export function startPackLoader({ win = globalThis.window, indexUrl = PACK_DEFAU
     onPack(fn) {
       if (typeof fn !== 'function') return;
       packWatchers.push(fn);
-      if (packWatchers.length === 1) for (const [name, records, map] of arrived.splice(0)) tellPack(name, records.filter(x => map.has(x.key)), [fn]);
+      if (packWatchers.length === 1) for (const [name, map] of arrived.splice(0)) tellPack(name, Array.from(map.values()), [fn]);
     },
     state: () => JSON.parse(JSON.stringify(st)),
-    stop() { arrived.length = 0; if (worker) { try { worker.terminate(); } catch { /* gone */ } worker = null; } }
+    stop() { arrived.length = 0; for (const reader of repeatReaders.values()) reader.stop(); repeatReaders.clear(); if (worker) { try { worker.terminate(); } catch { /* gone */ } worker = null; } }
   };
 }

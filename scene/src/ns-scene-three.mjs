@@ -1,3 +1,4 @@
+import {createCanvasSceneRenderer} from './ns-scene-canvas.mjs';
 /** NeuroSurge POV arm scene: Three.js scene adapter (THREE injected) and the DOM HUD.
  *
  * Nothing here imports 'three' or reads a global: createScene({ THREE, canvas }) receives the library, so this
@@ -1106,6 +1107,13 @@ export function qualityPixelRatio(level, deviceRatio = 1, maxPixelRatio = 2, lev
   const cap = Math.min(maxPixelRatio, Number.isFinite(deviceRatio) && deviceRatio > 0 ? deviceRatio : 1);
   const L = levels[Math.max(0, Math.min(levels.length - 1, level | 0))];
   return Math.max(minRatio, Math.round(cap * L.scale * 1000) / 1000);
+}
+
+/** Limit GPU storage while preserving the CSS viewport used for aiming, picking and input. */
+export function compactPixelRatio(width, height, requested) {
+  const cssPixels = Math.max(1, width) * Math.max(1, height);
+  const budget = width >= 900 && height >= 600 ? 518400 : 230400;
+  return Math.min(requested, 1.25, Math.sqrt(budget / cssPixels));
 }
 
 /* ------------------------------------------------------------------ R4-scene: camera range independent of the brain distance */
@@ -5447,7 +5455,7 @@ export function glowHalo(r) {
 export function createScene({
   THREE, canvas, fovYDeg = CAMERA.fovYDeg, near = CAMERA.near, far = CAMERA.far, maxPixelRatio = 2,
   glassXray: glassXrayMode = GLASS_XRAY, adaptivePixelRatio = true, shimmer = 'auto', armGhost = 'auto',
-  onOrbit = null, overlayRoot = null, faceView = 'off', quality = 'auto', brainDistanceScale = 1, antialias = 'auto'
+  onOrbit = null, overlayRoot = null, faceView = 'off', quality = 'auto', brainDistanceScale = 1, antialias = 'auto', graphicsProfile = 'standard', drawingBackend = 'auto'
 } = {}) {
   requireThree(THREE);
   if (!canvas || typeof canvas.addEventListener !== 'function' || !canvas.ownerDocument) {
@@ -5456,6 +5464,7 @@ export function createScene({
   if (!GLASS_XRAY_MODES.includes(glassXrayMode)) fail('scene_args', `glassXray must be one of ${GLASS_XRAY_MODES.join(', ')}`);
   if (onOrbit !== null && typeof onOrbit !== 'function') fail('scene_args', 'onOrbit must be a function');
   if (!FACE_VIEW_MODES.includes(faceView) && !RETIRED_FACE_VIEW_MODES.includes(faceView)) fail('scene_args', `faceView must be one of ${FACE_VIEW_MODES.join(', ')}`);
+  const compactGraphics = graphicsProfile === 'compact';
   const view = canvas.ownerDocument.defaultView || null;
   const perf = view && view.performance && typeof view.performance.now === 'function' ? view.performance : null;
   const nowMs = () => (perf ? perf.now() : Date.now());
@@ -5476,7 +5485,7 @@ export function createScene({
   // R4-integrator: the renderer is probed first (MSAA decision below). Under ?qa=1 without nsQuality a SOFTWARE renderer
   // starts in 'auto' (QA on a software renderer is there to measure the adaptive steps, e2e S43); a hardware GPU starts
   // in 'high', so deterministic QA screenshots on the real GPU never depend on the machine's load.
-  const rendererName = antialias === true || antialias === false ? null : probeRendererName(canvas.ownerDocument);
+  const rendererName = drawingBackend === 'canvas' || compactGraphics || antialias === true || antialias === false ? null : probeRendererName(canvas.ownerDocument);
   const softwareRenderer = isSoftwareRenderer(rendererName);
   const startMode = adaptivePixelRatio === false ? 'high' : qaQuality && QUALITY_MODES.includes(qaQuality) ? qaQuality : forcedLevel !== null ? 'high' : qaPage ? (softwareRenderer ? 'auto' : 'high') : QUALITY_MODES.includes(quality) ? quality : 'auto';
   let qState = qualityStart(startMode);
@@ -5492,8 +5501,21 @@ export function createScene({
   let lastOutlineMs = 0; // 18 November 2026 (performance): the outline passes' share of the last render (ns-app inspect().perf)
   let lastArrowsMs = 0, lastOverlayMs = 0; // (22 November 2026, UI3: the arrows' and the overlay layout's share of it)
 
-  const msaa = antialiasFor({ antialias, quality: startMode, rendererName });
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: msaa, powerPreference: 'high-performance', stencil: true }); // stencil: STRIP_CUT
+  const msaa = !compactGraphics && antialiasFor({ antialias, quality: startMode, rendererName });
+  let renderer, gpuRenderer;
+  if (drawingBackend === 'canvas') {
+    renderer = createCanvasSceneRenderer({ THREE, canvas });
+  } else {
+    try {
+      gpuRenderer = new THREE.WebGLRenderer({
+        canvas, antialias: msaa, powerPreference: compactGraphics ? 'low-power' : 'high-performance', stencil: true
+      });
+      renderer = gpuRenderer;
+    } catch (error) {
+      console.warn('NeuroSurge is using the software drawing backend.', error);
+      renderer = createCanvasSceneRenderer({ THREE, canvas });
+    }
+  }
   // Front-to-back glass depth pre-pass (guarded: setTransparentSort is a core WebGLRenderer method since r142).
   const transparentSortApplied = typeof renderer.setTransparentSort === 'function';
   if (transparentSortApplied) renderer.setTransparentSort(transparentSortNs);
@@ -5523,7 +5545,7 @@ export function createScene({
   scene.add(camera); // the camera must be in the scene graph for its children (the arm) to render
   // R558 (Message 20, ns-outline): body meshes register below (setArm, setBody); the composite draws first of the
   // transparent list, so glass, areas, glow and arrows are blended over the lines as over the bodies.
-  const outline = createOutlinePass({ THREE, renderer, enabled: !SIMPLE_LOOK });
+  const outline = createOutlinePass({ THREE, renderer, enabled: !SIMPLE_LOOK, supersample: !compactGraphics });
   if (BODY_STYLE === 'raw' && typeof outline.setInk === 'function') outline.setInk(RAW_OUTLINE.alpha, RAW_OUTLINE.strip, RAW_OUTLINE.stripCss, { widths: RAW_OUTLINE.widthsCss, colour: RAW_OUTLINE.colour, taperMin: RAW_OUTLINE.taperMin, brainAlpha: RAW_OUTLINE.brain, brainCss: RAW_OUTLINE.brainCss }); // 20 November 2026
   scene.add(outline.composite);
   // R558 BB: the motor strip's ink silhouette, after the areas and before the glass (RENDER_ORDER.regionLine + 0.05).
@@ -5545,7 +5567,7 @@ export function createScene({
   // R558 (Message 25): the HDR picture and its bloom (HDR_BLOOM); off on a software renderer. Its target is always
   // multisampled (a game started at Picture quality Low has a canvas without MSAA; switched to High it still gets
   // smooth edges through this target).
-  const hdr = createHdrBloom({ THREE, renderer, msaa: true, enabled: !softwareRenderer && !SIMPLE_LOOK });
+  const hdr = createHdrBloom({ THREE, renderer, msaa: true, enabled: !compactGraphics && !softwareRenderer && !SIMPLE_LOOK });
   const hdrSize = new THREE.Vector2();
   const mainPassInfo = { calls: null, triangles: null }; // renderer.info of the main pass (the bloom passes come after it)
   disposables.push({ dispose: () => hdr.dispose() });
@@ -7598,8 +7620,16 @@ export function createScene({
   const beamOwn = makeBeamMesh('ns-light beams (motor area -> your muscles; a picture of the simulation, not a nerve)', BODY_ORDER.arm + 2);
   const beamMirror = makeBeamMesh('ns-light beams (motor area -> the mirror body)', BODY_ORDER.arm + 2.5);
 
-  const onLost = e => { if (e && typeof e.preventDefault === 'function') e.preventDefault(); lost = true; };
+  const onLost = e => {
+    e.preventDefault();
+    try {
+      if (!renderer.isCanvasSceneRenderer) renderer = createCanvasSceneRenderer({THREE,canvas});
+      bufferKey = '';
+      lost = false;
+    } catch { lost = true; }
+  };
   const onRestored = () => {
+    if (gpuRenderer && renderer.isCanvasSceneRenderer) {renderer.dispose();renderer=gpuRenderer;bufferKey='';}
     lost = false;
     lastMatrices = null; // re-skin and recolour on the next frame
     outline.invalidate(); // R558 (Message 20): the ID target's pixels are gone with the context
@@ -16366,8 +16396,12 @@ export function createScene({
   /** Current CSS size of the canvas and the pixel ratio of the current quality level (qualityPixelRatio: the device
    * ratio capped at maxPixelRatio times the level's scale). ns-app's resizer applies it; render() also applies a level
    * change at once, so the two agree. */
+  function drawRatio(width, height, requested = qualityPixelRatio(qState.level, deviceRatio(), maxPixelRatio)) {
+    return compactGraphics ? compactPixelRatio(width, height, requested) : requested;
+  }
   function measure() {
-    return { width: Math.floor(canvas.clientWidth || 0), height: Math.floor(canvas.clientHeight || 0), pixelRatio: qualityPixelRatio(qState.level, deviceRatio(), maxPixelRatio) };
+    const width = Math.floor(canvas.clientWidth || 0), height = Math.floor(canvas.clientHeight || 0);
+    return { width, height, pixelRatio: drawRatio(width, height) };
   }
 
   /** Drawing buffer at CSS size w x h and pixel ratio pr (one allocation; skipped when nothing changed) and the arm
@@ -16380,8 +16414,8 @@ export function createScene({
       if (typeof renderer.setDrawingBufferSize === 'function') renderer.setDrawingBufferSize(width, height, pr);
       else { renderer.setPixelRatio(pr); renderer.setSize(width, height, false); }
     }
-    outline.setSize(width, height, pr); // R558 (Message 20): the ID target follows the drawing buffer (no-op when unchanged)
-    { const b = typeof renderer.getDrawingBufferSize === 'function' ? renderer.getDrawingBufferSize(hdrSize) : null; hdr.setSize(b ? b.x : width * pr, b ? b.y : height * pr); } // R558 (Message 25)
+    if (!renderer.isCanvasSceneRenderer) outline.setSize(width, height, pr); // R558 (Message 20): the ID target follows the drawing buffer (no-op when unchanged)
+    if (!renderer.isCanvasSceneRenderer) { const b = typeof renderer.getDrawingBufferSize === 'function' ? renderer.getDrawingBufferSize(hdrSize) : null; hdr.setSize(b ? b.x : width * pr, b ? b.y : height * pr); } // R558 (Message 25)
     const w = armWinUniform.value;
     w[0] = (width * pr) / 2; w[1] = (height * pr) / 2; w[2] = ARM_SEE.radiusFrac * Math.min(width, height) * pr; w[3] = ARM_SEE.edge;
     cssPr = pr;
@@ -16395,7 +16429,7 @@ export function createScene({
   function resize({ width, height, pixelRatio = 1, fovYDeg: fov } = {}) {
     if (info) scheduleFitCaveats(); // (WORDS2, second pass: the card's box changes with the window)
     if (!(width > 0 && height > 0)) return false;
-    const pr = Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
+    const pr = drawRatio(width, height, Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1);
     applyBuffer(width, height, pr);
     // Optional narrow-layout FOV from ns-app (effectiveFovYDeg); absent or invalid keeps the current FOV.
     if (Number.isFinite(fov) && fov > 0 && fov < 179) {
@@ -16415,7 +16449,7 @@ export function createScene({
    * lite passes (QUALITY_LEVELS). Nothing here touches a colour, an activity value, a label or a text. */
   function applyQuality() {
     const L = QUALITY_LEVELS[qState.level];
-    const pr = qualityPixelRatio(qState.level, deviceRatio(), maxPixelRatio);
+    const pr = drawRatio(cssW, cssH);
     if (cssW > 0 && cssH > 0 && pr !== cssPr) applyBuffer(cssW, cssH, pr);
     if (liteApplied !== L.lite) {
       liteApplied = L.lite;
@@ -16430,7 +16464,7 @@ export function createScene({
     // R558 (Message 25): the HDR bloom at the full level (HDR_BLOOM.levels), one blur level fewer at the 0.75 / 0.5 render
     // scales, off from the lite / lod levels; the muscle peaks are boosted only while it is on.
     const hdrLevels = qState.level >= HDR_BLOOM.offFromLevel ? 0 : qState.level === 0 ? HDR_BLOOM.levels : HDR_BLOOM.levels - 1;
-    hdr.setLevel(hdrLevels);
+    if (!renderer.isCanvasSceneRenderer) hdr.setLevel(hdrLevels);
     comicUniforms.nsHdrBoost.value.x = hdrLevels > 0 && hdr.state().supported ? HDR_BLOOM.muscleBoost : 0;
     if (lodApplied !== lodKey) setLod(L.lod, lodKey);
     else if ((mirror.lod || 0) !== mirrorLodCell()) applyMirrorLod();
@@ -16682,7 +16716,7 @@ export function createScene({
       mode: qState.mode, level: qState.level, name: L.name, scale: L.scale, lite: L.lite,
       // R4-integrator: MSAA chosen at context creation (off on a software renderer or a saved Low) and the probe's result.
       antialias: msaa, softwareRenderer, rendererName,
-      pixelRatio: qualityPixelRatio(qState.level, deviceRatio(), maxPixelRatio), deviceRatio: deviceRatio(),
+      graphicsProfile, drawingBackend: renderer.isCanvasSceneRenderer ? 'canvas' : 'webgl', pixelRatio: drawRatio(cssW, cssH), deviceRatio: deviceRatio(),
       medianFrameMs: med === null ? null : Math.round(med * 10) / 10, changes: qState.changes, lastChange: qState.lastChange,
       // R558: a down-step that was not taken (the game's own work filled the frame, or the level is held after a step
       // that did not help), the levels so held (controller clock, ms) and whether a step is being measured right now.
@@ -16925,21 +16959,22 @@ export function createScene({
     // depth shading (ns-outline OUTLINE_AO) is drawn only at the full quality level; the lines at every level.
     // R558 BB (Message 28): the lines' supersampling follows the quality level too (ns-outline OUTLINE_AA).
     outline.setOcclusion(qState.level === 0 && !(BODY_STYLE === 'raw' && RAW_OUTLINE.occlusion === false)); // (none on the raw look's bodies)
-    outline.setQuality(qState.level);
+    if (!renderer.isCanvasSceneRenderer) outline.setQuality(qState.level);
     // R558 (performance, P3): the scene's world matrices are brought up to date ONCE for the frame, here, instead of by
     // the outline pass and again by the main render (each of which updated the whole graph when it found the scene's
     // auto update on). Nothing moves between the two passes, so both see exactly the matrices they computed before.
+    if(renderer.isCanvasSceneRenderer){armSkinCpuAll();bodyGpuCpuAll();}
     const autoWorld = scene.matrixWorldAutoUpdate === true;
     if (autoWorld) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
     let hdrOn = false;
     try {
       const outlineAt = nowMs();
-      if (!SIMPLE_LOOK) outline.render(scene, camera);
-      if (!SIMPLE_LOOK) ghost.frame(); // 18 November 2026 (SEE): the ghost composite follows the outline; which limbs are locked away
+      if (!renderer.isCanvasSceneRenderer && !SIMPLE_LOOK) outline.render(scene, camera);
+      if (!renderer.isCanvasSceneRenderer && !SIMPLE_LOOK) ghost.frame(); // 18 November 2026 (SEE): the ghost composite follows the outline; which limbs are locked away
       lastOutlineMs = nowMs() - outlineAt;
       // R558 (Message 25): into the HDR target when it is on (createHdrBloom), then bloom and composite to the canvas.
-      hdrOn = hdr.begin();
-      stripCut.on = stripCut.supported && (hdrOn || stripCut.canvasStencil); // 17 November: the strip cuts the brain surface (STRIP_CUT)
+      hdrOn = !renderer.isCanvasSceneRenderer && hdr.begin();
+      stripCut.on = !renderer.isCanvasSceneRenderer && stripCut.supported && (hdrOn || stripCut.canvasStencil); // 17 November: the strip cuts the brain surface (STRIP_CUT)
       glassClearUniform.value = stripCut.on ? 0 : GLASS_CLEAR.clear;
       if (globalThis.__nsCensus === true) drawCensusFrame(); else
       renderer.render(scene, camera);
@@ -16947,7 +16982,7 @@ export function createScene({
     if (renderer.info && renderer.info.render) { mainPassInfo.calls = renderer.info.render.calls; mainPassInfo.triangles = renderer.info.render.triangles; }
     renderFaceLayer();
     if (hdrOn) hdr.end();
-    if (globalThis.__nsShadeProbe === true) shadeProbe(); // QA only (section 188): this frame's pixels and muscle codes
+    if (!renderer.isCanvasSceneRenderer && globalThis.__nsShadeProbe === true) shadeProbe(); // QA only (section 188): this frame's pixels and muscle codes
     const end = nowMs();
     lastRenderCpuMs = end - now;
     // R558 (quality controller, rule a): this live frame's main-thread work, from the frame's start (ns-app) to here.
@@ -17061,11 +17096,12 @@ export function createScene({
     for (const set of Object.values(arrowSets)) if (set.rig) { try { set.rig.dispose(); } catch { /* gone */ } }
     for (const d of disposables.splice(0)) d.dispose();
     renderer.dispose();
+    if (gpuRenderer && gpuRenderer !== renderer) gpuRenderer.dispose();
   }
 
   return {
     objects: {
-      renderer, scene, camera, armGroup, brainGroup, bones, muscles, glass, glassDepth, markers, get strip() { return strip; },
+      get renderer(){return renderer;}, scene, camera, armGroup, brainGroup, bones, muscles, glass, glassDepth, markers, get strip() { return strip; },
       /** R5-scene: the eye (the arm hangs on it), the mirror body groups, the 3D arrow sets and the two glow-link meshes. */
       eyeRig, mirrorRoot, mirrorBodyGroup, mirrorArmGroup, arrowSets, glowMeshes: LIGHT_BEAM.on ? { own: beamOwn.mesh, mirror: beamMirror.mesh } : { own: glowOwn.mesh, mirror: glowMirror.mesh },
       get mirror() { return mirror; },

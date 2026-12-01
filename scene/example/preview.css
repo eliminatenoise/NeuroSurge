@@ -10,3 +10,22 @@
 /* 22 November 2026 (LOOK2, ns-look-calm FOCUS_RING): the canvas's ring only while the pointer has not been used last
    (a keyboard player); a mouse player sees no frame round the game in play. */
 html:not([data-ns-input="pointer"]) .ns-canvas:focus-visible { outline: 2px solid #7cc4ff; outline-offset: -4px; }
+
+#ns-device-touch {position:absolute;inset:0;z-index:7;pointer-events:none}
+#ns-device-touch[hidden] {display:none}
+.ns-touch-motion,.ns-touch-actions {position:absolute;bottom:calc(var(--ns-limbs-reserve,84px) + env(safe-area-inset-bottom) + 8px);display:grid;gap:4px}
+.ns-touch-motion {left:max(6px,env(safe-area-inset-left));grid-template-columns:repeat(3,44px)}
+.ns-touch-motion [data-hold="forward"] {grid-column:2}
+.ns-touch-motion [data-hold="left"] {grid-column:1}
+.ns-touch-actions {right:max(6px,env(safe-area-inset-right));grid-template-columns:repeat(2,minmax(44px,auto))}
+.ns-touch-actions [data-hold="grip"] {grid-column:1/-1}
+#ns-device-touch button {min-width:44px;min-height:44px;padding:4px 5px;border:1px solid #7894aa;border-radius:8px;background:#142330e6;color:#edf3f8;font:600 13px/1.15 system-ui,sans-serif;pointer-events:auto;user-select:none;touch-action:manipulation}
+#ns-device-touch button[data-hold] {touch-action:none}
+#ns-device-touch button:active,#ns-device-touch [aria-pressed="true"] {background:#ffd66b;color:#10161d}
+#ns-device-toggle {font:inherit;color:inherit;background:transparent;border:0;padding:0;text-decoration:underline;cursor:pointer}
+body:has(#ns-device-touch:not([hidden])) .ns-keys.ns-ctl {visibility:hidden}
+@media (max-width:640px) {
+  .ns-app:has(#ns-device-touch:not([hidden])) {--ns-limbs-reserve:228px}
+  .ns-app:has(#ns-device-touch:not([hidden])) .ns-limbs {bottom:calc(52px + env(safe-area-inset-bottom))}
+  .ns-touch-motion,.ns-touch-actions {bottom:calc(130px + env(safe-area-inset-bottom))}
+}

@@ -16,7 +16,7 @@
  *     (ns-assembly-parts), without the manifests or the game's scripts. The launcher takes the SAME picture over
  *     (startAssembly shared: true), so there is one picture from the start of the load to the game. */
 import { startPackLoader } from '../src/ns-pack-loader.mjs';
-import { editionPacks } from './edition.mjs';
+import { editionPacks, graphicsProfile } from './edition.mjs';
 import { createLoadBar } from '../src/ns-load-progress.mjs';
 import { showControlsCard } from '../src/ns-controls-card.mjs';
 
@@ -67,7 +67,7 @@ if (mode === 'boot') {
   } catch { early.loader = null; }
   // the loading picture, fed from the packs as they arrive (a picture only: if it cannot start, the game loads as before)
   try {
-    early.assemblyReady = import('../src/ns-assembly.mjs').then(m => {
+    if (graphicsProfile(params) !== 'compact') early.assemblyReady = import('../src/ns-assembly.mjs').then(m => {
       if (!m.LOADING_PICTURE) return null;
       const host = document.getElementById('ns-app');
       if (!host) return null;

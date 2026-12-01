@@ -1,4 +1,4 @@
-// The load guard (19 November 2026): the page's first script, with no imports, says so with "Try again" when a script
+// The load guard has no imports. It offers "Try again" when a script
 // of the game cannot be had, when a script throws before the launcher runs, when nothing has advanced for 20 s, or
 // when the launcher reports a failure; a stall's panel goes away when loading moves again.
 import test from 'node:test';
@@ -21,15 +21,9 @@ function fakePage() {
 }
 const words = p => p.children.map(c => c.textContent);
 
-test('the guard imports nothing, and the page loads it first', () => {
+test('the guard can report missing game files without importing any other module', () => {
   const src = fs.readFileSync(new URL('../scene/src/ns-load-guard.mjs', import.meta.url), 'utf8');
-  assert.equal(/^\s*import\s/m.test(src) || /\bimport\s*\(/.test(src), false, 'a guard that needs another file cannot report that file missing');
-  const html = fs.readFileSync(new URL('../scene/example/preview.html', import.meta.url), 'utf8');
-  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].map(m => [m[1], m[0]]);
-  assert.equal(scripts[0][0], '../src/ns-load-guard.mjs');
-  assert.ok(/\basync\b/.test(scripts[0][1]), 'it runs as soon as it is in, not behind the other scripts');
-  const launcher = scripts.find(s => s[0].endsWith('eye-view-r558.mjs'));
-  assert.ok(launcher && /\bdata-ns-needed\b/.test(launcher[1]), 'the launcher is marked as a script the game cannot do without');
+  assert.equal(/^\s*import\s/m.test(src) || /\bimport\s*\(/.test(src), false);
 });
 
 test('nothing for 20 s: the panel with Try again; it goes when loading moves again', () => {

@@ -5,16 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'">
 <title>NeuroSurge — Experimental preview</title>
-<link rel="stylesheet" href="./neurosurge.css">
-<link rel="stylesheet" href="./loading-r302.css">
+<link data-ns-style="./neurosurge.css">
+<link data-ns-style="./loading-r302.css">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./preview.css">
-<link rel="stylesheet" href="./assembly.css">
-<link rel="stylesheet" href="./quiet.css">
-<link rel="stylesheet" href="./guide-cues.css">
+<link data-ns-style="./preview.css">
+<link data-ns-style="./assembly.css">
+<link data-ns-style="./quiet.css">
+<link data-ns-style="./guide-cues.css">
+<style>
+body[data-ns-recovery] > :not(#ns-start-options){display:none!important}
+#ns-start-options:not([hidden]){position:fixed;top:15vh;left:50%;transform:translateX(-50%);z-index:2147483500;width:min(88vw,32rem);padding:1rem;box-sizing:border-box;background:#13232e;color:#f1f5f7;border:1px solid #56717f;font:16px/1.45 system-ui,sans-serif}
+#ns-start-options button{min-height:44px;margin:.25rem;padding:.4rem .75rem;font:inherit}
+</style>
 </head>
 <body>
-<aside class="preview-note" aria-label="Preview status">Simulated activity · <a href="../../">Game editions</a> · <a href="../../PREVIEW-NOTES.html" target="_blank" rel="noopener">Notes and credits</a></aside>
+<section id="ns-start-options" hidden aria-label="Game graphics"><p id="ns-start-message"></p><button type="button" id="ns-start-compact">Start with lightweight WebGL</button><button type="button" id="ns-start-software">Start with software drawing</button><button type="button" id="ns-start-detailed">Start with detailed graphics</button></section>
+<a id="ns-compact-recovery" href="?graphics=compact" style="position:fixed;right:8px;bottom:8px;z-index:2147483000;padding:.5rem .75rem;background:#14252d;color:#e5f6f7;font:14px system-ui,sans-serif;border-radius:5px">Choose game graphics</a>
+<aside class="preview-note" aria-label="Preview status">Simulated activity · <a href="../../">Game editions</a> · <a id="ns-compact-link" href="?graphics=compact">Lightweight graphics</a> · <a id="ns-software-link" href="?graphics=software">Software drawing</a> · <button id="ns-device-toggle" type="button" aria-expanded="false" aria-controls="ns-device-touch">Touch controls</button> · <a href="../../PREVIEW-NOTES.html" target="_blank" rel="noopener">Notes and credits</a></aside>
 <main id="ns-app" class="ns-app" data-ns-read="read"
       data-manifest-url="../../inputs/MESH-MANIFEST.json"
       data-packet-pov-demo-assets="../../packets/pov-demo-assets/"
@@ -24,21 +31,30 @@
           aria-label="NeuroSurge game view. You move a simulated body and brain with game controls (no real stimulation or decoding)."
           aria-describedby="ns-game-keys"></canvas>
   <p id="ns-game-keys" class="ns-sr-only">Press Escape for controls and settings.</p>
+  <div id="ns-device-touch" role="group" aria-label="Touch movement and grip" aria-describedby="ns-hold-help" hidden>
+    <span id="ns-hold-help" class="ns-sr-only">Hold a direction or Grip. With a keyboard, hold Enter or Space. With a switch, activate once to hold and again to release.</span>
+    <div class="ns-touch-motion" role="group" aria-label="Move the selected limb">
+      <button type="button" data-hold="forward" aria-pressed="false" aria-label="Move forward">↑</button>
+      <button type="button" data-hold="left" aria-pressed="false" aria-label="Move left">←</button>
+      <button type="button" data-hold="back" aria-pressed="false" aria-label="Move back">↓</button>
+      <button type="button" data-hold="right" aria-pressed="false" aria-label="Move right">→</button>
+    </div>
+    <div class="ns-touch-actions">
+      <button type="button" data-control="view">View</button>
+      <button type="button" data-control="pause">Pause</button>
+      <button type="button" data-hold="grip" aria-pressed="false">Grip</button>
+    </div>
+  </div>
   <div id="ns-hud" class="ns-hud-root"></div>
   <div id="ns-shell-root" class="ns-shell-root"></div>
-  <noscript><p class="ns-fatal">This game needs JavaScript and 3D graphics (WebGL) to run.</p></noscript>
+  <noscript><p class="ns-fatal">Turn on JavaScript to play NeuroSurge.</p></noscript>
 </main>
 <!-- The loading bar is on the page itself, so it is seen before any script has arrived; ns-load-progress takes it over. -->
 <div class="ns-load ns-load-early" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
   <div class="ns-load-text"><span class="ns-load-word">Loading</span><span class="ns-load-pct" aria-hidden="true"><span class="ns-load-pct-column"><span class="ns-load-pct-line">0 %</span></span></span></div>
   <div class="ns-load-track"><div class="ns-load-fill"></div></div>
 </div>
-<!-- First, and needing no other file: the guard that says so, with "Try again", when loading fails or stops. -->
-<template id="ns-detailed-modules">
-<script type="module" async src="../src/ns-load-guard.mjs"></script>
-<script type="module" src="./early-load.mjs"></script>
-<script type="module" src="./eye-view-r558.mjs" data-ns-needed></script>
-</template>
-<script src="./device-entry.js"></script>
+<!-- Choose the rendering backend before starting the game and its asset loaders. -->
+<script type="module" src="./device-entry.js"></script>
 </body>
 </html>

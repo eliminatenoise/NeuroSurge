@@ -1,0 +1,12 @@
+{
+  "sourceCommit": "b27546bba5529c8bc35fe1f179a346dcf983f3e8",
+  "sha256": {
+    "packs/PACK-INDEX.json": "2de73c341a2a417a079c24f7af63e00dba14e657893c155e0b12052cbf620d64",
+    "inputs/MESH-MANIFEST.json": "0275d915148e8af4da678cd828cb577aa5e7293ffa5ef48e3786247e4ba11448",
+    "inputs/FULLBODY-MESH-MANIFEST.json": "979c313c1813d559aa455f5f9844079a298d1c14df55d6198a2e2ed13344029d",
+    "packets/bodyparts3d-head-r1/HEAD-MESH-MANIFEST.json": "dff794c0f34ca75de8264ace4790c95de524fb7c98c178d02550cf3f9b567e20",
+    "packets/face-muscles-r1/FACE-MESH-MANIFEST.json": "19bf7bc6f52859584c35bd1b3ee5c144240020d8a9217e5bd2a34847d9ee6a05",
+    "packets/missing-muscles-r1/MISSING-MUSCLES-MESH-MANIFEST.json": "db638a3e7e6e78ef8c8989274545d3f5162b76cb2d599cdd512df6ec1162603d",
+    "scene/src/ns-pack.mjs": "85ea7ed7426eb191135c1db2e720ea0527d2d68e83eca28b2019db625b36fdf5"
+  }
+}

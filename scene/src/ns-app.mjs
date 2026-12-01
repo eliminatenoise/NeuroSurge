@@ -60,7 +60,7 @@
  */
 import { DEG, clamp, transformPoint, transformDirection, rotationTranspose } from './ns-math.mjs';
 import * as WholeArmDisplay from './ns-whole-arm-display.mjs';
-import { createControls, bindDom, CONTROL_CODES, MOVE_CODES, moveKeyNumber, AREA_CODES, areaKeyDir, LOOK_CODES } from './ns-controls.mjs';
+import { createControls, bindDom, bindTouchHolds, gripInputSources, CONTROL_CODES, MOVE_CODES, moveKeyNumber, AREA_CODES, areaKeyDir, LOOK_CODES } from './ns-controls.mjs';
 import { walkQuietStep, walkUiEvent, AREA_WALK_QUIET, bindFocusRing } from './ns-look-calm.mjs'; // 22 November 2026 (LOOK2)
 import {
   loadAssets, validateManifest, boneInputs, compartmentDirections, SEGMENT_OF, MUSCLE_OF, BRAIN, ATTRIBUTION,
@@ -7120,7 +7120,7 @@ export function start(params = {}) {
   const saveGuide = () => { try { if (storage && typeof storage.setItem === 'function') storage.setItem(NG.GUIDE_STORAGE_KEY, JSON.stringify(NG.guideToStorage(guide))); } catch { /* storage blocked */ } };
   let shellState = createShellState({ autoPlay: !useShell });
   let shell = null;
-  let tick = null, controlsApi = null, cs = null, sim = null, simState = null;
+  let tick = null, controlsApi = null, touchHolds = null, cs = null, sim = null, simState = null;
   const frameTimer = createFrameTimer(); // 18 November 2026 (performance): frame time by part (ns-perf; inspect().perf)
   /* 19 November 2026 (performance): what is under the crosshair (targetsAt: a ray against every drawn mesh, 2 to 6 ms)
    * was asked on every frame. While nothing is pressed, held, carried or reached for and no input event arrived, the
@@ -7947,6 +7947,7 @@ export function start(params = {}) {
    * stamped at the observation time take their place (ns-input-epoch EPOCH_RELEASES). Saved placements, poses, latches
    * and the simulation clock are kept. waitingRecords: the overflow count when the cause is an overfull queue. */
   function cancelPendingGameplay(reason, waitingRecords = null) {
+    touchHolds?.cancel();
     const atMs = clockMs();
     const before = cs;
     const canceled = {
@@ -8057,6 +8058,7 @@ export function start(params = {}) {
       lastMs = null; // the first live frame after a frozen period has dt 0
       try { canvas.focus({ preventScroll: true }); } catch { /* focus is a convenience */ }
     }
+    touchHolds?.setPlayable(shellIsPlaying(after) && !after.contextLost);
     if (limbHud) limbHud.box.inert = !shellIsPlaying(after) || after.contextLost;
     if (shell) shell.render(after);
   }
@@ -8477,6 +8479,7 @@ export function start(params = {}) {
     if (raf && typeof view.cancelAnimationFrame === 'function') view.cancelAnimationFrame(raf);
     raf = 0;
     if (unbind) { unbind(); unbind = null; }
+    if (touchHolds) { touchHolds.dispose(); touchHolds = null; }
     if (unRing) { unRing(); unRing = null; }
     if (!stopped) {
       exitLock();
@@ -8621,7 +8624,7 @@ export function start(params = {}) {
       let bodyDrawnKey = null, reachSent = false; // R558 (Message 12): the drawn pose after the stop-at-contact check; the body's reach handed to the mirror plane
       // R4-integrator (D8): the saved Picture quality is known before the WebGL context exists (MSAA is decided then).
       // Under ?qa=1 the scene picks its own deterministic default (High on a real GPU), unless QA settings() set one.
-      scene = createScene({ THREE, canvas, onOrbit: orbitHandler, ...(graphOptionPreflight ? { fovYDeg: graphOptionPreflight.fovYDeg } : {}), ...(qaEnabled ? {} : { quality: settings.quality }) });
+      scene = createScene({ THREE, canvas, graphicsProfile: params.graphicsProfile, drawingBackend: params.drawingBackend, onOrbit: orbitHandler, ...(graphOptionPreflight ? { fovYDeg: graphOptionPreflight.fovYDeg } : {}), ...(qaEnabled ? {} : { quality: settings.quality }) });
       applyMirrorView();
       if (qaEnabled && sceneFn('qualityState')) {
         // QA: the Esc page shows the mode the scene really started in (not persisted).
@@ -8903,12 +8906,14 @@ export function start(params = {}) {
       if (playerCamera) cs = base.setPitchLimits(cs, { minDeg: -89, maxDeg: 89 });
       // Shell gating: DOM key presses, clicks and look drive the game only while it is playing (key releases and focus
       // loss always apply, so nothing can stick); look deltas use the persisted sensitivity and invert-Y.
+      const gripSources = gripInputSources(base);
       const gated = Object.freeze({
         ...base,
+        keyUp: gripSources.keyUp,
         // R558 (Messages 33 and 34): the options (o.behind: the press reached behind, Shift held; also on a Space grasp, Message 40) are passed on.
         keyDown: (s, code, t, o) => {
           if (!shellIsPlaying(shellState)) return s;
-          const next = base.keyDown(s, code, t, o);
+          const next = gripSources.keyDown(s, code, t, o);
           if (code !== 'Space' || !appliedSize || next.events.length === s.events.length) return next;
           const event = next.events.at(-1);
           if (event.type !== 'grasp' || event.down !== true) return next;
@@ -8980,7 +8985,23 @@ export function start(params = {}) {
           return it?.target === 'limb' ? it : it?.target || null;
         } };
       if (lookNative) { bindOptions.sensitivity = settings.lookSensitivity; bindOptions.invertY = settings.invertY; }
+      bindOptions.touchHoldActive = () => touchHolds?.active() === true;
       unbind = bindDom(canvas, gated, () => cs, s => { cs = s; }, bindOptions);
+      const touchPanel = doc.getElementById?.('ns-device-touch'), touchToggle = doc.getElementById?.('ns-device-toggle');
+      if (touchPanel && touchToggle) {
+        touchHolds = bindTouchHolds({
+          view, panel:touchPanel, toggle:touchToggle,
+          onGrip(down) {
+            const at = clockMs();
+            // Keep the canvas's original aim and let Classic's own press resolve the visible item and anchor.
+            cs = down ? gated.keyDown(cs, 'Space', at, {directGrip:true}) : gated.keyUp(cs, 'Space', at, {releaseGrip:true});
+          },
+          onView() { cs = gated.toggleView(cs, clockMs()); canvas.focus?.({preventScroll:true}); },
+          onPause() { dispatch({type:'pause'}); exitLock(); }
+        });
+        touchHolds.setPlayable(shellIsPlaying(shellState) && !shellState.contextLost);
+        controlsApi = Object.freeze({...base, axes:state => touchHolds ? touchHolds.axes(base.axes(state)) : base.axes(state)});
+      }
       // 22 November 2026 (LOOK2, ns-look-calm FOCUS_RING): the canvas's focus ring only for keyboard players
       if (unRing) unRing();
       unRing = bindFocusRing(view);
@@ -14720,6 +14741,7 @@ export function start(params = {}) {
     if (raf && typeof view.cancelAnimationFrame === 'function') view.cancelAnimationFrame(raf);
     raf = 0;
     if (unbind) { unbind(); unbind = null; }
+    if (touchHolds) { touchHolds.dispose(); touchHolds = null; }
     if (unRing) { unRing(); unRing = null; }
     for (const [obj, type, fn, opts] of pageListeners.splice(0)) obj.removeEventListener(type, fn, opts);
     exitLock();

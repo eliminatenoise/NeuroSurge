@@ -14,7 +14,7 @@ Play the same game with smaller downloads.
 
 ### [Learn the controls](#player-guides)
 
-Find the controls for mouse, keyboard, touch and game controller.
+Find the controls for a keyboard, mouse or touchscreen.
 
 ## Player guides
 
@@ -28,14 +28,14 @@ Find the controls for mouse, keyboard, touch and game controller.
 
 | Edition | Anatomy download | Controls and movement |
 | --- | --- | --- |
-| Full | Standard mesh packs | Shared game |
-| Lite | 0.85 to 1.00 MB less data, depending on browser support | Shared game |
+| Full | Standard anatomy on a desktop | Shared game |
+| Lite | Lower-detail anatomy | Shared game |
 
-Lite uses a smaller file format for the same 3D shapes. After the browser opens those files, both editions have identical anatomy data. A browser without built-in support loads a small decoder with Lite. [Technical details and exact file sizes](lite/README.md).
+Phones use the lighter graphics for either Play link. The five Lite anatomy packs contain 349,454 triangles. The standard desktop packs contain 1,048,620. [How the editions work](lite/technical.html)
 
 ## Play a local copy
 
-[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/lite-dictation-2026-11-24/NeuroSurge-Lite.zip)
+[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/lite-shared-game-20261201/NeuroSurge-Lite.zip)
 
 [Desktop launchers](https://eliminatenoise.github.io/NeuroSurge/START.html)
 
@@ -43,7 +43,7 @@ Lite uses a smaller file format for the same 3D shapes. After the browser opens 
 
 1. [Download the repository ZIP](https://github.com/eliminatenoise/NeuroSurge/archive/refs/heads/main.zip) and extract it.
 2. Open a terminal in the extracted folder. With Node.js 18 or later installed, run `node serve-local.mjs`.
-3. Open the printed address in a browser with WebGL. Select **Play Full** or **Play Lite**. Leave the terminal open while you play.
+3. Open the printed address in your browser. Select **Play Full** or **Play Lite**. Leave the terminal open while you play.
 
 [Windows, macOS and Linux Lite launchers](lite/README.md) · [Desktop bookmarks for the hosted game](START.html)
 

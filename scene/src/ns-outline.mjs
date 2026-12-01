@@ -803,7 +803,7 @@ void main() {
  * geometry (a LOD copy) added in free space or, when the batch is full, a rebuild. When nothing changed (camera, matrices,
  * visibility, geometry, buffer) the previous frame's targets are still right and the passes are skipped.
  */
-export function createOutlinePass({ THREE, renderer, enabled = true } = {}) {
+export function createOutlinePass({ THREE, renderer, enabled = true, supersample = true } = {}) {
   if (!THREE || !renderer) throw new Error('createOutlinePass needs THREE and a renderer');
   const ok = typeof THREE.WebGLRenderTarget === 'function' && typeof THREE.DepthTexture === 'function' && typeof THREE.ShaderMaterial === 'function' &&
     typeof THREE.BatchedMesh === 'function' && renderer.capabilities && renderer.capabilities.isWebGL2 !== false;
@@ -959,7 +959,7 @@ export function createOutlinePass({ THREE, renderer, enabled = true } = {}) {
   const bufSize = new THREE.Vector2();
   /** Re-size the three targets to the drawing buffer (ink) and ss times it (ID, edges) when either changed. */
   function sizeTargets() {
-    const k = outlineSsFactor(level, bufW, bufH, maxTexture);
+    const k = supersample ? outlineSsFactor(level, bufW, bufH, maxTexture) : 1;
     const w = bufW * k, h = bufH * k;
     if (target && (k !== ss || w !== ssW || h !== ssH)) { target.setSize(w, h); edgeTarget.setSize(w, h); stripTarget.setSize(w, h); ss = k; ssW = w; ssH = h; force = true; }
     if (inkTarget && (inkTarget.width !== bufW || inkTarget.height !== bufH)) { inkTarget.setSize(bufW, bufH); force = true; }

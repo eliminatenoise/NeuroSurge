@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-11-27-body-update-81",
+  "version": "lite-shared-game-20261201",
   "experimental": true,
-  "source": "Body update 81. With the keyboard alone Arrow Up and Arrow Down turn the look, so the chosen limb rises and falls and the mark reaches the mirror body. In a tall window the pointer's tip keeps off the tutorial's words. The orientation labels keep off the limb buttons. A click on a motor area is not lost while Space grips or with Shift held, and while something is carried the tip says what a click presses. Full and Lite share the game.",
+  "source": "Full and Lite share the same NeuroSurge game. The lower-detail anatomy and graphics settings are available on desktop and mobile.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -37,8 +37,8 @@
     },
     {
       "path": "LAUNCHERS.md",
-      "bytes": 3205,
-      "sha256": "df98d3f5b3538eab7fa1e4da7694be9b092823e277964959a9fcb74c16dd4057"
+      "bytes": 3222,
+      "sha256": "b8e2e6f1ef382f5c98772b231a0f8db51e4c8cbe0a1185b92612dc8b43985915"
     },
     {
       "path": "LICENSE",
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 5104,
-      "sha256": "ac30c67a4eb408ff66fa350dd3285f21818c1b098901d9bdc1d9dfcf010a8bb8"
+      "bytes": 5642,
+      "sha256": "49e9430839ef8f03556af9fc0570813cbe515f858dc4bedf4593c1f88b76ffa6"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 6797,
-      "sha256": "8e2181dacc131a57bb51135ed7c5e5c618a8905ae7bf28f4c7f61ee729994c01"
+      "bytes": 7200,
+      "sha256": "a3afba184899b516d4c6d4457f97563fa3673eb89e298f625c496a5b39a90241"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -67,18 +67,18 @@
     },
     {
       "path": "README.md",
-      "bytes": 3643,
-      "sha256": "7c29e9cd129c7c64e96d3f8d4bf374470a5427d2c48f5666fd2d07afe4f37922"
+      "bytes": 3538,
+      "sha256": "54d089ff58cc0f63807494d24508e3e1d50c53592c22293cc9c930210cbaff7b"
     },
     {
       "path": "START.html",
-      "bytes": 4507,
-      "sha256": "e3ae5033d0145208f7f3675dbcbbcd8002ba994ab160d91f67118de0e9e93f2f"
+      "bytes": 4517,
+      "sha256": "5b5576ef115680cf5c1a3b5d7a99c6d469cbfc6a10a8722b27d4dd28988cfe36"
     },
     {
       "path": "index.html",
-      "bytes": 3909,
-      "sha256": "3cb08130af94ff9b86008d92776e32aac44312da42a5156a0a9905fb60ffbd9a"
+      "bytes": 3918,
+      "sha256": "51b3321682cc6504a2c0bb8fd68440f36907195ac79db764058df9de8fc21738"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -151,6 +151,11 @@
       "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
     },
     {
+      "path": "lite/PAKO-THIRD-PARTY.txt",
+      "bytes": 2121,
+      "sha256": "faa8626c2ab4295d2f0fe7003505268a12f3904c746f628374633283237a9a3e"
+    },
+    {
       "path": "lite/Play NeuroSurge Lite on Linux.sh",
       "bytes": 217,
       "sha256": "e6bb08752de94acd8af15a85b6060895eb9b2c5865dd303156904f52e8a68477"
@@ -167,8 +172,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 1568,
-      "sha256": "f8b22473cef2be84f59e852f4ba587817ddff1ab0bd18f916cccabe634a8ed7c"
+      "bytes": 1635,
+      "sha256": "8aabbab5e61b621b1ca9cb96bccc9d43bd91083ce9feb7c2f3e71e099bd83c66"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -194,6 +199,46 @@
       "path": "lite/lite.css",
       "bytes": 539,
       "sha256": "e71bc03af559e6da5e3c1861cdd93b90e58940d0ee0ffbd55803a79d20c5abf2"
+    },
+    {
+      "path": "lite/mobile-pack-pin.mjs",
+      "bytes": 180,
+      "sha256": "4578765f985451eb24ac596e0646accfcfc9aebf2b6713416bd39a16a93b3e9a"
+    },
+    {
+      "path": "lite/mobile-packs/BODY-RIG.json",
+      "bytes": 224072,
+      "sha256": "ac3db58a8e4585c2f891bad6e87e8e65e1cf26128ed6c0d75eb5991c03e171ac"
+    },
+    {
+      "path": "lite/mobile-packs/PACK-INDEX.json",
+      "bytes": 36626,
+      "sha256": "26d4eb4e2eb10df798ae977425a78ff2934bc41157c1d6bebe77600786a85059"
+    },
+    {
+      "path": "lite/mobile-packs/arm-brain.nspack",
+      "bytes": 1110430,
+      "sha256": "6deb1c9e6a85593cb82b4606c58164229cfcb0c785d41eaef3cf9ca458946beb"
+    },
+    {
+      "path": "lite/mobile-packs/face-muscles.nspack",
+      "bytes": 448800,
+      "sha256": "dadf1a0da1ec0c259d23ece5b3647efe0bf1957d93ad3a1e3d8249d4efd69b9b"
+    },
+    {
+      "path": "lite/mobile-packs/fullbody.nspack",
+      "bytes": 1232169,
+      "sha256": "bc204991692ca2942295276e018b8bc73873a22345b79f1a65dea693549d1d33"
+    },
+    {
+      "path": "lite/mobile-packs/head.nspack",
+      "bytes": 332748,
+      "sha256": "88c050dd6de45d7eb7745b7d65ce86d36cb5b9e723121b184e7e04dd2b9d2d10"
+    },
+    {
+      "path": "lite/mobile-packs/missing-muscles.nspack",
+      "bytes": 820791,
+      "sha256": "e8b26acf35e1d33b14b1d2d20d19d4b87b378a15b95991b2ce4f4ed4d4cf221e"
     },
     {
       "path": "lite/packs/BODY-RIG.json",
@@ -231,14 +276,19 @@
       "sha256": "d4d3b9926b6931adb075515d45d06edd1094093a7c692d16d21dc2947756ffeb"
     },
     {
+      "path": "lite/pako-inflate.min.js",
+      "bytes": 22682,
+      "sha256": "2ca27e9a8dae569cdeac42752ed1aed1afeff7f19282d3cc12c0aaa54a08bc04"
+    },
+    {
       "path": "lite/simple.html",
-      "bytes": 3614,
-      "sha256": "38fd9544605611c51885eebbccc38b0c6009a4f1804ad2d1246f956afb7b2515"
+      "bytes": 3808,
+      "sha256": "ff666a171f5d6ba60feae149d7e3bfbac8e6f19533badbc919d2529e183216cb"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 2749,
-      "sha256": "98987e4ee8765580f5102cff1910c4581c5a0875aba18b80959adcbbf629a059"
+      "bytes": 3352,
+      "sha256": "fb127a91a0ea4fdea1c33348c761da3d010c8175d5741facdfef210310c03d54"
     },
     {
       "path": "media/game-view.webp",
@@ -3932,23 +3982,23 @@
     },
     {
       "path": "scene/example/device-entry.js",
-      "bytes": 1471,
-      "sha256": "d25ba52717e2b1a3f8aa82d1e1717c23d7fa70cf797d50594df51838b5f58113"
+      "bytes": 5818,
+      "sha256": "5fb5151074502ec06230f662ccecbc3012e20cf284ddabd3d7f44b0cdfbfbe88"
     },
     {
       "path": "scene/example/early-load.mjs",
-      "bytes": 6414,
-      "sha256": "0a2877630baa7b317f8647e4607149c687bf576db8374ff6494fb0c1a89d6d01"
+      "bytes": 6474,
+      "sha256": "12a5cac18a95e0e0275b4c67841c3c7360017bea75947caf3c554c44a5c070b3"
     },
     {
       "path": "scene/example/edition.mjs",
-      "bytes": 1230,
-      "sha256": "96ec93b2ad7481e521cbd5065a54e8e164faeb792fd9a4deb1a37b400a0865c6"
+      "bytes": 1543,
+      "sha256": "43238d4bb34d582d541a5065cfee6037e2c920b7e833c865a05e744a75d982ae"
     },
     {
       "path": "scene/example/eye-view-r558.mjs",
-      "bytes": 64060,
-      "sha256": "f8e259bb9366097e15e59c350bb36211e8588c4ce91c2be8b982314b7b9a2379"
+      "bytes": 64774,
+      "sha256": "032cfc63d461d172e9a912fee568241a0b6e6b35ca46d62d3deb33f0eb9e570d"
     },
     {
       "path": "scene/example/guide-cues.css",
@@ -3972,13 +4022,13 @@
     },
     {
       "path": "scene/example/preview.css",
-      "bytes": 1363,
-      "sha256": "16f1901ea58f0edc0c4e29d1ecf4612fca3424948e0bd3cf3f2117759f158b9e"
+      "bytes": 2921,
+      "sha256": "f22d7e102376a5617b5d3b7d20da5355a5ca04cefc5fae9a9faa1f806cd9b770"
     },
     {
       "path": "scene/example/preview.html",
-      "bytes": 2758,
-      "sha256": "1638fc116ef7f07a8021924213a9d79e70d6871e6f48e1208579c667a1361a0a"
+      "bytes": 4810,
+      "sha256": "b45894b7b964528d0b0ce03d40167b1060b7e15658b2550dd840c3981974279c"
     },
     {
       "path": "scene/example/quiet.css",
@@ -3992,8 +4042,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1256770,
-      "sha256": "2218a207feb7ed0f6e91fa62bdd7d4eadd4ba8ed4dff715ae57666be21dbc060"
+      "bytes": 1258257,
+      "sha256": "b34e86c70a4cbd0aef6781a20d2fa01d06e192a7e45eda2e3e4b3698d531d0d2"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4122,8 +4172,8 @@
     },
     {
       "path": "scene/src/ns-controls.mjs",
-      "bytes": 113639,
-      "sha256": "dac22bd881a1996cdaa4fdf3a784b7d58d7b5884669743d31c8d26c4012dea31"
+      "bytes": 119160,
+      "sha256": "80ab73d59cdb114b17245d54ef5ceead60c5143a90bfe40d320628164874450b"
     },
     {
       "path": "scene/src/ns-cue-place.mjs",
@@ -4257,13 +4307,13 @@
     },
     {
       "path": "scene/src/ns-outline.mjs",
-      "bytes": 103075,
-      "sha256": "169791be7a8ac4256a2d157a741ef21bdda4381215a850323a6941e6657a315e"
+      "bytes": 103113,
+      "sha256": "6c1a18fcd365fd34d9c4698950d623b0e201cda24fd47bca637a132f808cff3e"
     },
     {
       "path": "scene/src/ns-pack-loader.mjs",
-      "bytes": 22783,
-      "sha256": "b5695dc5852b562f04b62097460f480fcdbe20162abf3805699043960586a37c"
+      "bytes": 24594,
+      "sha256": "476d0f037035c069f3db852b72c9cb0c8c164a2886ae2cf8596f09f73ff333b4"
     },
     {
       "path": "scene/src/ns-pack-worker.mjs",
@@ -4326,9 +4376,14 @@
       "sha256": "26ce4ee2614606337de6cfa1424016955ab8e89067df8f8e2c0203af55e64690"
     },
     {
+      "path": "scene/src/ns-scene-canvas.mjs",
+      "bytes": 23484,
+      "sha256": "1fc774afcb9d9e687db704cd8ca736c408f3401dd83fac85283d8b6066b90059"
+    },
+    {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1403190,
-      "sha256": "61684a1257fc3b1a21fc8181bd3bc7e8b68504b84651d33496c555c5618ed002"
+      "bytes": 1405171,
+      "sha256": "402d60fd1fc20a4920a2c956a0f21e232df792ec9f8620ceee7f37844b95685c"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4656,6 +4711,11 @@
       "sha256": "8be0fcca421582b176c922ddcaddf89e83c3f39fc451a4f9317b2f8da349ce7a"
     },
     {
+      "path": "tests/device-entry.test.mjs",
+      "bytes": 8137,
+      "sha256": "629871ce3b2b4a30ab0f4225031bffb55a881545771d9bd6fb4fafeb6a2e1581"
+    },
+    {
       "path": "tests/digit-tendons.test.mjs",
       "bytes": 4751,
       "sha256": "f7a4a4c7b65e574bb03c5ba5bb8e4b2b4d8a05fb1cb705f580c258977c97cfd8"
@@ -4832,8 +4892,8 @@
     },
     {
       "path": "tests/load-guard.test.mjs",
-      "bytes": 10348,
-      "sha256": "f7f6b18d381770d530b67680b5a548234d1e69126213417c5a015542e23f9433"
+      "bytes": 9682,
+      "sha256": "9928b3ac44a594aa916dff5b80b953e8495a0b5e92dc95240be4e21780c42419"
     },
     {
       "path": "tests/load-progress.test.mjs",
@@ -5051,6 +5111,11 @@
       "sha256": "9a63c814f8995078bfe33dbe06096f2b449d67b0e63596434d83f317e6ba19eb"
     },
     {
+      "path": "tests/touch-holds.test.mjs",
+      "bytes": 6430,
+      "sha256": "b7e61f5f3acbedcc9fd9b5293ec817852dac6a4c0f12cd3468e257cc8ab3d3bc"
+    },
+    {
       "path": "tests/tutorial.test.mjs",
       "bytes": 13459,
       "sha256": "eed93cf04b4866084529af128327ff7de0eea0be1c3b998449c6cd8b6413a3ea"
@@ -5119,6 +5184,36 @@
       "path": "tools/load-body.mjs",
       "bytes": 3530,
       "sha256": "63e3557507e2e3ed53b3f5cb3acc08c4aa7baf97e4842264c7bfee938fc9e81a"
+    },
+    {
+      "path": "tools/mobile-mesh/build-mobile-packs.mjs",
+      "bytes": 13486,
+      "sha256": "0281f9cee519486f442b5a2929041bc47a4716ae717b990cf3a90c178fecd301"
+    },
+    {
+      "path": "tools/mobile-mesh/half-edge-mobile.mjs",
+      "bytes": 19183,
+      "sha256": "09793f4a1411251fbd7774655af0640579c6bfa250bdb5fbbe2e129f312f04c2"
+    },
+    {
+      "path": "tools/mobile-mesh/package-lock.json",
+      "bytes": 494,
+      "sha256": "15ad81ae32d01e8510752f7e9e1331a752128b8f14861ab50819a09da3a72eae"
+    },
+    {
+      "path": "tools/mobile-mesh/package.json",
+      "bytes": 214,
+      "sha256": "d5c4318c534a5c41f236dfb7229d8440bcc5edf68f82b1813cb70218d9e948a7"
+    },
+    {
+      "path": "tools/mobile-mesh/sources.json",
+      "bytes": 875,
+      "sha256": "25b1e15062f34c34adeecadd20fff4194164de3ea0a7bffd246c6c9ed1e5a0af"
+    },
+    {
+      "path": "tools/mobile-mesh/surface-check.mjs",
+      "bytes": 3247,
+      "sha256": "46f3b87b25616ce67c77ff2d9aee8ca1f6a0b7a9ab40b00aa808bda52a058fe3"
     },
     {
       "path": "tools/page-body.mjs",

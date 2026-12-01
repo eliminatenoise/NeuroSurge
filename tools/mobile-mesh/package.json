@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-mobile-packs.mjs",
+    "check": "node build-mobile-packs.mjs --check"
+  },
+  "devDependencies": {
+    "meshoptimizer": "1.1.0"
+  }
+}

@@ -17,7 +17,7 @@ A game link can still open when the app that shared it adds tracking information
 
 Drag on an empty part of the picture to turn your view. Finish the drag before aiming at a coloured area to start a movement. When the tutorial asks you to drag a limb, start at the centre of the ring and move the pointer while holding the button. If you hid the information cards, press R to show them again. If the ring stays hidden, turn the view until the limb is clear. If you turn away from the whole scene, the game shows how to look back, even with the information cards hidden.
 
-You can turn the view with a finger in either edition. Touch an empty part of the game picture and slide your finger. Lift it to stop turning and leave the view where you put it. To start a movement, tap a coloured area of the brain and lift your finger without dragging. If the browser cancels the touch, the tap starts no movement. Keep a keyboard available for key commands.
+You can turn the view with a finger in either edition. Touch an empty part of the game picture and slide your finger. Lift it to stop turning and leave the view where you put it. To start a movement, tap a coloured area of the brain and lift your finger without dragging. If the browser cancels the touch, the tap starts no movement. On a touchscreen, aim at the object, hold **Grip** with one finger, and hold a movement arrow with another to carry it. Lift the finger on the arrow to stop moving. Lift the finger on **Grip** to let go. If the controls are hidden, choose **Touch controls**. A keyboard also works for key commands.
 
 ## Move one limb yourself
 
@@ -39,4 +39,4 @@ The game draws its own example of brain and muscle activity. It has no measureme
 
 ## Choose a download
 
-Full and Lite have the same controls, body shapes and brain. Lite uses smaller files to deliver the same shapes. The five groups of anatomy files, their contents list and the body rig save 996,262 bytes, or about 1 MB. If your browser needs the 142,385-byte decoder to open them, the total saving is 853,877 bytes, or about 0.85 MB. For a local copy, follow the [launcher instructions](https://eliminatenoise.github.io/NeuroSurge/START.html).
+Both editions use the same controls. Aim at a region of the motor strip to move the corresponding part of your body. Follow the same tutorial and use the same controls to pick up and move objects. In Lite, the browser draws some curved surfaces with fewer small triangles and uses a smaller drawing buffer. This limits the memory used by the drawing buffers. The menus and touch controls keep their normal screen size. On iPhones and iPads the game starts with software drawing, which simplifies lighting and textures. Choose Lightweight WebGL in the game to try the more detailed lighting.

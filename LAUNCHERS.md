@@ -2,7 +2,7 @@
 
 [Play the browser preview](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html) or use the [start page and downloads](START.html). The launcher files in this package target the same online preview host. GitHub remains the [canonical source](https://github.com/eliminatenoise/NeuroSurge); older saved bookmarks can still point to an earlier hosting address, so replace them with the files from this package when updating.
 
-The game uses your computer's CPU/GPU through the browser. You need a network connection to open the online version, JavaScript, WebGL, a keyboard and a mouse or trackpad. The launchers are bookmarks, not offline game bundles. They contain no trained model or neural recordings and install no runtime, paid service or background job.
+The game uses your computer's CPU/GPU through the browser. Open the online game with an internet connection and a browser with JavaScript. Play with a touchscreen, or a keyboard and mouse. The launchers are bookmarks, not offline game bundles. They contain no trained model or neural recordings and install no runtime, paid service or background job.
 
 | System | File and use |
 | --- | --- |

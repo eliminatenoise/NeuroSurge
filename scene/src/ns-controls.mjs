@@ -438,10 +438,10 @@ export function createControls({
   }
 
   /** Space went up at timeMs. Returns { space, out } (see SPACE_GESTURE). */
-  function spaceRelease(sp, timeMs) {
+  function spaceRelease(sp, timeMs, releaseGrip = false) {
     const t = finiteOrNull(timeMs), out = [];
     // A press of unknown length counts as a hold (it lets go and starts no double tap).
-    const tap = t !== null && sp.downMs !== null && t >= sp.downMs && t - sp.downMs < SPACE_GESTURE.tapMaxMs;
+    const tap = !releaseGrip && t !== null && sp.downMs !== null && t >= sp.downMs && t - sp.downMs < SPACE_GESTURE.tapMaxMs;
     const up = { ...sp, role: null, behind: false };
     switch (sp.role) {
       case 'grasp':
@@ -470,7 +470,8 @@ export function createControls({
     if (!isControlCode(code) || state.keys[code]) return state;
     const keys = { ...state.keys, [code]: true };
     if (code !== 'Space') return { ...state, keys };
-    const r = spacePress(spaceOf(state), timeMs, Boolean(opts && opts.behind === true));
+    const space = spaceOf(state);
+    const r = spacePress(opts?.directGrip ? { ...space, tapMs: null } : space, timeMs, opts?.behind === true);
     const p = opts?.pointer;
     const aim = p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null;
     const events = r.out.map(ev => stamp(aim && ev.type === 'grasp' && ev.down === true ? { ...ev, aim } : ev, timeMs));
@@ -485,11 +486,11 @@ export function createControls({
   }
 
   /** Release a control key. Releasing a key that is not held does nothing. */
-  function keyUp(state, code, timeMs) {
+  function keyUp(state, code, timeMs, opts = {}) {
     if (!isControlCode(code) || !state.keys[code]) return state;
     const keys = { ...state.keys, [code]: false };
     if (code !== 'Space') return { ...state, keys };
-    const r = spaceRelease(spaceOf(state), timeMs);
+    const r = spaceRelease(spaceOf(state), timeMs, opts?.releaseGrip === true);
     return { ...state, keys, space: r.space, events: r.out.length ? [...state.events, ...r.out.map(ev => stamp(ev, timeMs))] : state.events };
   }
 
@@ -1540,13 +1541,16 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     return finger !== null || e.sourceCapabilities?.firesTouchEvents === true;
   }
   on(target, 'pointerdown', e => {
-    if (e.pointerType !== 'touch' || e.isPrimary === false || finger || isLocked() ||
+    const heldOnPanel = options.touchHoldActive?.() === true;
+    if (e.pointerType !== 'touch' || (e.isPrimary === false && !heldOnPanel) || finger || isLocked() ||
         arrowPress || pressDrag || dragging) return;
     const point = localPoint(e);
     if (!point) return;
     e.preventDefault(); // Suppress compatibility mouse events. The game already applies touch-action: none.
     const at = eventTime(e);
-    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, lookOnly: heldOnPanel };
+    // A second finger can look around without starting a new grab at its own screen position.
+    if (heldOnPanel) { dragging = true; return; }
     if (hasButtons) apply(s => controls.buttonDown(s, at, { via: 'pointer', x: point.x, y: point.y }));
     arrowPress = onArrow(point);
     const item = arrowPress ? null : dragTarget(point);
@@ -1579,6 +1583,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     }
     // A browser may deliver the last displacement only with the release.
     moveTouch(e);
+    if (finger.lookOnly) { clearPointerFlags(); return; }
     let clicked = !arrowPress && !finger.moved;
     if (pressDrag) apply(s => {
       const result = controls.dragEnd(s, { releasedAtMs: at });
@@ -1596,6 +1601,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
   });
   function cancelTouch(e) {
     if (!touchMatches(e)) return;
+    if (finger.lookOnly) { clearPointerFlags(); return; }
     cancelPointerGesture(eventTime(e));
     if (hasPointer) apply(s => controls.pointerLeave(s));
   }
@@ -1741,4 +1747,140 @@ export function bindDom(target, controls, getState, setState, options = {}) {
   unbind.cancelInput = (at, options = {}) => cancelBoundInput(Number.isFinite(at) ? at : eventTime(null), Boolean(options && options.discardQueued === true));
   unbind.status = () => ({ locked: isLocked(), lockFallback, dragging, arrowPress, pressDrag });
   return unbind;
+}
+
+// Space retains its tap and double-tap gestures. A direct Grip contact always releases on lift.
+// The last owner of the physical action determines when the shared reducer sees the release.
+export function gripInputSources(base) {
+  const owners = new Set();
+  let beganOnPanel = false;
+  return {
+    keyDown(state, code, time, options) {
+      if (code === 'Space') {
+        const touch = options?.directGrip === true;
+        if (!state.keys.Space) {
+          owners.clear();
+          beganOnPanel = touch;
+        }
+        owners.add(touch ? 'touch' : 'keyboard');
+      }
+      return base.keyDown(state, code, time, options);
+    },
+    keyUp(state, code, time, options) {
+      if (code === 'Space' && state.keys.Space) {
+        owners.delete(options?.releaseGrip ? 'touch' : 'keyboard');
+        if (owners.size) return state;
+        return base.keyUp(state, code, time, beganOnPanel ? {...options, releaseGrip:true} : options);
+      }
+      return base.keyUp(state, code, time, options);
+    }
+  };
+}
+
+const TOUCH_DIRECTIONS = Object.freeze({forward:[0,1], back:[0,-1], left:[-1,0], right:[1,0]});
+
+export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause}) {
+  const holds = new Map();
+  const removers = [];
+  const buttons = Array.from(panel.querySelectorAll('button[data-hold]'));
+  const atSwitch = name => 'switch:' + name;
+  const atKey = code => 'key:' + code;
+  let shown = view.matchMedia?.('(pointer: coarse)')?.matches === true;
+  let playable = false, gripping = false, x = 0, z = 0;
+  function listen(element, type, handler) {
+    element.addEventListener(type, handler);
+    removers.push(() => element.removeEventListener(type, handler));
+  }
+  function update(emit = true) {
+    let grip = false;
+    x = z = 0;
+    const pressed = new Set(holds.values());
+    for (const hold of pressed) {
+      if (hold === 'grip') grip = true;
+      else { x += TOUCH_DIRECTIONS[hold][0]; z += TOUCH_DIRECTIONS[hold][1]; }
+    }
+    for (const button of buttons) button.setAttribute('aria-pressed', String(pressed.has(button.dataset.hold)));
+    if (grip !== gripping) {
+      gripping = grip;
+      if (emit) onGrip(grip);
+    }
+  }
+  function cancel(emit = false) { holds.clear(); update(emit); }
+  function visibility() {
+    panel.hidden = !(shown && playable);
+    toggle.setAttribute('aria-expanded', String(!panel.hidden));
+  }
+  listen(toggle, 'click', () => {
+    shown = !shown;
+    if (!shown) cancel(true);
+    visibility();
+  });
+  listen(panel, 'pointerdown', e => {
+    const button = e.target.closest?.('button[data-hold]');
+    const hold = button?.dataset.hold;
+    if (!playable || panel.hidden || (e.pointerType === 'mouse' && e.button !== 0) ||
+        (hold !== 'grip' && !Object.hasOwn(TOUCH_DIRECTIONS, hold))) return;
+    e.preventDefault();
+    button.setPointerCapture?.(e.pointerId);
+    holds.set(e.pointerId, hold);
+    update();
+  });
+  const release = e => { if (holds.delete(e.pointerId)) update(); };
+  listen(view, 'pointerup', release);
+  listen(view, 'pointercancel', release);
+  listen(panel, 'lostpointercapture', release);
+  function activationKey(e) {
+    return e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter';
+  }
+  listen(panel, 'keydown', e => {
+    const button = e.target.closest?.('button[data-hold]');
+    if (!button || !activationKey(e) || !playable || panel.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat) return;
+    holds.set(atKey(e.code), button.dataset.hold);
+    update();
+  });
+  const liftKey = e => {
+    if (!activationKey(e) || !holds.delete(atKey(e.code))) return;
+    e.preventDefault(); e.stopPropagation();
+    update();
+  };
+  listen(panel, 'keyup', liftKey);
+  listen(view, 'keyup', liftKey);
+  listen(panel, 'click', e => {
+    if (!playable || panel.hidden) return;
+    const hold = e.target.closest?.('button[data-hold]')?.dataset.hold;
+    if (hold) {
+      // A switch/assistive click has no physical pointer sequence. Native link-style
+      // keyboard clicks were prevented on keydown and keyup; real pointer clicks already released.
+      if (e.detail !== 0 || e.pointerType || e.sourceCapabilities?.firesTouchEvents) return;
+      const id = atSwitch(hold);
+      if (holds.has(id)) holds.delete(id);
+      else holds.set(id, hold);
+      update();
+      return;
+    }
+    const action = e.target.closest?.('button[data-control]')?.dataset.control;
+    if (action === 'view') onView();
+    if (action === 'pause') onPause();
+  });
+  visibility();
+  return {
+    cancel,
+    active: () => holds.size > 0,
+    axes(keys) {
+      if (!x && !z) return keys;
+      const limit = n => Math.max(-1, Math.min(1,n));
+      return {x:limit(keys.x + limit(x)), z:limit(keys.z + limit(z))};
+    },
+    setPlayable(value) {
+      playable = value;
+      if (!value) cancel();
+      visibility();
+    },
+    dispose() {
+      cancel(); playable = false; visibility();
+      for (const remove of removers) remove();
+    }
+  };
 }
