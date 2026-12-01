@@ -200,6 +200,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
         }
       }
   }
+  let spotX = 0, spotY = 0, spotWidth = 1, spotStrength = 0, specimen = false;
   let corticalPass = false,
     motorPass = false;
   function pixel(x, y, z, color, opacity, depthTest, depthWrite) {
@@ -217,6 +218,14 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     } else {
       const inv = 1 - opacity;
       for (let k = 0; k < 3; k++) image.data[j + k] = color[k] * opacity + image.data[j + k] * inv;
+    }
+    if (specimen && spotStrength > 0) {
+      const dx = (x-spotX)*spotWidth, dy = (y-spotY)*spotWidth;
+      const r2 = dx*dx + dy*dy;
+      if (r2 < 1) {
+        const gain = 1 + spotStrength*0.45*(1-r2)*(1-r2);
+        for (let k = 0; k < 3; k++) image.data[j+k] *= gain;
+      }
     }
     image.data[j + 3] = 255;
     diagnostics.visiblePixels++;
@@ -355,6 +364,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       mesh.name === 'brain glass (every piece, one draw)' ||
       Boolean(mesh.userData.nsGap && g.attributes.nsSulc);
     motorPass = typeof mesh.userData.regionId === 'string' && !mesh.isLine;
+    specimen = corticalPass || motorPass || Boolean(mat.userData?.nsRaw);
     if (!mat || mat.visible === false || mat.colorWrite === false || mat.opacity <= 0.002 || !count) return;
     if (
       mat.isShaderMaterial &&
@@ -527,6 +537,12 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     }
     Object.assign(info.render, { frame: info.render.frame + 1, calls: 0, triangles: 0, lines: 0, points: 0 });
     diagnostics.objects = diagnostics.skippedMaterials = diagnostics.emptyObjects = 0;
+    const contact = scene.userData?.nsExamination;
+    spotStrength = contact?.strength || 0;
+    if (spotStrength) {
+      spotX = contact.x*w; spotY = contact.y*h;
+      spotWidth = 1/Math.max(1, Math.min(w,h)*0.115);
+    }
     const jobs = [];
     let lightPower = 0;
     scene.traverseVisible((o) => {

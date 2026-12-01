@@ -818,7 +818,7 @@ export function cortexFleshGlsl(light, o = BRAIN_FLESH_LOOK, live = BRAIN_LIVE, 
   const spill = haloOn ? 0 : B.spill, bloomGlow = haloOn ? 0 : B.glow;
   const R = o.raw || null, RL = R ? rawLightDir(RAW_LOOK) : null;
   // 20 November 2026 (BRAIN_FLESH_RAW): the raw look's light in place of the key light, wrap, fill, fold shade and scatter
-  const lightGlsl = R ? `vec3 nsLk = vec3( ${RL.map(f).join(', ')} );
+  const lightGlsl = R ? `vec3 nsLk = ${hooks.direction || `vec3( ${RL.map(f).join(', ')} )`};
 	float nsDif = abs( dot( nsN, nsLk ) );
 	float nsAo = mix( 1.0, ${f(o.aoMin)}, nsG * ${f(R.ao)} );
 	vec3 nsCol = nsAlb * pow( max( ${f(RAW_LOOK.ambient)} + ${f(RAW_LOOK.direct)} * nsDif, 0.0 ), ${f(RAW_LOOK.gamma)} ) * nsAo;`

@@ -226,6 +226,7 @@ import { hemisphereSideOf, partedPositions, partedOnBrain, partedBridging } from
 // 18 November 2026 (package DETAIL): smoother shading normals of the decimated body meshes (ns-detail smoothNormalField).
 import { smoothNormalField, boneEndWeights } from './ns-detail.mjs';
 // 20 November 2026 (the owner, Messages 195 / 196): the raw look, one matte light on everything (ns-raw-look RAW_LOOK).
+import { createExaminationLight } from './ns-examination.mjs';
 import { RAW_LOOK, patchRawShaders } from './ns-raw-look.mjs';
 import { seenContactMap, seenLightMap } from './ns-muscle-seen.mjs'; // 21 November 2026 (section 188): the muscles seen side by side, and the light seen on each
 import { FACE_MOVE, FACE_SHAPE_KEYS, buildFaceMoves, applyFaceMoves, faceWeightsKey, faceMuscleOf } from './ns-face-move.mjs'; // 20 November 2026 (FACE): face movements you can see
@@ -1398,7 +1399,7 @@ const glassReadGlsl = (rimGroove = GLASS_READ.rimGroove, light = GLASS_READ.ligh
 /** R3-scene glass patch (pure): patchGlassShaders plus the crown / groove terms. Needs a float vertex attribute `nsSulc`
  * (a geometry without it reads 0 = crown, i.e. the plain rim look) and uniforms nsRimOpacity, nsRimPower and nsRead
  * (vec4: crownOpacity, crownBright, grooveLight, grooveAlpha). null when a hook is missing (plain glass is drawn). */
-export function patchGlassReadShaders(vertexShader, fragmentShader, { flesh = Boolean(BRAIN_FLESH), gap = BRAIN_GAP.on } = {}) {
+export function patchGlassReadShaders(vertexShader, fragmentShader, { flesh = Boolean(BRAIN_FLESH), gap = BRAIN_GAP.on, direction } = {}) {
   if (typeof vertexShader !== 'string' || typeof fragmentShader !== 'string') return null;
   const v = vertexShader.indexOf(GLASS_VERTEX_HOOK);
   const hook = GLASS_FRAGMENT_HOOKS.find(h => fragmentShader.includes(h));
@@ -1423,11 +1424,11 @@ export function patchGlassReadShaders(vertexShader, fragmentShader, { flesh = Bo
       // 17 November: the shell is shaded as living cortex (ns-brain-ink cortexFleshGlsl) instead of inked glass; `flesh`
       // false gives the glass back (glassInkGlsl), for the engineering pages.
       fragmentShader.slice(0, f) + (G ? 'if ( nsGapIn( vNsObj, vNsGap ) > 0.5 ) discard;\n' : '') + glassReadGlsl(null) + '\n' +
-      (flesh ? cortexFleshGlsl(GLASS_READ.lightDir, undefined, undefined, { albedo: G ? brainGapAlbedoGlsl() : '' }) : glassInkGlsl(GLASS_READ.lightDir)) + '\n' + fragmentShader.slice(f)
+      (flesh ? cortexFleshGlsl(GLASS_READ.lightDir, undefined, undefined, { direction, albedo: G ? brainGapAlbedoGlsl() : '' }) : glassInkGlsl(GLASS_READ.lightDir)) + '\n' + fragmentShader.slice(f)
   };
   if (!G) return out;
   const vs = brainGapShellVertex(out.vertexShader);
-  return vs ? { vertexShader: vs, fragmentShader: G.fragmentDecl + 'varying vec3 vNsCapN;\n' + G.head + out.fragmentShader } : patchGlassReadShaders(vertexShader, fragmentShader, { flesh, gap: false });
+  return vs ? { vertexShader: vs, fragmentShader: G.fragmentDecl + 'varying vec3 vNsCapN;\n' + G.head + out.fragmentShader } : patchGlassReadShaders(vertexShader, fragmentShader, { flesh, direction, gap: false });
 }
 
 /** R3-scene smooth see-through (replaces the dithered ghost windows; display only). One alpha patch for MeshStandardMaterial
@@ -5605,6 +5606,10 @@ export function createScene({
   camera.add(rimLight);
   camera.add(rimLight.target);
   rimLight.target.position.set(0, 0, 0.6);
+  const examination = keep(createExaminationLight({ THREE, canvas, keyLight, rimLight, rawDirection: RAW_LOOK.light }));
+  const examRaw = { ...RAW_LOOK, uniformDirection: 'nsExamDirection' };
+  scene.userData.nsExamination = examination.pointer;
+  const examSize = new THREE.Vector2();
 
   const ghostMode = mode => {
     if (mode === 'auto' || mode === undefined || mode === null) return 'auto';
@@ -5858,13 +5863,14 @@ export function createScene({
     const m = keep(new THREE.MeshBasicMaterial(params));
     m.forceSinglePass = true; // r150+: DoubleSide transparent in one pass
     m.onBeforeCompile = shader => {
-      const patched = read ? patchGlassReadShaders(shader.vertexShader, shader.fragmentShader) : patchGlassShaders(shader.vertexShader, shader.fragmentShader);
+      const patched = read ? patchGlassReadShaders(shader.vertexShader, shader.fragmentShader, { direction: examRaw.uniformDirection }) : patchGlassShaders(shader.vertexShader, shader.fragmentShader);
       if (read) { glassRead.applied = patched !== null; if (patched) { shader.uniforms.nsRead = glassReadUniform; shader.uniforms.nsClear = glassClearUniform; shader.uniforms.nsPickTint = brainPickTint; shader.uniforms.nsRimGroove = shellRimUniforms.nsRimGroove; shader.uniforms.nsGapCut = brainGapUniform; Object.assign(shader.uniforms, glassInkUniforms); } }
       glassRim[key] = patched !== null;
       glassRim.applied = glassRim.shell !== false && glassRim.xray !== false && (glassRim.shell === true || glassRim.xray === true);
       if (patched === null) return;
       shader.vertexShader = patched.vertexShader;
       shader.fragmentShader = patched.fragmentShader;
+      if (read) examination.bind(shader);
       if (key === 'shell') { shader.uniforms.nsRimOpacity = shellRimUniforms.nsRimOpacity; shader.uniforms.nsRimPower = shellRimUniforms.nsRimPower; }
       else { shader.uniforms.nsRimOpacity = { value: rim }; shader.uniforms.nsRimPower = { value: power }; }
       shader.uniforms.nsRigidN = farEyeRigidN; shader.uniforms.nsFarEye = farEyeVec;
@@ -6959,11 +6965,12 @@ export function createScene({
     m.userData.nsKey = keyU;
     return composePatch(m, 'ns-area-ink-bb-keys', shader => {
       const chunk = THREE.ShaderChunk && typeof THREE.ShaderChunk.lights_physical_pars_fragment === 'string' ? THREE.ShaderChunk.lights_physical_pars_fragment : null;
-      const p = patchAreaInkShaders(shader.vertexShader, shader.fragmentShader, chunk);
+      const p = patchAreaInkShaders(shader.vertexShader, shader.fragmentShader, chunk, RAW_LOOK.on ? examRaw : null);
       areaInk.applied = p !== null && areaInk.applied !== false;
       if (!p) return;
       areaInk.cel = p.cel && areaInk.cel !== false;
       shader.vertexShader = p.vertexShader; shader.fragmentShader = p.fragmentShader;
+      examination.bind(shader);
       Object.assign(shader.uniforms, areaInkUniforms);
       shader.uniforms.nsKey = keyU;
       areaInk.keys = p.keys === true && areaInk.keys !== false; areaInk.keyClock = p.clock === true && areaInk.keyClock !== false;
@@ -7030,9 +7037,10 @@ export function createScene({
     if (m.userData) m.userData.nsRaw = true;
     const floor = kind === 'muscle' ? RAW_LOOK.muscleFloor : 0; // (21 November 2026: the muscles' shade floor, H28)
     return composePatch(m, floor ? 'ns-raw-floor' : 'ns-raw', shader => {
-      const p = patchRawShaders(shader.vertexShader, shader.fragmentShader, RAW_LOOK, { floor, keep: RAW_LOOK.muscleFloorKeep, ref: RAW_LOOK.muscleFloorRef });
+      const p = patchRawShaders(shader.vertexShader, shader.fragmentShader, examRaw, { floor, keep: RAW_LOOK.muscleFloorKeep, ref: RAW_LOOK.muscleFloorRef });
       rawLook.applied = p !== null && rawLook.applied !== false;
       if (p) { shader.vertexShader = p.vertexShader; shader.fragmentShader = p.fragmentShader; }
+      if (p) examination.bind(shader);
       if (p && p.hdrBoost) { shader.uniforms.nsHdrBoost = comicUniforms.nsHdrBoost; rawLook.hdrBoost = (rawLook.hdrBoost || 0) + 1; } // the power-up flash's HDR boost (set in render)
     });
   };
@@ -16785,6 +16793,8 @@ export function createScene({
     powerUpClock.value.z = cssH > 0 ? 1 / cssH : 0; // 18 November (MAP): CSS px -> view size, for the shudder
     const notLive = Boolean(opts && opts.live === false);
     const dtMs = lastRenderAt === null ? 0 : now - lastRenderAt; // eases (held cue, ghosts): every drawn frame
+    renderer.getDrawingBufferSize?.(examSize);
+    examination.frame(dtMs, !notLive, examSize.x, examSize.y);
     lastRenderAt = now;
     const sampleMs = lastSampleAt === null ? 0 : now - lastSampleAt; // quality samples: live frame to live frame only
     lastSampleAt = notLive ? null : now;

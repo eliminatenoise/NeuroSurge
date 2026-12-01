@@ -29,3 +29,10 @@ body:has(#ns-device-touch:not([hidden])) .ns-keys.ns-ctl {visibility:hidden}
   .ns-app:has(#ns-device-touch:not([hidden])) .ns-limbs {bottom:calc(52px + env(safe-area-inset-bottom))}
   .ns-touch-motion,.ns-touch-actions {bottom:calc(130px + env(safe-area-inset-bottom))}
 }
+
+::highlight(ns-ink-hover) { color:#fff7df; background-color:#594329; }
+::highlight(ns-ink-press) { color:#151019; background-color:#ffdc92; }
+@supports not selector(::highlight(ns-ink-hover)) {
+  :is(.preview-note,#ns-hud,#ns-shell-root,#ns-device-touch) :is(a,button,summary,label):hover { text-decoration:underline; }
+  :is(.preview-note,#ns-hud,#ns-shell-root,#ns-device-touch) :is(a,button,summary,label):active { color:#ffe39c; }
+}

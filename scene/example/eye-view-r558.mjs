@@ -1,3 +1,4 @@
+import './ns-hud-ink.mjs';
 /** R558 preview launcher (user note 2026-11-11): the first-person camera sits at the person's eye reference point,
  * FOV 108 vertical since 17 November 2026 (EYE_FOV_Y_DEG below; it was 90 from 11 November, and 120 before that, whose
  * edge stretching the user called absurd), ordinary look0, explicit placement0. No backed-off camera and no whole-arm engineering display: the whole
