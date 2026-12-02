@@ -318,6 +318,8 @@ body:has(.ns-keys.ns-ctl) .ns-shell-root .ns-shell-toast { opacity: 0; }
 .ns-prompt-count { grid-row: 1 / span 2; display: flex; align-items: center; padding: 10px 13px; border-right: 1.5px solid rgba(255, 214, 102, 0.5); color: #ffe9a8; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 .ns-prompt-words { grid-column: 2; padding: 10px 15px 3px; }
 .ns-prompt-skip { grid-column: 2; padding: 0 15px 9px; color: #c9d6e2; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+button.ns-prompt-skip { justify-self: start; min-width: 60px; min-height: 28px; margin: 0 4px 3px; padding: 2px 10px; background: transparent; border: 0; text-decoration: underline; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+button.ns-prompt-skip:focus-visible { outline: 2px solid currentColor; border-radius: 4px; }
 .ns-prompt:has(.ns-prompt-skip[hidden]) .ns-prompt-words { padding-bottom: 10px; }
 .ns-prompt:has(.ns-prompt-count[hidden]) .ns-prompt-words { grid-column: 1 / -1; }
 @media (max-width: 1400px) { .ns-prompt { max-width: min(290px, 62vw); font-size: 16px; } }

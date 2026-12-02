@@ -527,6 +527,8 @@ export const SHELL = deepFreeze({
   // The information key (R) works in captured play, so the toast names it.
   // 17 November 2026 (far less text): three short parts; the Esc page has the rest.
   // (21 November 2026, EMAP: the map key is named beside Esc)
+  touchLookHint: 'Slide on empty space to look around. Tap Pause for controls.',
+  touchControlsHint: 'Tap Pause for controls.',
   freeLookHint: 'Drag empty space to look around · M: electrical map · Esc: controls',
   lockRefused: 'Mouse capture unavailable. Drag empty space to look · Esc: controls',
   lookOff: 'Use W/A/S/D, Space and clicks · Esc: controls',
@@ -1731,7 +1733,24 @@ export const GUIDE = deepFreeze({
     lookStrip: 'Tap a coloured area on the brain. Lift your finger to move its body part.',
     lookStripStill: 'Nothing moved. Tap and release a different coloured area.',
     pressArea: 'Use View for another angle. Tap the same area again.',
-    pressAreaStill: 'Tap a different coloured area to move its body part.'
+    pressAreaStill: 'Tap a different coloured area to move its body part.',
+    chooseLimb: 'Tap another limb name, such as Left leg, at the bottom of the screen.',
+    aimJoint: 'Slide up or down on empty space to raise or lower the selected hand or foot.',
+    aimJointOutside: 'Tap View to return to the eye view. Then slide up or down on empty space.',
+    moveHand: 'Hold the down arrow to draw the limb in. Then hold a side arrow to swing it.',
+    moveHandNeedX: 'Hold a side arrow to swing the limb left or right.',
+    moveHandNeedZ: 'Hold the down arrow to draw the limb in, or the up arrow to extend it.',
+    dragLimb: 'Drag an exposed arm or leg. Start at the centre of the square if you see one. Tap View for another angle.',
+    dragBrain: 'Aim at the brain. Hold Grip with one finger and a movement arrow with another. Release Grip after carrying the brain.',
+    orbit: 'Drag the brain to turn it.',
+    thirdPerson: 'Tap View to see the body from behind. Wait a second, then tap View to return.',
+    thirdPersonBack: 'Wait a second in the outside view, then tap View to return.',
+    readInfo: 'Tap Info to change how much information the game shows.',
+    finished: 'Tutorial complete. Tap Pause to review the controls.',
+    skip: 'Skip step',
+    help: 'Open View tutorial to review the touch controls or skip a step.',
+    technical: 'The shoulder or hip lesson checks whether the wrist or ankle moves at least 2.5 cm relative to its joint within 0.35 seconds after you change the view. The arrow lesson requires movement both along the limb and across it. Drag a limb through at least 12 degrees. Carry the brain through a turn of at least 0.12 radians, or move it at least 0.2 game metres, then release Grip. Progress is saved on this device when local storage is available. The guide marks a target without activating it.',
+    progress: 'Tap Skip step on the card to pass the current lesson. You can also skip it here. Resume keeps your progress. Restart returns to step one.'
   },
   tutorialGoals: {
     // (25 November 2026, ns-controls LOOK_KEY: the up and down arrow keys turn the look too. This long line has no key

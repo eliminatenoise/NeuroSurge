@@ -18,7 +18,6 @@ html:not([data-ns-input="pointer"]) .ns-canvas:focus-visible { outline: 2px soli
 .ns-touch-motion [data-hold="forward"] {grid-column:2}
 .ns-touch-motion [data-hold="left"] {grid-column:1}
 .ns-touch-actions {right:max(6px,env(safe-area-inset-right));grid-template-columns:repeat(2,minmax(44px,auto))}
-.ns-touch-actions [data-hold="grip"] {grid-column:1/-1}
 #ns-device-touch button {min-width:44px;min-height:44px;padding:4px 5px;border:1px solid #7894aa;border-radius:8px;background:#142330e6;color:#edf3f8;font:600 13px/1.15 system-ui,sans-serif;pointer-events:auto;user-select:none;touch-action:manipulation}
 #ns-device-touch button[data-hold] {touch-action:none}
 #ns-device-touch button:active,#ns-device-touch [aria-pressed="true"] {background:#ffd66b;color:#10161d}

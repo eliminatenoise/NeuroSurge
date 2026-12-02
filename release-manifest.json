@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-03-classic-native-density-tissue",
+  "version": "experimental-2026-12-03-classic-touch-tutorial",
   "experimental": true,
-  "source": "On a touchscreen, tap a coloured brain area and lift your finger to move its body part. Each of the first two tutorial cards advances after a separate tap on an area that can move a body part. Dragging still turns the view. The player and reflected body show pale muscle and ivory tendons. Detailed desktop graphics add fine muscle grain. The compact view uses the same colours without the fibre texture.",
+  "source": "The Classic tutorial accepts direct touch controls in Full and Lite. The limb-drag cue checks where a touch can select the limb. Both editions retain the existing anatomical material, physics and keyboard controls.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 7882,
-      "sha256": "ee9246be636105ae3965f77d45df6ebaa092dd93980af0eaca5b83163fb800ec"
+      "bytes": 8706,
+      "sha256": "cbc317d27f313785993a00380a9476d92346e25b4290ea70b1b97466422358a6"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 9877,
-      "sha256": "2a7e503f02c906dc8a09dfbf1844a0f2fbd7e875416963c021f247d7a513a9be"
+      "bytes": 10692,
+      "sha256": "bfd7f292e9b3343d6c8a6fde293c63bab90734979d095d07e2d7243c5245a900"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -67,13 +67,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 5086,
-      "sha256": "d123d78b09be0abaea62d28832b241728f9b0f21ab96747a394fc7d8ca3681d1"
+      "bytes": 5084,
+      "sha256": "9059cd182f166889deff4dfa1b6892ba69af4157d8397a8abeac2ccc8148a575"
     },
     {
       "path": "START.html",
-      "bytes": 4705,
-      "sha256": "dcbb94b1c89ab2b621d73ca0cadea83151e042c1912052b84c8006dd74a1d652"
+      "bytes": 4703,
+      "sha256": "8377f72f9ae01e17472c09ced265e10f074e37db52eeabd410aad5d3c0142cbb"
     },
     {
       "path": "agent-resources.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2076,
-      "sha256": "2343649144e43f57db85cf5c02d8d02b2ea9fcf300add46a2a1706fc0b1908ae"
+      "bytes": 2074,
+      "sha256": "2e43e207a31647060dc213d7687b7127b5ba30b214c52a437ef2c4400c22e2a1"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 5991,
-      "sha256": "af49013973485fa33b1823611e2321b47b17c3c89a65a6a05ed749aec6ec88f0"
+      "bytes": 6350,
+      "sha256": "bab651551bc77316fdd76297e3efba29218f4d1af11d7f08c0751b9489a62a6e"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 5342,
-      "sha256": "cff2a035ea0237d98e731b63c8722e8e49c75f086dce32596197f36e7ee517c1"
+      "bytes": 5702,
+      "sha256": "f376794bad861174897dc886f29305d78c7599d8326a5a1ed0f41295440f6e14"
     },
     {
       "path": "media/game-view.webp",
@@ -4046,24 +4046,24 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-e07cf0d20d435ef1e0a2a8152a78ab72549a876a9445f10269c54d77ca78d88c.mjs",
-      "bytes": 3488455,
-      "sha256": "e07cf0d20d435ef1e0a2a8152a78ab72549a876a9445f10269c54d77ca78d88c"
+      "path": "scene/example/play-0597545d381bdd3b98519b534e8d9cf61bf997c9d31394f4e6f91facbdf1780c.mjs",
+      "bytes": 3492343,
+      "sha256": "0597545d381bdd3b98519b534e8d9cf61bf997c9d31394f4e6f91facbdf1780c"
     },
     {
       "path": "scene/example/preview.css",
-      "bytes": 3359,
-      "sha256": "cc32011d2686dfd5c9ecdeac071ba4e0aba55867787d007fa45179f88569808a"
+      "bytes": 3303,
+      "sha256": "350079b2aba44a331f2c043cf1dc6a1a7c3cc93948d6837161ad5739b36f714b"
     },
     {
       "path": "scene/example/preview.html",
-      "bytes": 83632,
-      "sha256": "668b4d14c73a0f93d938d26a10cdbae8415fbd36497daa7094c545a28a7b4090"
+      "bytes": 83694,
+      "sha256": "6b72d5368c2a9444d0fe9634e5874156604b6edcb431220f951e8ae44316e480"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 43919,
-      "sha256": "4b2706f433c0dddf05453012c179e55c4f08b12b0b6654cc0fcbfcddc7747621"
+      "bytes": 44263,
+      "sha256": "bb19123926a4c529d0d60b80f8c86e098aca3bb57f2515e128a6e7492cac5b6d"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4077,8 +4077,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "sha256": "e1c844094a3061b9ec946068ac0bc3b3ec756955cca04819467d264caf213898",
-      "bytes": 1279699
+      "bytes": 1282160,
+      "sha256": "c5c4732e10086f027c255d5dbdbc590cae8b35a0541623ec6eec321021e3cd1c"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4207,8 +4207,8 @@
     },
     {
       "path": "scene/src/ns-controls.mjs",
-      "bytes": 118057,
-      "sha256": "87e5e1c626fdc47f7a4317d51609d38724ecd247ba0daa8c94f3c1d12be910a0"
+      "bytes": 118104,
+      "sha256": "0b742c846294589163d73ee7c26ad1d60ee1af88abaae34932cbd701aa69cc1b"
     },
     {
       "path": "scene/src/ns-cue-place.mjs",
@@ -4277,13 +4277,13 @@
     },
     {
       "path": "scene/src/ns-guide-cues.mjs",
-      "bytes": 25564,
-      "sha256": "dddb3ee199664cbb0d62ad97f88e055f5e90cc42aa3ec1f2b013e103bc5b799b"
+      "bytes": 26053,
+      "sha256": "3a48ad6a8f822ce48ecc90fdce999c0935332b1aa3620da801f0a8b44d0afec8"
     },
     {
       "path": "scene/src/ns-guide.mjs",
-      "sha256": "9c3c02849325e8ec44c3c000cb22e59b9326995221c3aaa2d9b797575b989125",
-      "bytes": 52968
+      "bytes": 53675,
+      "sha256": "dbf345cc69a1ba7488df3f2242394e56fcb70fd25f0bd4b4e8c99c539a5d91c3"
     },
     {
       "path": "scene/src/ns-input-epoch.mjs",
@@ -4377,8 +4377,8 @@
     },
     {
       "path": "scene/src/ns-quiet.mjs",
-      "sha256": "5b4c1daf03d10743041501ed225cddc79fb6a67a90166b1b45d3b05263b285d1",
-      "bytes": 40708
+      "bytes": 40940,
+      "sha256": "20fbde026a2c8b9838fc8d64b3897bc9785507f0c69d2beb08b71dcf5b387f26"
     },
     {
       "path": "scene/src/ns-raw-look.mjs",
@@ -4432,8 +4432,8 @@
     },
     {
       "path": "scene/src/ns-text.mjs",
-      "sha256": "66de3a463d306ad69fb38a6676886da5c94e478d8a1ef950b11fd18fb11cf9e8",
-      "bytes": 160673
+      "bytes": 162731,
+      "sha256": "079af87a9cab8576d87c2333f333d73c03fcd49611d130c918d2bc808885b06d"
     },
     {
       "path": "scene/src/ns-vessels.mjs",
@@ -5293,7 +5293,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 8909,
-      "sha256": "72ddc7ba6ccbfb3c884ee5a6d78e00a6111cdd72809c5d284590bdbc4f947ae3"
+      "sha256": "894e3aae10be433e9bfba3bd1ced3a8dfee38298d30cad5dfbff5a1f710fbb58"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5393,6 +5393,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-03-classic-native-density-tissue",
-  "documentation_version": "experimental-2026-12-03-classic-camera-downloads"
+  "runtime_version": "experimental-2026-12-03-classic-touch-tutorial",
+  "documentation_version": "experimental-2026-12-03-classic-touch-tutorial"
 }

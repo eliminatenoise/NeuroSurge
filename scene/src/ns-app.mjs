@@ -5737,8 +5737,9 @@ export function instructionsState(s) {
 }
 
 /** Keep the free pointer controls visible while playing with an uncaptured mouse. */
-export function shellToastText(s, { dragLook = true } = {}) {
+export function shellToastText(s, { dragLook = true, touch = false } = {}) {
   if (!s || s.mode !== 'playing' || s.locked) return '';
+  if (touch) return dragLook ? SHELL_TEXT.touchLookHint : SHELL_TEXT.touchControlsHint;
   if (s.lockFailed) return SHELL_TEXT.lockRefused;
   return dragLook ? SHELL_TEXT.freeLookHint : SHELL_TEXT.lookOff;
 }
@@ -6600,10 +6601,10 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   el('span', 'ns-shell-setting-label', guideRow, guideText.escTitle);
   const guideToggle = button('ns-shell-secondary ns-shell-guide-toggle', guideRow, guideText.hide, 'guide-toggle');
   let guideActions = null;
-  if (visualGuide) guideActions = mountGuideActions(grpGuide, { onShow: () => onGuide?.('show'), onRestart: () => onGuide?.('restart'),
+  if (visualGuide) guideActions = mountGuideActions(grpGuide, { onShow: () => onGuide?.('show'), onRestart: () => onGuide?.('restart'), onSkip: () => onGuide?.('skip'),
     features: { ...GUIDE_FEATURES, jointAim: true } });
   else button('ns-shell-secondary ns-shell-guide-restart', guideRow, guideText.restart, 'guide-restart');
-  el('p', 'ns-shell-guidehelp', grpGuide, guideText.escHelp);
+  const guideHelp = el('p', 'ns-shell-guidehelp', grpGuide, guideText.escHelp);
 
   // R558: a picture of where the keys are, on the start page and the Esc page.
   const keyboard = text.keyboard ? buildKeyboardPicture(doc, card, text.keyboard) : null;
@@ -6710,7 +6711,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   };
 
   let mode = 'loading';
-  let dragLook = true;
+  let dragLook = true, touchGuide = false;
   let lastShell = null;
   let current = sanitizeSettings(settings);
   const showSettings = () => {
@@ -6788,7 +6789,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     }
   }
   function renderToast(s) {
-    const t = shellToastText(s, { dragLook });
+    const t = shellToastText(s, { dragLook, touch: touchGuide });
     if (t && toast.textContent !== t) toast.textContent = t;
     show(toast, t !== '');
   }
@@ -6892,6 +6893,12 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     setSettings: s => { current = sanitizeSettings(s); showSettings(); },
     /** R4-fix (M1): the Picture quality reload note ('' hides it). */
     setQualityNote: t => { const v = typeof t === 'string' ? t : ''; if (qualityNote.textContent !== v) qualityNote.textContent = v; qualityNote.hidden = v === ''; },
+    setGuideTouch(touch) {
+      touchGuide = touch;
+      if (lastShell) renderToast(lastShell);
+      guideActions?.setTouch(touch);
+      guideHelp.textContent = touch ? (guideActions ? guideText.touchGoals.help : guideText.touchGoals.skip) : guideText.escHelp;
+    },
     setGuideHidden: h => { guideToggle.textContent = h === true ? guideText.show : guideText.hide; },
     /** R558: the look-around hint's spot (CSS px: { left | right | centre, bottom, maxWidth, align }), or
      * null for its usual place (the style sheet's). Changes only the toast's inline position and width. */
@@ -7187,7 +7194,7 @@ export function start(params = {}) {
   // 17 November 2026 (less text; the brain as a control panel): the small layer that stays on screen while the
   // information cards are off (ns-quiet: the tip by the crosshair and one short prompt). Its root is the HUD root.
   let quietUi = null;
-  try { quietUi = createQuietUi({ doc, root: hudRoot }); } catch { quietUi = null; }
+  try { quietUi = createQuietUi({ doc, root: hudRoot, onSkip: queueGuideSkip }); } catch { quietUi = null; }
   const guideCues = viewGraph && typeof hudRoot?.closest === 'function' ? createGuideCues(hudRoot) : null;
   const brainCue = guideCues ? createBrainCue() : null; // (HUD74: the "Brain" ring's place, ns-cue-place)
   let quietRoot = null, quietLast = null;
@@ -8519,7 +8526,13 @@ export function start(params = {}) {
       onAmbient: viewGraph ? enabled => { ambientEnabled = enabled; renderRequested = true; } : null,
       onGuide: what => {
         const t = simState && Number.isFinite(simState.t) ? simState.t : 0;
-        guide = what === 'restart' ? NG.restartGuide(guide, t) : what === 'show' || guide.hidden ? NG.showGuide(guide, t) : NG.hideGuide(guide);
+        if (what === 'skip') {
+          const goalId = NG.currentGoal(guide);
+          if (!guide.tutorial || !goalId) return;
+          guide = NG.guideStep(guide, [{ type: 'skip', goalId }], t);
+        } else {
+          guide = what === 'restart' ? NG.restartGuide(guide, t) : what === 'show' || guide.hidden ? NG.showGuide(guide, t) : NG.hideGuide(guide);
+        }
         saveGuide();
         if (shell) shell.setGuideHidden(guide.hidden);
       },
@@ -8547,10 +8560,16 @@ export function start(params = {}) {
     obj.addEventListener(type, fn, opts);
     pageListeners.push([obj, type, fn, opts]);
   };
-  const tutorialPointer = event => { touchTutorial = event.pointerType === 'touch'; };
+  shell?.setGuideTouch(touchTutorial);
+  function setGuideTouch(touch) {
+    if (touch === touchTutorial) return;
+    touchTutorial = touch;
+    shell?.setGuideTouch(touch);
+  }
+  const tutorialPointer = event => setGuideTouch(event.pointerType === 'touch');
   listen(view, 'pointerdown', tutorialPointer, { capture: true, passive: true });
   listen(view, 'pointermove', tutorialPointer, { capture: true, passive: true });
-  listen(view, 'keydown', () => { touchTutorial = false; }, { capture: true, passive: true });
+  listen(view, 'keydown', () => setGuideTouch(false), { capture: true, passive: true });
   // 19 November 2026 (found with random input). THE WHEEL NEVER LEAVES THE GAME. The game has no use for the wheel, and
   // a wheel turn the page does not use goes to the browser: in Chromium on Linux a turn with Shift held goes BACK in
   // the browser's history (measured: Shift, a pointer move, one wheel turn, and the game was gone to the page before
@@ -8582,13 +8601,18 @@ export function start(params = {}) {
     if (t.open && mode !== 'more' && mode !== 'off') setInfoRead('more', { open: false });
     else if (!t.open && mode === 'more' && !t.hidden) setInfoRead('read', { open: false });
   }, true);
+  function queueGuideSkip() {
+    if (!shellIsPlaying(shellState) || !guide?.tutorial || guide.hidden) return;
+    const goalId = NG.currentGoal(guide);
+    if (goalId) guideAsyncEvents.push({ type: 'skip', goalId });
+  }
   // 19 November 2026 (EASE, the playable tutorial: "a way to skip"): Enter passes the step that shows, while playing
   // and only while a step shows. A focused button or field keeps its own Enter.
   listen(view, 'keydown', e => {
     if (!e || e.code !== 'Enter' || e.repeat || e.isTrusted !== true || !shellIsPlaying(shellState)) return;
     const t = e.target;
     if (t && typeof t.matches === 'function' && t.matches('button, a[href], input, select, textarea, summary')) return;
-    if (guide && guide.tutorial === true && !guide.hidden && NG.currentGoal(guide) !== null) guideAsyncEvents.push({ type: 'skip' });
+    queueGuideSkip();
   }, true);
   listen(doc, 'pointerlockchange', () => observePointerLock(clockMs()));
   listen(doc, 'pointerlockerror', () => {
@@ -9133,6 +9157,7 @@ export function start(params = {}) {
             cs = down ? gated.keyDown(cs, 'Space', at, {directGrip:true}) : gated.keyUp(cs, 'Space', at, {releaseGrip:true});
           },
           onView() { cs = gated.toggleView(cs, clockMs()); canvas.focus?.({preventScroll:true}); },
+          onInfo: toggleInfoDetail,
           onPause() { dispatch({type:'pause'}); exitLock(); }
         });
         touchHolds.setPlayable(shellIsPlaying(shellState) && !shellState.contextLost);
@@ -10037,6 +10062,7 @@ export function start(params = {}) {
         if (!LIMB_KEYS.on || !(n >= 1 && n <= LIMB_KEYS.order.length)) return;
         aimPractice = null;
         limbControlPicked = true;
+        const previous = limbChoice;
         limbChoice = n;
         const limb = LIMB_KEYS.order[n - 1];
         setLimbLatch(limb === 'leftArm' ? null : limb);
@@ -10064,7 +10090,7 @@ export function start(params = {}) {
         if (back) { back.stale = true; leftKept = null; }
         limbHold = back; // (the hold takes the new limb up where it is)
         holdWaitLook = null; // (r30, HOLD_BODY waitLook: taken again if the new limb waits)
-        guideAsyncEvents.push({ type: 'limbChoice', n }); // (the tutorial's step for the limb keys)
+        guideAsyncEvents.push({ type: 'limbChoice', n, previous }); // (the tutorial's step for the limb keys)
         drawLimbHud();
       }
       /** A double click's step: on to the next limb, turning round at either end (1, 2, 3, 4, 3, 2, 1 ...). */
@@ -10081,7 +10107,7 @@ export function start(params = {}) {
             const box = doc.createElement('div');
             box.className = 'ns-limbs';
             box.setAttribute('role', 'group');
-            box.setAttribute('aria-label', 'Which limb the keys move');
+            box.setAttribute('aria-label', 'Choose a limb to move');
             box.inert = !shellIsPlaying(shellState) || shellState.contextLost;
             const chips = LIMB_KEYS.names.map((name, i) => {
               const c = doc.createElement('button');
@@ -10254,9 +10280,11 @@ export function start(params = {}) {
         return { root: ends.root, bend, frame: ends.frame, end: ends.end };
       }
       /** { x, y } of the ring, as shares of the picture, or null (the caller then uses the wrist or ankle as before). */
-      function limbCuePlace(limb, ends, o, width, height, busy) {
+      function limbCuePlace(limb, ends, o, width, height, busy, touchDrag = false) {
         if (!LIMB_CUE.on || !ends || !sceneFn('projectWorld') || !sceneFn('controlLayersAt')) return null;
-        if (limbCueSt.limb !== limb) limbCueSt = { limb, idx: 0, found: null, checkedAt: -Infinity, tries: 0 };
+        if (limbCueSt.limb !== limb || Boolean(limbCueSt.touchDrag) !== touchDrag) {
+          limbCueSt = { limb, touchDrag, idx: 0, found: null, checkedAt: -Infinity, tries: 0 };
+        }
         const st = limbCueSt, path = limbCuePath(limb, ends, o);
         const screenOf = r => {
           const w = limbCuePoint(path, r), q = w ? callScene('projectWorld', { cue: w })?.cue : null;
@@ -10264,11 +10292,39 @@ export function start(params = {}) {
           const x = q.x * width + r.dx, y = q.y * height + r.dy;
           return x >= 10 && y >= 10 && x <= width - 10 && y <= height - 10 ? { x, y } : null;
         };
-        const takesAt = (x, y) => { const it = itemFromTargets(targetsAt(x, y)); return Boolean(it && it.target === 'limb' && it.limb === limb); };
+        const takesAt = (x, y) => {
+          if (touchDrag) {
+            const r = canvas.getBoundingClientRect();
+            const top = doc.elementFromPoint(r.left + x * r.width / width, r.top + y * r.height / height);
+            if (top !== canvas || usableArrowHitAt(x, y) !== null) return false;
+          }
+          const it = itemFromTargets(targetsAt(x, y));
+          return Boolean(it && it.target === 'limb' && it.limb === limb);
+        };
         const takes = r => { const at = screenOf(r); return Boolean(at) && takesAt(at.x, at.y); };
         // (the whole ring on the limb: its middle and four places LIMB_CUE.ringPx from it; asked only where the middle
         // already takes the limb, and no longer asked for once every place has been tried without one)
         const whole = r => { const at = screenOf(r), d = LIMB_CUE.ringPx; return Boolean(at) && takesAt(at.x, at.y) && takesAt(at.x + d, at.y) && takesAt(at.x - d, at.y) && takesAt(at.x, at.y + d) && takesAt(at.x, at.y - d); };
+        if (touchDrag) {
+          // A projected wrist can be behind the brain, a touch control, or another part.
+          // Draw the touch square only where pressing its centre starts this limb's drag.
+          if (busy) return null;
+          if (st.found) {
+            const at = screenOf(st.found);
+            if (at && takesAt(at.x, at.y)) return { x: at.x / width, y: at.y / height };
+            st.found = null;
+          }
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const recipe = LIMB_CUE_RECIPES[st.idx++ % LIMB_CUE_RECIPES.length];
+            const at = screenOf(recipe);
+            st.tries++;
+            if (at && takesAt(at.x, at.y)) {
+              st.found = recipe;
+              return { x: at.x / width, y: at.y / height };
+            }
+          }
+          return null;
+        }
         if (!busy) {
           if (st.found) { if (frames - st.checkedAt >= LIMB_CUE.checkFrames) { st.checkedAt = frames; if (!takes(st.found)) { st.found = null; st.idx = 0; } } }
           // (after two rounds of every place with none found, the limb is behind something for now: one try every
@@ -14797,7 +14853,7 @@ export function start(params = {}) {
           // ns-quiet tipKeepsSide)
           const tipMoving = movementRuns(out && out.motion);
           quietUi.update(quietArgs = { avoid: handBox, cards: tipModel ? tipCards(now, tipModel.key, typeof quietUi.tipCovers === 'function' && quietUi.tipCovers(), guideNow && guideNow.visible && !guideNow.finished ? guideNow.goalId : null) : null, moving: tipMoving, show: quietOn || lostOnly, tip: tipModel, side: tipArea && tipArea.hemisphere === (BRAIN_FRONT_DOWN ? 'right' : 'left') ? 'left' : null, prompt: quietOn ? quietPromptText(guideNow, NT.GUIDE.short) : '',
-            count: quietOn ? quietPromptCount(guideNow) : '', skip: quietOn && guideNow && guideNow.visible && !guideNow.finished && guide.tutorial === true ? NT.GUIDE.short.skip : '',
+            count: quietOn ? quietPromptCount(guideNow) : '', skip: quietOn && guideNow && guideNow.visible && !guideNow.finished && guide.tutorial === true ? (touchTutorial ? NT.GUIDE.touchGoals.skip : NT.GUIDE.short.skip) : '',
             // (24 November 2026, FREE_AIM: beside the aim; a free pointer that is not the aim has only the Space line there)
             // (25 November 2026, section 217: in a window taller than wide the words of a lost view stand a third of the
             // way down: in the middle they lay on the hint and on the colour key, which fill the lower half there)
@@ -14821,8 +14877,9 @@ export function start(params = {}) {
             let limb = null;
             if (limbKeysStep) {
               const ends = limbEnds(selectedLimb, out);
-              limb = guidePoint(ends?.frame, NT.GRASP_INFO.chosen[selectedLimb]);
-              const at = ends ? limbCuePlace(selectedLimb, ends, out, size.width, size.height, holdBusy() || Boolean(cs.button && cs.button.down) || camPose.moving === true) : null;
+              const touchDrag = touchTutorial && step === 'dragLimb';
+              if (!touchDrag) limb = guidePoint(ends?.frame, NT.GRASP_INFO.chosen[selectedLimb]);
+              const at = ends ? limbCuePlace(selectedLimb, ends, out, size.width, size.height, holdBusy() || Boolean(cs.button && cs.button.down) || camPose.moving === true, touchDrag) : null;
               if (at) limb = { ...(limb || {}), x: at.x, y: at.y, visible: true, label: NT.GRASP_INFO.chosen[selectedLimb] };
             } else if (limbCueSt.limb !== null) limbCueSt = { limb: null, idx: 0, found: null, checkedAt: -Infinity, tries: 0 };
             // (24 November 2026, UI5: the words of a shown cue keep clear of the mirror body's head and neck, the labels,

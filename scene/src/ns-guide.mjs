@@ -276,9 +276,13 @@ export function guideStep(state, events = [], now = 0, opts = GUIDE_OPTIONS) {
       case 'limbDrag': if (isNum(ev.deg) && ev.deg >= (isNum(o.limbDragMinDeg) ? o.limbDragMinDeg : GUIDE_OPTIONS.limbDragMinDeg)) mark('dragLimb'); break;
       case 'jointAim': if ((s || state).view !== 'third' && isNum(ev.m) && ev.m >= o.jointAimMinM) mark('aimJoint'); break;
       // (another limb chosen: 2, 3 or 4, a double click, a click on the limb; choosing 1 again, the limb the game starts on, is not it)
-      case 'limbChoice': if (isNum(ev.n) && ev.n >= 2 && ev.n <= 4) mark('chooseLimb'); break;
+      case 'limbChoice': {
+        const changed = o.touch === true && Number.isInteger(ev.previous) ? ev.n !== ev.previous : ev.n >= 2;
+        if (Number.isInteger(ev.n) && ev.n >= 1 && ev.n <= 4 && changed) mark('chooseLimb');
+        break;
+      }
       case 'read': mark('readInfo'); break;
-      case 'skip': { const c = cur(); if (c && !(s || state).done[c]) { w().done[c] = true; skipped = true; } break; }
+      case 'skip': { const c = cur(); if (c && (!ev.goalId || ev.goalId === c) && !(s || state).done[c]) { w().done[c] = true; skipped = true; } break; }
       case 'glow': {
         const p = (s || state).glowPending;
         if (cur() !== 'glow' || !p || ev.onScreen === false || (isNum(ev.level) && !(ev.level > 0))) break;
@@ -390,7 +394,9 @@ export function guideView(state, now = 0, opts = GUIDE_OPTIONS) {
   if (s.hidden || s.paused) return base;
   if (id === null) {
     const shown = isNum(s.finishedAt) && nowOf(now) - s.finishedAt < o.finishS;
-    return { ...base, visible: shown, text: shown ? GUIDE.finished : '', line: shown ? GUIDE.finished : '' };
+    const finished = s.tutorial && o.touch === true ? GUIDE.touchGoals.finished : GUIDE.finished;
+    return { ...base, visible: shown, text: shown ? finished : '', line: shown ? finished : '',
+      ...(shown && s.tutorial && o.touch === true ? { touchPrompt: finished } : {}) };
   }
   let text = s.tutorial ? (GUIDE.tutorialGoals[id] ?? GUIDE.goals[id]) : GUIDE.goals[id];
   if (id === 'moveHand' && s.axes.x !== s.axes.z) text = s.axes.z ? GUIDE.partial.moveHandNeedX : GUIDE.partial.moveHandNeedZ;
@@ -410,8 +416,14 @@ export function guideView(state, now = 0, opts = GUIDE_OPTIONS) {
   const nice = isNum(s.flashUntil) && nowOf(now) < s.flashUntil;
   let touchPrompt = '';
   if (s.tutorial && o.touch === true) {
-    if (id === 'lookStrip') touchPrompt = s.lookStill ? GUIDE.touchGoals.lookStripStill : GUIDE.touchGoals.lookStrip;
-    if (id === 'pressArea') touchPrompt = s.pressStill ? GUIDE.touchGoals.pressAreaStill : GUIDE.touchGoals.pressArea;
+    touchPrompt = GUIDE.touchGoals[id] || '';
+    if (id === 'lookStrip' && s.lookStill) touchPrompt = GUIDE.touchGoals.lookStripStill;
+    if (id === 'pressArea' && s.pressStill) touchPrompt = GUIDE.touchGoals.pressAreaStill;
+    if (id === 'aimJoint' && s.view === 'third') touchPrompt = GUIDE.touchGoals.aimJointOutside;
+    if (id === 'thirdPerson' && s.view === 'third') touchPrompt = GUIDE.touchGoals.thirdPersonBack;
+    if (id === 'moveHand' && s.axes.x !== s.axes.z) {
+      touchPrompt = s.axes.z ? GUIDE.touchGoals.moveHandNeedX : GUIDE.touchGoals.moveHandNeedZ;
+    }
     if (touchPrompt) text = touchPrompt;
   }
   return { ...base, visible: true, text, line: guideLine(base.step, total, text, nice), nice, ...(touchPrompt ? { touchPrompt } : {}) };

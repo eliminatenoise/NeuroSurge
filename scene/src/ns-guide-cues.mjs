@@ -342,7 +342,7 @@ export function createGuideCues(host, { prompt: givenPrompt = null } = {}) {
       descriptionLink(prompt, description.id, true);
       lastChild = prompt.firstChild;
     }
-    if (active) setGesture(GESTURES[step] || '');
+    if (active) setGesture(g.touchPrompt ? '' : GESTURES[step] || '');
     lastStep = step;
     const motor = AREA_STEPS.has(step) && validPoint(input.motor) ? input.motor : null;
     const limb = (motor || LIMB_STEPS.has(step)) && validPoint(input.limb) ? input.limb : null;
@@ -386,20 +386,20 @@ export function createGuideCues(host, { prompt: givenPrompt = null } = {}) {
 
 /** User-initiated actions. The embedding shell supplies the existing show and
  * restart callbacks. Simply opening the instructions does not alter progress. */
-export function mountGuideActions(host, { onShow, onRestart, features = {}, installed = {} } = {}) {
+export function mountGuideActions(host, { onShow, onRestart, onSkip, features = {}, installed = {} } = {}) {
   const details = element(host, 'details', 'ns-guide-actions');
   const heading = element(details, 'summary', 'ns-guide-summary', GUIDE.cue.guide);
   element(details, 'h3', 'ns-guide-subheading', GUIDE.cue.simpleHeading);
   const list = element(details, 'ol', 'ns-guide-steps');
-  for (const step of tutorialGoalIds(features)) {
-    element(list, 'li', '', GUIDE.tutorialGoals[step] ?? GUIDE.goals[step]);
-  }
+  const steps = tutorialGoalIds(features).map(step => ({
+    step, row: element(list, 'li', '', GUIDE.tutorialGoals[step] ?? GUIDE.goals[step])
+  }));
   element(details, 'p', 'ns-guide-note', GUIDE.cue.limits);
-  element(details, 'p', 'ns-guide-note', GUIDE.cue.progress);
+  const progress = element(details, 'p', 'ns-guide-note', GUIDE.cue.progress);
   if (features.jointAim === true) element(details, 'p', 'ns-guide-note', GUIDE.cue.jointHelp);
   if (installed.directions === true) element(details, 'p', 'ns-guide-note', GUIDE.cue.directions);
   if (installed.camera === true) element(details, 'p', 'ns-guide-note', GUIDE.cue.camera);
-  for (const [label, callback] of [[GUIDE.cue.resume, onShow], [GUIDE.cue.restart, onRestart]]) {
+  for (const [label, callback] of [[GUIDE.cue.resume, onShow], [GUIDE.touchGoals.skip, onSkip], [GUIDE.cue.restart, onRestart]]) {
     if (typeof callback !== 'function') continue;
     const button = element(details, 'button', 'ns-guide-action', label);
     button.type = 'button';
@@ -407,8 +407,15 @@ export function mountGuideActions(host, { onShow, onRestart, features = {}, inst
   }
   const technical = element(details, 'details', 'ns-guide-technical');
   element(technical, 'summary', 'ns-guide-summary', GUIDE.cue.technicalHeading);
-  element(technical, 'p', 'ns-guide-note', GUIDE.cue.technical);
+  const technicalNote = element(technical, 'p', 'ns-guide-note', GUIDE.cue.technical);
   return {
+    setTouch(touch) {
+      for (const { step, row } of steps) {
+        row.textContent = (touch && GUIDE.touchGoals[step]) || GUIDE.tutorialGoals[step] || GUIDE.goals[step];
+      }
+      progress.textContent = touch ? GUIDE.touchGoals.progress : GUIDE.cue.progress;
+      technicalNote.textContent = touch ? GUIDE.touchGoals.technical : GUIDE.cue.technical;
+    },
     open() { details.open = true; heading.focus(); },
     dispose() { details.remove(); }
   };

@@ -8,7 +8,13 @@ The motor strip doubles as an input device. Selecting a mapped area triggers a s
 
 In both renderers, reflected light changes across the body, mirror and brain during play. With the pointer free, its screen position sets a local surface highlight. A touch leaves the highlight briefly visible after release. The lighting changes neither the camera position nor the simulated joint angles. Pause and the device’s reduced-motion setting stop the automatic light. The examination light is a rendering effect. The separate electrical overlay shows unitless simulated activity. Neither measures tissue activity. In browsers with custom text highlights, hovering or pressing marks the individual letter in a game label, control or credit. The original link or control still receives the action.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-camera-downloads-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+
+## Touch tutorial
+
+On touch, the limb-name buttons select the limb. A vertical slide on empty space in eye view must move its wrist or ankle at least 2.5 cm relative to the joint. The arrow lesson requires movement along both axes. Drag an exposed limb through at least 12 degrees. The touch square marks a point that can select the indicated limb. If it is hidden, use **View** to change the angle.
+
+Hold **Grip**, carry the brain at least 0.2 game metres with the arrows or turn the held brain through at least 0.12 radians, then release. Drag the brain to turn it in the next lesson. Switch **View** for at least one second of game time, then switch back. **Info** cycles the information display. Tap **Skip step** on the card to pass only that step. From the pause menu, choose **View tutorial**, then tap **Skip step**.
 
 ## Input and movement
 

@@ -124,7 +124,7 @@ export function tipTeachNow(presses) {
 /** The prompt's words for a guide view (ns-guide guideView) and the short lines (ns-text GUIDE.short), or '' (pure). */
 export function quietPromptText(guide, short) {
   if (!guide || guide.visible !== true || !short || typeof short !== 'object') return '';
-  if (guide.finished) return str(short.finished);
+  if (guide.finished) return str(guide.touchPrompt) || str(short.finished);
   const partial = guide.text && short.byText && typeof short.byText === 'object' ? str(short.byText[guide.text]) : '';
   const words = str(guide.touchPrompt) || partial || str(short[guide.goalId]);
   if (!words) return '';
@@ -367,7 +367,7 @@ export function tipKeepsSide({ kept, rule, ruleSince = 0, now = 0, moving = fals
 }
 const nowMs = () => (typeof performance !== 'undefined' && performance && typeof performance.now === 'function' ? performance.now() : Date.now());
 
-export function createQuietUi({ doc, root }) {
+export function createQuietUi({ doc, root, onSkip }) {
   const el = (tag, cls, parent) => { const e = doc.createElement(tag); e.className = cls; parent.appendChild(e); return e; };
   const layer = el('div', 'ns-quiet', root);
   const tip = el('div', 'ns-tip', layer);
@@ -387,8 +387,12 @@ export function createQuietUi({ doc, root }) {
   promptCount.hidden = true;
   const promptWords = el('span', 'ns-prompt-words', prompt);
   promptWords.setAttribute('role', 'status');
-  const promptSkip = el('span', 'ns-prompt-skip', prompt);
-  promptSkip.setAttribute('aria-hidden', 'true');
+  const promptSkip = el(onSkip ? 'button' : 'span', 'ns-prompt-skip', prompt);
+  if (onSkip) {
+    promptSkip.type = 'button';
+    promptSkip.setAttribute('aria-label', 'Skip current tutorial step');
+    promptSkip.addEventListener('click', onSkip);
+  } else promptSkip.setAttribute('aria-hidden', 'true');
   promptSkip.hidden = true;
   let tipKey = null, promptText = '', countText = '', skipText = '', placeKey = '', shown = true;
   let kept = null, covering = false; // (hunt of update 78, finding 9: the tip's place and what it was chosen for, tipStays; and whether it lies on a box)

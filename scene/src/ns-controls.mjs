@@ -1776,7 +1776,7 @@ export function gripInputSources(base) {
 
 const TOUCH_DIRECTIONS = Object.freeze({forward:[0,1], back:[0,-1], left:[-1,0], right:[1,0]});
 
-export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause}) {
+export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, onInfo}) {
   const holds = new Map();
   const removers = [];
   const buttons = Array.from(panel.querySelectorAll('button[data-hold]'));
@@ -1860,6 +1860,7 @@ export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause}) {
     const action = e.target.closest?.('button[data-control]')?.dataset.control;
     if (action === 'view') onView();
     if (action === 'pause') onPause();
+    if (action === 'info') onInfo?.();
   });
   visibility();
   return {
