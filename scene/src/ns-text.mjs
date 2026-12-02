@@ -515,15 +515,8 @@ export const SHELL = deepFreeze({
   },
   // R4-integrator (D8): the Esc-page picture-quality setting (option names in QUALITY_LABELS).
   quality: 'Picture quality',
-  // R4-polish: "softer" was not what a player sees on a software renderer (a half-size, blockier picture); say it plainly.
-  // R558: the thin dark outlines between limbs are drawn at every quality; the soft shading in the creases
-  // only at full quality (High, or Auto on a fast computer).
-  // R558: the help is two short sentences; the outline and crease detail is in the player guide.
-  qualityHelp: 'Auto keeps the game smooth. Low draws a simpler, less sharp picture for slow computers. The colours and ' +
-    'what they mean stay the same.',
-  // R4-fix (code review M1): edge smoothing is chosen when the page loads; after a Low start, High is fully sharp only
-  // after a reload.
-  qualityReload: 'Reload the page for the sharpest edges.',
+  qualityHelp: 'On phones, Auto and Low use simpler surfaces. High adds surface detail. All three use the screen’s pixel density. On desktop, Low can also reduce the drawing resolution.',
+  qualityReload: 'On desktop, reload to change edge smoothing.',
   // R5-text (D15, optional Esc-page setting "Body Worlds layers: on / off"; option names in BODY_WORLDS.on / .off).
   bodyWorlds: 'Lifted outer muscles (Body Worlds style)',
   bodyWorldsHelp: 'On lifts the outer muscles a little and draws every muscle a little fuller, so you can see the ' +

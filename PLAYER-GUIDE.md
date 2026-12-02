@@ -8,7 +8,7 @@ Point at the shoulder area of the brain and let the pointer rest there for a ten
 
 Press **E** for an outside view of the body and its mirror. Leave the camera still and watch the light move across their surfaces and the brain. Point at a surface to brighten that spot, or tap it for a brief highlight. The light changes how the model looks. It shows no recorded muscle or brain activity. Pause the game or turn on reduced motion in your device settings to stop the automatic light. With the pointer free, hover over a letter in a game label, control or credit, then press it to see the second highlight.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/repository-method-guides-20261202/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-mobile-native-20261202/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Move a body part from the brain
 
@@ -47,7 +47,7 @@ The game draws its own example of brain and muscle activity. It has no measureme
 
 ## Choose a download
 
-Both editions label the same 611 body structures and use the same rig, the joints and links that move the body. The surfaces are made of small triangles. The five Lite packs have 349,454 triangles, and the five Full packs have 1,048,620. The packs, index and rig together use 4,205,636 bytes in Lite and 5,995,969 bytes in Full. Those numbers cover the anatomy files. Lite also uses a smaller area of memory for drawing the scene. The menus and touch controls stay the same size. On iPhones, iPads and devices that tell the browser they have 4 GB of memory or less, the game starts with software drawing. That mode uses simpler lighting and textures. Choose Lightweight WebGL in the graphics menu to try the more detailed lighting.
+Both editions label the same 611 body structures and use the same rig, the joints and links that move the body. The surfaces are made of small triangles. The five Lite packs have 349,454 triangles, and the five Full packs have 1,048,620. The packs, index and rig together use 4,205,636 bytes in Lite and 5,995,969 bytes in Full. Those numbers cover the anatomy files. Both editions draw at the phone’s native screen resolution. Auto and Low use simpler shapes for the body and brain. High shows more surface detail. The menus and touch controls stay the same size as you switch settings. On iPhones, iPads and devices that tell the browser they have 4 GB of memory or less, the game starts with software drawing. That mode uses simpler lighting and textures. Choose Lightweight WebGL to try the graphics processor. If the browser reports that WebGL runs on the CPU, the game uses software drawing.
 
 The separate Movement mirror preview follows a point estimated from camera images and forecasts where it will be 120 milliseconds later. That horizon is about one eighth of a second. [Open Movement mirror Lite](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite)
 

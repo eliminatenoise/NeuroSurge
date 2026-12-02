@@ -237,7 +237,7 @@ export function brainBeatClock(epochMs = Date.now(), o = BRAIN_BEAT) {
 
 /**
  * The picture. THREE: the three.js module; canvas: a canvas or an OffscreenCanvas; width / height: CSS pixels;
- * pixelRatio: device pixels per CSS pixel (kept at most 1.5: this is a loading picture).
+ * pixelRatio: device pixels per CSS pixel supplied by the launcher.
  * Returns { add(kind, parsed), setProgress(fraction, finishing), resize(width, height, pixelRatio), frame(nowMs),
  * dispose(), state() }. add() takes a parseObjBytes result; frame() draws one picture.
  */
@@ -347,7 +347,7 @@ export function createAssemblyView({ THREE, canvas, width, height, pixelRatio = 
   };
   function resize(w, h, pr = pixelRatio) {
     W = Math.max(1, Math.floor(w)); H = Math.max(1, Math.floor(h));
-    renderer.setPixelRatio(Math.min(1.5, Math.max(0.5, pr || 1)));
+    renderer.setPixelRatio(Number.isFinite(pr) && pr > 0 ? pr : 1);
     renderer.setSize(W, H, false);
     const aspect = W / H;
     camera.aspect = aspect;

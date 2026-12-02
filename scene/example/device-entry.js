@@ -9,6 +9,7 @@ export function installGraphicsRoute(startModules) {
     || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
   const handheld = appleHandheld || /Android|Mobile/i.test(navigator.userAgent)
     || (matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) <= 900);
+  window.__nsHandheldDisplay = handheld;
   const lowMemory = navigator.deviceMemory > 0 && navigator.deviceMemory <= 4;
   const prefersCompact = requested === 'software' || requested === 'compact' || edition === 'lite' || handheld || lowMemory;
   const compactByDefault = liteDownload || (requested !== 'detail' && prefersCompact);

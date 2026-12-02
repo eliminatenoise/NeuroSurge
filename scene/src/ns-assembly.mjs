@@ -196,7 +196,7 @@ export function startAssembly({ host, win = globalThis.window, doc = globalThis.
     startedAtMs: Math.round(startedAtMs), firstPartMs: null, early: 0, again: 0 };
   let canvas = null, worker = null, local = null, localQueue = [], raf = 0, lastBytesAt = 0;
   let staticOverlay = null, staticProgress = null;
-  const size = () => ({ width: Math.max(1, win.innerWidth || 1), height: Math.max(1, win.innerHeight || 1), pixelRatio: Math.min(1.5, win.devicePixelRatio || 1) });
+  const size = () => ({ width: Math.max(1, win.innerWidth || 1), height: Math.max(1, win.innerHeight || 1), pixelRatio: win.__nsHandheldDisplay ? (win.devicePixelRatio || 1) : Math.min(1.5, win.devicePixelRatio || 1) });
   const post = (m, transfer) => { if (worker) { try { worker.postMessage(m, transfer || []); } catch (err) { st.error = String(err && err.message || err); } } };
   const onResize = () => { const s = size(); if (worker) post({ type: 'resize', ...s }); else if (local) local.view.resize(s.width, s.height, s.pixelRatio); };
 

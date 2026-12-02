@@ -21,7 +21,7 @@ function meshTopology(geometry, start, count, cells) {
     vertices = [],
     triangles = [];
   const get = (i) => (index ? index.getX(i) : i);
-  if (count < 240 || !cells) {
+  if (!cells) {
     const found = new Map();
     for (let i = start; i + 2 < end; i += 3) {
       for (let j = 0; j < 3; j++) {
@@ -96,8 +96,9 @@ const byDrawOrder = (a, b) =>
   a.o.renderOrder - b.o.renderOrder ||
   (a.m.transparent ? b.d - a.d : a.d - b.d);
 
-export function createCanvasSceneRenderer({ THREE, canvas }) {
+export function createCanvasSceneRenderer({ THREE, canvas, handheldDisplay = false }) {
   const doc = canvas.ownerDocument;
+  let mobileHighDetail = false;
   // A canvas can own only one kind of context. Keep the real input canvas in its
   // original DOM position after WebGL loss and put the drawing surface directly over it.
   const screen = doc.createElement('canvas');
@@ -149,6 +150,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     ratio = 1,
     image,
     rgba,
+    colourWords,
     zbuf,
     motorMask,
     clearColor = new THREE.Color(0x080c12),
@@ -196,13 +198,13 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
   const canvasStyle = () => {
     screen.style.left = canvas.offsetLeft + 'px';
     screen.style.top = canvas.offsetTop + 'px';
-    screen.style.width = canvas.clientWidth + 'px';
-    screen.style.height = canvas.clientHeight + 'px';
+    screen.style.width = cssW + 'px';
+    screen.style.height = cssH + 'px';
   };
   function resize(width, height, pr) {
     cssW = Math.max(1, width);
     cssH = Math.max(1, height);
-    ratio = Math.min(pr || 1, 1, Math.sqrt(68000 / (cssW * cssH)));
+    ratio = handheldDisplay ? (Number.isFinite(pr) && pr > 0 ? pr : 1) : Math.min(pr || 1, 1, Math.sqrt(68000 / (cssW * cssH)));
     w = Math.max(1, Math.round(cssW * ratio));
     h = Math.max(1, Math.round(cssH * ratio));
     if (screen.width !== w || screen.height !== h || !image) {
@@ -210,6 +212,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       screen.height = h;
       image = ctx.createImageData(w, h);
       rgba = image.data;
+      colourWords = new Uint32Array(rgba.buffer, rgba.byteOffset, w * h);
       zbuf = new Float32Array(w * h);
       motorMask = new Uint8Array(w * h);
     }
@@ -227,27 +230,23 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     clip[2] = clamp(Math.ceil(((r0 + r2) * w) / cssW), 0, w);
     clip[3] = clamp(Math.ceil(((cssH - r1) * h) / cssH), 0, h);
   }
+  const clearBytes = new Uint8Array([0, 0, 0, 255]);
+  const clearWord = new Uint32Array(clearBytes.buffer);
   function clear(color = true, depth = true, c = clearColor) {
     if (!image) return;
     area();
-    const red = byte(c.r),
-      green = byte(c.g),
-      blue = byte(c.b);
-    for (let y = clip[1]; y < clip[3]; y++)
-      for (let x = clip[0]; x < clip[2]; x++) {
-        const i = y * w + x,
-          j = i * 4;
-        if (depth) {
-          zbuf[i] = Infinity;
-          motorMask[i] = 0;
-        }
-        if (color) {
-          rgba[j] = red;
-          rgba[j + 1] = green;
-          rgba[j + 2] = blue;
-          rgba[j + 3] = 255;
-        }
+    clearBytes[0] = byte(c.r);
+    clearBytes[1] = byte(c.g);
+    clearBytes[2] = byte(c.b);
+    function clearRange(start, end) {
+      if (depth) {
+        zbuf.fill(Infinity, start, end);
+        motorMask.fill(0, start, end);
       }
+      if (color) colourWords.fill(clearWord[0], start, end);
+    }
+    if (clip[0] === 0 && clip[2] === w) clearRange(clip[1] * w, clip[3] * w);
+    else for (let y = clip[1]; y < clip[3]; y++) clearRange(y*w + clip[0], y*w + clip[2]);
   }
   let spotX = 0, spotY = 0, spotWidth = 1, spotStrength = 0, specimen = false;
   let corticalPass = false,
@@ -290,6 +289,55 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
   }
   // Fills the triangle whose corners are at offsets a, b and c of P (screen x, y, depth). Its colour is at offset ca of
   // C (bytes); with blend, the colours of corners b and c are at cb and cc and are interpolated across the triangle.
+  // Rasterize the flat mobile faces at the display's pixel centres. Sorting the three
+  // corners gives the exact horizontal coverage for each scanline, including its depth.
+  const faceBytes = new Uint8Array([0, 0, 0, 255]);
+  const faceWord = new Uint32Array(faceBytes.buffer);
+  function nativeFace(P, a, b, c, C, ca, cb, cc, blend, det) {
+    const ax = P[a], ay = P[a+1], az = P[a+2];
+    const dx1 = P[b]-ax, dy1 = P[b+1]-ay, dz1 = P[b+2]-az;
+    const dx2 = P[c]-ax, dy2 = P[c+1]-ay, dz2 = P[c+2]-az;
+    const dzdx = (dz1*dy2-dz2*dy1)/det, dzdy = (dx1*dz2-dx2*dz1)/det;
+    let low=a, mid=b, high=c;
+    if (P[low+1] > P[mid+1]) [low,mid]=[mid,low];
+    if (P[mid+1] > P[high+1]) [mid,high]=[high,mid];
+    if (P[low+1] > P[mid+1]) [low,mid]=[mid,low];
+    const xLo=P[low], yLo=P[low+1], xMid=P[mid], yMid=P[mid+1], xHi=P[high], yHi=P[high+1];
+    const from=Math.max(clip[1], Math.ceil(yLo-.5)), until=Math.min(clip[3], Math.ceil(yHi-.5));
+    if (from>=until) return;
+    const spine=(xHi-xLo)/(yHi-yLo);
+    const first=yMid>yLo ? (xMid-xLo)/(yMid-yLo) : 0;
+    const second=yHi>yMid ? (xHi-xMid)/(yHi-yMid) : 0;
+    let light=1;
+    if (specimen && spotStrength>0) {
+      const sx=((ax+P[b]+P[c])/3-spotX)*spotWidth, sy=((ay+P[b+1]+P[c+1])/3-spotY)*spotWidth;
+      light+=spotStrength*.45*Math.max(0,1-sx*sx-sy*sy)**2;
+    }
+    for (let k=0;k<3;k++) faceBytes[k]=Math.round(clamp((blend ? (C[ca+k]+C[cb+k]+C[cc+k])/3 : C[ca+k])*light,0,255));
+    const packed=faceWord[0], solid=drawOpacity>=.998, writeDepth=drawDepthWrite || corticalPass;
+    const r=faceBytes[0]*drawOpacity, g=faceBytes[1]*drawOpacity, blue=faceBytes[2]*drawOpacity, back=1-drawOpacity;
+    let painted=0;
+    for (let y=from;y<until;y++){
+      const sy=y+.5, xA=xLo+(sy-yLo)*spine;
+      const xB=sy<yMid ? xLo+(sy-yLo)*first : xMid+(sy-yMid)*second;
+      const left=Math.max(clip[0],Math.ceil(Math.min(xA,xB)-.5));
+      const right=Math.min(clip[2],Math.ceil(Math.max(xA,xB)-.5));
+      let z=az+(left+.5-ax)*dzdx+(sy-ay)*dzdy;
+      const row=y*w, end=row+right;
+      for(let i=row+left;i<end;i++,z+=dzdx){
+        if(z< -1.00001 || z>1.00001 || (drawDepthTest && z>zbuf[i]+1e-6) || (corticalPass && motorMask[i])) continue;
+        if(writeDepth) zbuf[i]=z;
+        if(motorPass) motorMask[i]=1;
+        if(solid) colourWords[i]=packed;
+        else {
+          const k=4*i;
+          rgba[k]=r+rgba[k]*back; rgba[k+1]=g+rgba[k+1]*back; rgba[k+2]=blue+rgba[k+2]*back;
+        }
+        painted++;
+      }
+    }
+    diagnostics.visiblePixels+=painted;
+  }
   function raster(P, a, b, c, C, ca, cb, cc, blend) {
     const opacity = drawOpacity,
       depthTest = drawDepthTest,
@@ -307,6 +355,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       dy2 = cy - ay;
     const det = dx1 * dy2 - dy1 * dx2;
     if (Math.abs(det) < 0.01) return;
+    if (handheldDisplay) { nativeFace(P,a,b,c,C,ca,cb,cc,blend,det); return; }
     const x0 = Math.max(clip[0], Math.floor(Math.min(ax, bx, cx))),
       x1 = Math.min(clip[2] - 1, Math.ceil(Math.max(ax, bx, cx))),
       y0 = Math.max(clip[1], Math.floor(Math.min(ay, by, cy))),
@@ -516,8 +565,9 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       rc = { source: g.attributes.position, index: g.index, lods: new Map(), start: -1, count: -1, cells: -1, top: null };
       cache.set(g, rc);
     }
-    const cells =
-      count < 240 ? 0 : corticalPass ? 42 : pxSize < 14 ? 3 : pxSize < 45 ? 4 : pxSize < 120 ? 6 : 9;
+    const cells = handheldDisplay
+      ? (count < 24 ? 0 : corticalPass ? (mobileHighDetail ? 18 : 12) : motorPass ? 8 : pxSize < 35 ? 2 : (mobileHighDetail ? 6 : 4))
+      : (count < 240 ? 0 : corticalPass ? 42 : pxSize < 14 ? 3 : pxSize < 45 ? 4 : pxSize < 120 ? 6 : 9);
     let top = rc.top;
     if (rc.start !== start || rc.count !== count || rc.cells !== cells) {
       const key = start + '/' + count + '/' + cells;
@@ -600,7 +650,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
               flatRGB[0] = byte(tint.getX(vertex) / intensity);
               flatRGB[1] = byte(tint.getY(vertex) / intensity);
               flatRGB[2] = byte(tint.getZ(vertex) / intensity);
-              segment(endA, endB);
+              segment(endA, endB, handheldDisplay ? Math.max(1, Math.round(ratio)) : 1);
             }
           }
           endA.set(endB);
@@ -610,7 +660,8 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     }
   }
   // A line from screen point a to b (x, y, depth).
-  function segment(a, b) {
+  function segment(a, b, width=1) {
+    const firstOffset=-Math.floor((width-1)/2), horizontal=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]);
     const n = Math.max(
       1,
       Math.min(2 * (w + h), Math.ceil(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))))
@@ -619,8 +670,11 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       const t = k / n,
         x = Math.round(a[0] + t * (b[0] - a[0])),
         y = Math.round(a[1] + t * (b[1] - a[1]));
-      if (x >= clip[0] && x < clip[2] && y >= clip[1] && y < clip[3])
-        pixel(x, y, a[2] + t * (b[2] - a[2]), drawDepthTest);
+      const z = a[2] + t * (b[2] - a[2]);
+      for (let offset=firstOffset;offset<firstOffset+width;offset++) {
+        const sx=horizontal ? x : x+offset, sy=horizontal ? y+offset : y;
+        if (sx >= clip[0] && sx < clip[2] && sy >= clip[1] && sy < clip[3]) pixel(sx,sy,z,drawDepthTest);
+      }
     }
     info.render.lines++;
   }
@@ -791,7 +845,8 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     sphere.copy(g.boundingSphere).applyMatrix4(matrix);
     if (o.frustumCulled && !frustum.intersectsSphere(sphere)) return;
     const dist = Math.max(camera.near, sphere.center.distanceTo(camera.position));
-    const projectedSize = (h * sphere.radius * Math.abs(camera.projectionMatrix.elements[5])) / dist;
+    const heightForDetail = handheldDisplay ? cssH : h;
+    const projectedSize = (heightForDetail * sphere.radius * Math.abs(camera.projectionMatrix.elements[5])) / dist;
     const start = Math.max(sub ? subStart ?? 0 : 0, g.drawRange.start, 0),
       end = Math.min(
         total,
@@ -895,6 +950,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     diagnostics,
     autoClear: true,
     render,
+    setMobileHighDetail(high) { mobileHighDetail = Boolean(high); },
     setDrawingBufferSize: resize,
     setSize: (a, b) => resize(a, b, ratio),
     setPixelRatio: (v) => resize(cssW, cssH, v),
@@ -922,8 +978,8 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     dispose: () => {
       screen.remove();
       image = null;
-      rgba = null;
-      zbuf = null;
+      rgba = colourWords = null;
+      zbuf = motorMask = null;
       capacity = 0;
       clipXYZW = new Float32Array(0);
       screenXYZ = new Float64Array(0);
@@ -932,6 +988,6 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       jobs.length = jobPool.length = 0;
     }
   };
-  resize(canvas.clientWidth || 1, canvas.clientHeight || 1, 1);
+  resize(canvas.clientWidth || 1, canvas.clientHeight || 1, handheldDisplay ? doc.defaultView.devicePixelRatio : 1);
   return api;
 }
