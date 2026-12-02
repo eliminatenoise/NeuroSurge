@@ -123,26 +123,47 @@ test('no movement is thrown past its own end: the end is a stop for the contract
   }
 });
 
-test('a movement that ends where the part already is strikes its stop: a short twitch you can see, then back (Message 204)', () => {
-  const { A, s } = started();
-  const dead = [['rh_jaw', 'rh_jaw_clench', 'jaw_open'], ['lh_jaw', 'lh_jaw_clench', 'jaw_open'], ['rh_throat', 'rh_throat_relax', 'hyoid_elev'],
-    ['lh_throat', 'lh_throat_relax', 'hyoid_elev'], ['lh_forearm', 'lh_r_supinate', 'r_pronation'], ['lh_hand', 'lh_r_together', 'r_finger_spread']];
-  for (const [rid, aid, j] of dead) {
-    assert.equal(A.binding.bodyActions.get(`${rid}/${aid}`).joints[j], REST[j], `${aid} ends where the start posture has it`);
-    const run = frames(A, A.stepGated(s, [press(rid, aid)], H).state, 150);
-    const far = Math.max(...run.map(t => Math.abs(t.bodyPos[j] - REST[j])));
-    const range = LIM[j][1] - LIM[j][0];
-    assert.ok(far > 5 && far <= Math.min(JOINT_LATCH.stopBounceMaxDeg, JOINT_LATCH.stopBounceShare * range) + 1e-6, `${aid}: twitch of ${far.toFixed(1)} degrees`);
-    assert.equal(last(run).bodyPos[j], REST[j], `${aid}: and back on its stop`);
+// 25 November 2026 (a play-through of update 78, finding 5): restated. These movements used to end where the start posture
+// had the part, at the joint's own stop, and "struck" it: the first and largest motion was the other way (the jaw opened
+// 12 degrees, the right palm turned 29 toward palm down) and under reduced motion nothing moved. Now each has room its own
+// way from the start (the jaw rests 3 open, the right forearm 20 short of palm up, the fingers and the throat bone go 5
+// past their rest), goes that way first, never the other way, reaches its end and returns, under reduced motion too.
+test('the movements that struck their stop go the way they are named first, never the other way, and return, under reduced motion too', () => {
+  const named = [['rh_jaw', 'rh_jaw_clench', 'jaw_open', -1], ['lh_jaw', 'lh_jaw_clench', 'jaw_open', -1], ['rh_throat', 'rh_throat_relax', 'hyoid_elev', -1],
+    ['lh_throat', 'lh_throat_relax', 'hyoid_elev', -1], ['lh_forearm', 'lh_r_supinate', 'r_pronation', -1], ['lh_hand', 'lh_r_together', 'r_finger_spread', -1]];
+  assert.equal(JOINT_LATCH.stopBounceShare, undefined, 'the stop bounce is gone');
+  for (const opts of [{}, { jointSpring: JOINT_LATCH.reducedMotion, armPoseTau: JOINT_LATCH.reducedArmPoseTau }]) {
+    const { A, s } = started(opts);
+    const rm = opts.jointSpring ? ' (reduced motion)' : '';
+    for (const [rid, aid, j, way] of named) {
+      const end = A.binding.bodyActions.get(`${rid}/${aid}`).joints[j], room = (end - REST[j]) * way;
+      assert.ok(room >= 3 - 1e-9 && end >= LIM[j][0] && end <= LIM[j][1], `${aid}: ${room} degrees of room its own way, inside the range`);
+      const run = frames(A, A.stepGated(s, [press(rid, aid)], H).state, 150);
+      const first = run.find(t => Math.abs(t.bodyPos[j] - REST[j]) > 1e-6);
+      assert.ok(first && (first.bodyPos[j] - REST[j]) * way > 0, `${aid}${rm}: the first motion is the named way`);
+      assert.ok(run.every(t => (t.bodyPos[j] - REST[j]) * way >= -1e-9), `${aid}${rm}: never the other way`);
+      const far = Math.max(...run.map(t => (t.bodyPos[j] - REST[j]) * way));
+      assert.ok(Math.abs(far - room) < 0.05, `${aid}${rm}: reaches its end (${far.toFixed(2)} of ${room})`);
+      assert.ok(Math.abs(last(run).bodyPos[j] - REST[j]) < 1e-6, `${aid}${rm}: and back`);
+    }
   }
-  // "Purse the lips" also wants the upper lip at its start angle: only the lips purse, the upper lip does not twitch
+  // "Purse the lips" also wants the upper lip at its start angle: only the lips purse, the upper lip does not move
+  const { A, s } = started();
   const purse = frames(A, A.stepGated(s, [press('rh_lips', 'rh_lip_purse')], H).state, 60);
   assert.ok(purse.every(t => t.bodyPos.upper_lip === REST.upper_lip));
-  // under reduced motion nothing bounces: these show their light only
-  const R = started({ jointSpring: JOINT_LATCH.reducedMotion, armPoseTau: JOINT_LATCH.reducedArmPoseTau });
-  const quiet = frames(R.A, R.A.stepGated(R.s, [press('rh_jaw', 'rh_jaw_clench')], H).state, 60);
-  assert.ok(quiet.every(t => t.bodyPos.jaw_open === REST.jaw_open));
-  assert.ok(quiet.some(t => t.regionActivity.rh_jaw > 0.9));
+});
+
+test('a movement with no room (the part placed at its end) shows its light only: no kick, so it is never thrown the other way', () => {
+  const { A, s } = started();
+  // the right forearm put back on palm up (the limb turn's underside end), the left knee put straight by a drag
+  for (const [joints, rid, aid, j] of [[{ r_pronation: 0 }, 'lh_forearm', 'lh_r_supinate', 'r_pronation'], [{ knee_ext_L: 0 }, 'rh_knee', 'rh_knee_extend', 'knee_ext_L']]) {
+    const placed = last(frames(A, A.step(s, [{ type: 'limbPose', joints, at: 0 }], H), 30));
+    assert.equal(placed.bodyPos[j], joints[j]);
+    const run = frames(A, A.stepGated(placed, [press(rid, aid)], H).state, 90);
+    // (update 80: the palm was thrown 29.6 degrees toward palm down, the knee 16.9 into a bend)
+    assert.ok(run.every(t => t.bodyPos[j] === joints[j]), `${aid}: nothing moves`);
+    assert.ok(run.some(t => t.regionActivity[rid] > 0.9), `${aid}: its area lights`);
+  }
 });
 
 test('a forearm-turn area turns the left forearm for the contraction and it turns back; the palm\'s own side is unchanged', () => {

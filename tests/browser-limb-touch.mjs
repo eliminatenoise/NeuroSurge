@@ -94,9 +94,13 @@ try {
   await page.goto(`http://${host}/scene/example/preview.html`, { waitUntil: 'domcontentloaded' });
   await waitShell('playing');
   const startToPlayingMs = Math.round(performance.now() - start);
+  // 2 December 2026: on a touch screen the startup key card is hidden (scene/example/preview.css: visibility hidden
+  // while the touch controls show), but its hidden chunks still take their place in the layout, so only the chunks
+  // that are drawn count.
   const startupOverlap = await limbs.evaluate(el => {
     const top = el.getBoundingClientRect().top;
     return Array.from(document.querySelectorAll('.ns-keys .ns-ctl-chunk'))
+      .filter(chunk => getComputedStyle(chunk).visibility === 'visible' && chunk.getClientRects().length > 0)
       .some(chunk => chunk.getBoundingClientRect().bottom > top);
   });
   assert.equal(startupOverlap, false, 'startup instructions leave the limb buttons clear');

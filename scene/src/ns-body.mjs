@@ -125,12 +125,14 @@ const lim = (lo, hi) => Object.freeze([lo, hi]);
  *     way); elbow flexion 145 (between AAOS 150 and AMA 140;
  *     the forearm mesh meets the biceps mesh there); pronation 80 + supination 80 = 160 (AAOS); wrist flexion 80,
  *     extension 70, radial deviation 20, ulnar deviation 30 (AAOS); digits: see BODY_JOINT_SHARES (finger MCP 90 /
- *     PIP 105 / DIP 85, MCP hyperextension 30; thumb CMC opposition 40, MCP 50, IP 80, IP hyperextension 20; finger
- *     spread 20 at the index MCP).
+ *     PIP 105 / DIP 85, extension to straight; thumb CMC opposition 40, MCP 50, IP 80, IP hyperextension 20; finger
+ *     spread 20 at the index MCP, and 5 the other way: the fingers pressed together from the source pose, whose fingers
+ *     stand a little apart).
  * They are not measured on this reference body or on the player. The facial ids are display amplitudes (-20..20, or
  * 0..20 where the opposite movement returns to rest), not joint rotations: the face-muscle packet colours the muscles,
  * and since 20 November 2026 the scene moves them by these levels (ns-face-move; see faceDisplayLevels). hyoid_elev is a display amplitude 0..20 that lifts the hyoid
- * bone up to 15 mm (HYOID_LIFT), the usual adult hyoid excursion in a swallow.
+ * bone up to 15 mm (HYOID_LIFT), the usual adult hyoid excursion in a swallow; down to -5 it pulls it 3.75 mm below rest
+ * (the strap muscles below it can draw it down a little past its resting place).
  */
 export const BODY_JOINT_LIMITS = Object.freeze({
   hip_flex_L: lim(-30, 120), hip_flex_R: lim(-30, 120),
@@ -144,10 +146,10 @@ export const BODY_JOINT_LIMITS = Object.freeze({
   r_wrist_flex: lim(0, 80), r_wrist_ext: lim(0, 70), r_grasp: lim(0, 90), r_open: lim(0, 30), r_pronation: lim(0, 160),
   ankle_inv_L: lim(-15, 35), ankle_inv_R: lim(-15, 35), hallux_flex_L: lim(-70, 45), hallux_flex_R: lim(-70, 45),
   trunk_side: lim(-35, 35), trunk_rot: lim(-45, 45), neck_side: lim(-45, 45), jaw_side: lim(-10, 10),
-  hyoid_elev: lim(0, 20), nose_wrinkle: lim(-20, 20), upper_lip: lim(0, 20), lower_lip: lim(-20, 20),
+  hyoid_elev: lim(-5, 20), nose_wrinkle: lim(-20, 20), upper_lip: lim(0, 20), lower_lip: lim(-20, 20),
   r_wrist_dev: lim(-30, 20), r_thumb_flex: lim(-20, 90), r_thumb_opp: lim(-15, 40),
   r_index_flex: lim(-30, 90), r_middle_flex: lim(-30, 90), r_ring_flex: lim(-30, 90), r_little_flex: lim(-30, 90),
-  r_finger_spread: lim(0, 20),
+  r_finger_spread: lim(-5, 20),
   // R558 (Space dance): rotation about the humerus' and the femur's own long axes, positive = external (outward).
   // Shoulder: internal about 70, external about 90 (commonly quoted active ranges, e.g. AAOS tables, measured with the
   // upper arm raised; the start posture holds it straight forward, flexed 90). Hip, measured with the hip flexed 90 as
@@ -323,6 +325,15 @@ const THORAX_GROUP = Object.freeze([...SPINE_STAGES.slice(5).map(r => r[0]), 'st
 const spineShares = list => { const t = list.reduce((a, b) => a + b, 0); return Object.freeze(Object.fromEntries(SPINE_STAGES.map((r, i) => [r[1], list[i] / t]))); };
 
 /** How one agreed joint id is shared between rig joints (documented approximations, not measured kinematics). */
+/** 25 November 2026 (READMOVE): how far each right finger joint is already bent in the BodyParts3D source pose
+ * [MCP, PIP, DIP] (degrees, + = flexed): the angle between neighbouring bones' long axes (the principal axis of each
+ * metacarpal's and phalanx's vertices) about the joint's own flex axis, measured on this body (index 11.8 / 19.0 /
+ * 8.0; the joint centres alone give 11.7 / 15.6 / 11.5). BODY_JOINT_SHARES.finger straightens each joint by exactly
+ * this much, so a fully extended finger is drawn straight. */
+export const FINGER_SOURCE_BEND = Object.freeze({
+  index: Object.freeze([11.8, 19.0, 8.0]), middle: Object.freeze([12.4, 7.0, 16.7]),
+  ring: Object.freeze([10.7, 14.7, 22.1]), little: Object.freeze([5.8, 12.1, 7.6])
+});
 export const BODY_JOINT_SHARES = Object.freeze({
   // 18 November 2026 (user: "the back convexly curved", "Almost full kyphosis/flexion of the spine"): the trunk's bend,
   // side bend and turn are shared between all seventeen joints from the sacrum to the first thoracic vertebra
@@ -365,13 +376,27 @@ export const BODY_JOINT_SHARES = Object.freeze({
   neck_rot: Object.freeze({ cervicothoracic: 0.5, atlanto_occipital: 0.5 }),
   neck_side: Object.freeze({ cervicothoracic: 0.8, atlanto_occipital: 0.2 }),
   // Net digit angle n = (r_grasp - r_open) + the digit's own id (r_index_flex, ...; the thumb's r_thumb_flex) in degrees.
-  // Flexion (n > 0) share, extension (n < 0) share, joint clamps [lo, hi]. R558 (Message 2): a full flexion n = 90
-  // reaches MCP 90, PIP 104 (clamp 105) and DIP 85 (AAOS: MCP 90, PIP 100, DIP 90; the task brief: PIP 100-110, DIP
-  // 80-90); n = -30 opens the MCP 30 into hyperextension with PIP straight and DIP 9 (active MCP hyperextension is
-  // about 20-45 degrees; PIP has none). Thumb: MCP 50 (AAOS 50), IP 81 -> 80 (AAOS 80); n = -20 extends the IP 20
-  // (AAOS IP hyperextension 20). The thumb CMC follows r_thumb_opp (+ 0.35 of a positive whole-hand closure).
-  finger: Object.freeze({ mcp: [1.0, 1.0, -30, 90], pip: [1.16, 0, 0, 105], dip: [0.95, 0.3, -10, 85] }),
-  thumb: Object.freeze({ cmc: [0.35, 0.5, -15, 40], mcp: [0.56, 0.3, -10, 50], ip: [0.9, 1.0, -20, 80] }),
+  // Per finger: flexion (n > 0) share, extension (n < 0) share, joint clamps [lo, hi], each angle a turn from the
+  // source pose. R558 (every movement to its full feasible range): a full flexion n = 90 reaches MCP 90, PIP 104 (clamp
+  // 105) and DIP 85 (AAOS: MCP 90, PIP 100, DIP 90; the task brief: PIP 100-110, DIP 80-90). Thumb: MCP 50 (AAOS 50),
+  // IP 81 -> 80 (AAOS 80); n = -20 extends the IP 20 (AAOS IP hyperextension 20). The thumb CMC follows r_thumb_opp (+
+  // 0.35 of a positive whole-hand closure).
+  // 25 November 2026 (READMOVE, fault 1: "Open right hand" and each "Straighten" read as bending): a finger's
+  // extension now ends STRAIGHT at all three joints, never past (the movement map's open_hand: "Stop before
+  // hyperextension"). The source pose's fingers are not straight (FINGER_SOURCE_BEND), so each joint's extension clamp
+  // is minus its own source bend, and the extension shares (MCP 1.0, PIP 1.3, DIP 1.5) bring every joint to that clamp
+  // by n = -15 (the open at the start look is n = 12.9 - 30 = -17.1, at a level look -30: the same straight end).
+  // Before, n = -30 took the knuckle 30 degrees PAST the source pose (about 18 into hyperextension) and left the middle
+  // joint as bent as the source pose (its extension share was 0; an older comment called it straight), so the finger
+  // ended clawed: knuckle back, middle joint bent.
+  finger: Object.freeze(Object.fromEntries(Object.entries(FINGER_SOURCE_BEND).map(([f, b]) => [f,
+    Object.freeze({ mcp: [1.0, 1.0, -b[0], 90], pip: [1.16, 1.3, -b[1], 105], dip: [0.95, 1.5, -b[2], 85] })]))),
+  // 25 November 2026 (READMOVE, a check of the hand fix: "Extend right thumb" moved the tip 6.2 px from the eye, 3.6 on
+  // the mirror body). The start look's own closing of the hand (r_grasp 12.9) took 13 of the thumb's 20 degrees of
+  // extension, so the straighten ended at net -7.1 with the IP 7 and the MCP 2 past the source pose. The extension shares
+  // now bring the IP and the MCP to their own stops (20 and 10, unchanged) by net -7, as the fingers end straight by
+  // -15: the thumb's straighten ends at its stops from the start look and from a level look alike. Flexion unchanged.
+  thumb: Object.freeze({ cmc: [0.35, 0.5, -15, 40], mcp: [0.56, 10 / 7, -10, 50], ip: [0.9, 20 / 7, -20, 80] }),
   // R558: finger spread (r_finger_spread, 0..20 deg) abducts each finger's MCP away from the middle finger by this
   // share (index 20, ring 15, little 25 at full spread; middle is the reference). Commonly quoted MCP abduction is
   // about 20-30 degrees; the shares follow the usual wider spread of the border digits.
@@ -386,6 +411,12 @@ export const BODY_JOINT_SHARES = Object.freeze({
   patellaPerKneeFlex: 0.7,
   jawGlideMmPerDeg: 0.25
 });
+
+/** One right digit joint's turn from the source pose (degrees, + = flexion) for the digit's net angle `net` and its
+ * [flexion share, extension share, lo, hi] (BODY_JOINT_SHARES.finger / .thumb). Pure. */
+export function digitJointDeg(net, [f, e, lo, hi]) {
+  return clamp(net >= 0 ? f * net : e * net, lo, hi);
+}
 
 /** Approximate scapulohumeral rhythm: above thresholdDeg of humeral elevation, `ratio` of the extra elevation is taken
  * by the shoulder girdle (clavicle + scapula rotating about the sternoclavicular joint), the rest by the glenohumeral
@@ -2328,14 +2359,14 @@ function localMatrices(rig, A, limbTurn = null) {
   // R558 (Messages 14 / 15): every digit has its own net angle: the whole-hand ids (r_grasp - r_open) plus the digit's
   // own id, so the right hand bends each finger and the thumb on its own, like the left game hand.
   const whole = A.r_grasp - A.r_open;
-  const share = (net, [f, e, lo, hi]) => clamp(net >= 0 ? f * net : e * net, lo, hi);
-  const T = sh.thumb, F = sh.finger;
+  const share = digitJointDeg;
+  const T = sh.thumb;
   const thumbNet = whole + A.r_thumb_flex;
   out.r_thumb_mc = rot('r_thumb_cmc', 'flex', clamp(share(whole, T.cmc) + A.r_thumb_opp, T.cmc[2], T.cmc[3]));
   out.r_thumb_pp = rot('r_thumb_mcp', 'flex', share(thumbNet, T.mcp));
   out.r_thumb_dp = rot('r_thumb_ip', 'flex', share(thumbNet, T.ip));
   for (const f of FINGERS) {
-    const net = whole + A[`r_${f}_flex`];
+    const net = whole + A[`r_${f}_flex`], F = sh.finger[f];
     const spread = sh.spread[f] * A.r_finger_spread;
     out[`r_${f}_pp`] = spread ? m4Mul(rot(`r_${f}_mcp`, 'flex', share(net, F.mcp)), rot(`r_${f}_mcp`, 'abd', spread)) : rot(`r_${f}_mcp`, 'flex', share(net, F.mcp));
     out[`r_${f}_mp`] = rot(`r_${f}_pip`, 'flex', share(net, F.pip));
@@ -3208,6 +3239,9 @@ function continuousSkinWeights(rig, p, avail, skin = null, groupForearm = false)
   const balls = BALL_SKIN.joints.map(j => ({ k: segs.indexOf(j.seg), kp: segs.indexOf(j.parent), J: rig.pivots[j.joint] })).filter(q => q.k >= 0 && q.kp >= 0 && q.J && q.J.point && q.J.radius > 0)
     .map(q => ({ k: q.k, kp: q.kp, c: q.J.point, r0: q.J.radius * BALL_SKIN.noneWithin, r1: q.J.radius * BALL_SKIN.fullFrom }));
   let p1 = -1, p2 = -1, p3 = -1;
+  // made once (2 December 2026, start-up memory): it was made for every candidate of every vertex, about a million
+  // short-lived functions while the body loaded
+  const better = (i, j) => j < 0 || u[i] > u[j] || (u[i] === u[j] && i < j);
   for (let v = 0; v < n; v++) {
     const x = p[3 * v], y = p[3 * v + 1], z = p[3 * v + 2];
     let k1 = -1, k2 = -1, k3 = -1;
@@ -3222,7 +3256,6 @@ function continuousSkinWeights(rig, p, avail, skin = null, groupForearm = false)
       const d2 = nnNearestD2(idx[segs[k]], x, y, z, lim);
       if (d2 >= lim) { u[k] = 0; continue; }
       u[k] = d2 > 1e-12 ? 1 / d2 : 1e12;
-      const better = (i, j) => j < 0 || u[i] > u[j] || (u[i] === u[j] && i < j);
       if (better(k, k1)) { k3 = k2; k2 = k1; k1 = k; } else if (better(k, k2)) { k3 = k2; k2 = k; } else if (better(k, k3)) k3 = k;
     }
     p1 = k1; p2 = k2; p3 = k3;
@@ -3935,7 +3968,17 @@ export const BODY_POSTURES = deepFreezeRig({
   // hands clear of the strip, but the mirror body's hands then lay against its own side arrows, and turning the mirror
   // body and back re-planned its up arrow a pixel aside: tests/browser-mirror-compass.mjs failed); 30 the same; 33 with
   // 8 out (the mirror body's hands on the edge of the arm areas: the start check's limit exactly).
-  open: { pelvic_tilt: 55, neck_flex: 40, trunk_flex: -5, hip_abd_L: 7, hip_abd_R: 7, knee_ext_L: -6, knee_ext_R: -6, leg_turn_L: 25, leg_turn_R: 25, r_shoulder_flex: 33, r_shoulder_abd: 5, r_elbow_flex: 8, r_pronation: 0, r_shoulder_rot: 35 },
+  // 25 November 2026 (each brain area's movement must be clearly visible and recognisable): two movements ended where
+  // the start posture already had the part, at the joint's own stop: "Clench the jaw" (jaw closed) and "Turn right palm
+  // up" (palm right up). They could only strike the stop, which threw the part the other way first (the jaw opened 12
+  // degrees, the palm turned 29 toward palm down) and drew nothing under reduced motion. A resting body is not at those
+  // stops: at rest the lips are closed with the teeth a few millimetres apart (the jaw's rest position), and a relaxed
+  // forearm rests a part-turn short of full supination (its resting position is roughly 10 to 35 degrees of supination
+  // short of the end; both from standard clinical texts, cited from memory, not measured). So the jaw rests 3 degrees
+  // open (about 4 mm between the incisors with the rig's forward glide, the lips still together) and the right forearm
+  // 20 degrees short of palm up (still palm up: 60 of its 80 degrees of supination; the left forearm the same,
+  // ns-actions ROTATION.restShare). Both movements now go the named way first and return, under reduced motion too.
+  open: { pelvic_tilt: 55, neck_flex: 40, trunk_flex: -5, hip_abd_L: 7, hip_abd_R: 7, knee_ext_L: -6, knee_ext_R: -6, leg_turn_L: 25, leg_turn_R: 25, r_shoulder_flex: 33, r_shoulder_abd: 5, r_elbow_flex: 8, r_pronation: 20, r_shoulder_rot: 35, jaw_open: 3 },
   seated: {
     hip_flex_L: 95, hip_flex_R: 95, knee_ext_L: -45, knee_ext_R: -45, ankle_dorsi_L: -15, ankle_dorsi_R: -15,
     r_shoulder_flex: 15, r_shoulder_abd: 15, r_elbow_flex: 85, r_pronation: 115, r_wrist_flex: 10, r_grasp: 20
@@ -3948,18 +3991,64 @@ export const BODY_POSTURES = deepFreezeRig({
  * own angle from about 4 x min on, smooth in between (no step when a joint starts to bend) and never past the joint's
  * limit. A display choice, not a measured resting angle. Only the drawn pose changes: the activity's joint angles, the
  * joint limits and the body map keep 0 = straight. The left game arm needs none: its reach stops at ns-arm
- * WRIST_REACH_FRACTION of the arm's length, about 16 degrees of elbow bend.
+ * WRIST_REACH_FRACTION of the arm's length, about 16 degrees of elbow bend. While a movement from the brain straightens
+ * one of these joints, part of the bend fades with it (softBendRelease, 25 November 2026): `moveRelease` is the share of
+ * the bend such a movement takes away at its end, and `releaseFallPerS` how fast the bend may come back when the
+ * movement is cut short (easeSoftRelease). moveRelease 0.5: the straightened knee is drawn 5 degrees bent at the
+ * movement's end and the right elbow 6, still slightly bent, never drawn fully straight. (Tried: 1, drawn straight
+ * there for about 0.65 s; refused: a straightened knee or elbow stays slightly bent. Also weighed: a more bent start
+ * posture, which would keep the whole bend at the end; refused: the start posture keeps the elbows and knees almost
+ * fully extended, BODY_POSTURES.open.)
  */
-export const EXTENSION_SOFT_BEND = Object.freeze({ elbowDeg: 12, kneeDeg: 10 });
-/** The joint angles to DRAW (see EXTENSION_SOFT_BEND): a new object; ids without a finite angle are left alone. */
-export function softExtensionAngles(angles, o = EXTENSION_SOFT_BEND) {
+export const EXTENSION_SOFT_BEND = Object.freeze({ elbowDeg: 12, kneeDeg: 10, moveRelease: 0.5, releaseFallPerS: 10 });
+/** The joints EXTENSION_SOFT_BEND draws with a soft bend (0 = straight for each). */
+export const SOFT_EXTENSION_JOINTS = Object.freeze(['r_elbow_flex', 'knee_ext_L', 'knee_ext_R']);
+/** The joint angles to DRAW (see EXTENSION_SOFT_BEND): a new object; ids without a finite angle are left alone.
+ * release: { jointId: 0..1 } (softBendRelease): how far a movement that straightens the joint has come; the soft bend
+ * drawn is then (1 - o.moveRelease x release) of the whole. Without it the soft bend is whole. */
+export function softExtensionAngles(angles, o = EXTENSION_SOFT_BEND, release = null) {
   const out = { ...angles };
-  if (Number.isFinite(out.r_elbow_flex) && o.elbowDeg > 0) out.r_elbow_flex = Math.min(BODY_JOINT_LIMITS.r_elbow_flex[1], Math.hypot(Math.max(0, out.r_elbow_flex), o.elbowDeg));
+  const share = Number.isFinite(o.moveRelease) ? clamp(o.moveRelease, 0, 1) : 1;
+  const keep = id => (release && Number.isFinite(release[id]) ? 1 - share * clamp(release[id], 0, 1) : 1);
+  if (Number.isFinite(out.r_elbow_flex) && o.elbowDeg > 0) out.r_elbow_flex = Math.min(BODY_JOINT_LIMITS.r_elbow_flex[1], Math.hypot(Math.max(0, out.r_elbow_flex), o.elbowDeg * keep('r_elbow_flex')));
   if (o.kneeDeg > 0) for (const S of ['L', 'R']) {
     const id = `knee_ext_${S}`;
-    if (Number.isFinite(out[id])) out[id] = Math.max(BODY_JOINT_LIMITS[id][0], -Math.hypot(Math.max(0, -out[id]), o.kneeDeg));
+    if (Number.isFinite(out[id])) out[id] = Math.max(BODY_JOINT_LIMITS[id][0], -Math.hypot(Math.max(0, -out[id]), o.kneeDeg * keep(id)));
   }
   return out;
+}
+/**
+ * 25 November 2026 (every brain area's movement must be clearly visible; a play-through of update 78 found "Straighten
+ * left / right knee" moving the foot 5 px at 1600x900): those movements and "Straighten right elbow" end at the joint's
+ * full extension, which the soft bend above draws at its `min`, so the knee's 6 degrees of straightening from the start
+ * posture were drawn as 1.7 (11.7 to 10) and the elbow's 8 as 2.4 (14.4 to 12). While a movement from the brain drives
+ * such a joint to full extension, the soft bend now fades in proportion to how far the movement has come, by
+ * EXTENSION_SOFT_BEND.moveRelease of it at the movement's end (half: the knee is drawn 5 degrees bent there, the elbow
+ * 6, never straight), and the bend comes back as the movement returns, so the drawn joint travels from its drawn rest
+ * (11.7 for the knee, 14.4 for the elbow) to 5 or 6 and back, inside its own range. At rest, and wherever the keys, a
+ * drag or the limb turn put the joint, the soft bend stays whole.
+ * note: the activity's bodyJerk note for the joint [end angle, seconds left, side]; place: where the joint returns to
+ * (bodyGoal); pos: where the joint is now (bodyPos); straightDeg: the joint's full extension. Returns 0..1 for
+ * softExtensionAngles' release: 0 when no movement drives the joint to full extension or it has no room (it shows its
+ * light only), 1 at the movement's end. Pure.
+ */
+export function softBendRelease(note, placeDeg, posDeg, straightDeg = 0) {
+  if (!Array.isArray(note) || !Number.isFinite(note[0]) || !Number.isFinite(placeDeg) || !Number.isFinite(posDeg)) return 0;
+  const end = note[0], span = end - placeDeg;
+  if (Math.abs(end - straightDeg) > 1e-6 || Math.abs(span) < 0.5) return 0;
+  return clamp((posDeg - placeDeg) / span, 0, 1);
+}
+/** The release to draw this frame (softBendRelease) from last frame's: a rise is drawn at once (the movement's own way),
+ * a fall no faster than o.releaseFallPerS a second. A movement's own return falls slower than that (about 3 a second at
+ * most), so it is drawn exactly; but when the player takes hold of the limb during the movement (the keys, a drag, a
+ * Space carry: the activity's limbPose ends the movement) the release drops to 0 at once, and the soft bend would come
+ * back in one frame, a jump of up to 5 degrees at the knee (no flicker is allowed). It eases back over about 0.1 s
+ * instead. Pure. */
+export function easeSoftRelease(prev, next, dt, o = EXTENSION_SOFT_BEND) {
+  const n = Number.isFinite(next) ? clamp(next, 0, 1) : 0, p = Number.isFinite(prev) ? clamp(prev, 0, 1) : 0;
+  if (n >= p) return n;
+  const rate = Number.isFinite(o.releaseFallPerS) && o.releaseFallPerS > 0 ? o.releaseFallPerS : Infinity;
+  return Math.max(n, p - rate * (Number.isFinite(dt) && dt > 0 ? dt : 0));
 }
 
 /**
@@ -4393,15 +4482,53 @@ const bakeWeightCache = new WeakMap();
  * (bakeLiftedPositions). A display choice on licensed anatomy, not measured soft-tissue mechanics.
  */
 export const BAKE_SMOOTH = Object.freeze({ passes: 24 });
+/* smoothDisplacement's weld and neighbour lists (2 December 2026, start-up memory: they made a text key per vertex and
+ * three small arrays per triangle, about 120 MB of garbage while the layers were built). weldPositions: the vertices at
+ * the same place share one representative, the first of them. Two coordinates are the same when they are equal or both
+ * NaN, so -0 goes with 0: exactly the groups the text keys `${x},${y},${z}` made (a number's text differs from every
+ * other number's except for -0 and 0, and every NaN reads "NaN"). The table holds vertex numbers and is hashed on the
+ * coordinates' bits. linkNeighbours: the two directions of one edge, in the order the old loop added them, so the
+ * neighbour sets (and the sums over them) come out in the same order. */
+const WELD_BITS = new Float64Array(1), WELD_WORDS = new Uint32Array(WELD_BITS.buffer);
+function weldWord(x) {
+  const y = x + 0; // -0 + 0 is +0
+  if (y !== y) return 0x7ff80001; // every NaN alike
+  WELD_BITS[0] = y;
+  return WELD_WORDS[1] ^ Math.imul(WELD_WORDS[0], 0x9e3779b1);
+}
+const weldSame = (a, b) => a === b || (a !== a && b !== b);
+function weldPositions(p, n) {
+  const rep = new Int32Array(n);
+  let size = 16;
+  while (size < 2 * n) size *= 2;
+  const slot = new Int32Array(size).fill(-1), mask = size - 1;
+  for (let v = 0; v < n; v++) {
+    const x = p[3 * v], y = p[3 * v + 1], z = p[3 * v + 2];
+    let h = weldWord(x);
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) ^ weldWord(y);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) ^ weldWord(z);
+    h = (h ^ (h >>> 16)) & mask;
+    for (;;) {
+      const q = slot[h];
+      if (q < 0) { slot[h] = v; rep[v] = v; break; }
+      if (weldSame(p[3 * q], x) && weldSame(p[3 * q + 1], y) && weldSame(p[3 * q + 2], z)) { rep[v] = q; break; }
+      h = (h + 1) & mask;
+    }
+  }
+  return rep;
+}
+function linkNeighbours(nb, x, y) {
+  let s = nb.get(x); if (!s) nb.set(x, (s = new Set())); s.add(y);
+  s = nb.get(y); if (!s) nb.set(y, (s = new Set())); s.add(x);
+}
 /** The welded neighbour-mean smoothing of a displacement field d (Float32Array, layout of p) over a mesh, in place. */
 function smoothDisplacement(p, ix, d, passes) {
-  const n = p.length / 3, rep = new Int32Array(n), key = new Map();
-  for (let v = 0; v < n; v++) { const k = `${p[3 * v]},${p[3 * v + 1]},${p[3 * v + 2]}`; const r = key.get(k); rep[v] = r === undefined ? (key.set(k, v), v) : r; }
+  const n = p.length / 3, rep = weldPositions(p, n);
   const nb = new Map();
   for (let t = 0; t + 2 < ix.length; t += 3) {
     const a = rep[ix[t]], b = rep[ix[t + 1]], c = rep[ix[t + 2]];
     if (a === b || b === c || a === c) continue;
-    for (const [x, y] of [[a, b], [b, c], [c, a]]) { let s = nb.get(x); if (!s) nb.set(x, (s = new Set())); s.add(y); s = nb.get(y); if (!s) nb.set(y, (s = new Set())); s.add(x); }
+    linkNeighbours(nb, a, b); linkNeighbours(nb, b, c); linkNeighbours(nb, c, a);
   }
   const reps = [...nb.keys()], start = new Int32Array(reps.length + 1), slot = new Int32Array(n).fill(-1);
   reps.forEach((r, i) => { slot[r] = i; });
@@ -6950,13 +7077,14 @@ function stackChainNearest(chain, x, y, z) {
 /** A per-region value (table: region -> mm) at an arclength: each segment keeps its own value, and across a joint
  * the value changes linearly over BODY_STACK_RULE.regionBlendMm on each side (at most half of either segment). */
 function stackChainValue(chain, t, table) {
-  const S = chain.segs, at = k => table[S[k].region];
+  // (2 December 2026, start-up memory) no helper functions: this runs for every vertex of every layer, and the two
+  // helpers it made on each call were about a million short-lived functions while the body loaded
+  const S = chain.segs;
   let k = 0;
   while (k + 1 < S.length && t >= S[k + 1].t0) k++;
-  const v = at(k);
-  const zone = k => Math.min(BODY_STACK_RULE.regionBlendMm, S[k - 1].l / 2, S[k].l / 2);
-  if (k > 0) { const j = S[k].t0, z = zone(k); if (t < j + z) { const a = at(k - 1); return a + (v - a) * (t - (j - z)) / (2 * z); } }
-  if (k + 1 < S.length) { const j = S[k + 1].t0, z = zone(k + 1); if (t > j - z) { const b = at(k + 1); return v + (b - v) * (t - (j - z)) / (2 * z); } }
+  const v = table[S[k].region];
+  if (k > 0) { const j = S[k].t0, z = Math.min(BODY_STACK_RULE.regionBlendMm, S[k - 1].l / 2, S[k].l / 2); if (t < j + z) { const a = table[S[k - 1].region]; return a + (v - a) * (t - (j - z)) / (2 * z); } }
+  if (k + 1 < S.length) { const j = S[k + 1].t0, z = Math.min(BODY_STACK_RULE.regionBlendMm, S[k].l / 2, S[k + 1].l / 2); if (t > j - z) { const b = table[S[k + 1].region]; return v + (b - v) * (t - (j - z)) / (2 * z); } }
   return v;
 }
 /** The gap at an arclength (BODY_STACK_RULE.gapMm by region, see stackChainValue), with the dip at each joint inside

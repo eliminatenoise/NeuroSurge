@@ -1223,7 +1223,7 @@ export const WRIST_RANGE_DEG = POSE_RANGES.wrist_flex;
  * (wrist, pronation) level, of every digit's corners over the full product of its own joint levels: it covers mixed
  * poses (e.g. MCP 90 with PIP 0), the Space fist (ns-rig FIST_POSE_DEG), every action target (ns-actions ACTION_TARGETS,
  * R558: wrist 70 / -60, open -10/0/0, spread 20/15/20, one finger 90/105/75, thumb MCP 50 / -10, thumb CMC 40 / 0;
- * 21 November 2026, SEEMOVE: thumb tip -20, thumb CMC -15), both double-tap rotation states
+ * 21 November 2026, SEEMOVE: thumb tip -20, thumb CMC -15; 25 November 2026, READMOVE: open 0/0/0 spread, thumb 0/0 out), both double-tap rotation states
  * (+-80) and every blend between them, since every value lies on or between these levels. Levels are no more than 20 deg
  * apart so a corner between two levels stays within ~1.5 mm of the sampled set (covered by RANGE_SLACK_NDC); the
  * per-frame fit always checks the exact current pose.
@@ -1300,9 +1300,12 @@ export const SIZE_REFERENCE_POSES = Object.freeze((() => {
 export const GAME_POSES = Object.freeze([
   Object.freeze({}),
   REST_HAND_POSE_DEG, // R3-arm: the relaxed rest hand (ns-actions REST_POSE) is the pose shown most of the time
-  // R558 (Message 2 / 14): the held poses at their new ends (ns-actions ACTION_TARGETS): open hand at the MCP limit,
-  // the full spread, each single finger fully bent, the thumb across the palm. All lie on the per-joint grid.
-  Object.freeze({ ...Object.fromEntries(DIGIT_NAMES.flatMap(d => [[`${d}_mcp_flex`, -10], [`${d}_pip_flex`, 0], [`${d}_dip_flex`, 0]])), thumb_mcp_flex: -10, thumb_ip_flex: -5 }),
+  // R558 (full feasible range): the held poses at their new ends (ns-actions ACTION_TARGETS): the open hand, the full
+  // spread, each single finger fully bent, the thumb across the palm. All lie on the per-joint grid.
+  // (25 November 2026, READMOVE: the open hand is straight, spread, with the thumb swung out; it was -10 / 0 / 0
+  // unspread)
+  Object.freeze({ ...Object.fromEntries(DIGIT_NAMES.flatMap(d => [[`${d}_mcp_flex`, 0], [`${d}_pip_flex`, 0], [`${d}_dip_flex`, 0]])),
+    index_mcp_abd: 20, ring_mcp_abd: 15, little_mcp_abd: 20, thumb_cmc_opp: -15, thumb_mcp_flex: 0, thumb_ip_flex: 0 }),
   Object.freeze({ index_mcp_abd: 20, ring_mcp_abd: 15, little_mcp_abd: 20 }),
   FIST_POSE_DEG,
   ...DIGIT_NAMES.map(d => Object.freeze({ [`${d}_mcp_flex`]: 90, [`${d}_pip_flex`]: 105, [`${d}_dip_flex`]: 75 })),

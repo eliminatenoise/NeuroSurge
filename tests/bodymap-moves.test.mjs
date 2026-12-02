@@ -10,7 +10,7 @@
  * back) is not checked here: the owner's Message 206 replaces it (package MOTION). Game rules, nothing measured. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BODY_MOTOR_MAP, LEFT_ARM_ACTION_IDS, regionById, validateBodyMotorMap } from '../scene/src/ns-bodymap.mjs';
+import { BODY_MOTOR_MAP, LEFT_ARM_ACTION_IDS, regionById, validateBodyMotorMap, CATALOG_NAMES } from '../scene/src/ns-bodymap.mjs';
 import { createActivity, ACTION_IDS, ACTION_TARGETS, SHOULDER_ACTION_DEG, composePose, bindBodyMap } from '../scene/src/ns-actions.mjs';
 import { LEFT_ARM_ACTION_IDS as BRAIN_LEFT_ARM_IDS } from '../scene/src/ns-brain.mjs';
 import { jointAreaIndex, LIMB_CHAIN } from '../scene/src/ns-grasp.mjs';
@@ -106,15 +106,53 @@ test('both ways: every joint and direction the player can move lights its own ar
       assert.equal(String(way), sign, `${a.actionId} moves ${id} the ${sign} way`);
     }
   }
-  // the movements that end at the joint's stop and start angle are found for their direction (they were missing)
+  // the movements that end at the joint's stop and start angle are found for their direction (they were missing; since 25
+  // November 2026 these three have room from the start posture, so they are found by their direction anyway)
   assert.equal(idx.r_pronation['-1'].actionId, 'lh_r_supinate');
   assert.equal(idx.r_finger_spread['-1'].actionId, 'lh_r_together');
+  // (25 November 2026, READMOVE: "Open right hand" also spreads the fingers; the spread moved alone is still "Spread right
+  // fingers", the single-joint movement, which the index looks at first)
+  assert.equal(idx.r_finger_spread['1'].actionId, 'lh_r_spread');
   assert.equal(idx.jaw_open['-1'].actionId.endsWith('_jaw_clench'), true);
   // the dial joints have their own movements now (they lit only the area)
   assert.equal(idx.r_shoulder_rot['1'].actionId, 'lh_r_shoulder_out');
   assert.equal(idx.r_shoulder_rot['-1'].actionId, 'lh_r_shoulder_in');
   assert.equal(idx.hip_rot_L['1'].actionId, 'rh_hip_turn_out');
   assert.equal(idx.hip_rot_R['-1'].actionId, 'lh_hip_turn_in');
-  // without limits the old reading holds (nothing found for an end at the start angle)
-  assert.equal(jointAreaIndex(BODY_MOTOR_MAP, REST).r_pronation['-1'], undefined);
+  // without limits the old reading holds (nothing found for an end at the start angle: the forearm put on palm up)
+  assert.equal(jointAreaIndex(BODY_MOTOR_MAP, { ...REST, r_pronation: 0 }).r_pronation['-1'], undefined);
+  assert.equal(jointAreaIndex(BODY_MOTOR_MAP, { ...REST, r_pronation: 0 }, LIMITS).r_pronation['-1'].actionId, 'lh_r_supinate');
+});
+
+// 25 November 2026 (READMOVE, fault 1): the open hand ends straight, the fingers fanned and the thumb out, on both hands, so
+// its card names the spreading muscles (the right card also the long thumb abductor, which the left arm's catalog has
+// not), and the left hand lights them (ns-actions ROLE_JOINS)
+test('"Open left hand" and "Open right hand" fan the fingers and their cards and lights name the muscles that do it', async () => {
+  const fs = await import('node:fs');
+  const { bindMovementMap, ROLE_JOINS } = await import('../scene/src/ns-actions.mjs');
+  const R = regionById('lh_hand').actions.find(a => a.id === 'lh_r_open');
+  assert.equal(R.joints.r_finger_spread, 20);
+  for (const m of ['dorsal interossei of right hand', 'abductor digiti minimi of right hand', 'right abductor pollicis longus', 'right extensor digitorum']) assert.ok(R.agonists.includes(m), m);
+  assert.ok(R.antagonists.includes('palmar interossei of right hand'));
+  assert.deepEqual(R.stabilizers, ['lumbricals of right hand']);
+  const L = regionById('rh_hand').actions.find(a => a.id === 'open_hand');
+  for (const m of ['dorsal interossei of left hand', 'abductor digiti minimi of left hand', 'left extensor digitorum']) assert.ok(L.agonists.includes(m), m);
+  assert.ok(L.antagonists.includes('palmar interossei of left hand'));
+  assert.deepEqual(L.stabilizers, ['lumbricals of left hand']);
+  // the left card names exactly the muscles that light (a check of the fix: it named the long thumb abductor, which is
+  // not in the game arm's catalog and never lit)
+  assert.deepEqual(L.agonists, L.catalogRoles.primary_drive_increase.map(k => CATALOG_NAMES[k]));
+  assert.deepEqual(L.antagonists, L.catalogRoles.relative_drive_reduction.map(k => CATALOG_NAMES[k]));
+  assert.equal(L.agonists.includes('left abductor pollicis longus'), false);
+  // the left hand's lights: the movement map's open hand joined with its spread (a muscle once, in its strongest role)
+  assert.deepEqual(ROLE_JOINS.open_hand, ['spread_fingers']);
+  const map = JSON.parse(fs.readFileSync(new URL('../inputs/MOVEMENT-MAP.json', import.meta.url), 'utf8'));
+  const roles = bindMovementMap(map).actions.get('open_hand').roles;
+  assert.deepEqual(roles.primary_drive_increase, ['ED', 'EI', 'EDM', 'EPB', 'EPL', 'DI', 'ADM']);
+  assert.deepEqual(roles.relative_drive_reduction, ['FDS', 'FDP', 'FPB', 'FPL', 'PI']);
+  assert.deepEqual(roles.limited_stabilization_or_posture_dependent, ['LUM']);
+  assert.deepEqual(L.catalogRoles, roles, 'the card and the lights agree');
+  assert.deepEqual(bindMovementMap(map).actions.get('spread_fingers').roles.primary_drive_increase, ['DI', 'ADM'], 'the spread itself unchanged');
+  // the left hand's open ends with the same spread as "Spread left fingers"
+  for (const k of ['index_mcp_abd', 'ring_mcp_abd', 'little_mcp_abd']) assert.equal(ACTION_TARGETS.open_hand.joints[k], ACTION_TARGETS.spread_fingers.joints[k], k);
 });

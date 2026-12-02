@@ -248,28 +248,37 @@ export const ACTION_TARGETS = Object.freeze({
     Object.fromEntries(RELAX_JOINTS.map(j => [j, REST_POSE[j]])),
     { releaseOf: ['grasp_close'] }
   ),
-  // R558 (Message 2: every movement to its maximum anatomically feasible range, never beyond): the open hand, a single
-  // finger, the wrist and the spread now end at the game arm's own joint limits (JOINT_LIMITS, inside the adult norms:
-  // finger MCP 90 / PIP 105 / DIP 75 of AAOS 90 / 100 / 90, MCP extension 10 of about 30, wrist flexion 70 / extension
-  // 60 of AAOS 80 / 70, spread 20 at the index and little MCP). The rig and its hand-fit envelope (ns-arm
-  // ENVELOPE_GRID) stop there; the right hand's body rig reaches the full norms (ns-body BODY_JOINT_SHARES).
-  open_hand: actionTarget({ ...digitFlex(DIGITS, -10, 0, 0), thumb_mcp_flex: -10, thumb_ip_flex: -5 }),
+  // R558 (every movement to its maximum anatomically feasible range, never beyond): a single finger's bend,
+  // the wrist and the spread end at the game arm's own joint limits (JOINT_LIMITS, inside the adult norms: finger MCP
+  // 90 / PIP 105 / DIP 75 of AAOS 90 / 100 / 90, wrist flexion 70 / extension 60 of AAOS 80 / 70, spread 20 at the
+  // index and little MCP). The rig and its hand-fit envelope (ns-arm ENVELOPE_GRID) stop there.
+  // 25 November 2026 (READMOVE, fault 1: "Open left hand" read as bending from the eye): the open hand ends with every
+  // finger straight at all three joints, not past straight (the movement map's open_hand: "Stop before
+  // hyperextension"), the fingers spread apart (20 / 15 / 20, as spread_fingers) and the thumb straight and swung out
+  // from the palm (thumb_cmc_opp -15, as thumb_reposition): an opening hand's fingers fan as they straighten. It was
+  // -10 at the knuckle (10 past straight) with no spread. JOINT_LIMITS keeps the knuckle's -10, so the rig's range is
+  // unchanged. The right hand's open ends the same way (ns-body BODY_JOINT_SHARES.finger, ns-bodymap lh_r_open).
+  open_hand: actionTarget({ ...digitFlex(DIGITS, 0, 0, 0), thumb_cmc_opp: -15, thumb_mcp_flex: 0, thumb_ip_flex: 0, index_mcp_abd: 20, ring_mcp_abd: 15, little_mcp_abd: 20 }),
   spread_fingers: actionTarget({ index_mcp_abd: 20, ring_mcp_abd: 15, little_mcp_abd: 20 }),
   wrist_flexion: actionTarget({ wrist_flex: 70 }),
   wrist_extension: actionTarget({ wrist_flex: -60 }),
   elbow_flexion: actionTarget({}, { elbowFlexDeg: ELBOW_ACTION_DEG }),
   elbow_extension: actionTarget({}, { elbowFlexDeg: -ELBOW_ACTION_DEG }),
   // 21 November 2026 (SEEMOVE, section 189; Message 204: "make sure there's clear movement for each brain activation
-  // area"): a single finger's "Straighten" (-10 / 0 / 0: the finger as in the open hand) and "Straighten left thumb"
-  // moved no joint at all from the lower half of their areas. The cause was not their end but the look's closing of the
+  // area"): a single finger's "Straighten" (then -10 / 0 / 0: the finger as in the open hand) and "Straighten left
+  // thumb" moved no joint at all from the lower half of their areas. The cause was not their end but the look's closing of the
   // hand (lookHandPose below has it); with that put right they uncurl the finger from its relaxed bend (22 to 40 degrees
   // at the knuckle) to straight. The thumb's "Straighten" also takes its tip joint to 20 past straight, as its long
   // extensor does. (Tried and dropped: the fingers to -30 / 0 / 0, 30 past straight at the knuckle like the right
   // hand's. It gave no clearer picture from your eyes: your left hand is seen palm up, along the forearm, so a
   // straightened finger lies flat pointing away from you and its upright end drops out of sight either way; on the
   // mirror body it travelled a quarter more. It also widened the hand-fit envelope. Kept as it was.)
+  // 25 November 2026 (READMOVE, fault 1): a finger's "Straighten" ends straight at all three joints (0 / 0 / 0), as
+  // the open hand does (the movement map's open hand stops before hyperextension), not 10 past straight at the knuckle.
+  // From the eye it is still drawn shorter than the relaxed finger: a straight finger points nearly along the line of
+  // sight (ns-app LEFT_HAND_TILT, which tilts the hand's face toward the eye while it is driven, says how far).
   index_flexion: actionTarget(digitFlex(['index'], 90, 105, 75)),
-  index_extension: actionTarget(digitFlex(['index'], -10, 0, 0)),
+  index_extension: actionTarget(digitFlex(['index'], 0, 0, 0)),
   thumb_mcp_flexion: actionTarget({ thumb_mcp_flex: 50 }),
   thumb_mcp_extension: actionTarget({ thumb_mcp_flex: -10, thumb_ip_flex: -20 }),
   // R558 (Messages 14 / 15): the game-defined left-hand actions (EXTRA_ARM_ACTIONS), at the same joint limits.
@@ -277,11 +286,11 @@ export const ACTION_TARGETS = Object.freeze({
   // own place, "Bring left fingers together" moved nothing from the start.
   fingers_together: actionTarget({ index_mcp_abd: -5, ring_mcp_abd: -5, little_mcp_abd: -5 }),
   middle_flexion: actionTarget(digitFlex(['middle'], 90, 105, 75)),
-  middle_extension: actionTarget(digitFlex(['middle'], -10, 0, 0)),
+  middle_extension: actionTarget(digitFlex(['middle'], 0, 0, 0)),
   ring_flexion: actionTarget(digitFlex(['ring'], 90, 105, 75)),
-  ring_extension: actionTarget(digitFlex(['ring'], -10, 0, 0)),
+  ring_extension: actionTarget(digitFlex(['ring'], 0, 0, 0)),
   little_flexion: actionTarget(digitFlex(['little'], 90, 105, 75)),
-  little_extension: actionTarget(digitFlex(['little'], -10, 0, 0)),
+  little_extension: actionTarget(digitFlex(['little'], 0, 0, 0)),
   thumb_opposition: actionTarget({ thumb_cmc_opp: 40 }),
   // 21 November 2026 (SEEMOVE): 0 -> -15. Its end was the hand's neutral place of that joint, 12 units from where the
   // relaxed thumb rests (ns-rig REST_HAND_POSE_DEG): hardly a movement. Now the thumb swings out from the palm as far as
@@ -313,6 +322,16 @@ function lockedMap(entries) {
  * Validate a parsed movement-map.json and bind it.
  * Returns a frozen { actions: Map(id -> {label, roles, cortical, joint_changes, notes}), muscles, qualifier }.
  */
+/**
+ * 25 November 2026 (READMOVE, fault 1): movement-map actions whose drawn movement also does another map action's
+ * movement, and so also takes that action's muscle roles. The open hand now ends with the fingers spread
+ * (ACTION_TARGETS.open_hand), so it joins spread_fingers' roles: the dorsal interossei and abductor digiti minimi are
+ * agonists and the palmar interossei reduced, as the map itself says for a displayed hand that "actively opens/spreads"
+ * ("transition to open_hand and spread_fingers with active extensor/abductor roles"). A muscle named in both keeps its
+ * stronger role (primary, then reduced, then stabilization). Simulated display roles, not EMG.
+ */
+export const ROLE_JOINS = Object.freeze({ open_hand: Object.freeze(['spread_fingers']) });
+
 export function bindMovementMap(map) {
   if (!isPlainObject(map)) fail('map_shape', 'movement map must be a parsed JSON object');
   if (map.schema_version !== 1) fail('map_schema', `unsupported schema_version ${JSON.stringify(map.schema_version)}; expected 1`);
@@ -371,6 +390,14 @@ export function bindMovementMap(map) {
     const a = byId.get(id);
     const roles = {};
     for (const k of ROLE_KEYS) roles[k] = [...a.muscle_roles[k]];
+    // (READMOVE: the open hand also spreads the fingers, so it takes spread_fingers' roles too; ROLE_JOINS)
+    for (const other of ROLE_JOINS[id] || []) {
+      const b = byId.get(other).muscle_roles, taken = new Set();
+      for (const k of ROLE_KEYS) {
+        roles[k] = [...new Set([...roles[k], ...b[k]])].filter(m => !taken.has(m));
+        for (const m of roles[k]) taken.add(m);
+      }
+    }
     return [id, deepFreeze({
       label: a.label,
       roles,
@@ -528,6 +555,9 @@ export function composePose(drives = {}, { targets = ACTION_TARGETS, rest: restP
  * (0..1 each; closing wins when both are given). Returns `joints` itself when the look asks for nothing, else a new
  * object. The wrist is never the look's. Pure. A display rule of this game, nothing measured.
  */
+// openSpread: the share of spread_fingers the look's opening spreads the fingers by. 25 November 2026 (READMOVE):
+// open_hand now spreads the fingers itself, so the look's opening takes open_hand's bends only and its spread from
+// spread_fingers alone, as before (a half look up spreads them 8 degrees, and "Spread left fingers" goes the other 12).
 export const LOOK_HAND = Object.freeze({ rule: 'under', openSpread: 0.8 });
 // (the rule runs every frame while the look is off level, so nothing is worked out twice: which kind each pose joint
 // is and which actions name it as a main term are tables built once, and the look's own pose is kept while the look's
@@ -549,7 +579,13 @@ export function lookHandPose(joints, drives, look, { rule = LOOK_HAND.rule, targ
   let P;
   if (own && lookPoseMemo.P !== null && lookPoseMemo.c === c && lookPoseMemo.op === (c > 0 ? 0 : op)) P = lookPoseMemo.P;
   else {
-    P = composePose(c > 0 ? { grasp_close: c } : { open_hand: op, spread_fingers: op * LOOK_HAND.openSpread }, { targets, rest: restPose }).joints;
+    if (c > 0) P = composePose({ grasp_close: c }, { targets, rest: restPose }).joints;
+    else {
+      // (open_hand's bends; the sideways joints from spread_fingers x openSpread only, not from open_hand's own spread)
+      P = { ...composePose({ open_hand: op }, { targets, rest: restPose }).joints };
+      const S = composePose({ spread_fingers: op * LOOK_HAND.openSpread }, { targets, rest: restPose }).joints;
+      for (const k of Object.keys(P)) if (LOOK_JOINT_KIND.get(k) === 'abd') P[k] = isFiniteNumber(S[k]) ? S[k] : restPose[k];
+    }
     if (own) { lookPoseMemo.c = c; lookPoseMemo.op = c > 0 ? 0 : op; lookPoseMemo.P = P; }
   }
   const J = { ...joints };
@@ -825,11 +861,18 @@ export const JOINT_LATCH = Object.freeze({
   //                drawn back onto the stop: a visible twitch against the stop (measured at 60 frames a second: the
   //                jaw about 12 degrees, the right palm 30, the right fingers' spread 8, the throat bone 8). Only when
   //                the whole movement would show nothing. Not under reduced motion.
+  //                25 November 2026 (a play-through of update 78, finding 5): WITHDRAWN. The twitch's first and largest
+  //                motion was the OPPOSITE of the movement named ("Clench the jaw" opened the jaw 12 degrees, "Turn right
+  //                palm up" turned the palm 29 toward palm down, the left palm 38), so a reader took it for the movement,
+  //                and under reduced motion these drew nothing. Each now has room its own way from the start: the jaw
+  //                rests 3 degrees open and the right forearm 20 short of palm up (ns-body BODY_POSTURES.open), the left
+  //                forearm 20 short too (ROTATION.restDeg), and "Bring right fingers together" and the throat bone's pull
+  //                down go 5 past the rest (ns-bodymap). A part the player has put on such a stop shows the light only:
+  //                no kick when there is no room (contractBody), since a kick could only rebound off the stop the other way.
   // 0.4 s (the old hold was 0.3 s): the part slams into its end at about 0.1 s, is thrown back, slams in again at about
   // 0.25 s and has a moment at the end before it returns, so the lit muscles can be read. Under reduced motion
   // (reducedMotion) the part goes out and back on critically damped springs: no kick, no rebound, no bounce.
   omega: 21, zeta: 0.26, restitution: 0.55, driveS: 0.4, lightFadeS: 0.08, relaxOmega: 9, kick: 0.8, minSwingDeg: 70, minSwingRangeShare: 0.6, nearShare: 0.5,
-  stopBounceShare: 0.5, stopBounceMaxDeg: 38,
   // 21 November 2026 (SEEMOVE, section 189; the owner, Message 204: "make sure there's clear movement for each brain
   // activation area. And you can clearly identify what type of movement it is for each area"):
   //   holdS        the HOLD: after the contraction (driveS, lit) the part STAYS at the movement's end for this long, then
@@ -1227,11 +1270,20 @@ export const DOUBLE_TAP_SECONDS = DOUBLE_TAP_MS / 1000;
  * pronationRangeDeg is a SUGGESTED rig mapping: value 0 (pronated) = this many degrees of pronation away from the
  * anatomical (supinated) rest, value 1 (supinated) = 0. The rig owner (ns-arm/ns-rig) clamps and may choose its own.
  */
-export const ROTATION = Object.freeze({ defaultState: 'supinated', commandSeconds: 0.5, poseTau: 1 / 16, pronationRangeDeg: 150,
+// 25 November 2026 (restDeg; a play-through of update 78, finding 5): the forearm RESTS this many degrees short of the end
+// of its turn on the side it is on: palm up is 60 of the 80 degrees of supination (value 0.875), palm down 60 of the 80 of
+// pronation (0.125). At the very end "Turn left palm up" had nowhere to go: it struck the stop and its first motion was
+// 38 degrees toward palm down. A relaxed forearm rests short of full supination (its resting position is roughly 10 to 35
+// degrees short of the end; standard clinical texts, cited from memory), and the right forearm's start posture is the
+// same 20 short (ns-body BODY_POSTURES.open r_pronation 20). The turns still go to the very ends (0 and 1) and back; the
+// limb turn (ns-dance) still turns to its full ends and holds them there (rotation.hold).
+export const ROTATION = Object.freeze({ defaultState: 'supinated', commandSeconds: 0.5, poseTau: 1 / 16, pronationRangeDeg: 150, restDeg: 20,
   // R5-pronation (R27): the pose ease under prefers-reduced-motion (pass createActivity({ rotationTau:
   // ROTATION.reducedMotionPoseTau })): 95 % at about 0.15 s instead of 0.30 s; shorter, still eased (no snap). The whole
   // coupled motion (ns-arm ROTATION_COUPLING: upper arm, shoulder blade, trunk) follows the same eased value.
   reducedMotionPoseTau: 1 / 32 });
+// (the forearm's rest short of each end, ROTATION.restDeg, as a share of its whole turn: 20 / 160)
+const ROTATION_REST_SHARE = ROTATION.restDeg / TURN_RANGE_DEG;
 
 /**
  * One exact step of the critically damped forearm-rotation ease (R3-arm): value x (0 pronated .. 1 supinated) and its
@@ -1925,7 +1977,8 @@ export function createActivity({
   const REGION_IDS = binding.regionIds;
   const BODY_KEYS = binding.bodyActionKeys;
   const JOINT_IDS = binding.jointIds;
-  const rotValue = st => (st === 'supinated' ? 1 : 0);
+  // (25 November 2026, ROTATION.restDeg: where the forearm rests on each side, a part-turn short of the end)
+  const rotValue = st => (st === 'supinated' ? 1 - ROTATION_REST_SHARE : ROTATION_REST_SHARE);
   const channelFor = st => (st === 'supinated' ? 'supination' : 'pronation');
 
   // ---- contraction tables (see JOINT_LATCH and the "Contract, then return" paragraph above) ------
@@ -1950,12 +2003,7 @@ export function createActivity({
   const backStop = jointSpring.backStop === true;
   // (22 November 2026: with backStop, the kick at most kickRoomOmega x the movement's room x omega; JOINT_LATCH)
   const kickRoomOmega = backStop && isFiniteNumber(jointSpring.kickRoomOmega) && jointSpring.kickRoomOmega > 0 ? jointSpring.kickRoomOmega : Infinity;
-  // (the stop bounce: the speed into a stop that throws the part back A degrees off it is A * omega / (restitution *
-  // reach), reach being how far a unit speed away from the goal carries this spring: exp(-zeta / sqrt(1 - zeta^2) *
-  // atan(sqrt(1 - zeta^2) / zeta)) / omega; 0.70 / omega at zeta 0.26)
-  const stopShare = isFiniteNumber(jointSpring.stopBounceShare) && jointSpring.stopBounceShare > 0 ? jointSpring.stopBounceShare : 0;
-  const stopMaxDeg = isFiniteNumber(jointSpring.stopBounceMaxDeg) && jointSpring.stopBounceMaxDeg > 0 ? jointSpring.stopBounceMaxDeg : 0;
-  const springReach = springZeta < 1 ? Math.exp(-springZeta / Math.sqrt(1 - springZeta * springZeta) * Math.atan2(Math.sqrt(1 - springZeta * springZeta), springZeta)) : Math.exp(-1);
+  // (25 November 2026: the stop bounce, which threw a part that was on its stop the other way first, is gone; JOINT_LATCH)
   const limitJoint = (j, v) => (limitsBody && hasOwn(limitsBody, j) ? clamp(v, limitsBody[j][0], limitsBody[j][1]) : v);
   // Start angle of every joint (the start posture; 0 where none is given), inside the limits.
   const REST = {};
@@ -2269,12 +2317,12 @@ export function createActivity({
    *    against itself.
    *  - kick (JOINT_LATCH): a joint already at, or near, that angle (a further press during the contraction, or a
    *    movement with little travel) is thrown toward it, so it slams into its end stop and still shows (not under
-   *    reduced motion, whose spring has no kick).
+   *    reduced motion, whose spring has no kick). 25 November 2026: no kick when the movement has no room at all (its
+   *    end is where the part is placed: a forearm the limb turn left at palm up, a knee the keys bent to the movement's
+   *    end). The kick could only rebound off the end, the other way first; the movement then shows its light only.
    *  - the end is a stop for the contraction (the note's third number: the side it may not be passed from), so the
    *    jerk never throws the part past the movement's end (into another part); it rebounds off it.
-   *  - stop bounce (JOINT_LATCH stopBounceShare / stopBounceMaxDeg): a movement that ends at the joint's own stop where
-   *    the part already is (the jaw's clench with the jaw closed) strikes that stop: thrown into it, the part rebounds
-   *    a visible way off it and is drawn back.
+   *  - (the stop bounce, a twitch off a stop the part was already at, was withdrawn on 25 November 2026: JOINT_LATCH)
    *  - JOINT_CONFLICTS: the other plane of the right shoulder goes to its start angle for the same time, so the label
    *    stays true at the peak; it returns to its place with the rest.
    * A joint the action wants at its start angle ("Purse the lips" wants the upper lip down) goes there and back with
@@ -2287,9 +2335,6 @@ export function createActivity({
     const nearShare = Number.isFinite(J.nearShare) ? J.nearShare : 0, rangeShare = Number.isFinite(J.minSwingRangeShare) ? J.minSwingRangeShare : 1;
     let any = false;
     const eps = JOINT_LATCH.restEpsDeg;
-    // (the stop bounce only for a movement that would otherwise show nothing at all: every joint it names wants its start
-    // angle and is there. "Purse the lips" also wants the upper lip at its start angle: that lip does not twitch.)
-    const still = Object.keys(ends).every(j => Math.abs(ends[j] - REST[j]) <= eps && Math.abs(ends[j] - (Number.isFinite(s.bodyPos[j]) ? s.bodyPos[j] : REST[j])) <= eps);
     for (const j of Object.keys(ends)) {
       any = true;
       const end = ends[j], place = Number.isFinite(s.bodyGoal[j]) ? s.bodyGoal[j] : REST[j], pos = Number.isFinite(s.bodyPos[j]) ? s.bodyPos[j] : place;
@@ -2298,25 +2343,19 @@ export function createActivity({
       const dirRest = Math.abs(way) > JOINT_LATCH.restEpsDeg ? Math.sign(way) : 0;
       const target = dirRest !== 0 && (place - end) * dirRest > 0 ? place : end;
       const left = target - pos;
-      // the joint's own stop the movement ends at, when the part is already there: -1 (the lower) / +1 (the upper) / 0
       const lim = limitsBody && hasOwn(limitsBody, j) ? limitsBody[j] : null;
-      const atStop = still && lim ? (Math.abs(end - lim[0]) <= eps ? -1 : Math.abs(end - lim[1]) <= eps ? 1 : 0) : 0;
-      const dir = dirRest !== 0 ? dirRest : Math.abs(left) > eps ? Math.sign(left) : atStop;
+      const dir = dirRest !== 0 ? dirRest : Math.abs(left) > eps ? Math.sign(left) : 0;
       s.bodyJerk[j] = [target + 0, moveS + 0, dir];
-      if (kickShare > 0 && dir !== 0 && Number.isFinite(s.bodyVel[j])) {
+      // (25 November 2026: no room, no kick: thrown into an end it is already at, the part could only rebound the other way)
+      const room = Math.abs(target - place);
+      if (kickShare > 0 && dir !== 0 && room > eps && Number.isFinite(s.bodyVel[j])) {
         // (a small joint is not given a swing larger than most of its own range: a lip would rattle between its ends)
         const range = lim ? Math.abs(lim[1] - lim[0]) : Infinity;
-        if (atStop !== 0) {
-          const A = Math.min(stopMaxDeg, stopShare * range);
-          if (A > 0 && springBounce > 0) s.bodyVel[j] = dir * A * springOmega / (springBounce * springReach) + 0;
-        } else {
-          const swing = Math.max(Math.abs(target - place), Math.min(minSwing, rangeShare * range));
-          // (22 November 2026, JOINT_LATCH kickRoomOmega: with backStop no faster than the part can be followed into its
-          // end: a kick that crossed the end inside one frame left that frame standing alone between two at the start)
-          const room = Math.abs(target - place);
-          const cap = backStop && room > eps ? kickRoomOmega * room * springOmega : Infinity;
-          if (Math.abs(left) < nearShare * swing) s.bodyVel[j] = dir * Math.min(kickShare * swing * springOmega, cap) + 0;
-        }
+        const swing = Math.max(room, Math.min(minSwing, rangeShare * range));
+        // (22 November 2026, JOINT_LATCH kickRoomOmega: with backStop no faster than the part can be followed into its
+        // end: a kick that crossed the end inside one frame left that frame standing alone between two at the start)
+        const cap = backStop ? kickRoomOmega * room * springOmega : Infinity;
+        if (Math.abs(left) < nearShare * swing) s.bodyVel[j] = dir * Math.min(kickShare * swing * springOmega, cap) + 0;
       }
       // R558 (JOINT_CONFLICTS): the later of two movements of one shoulder wins its direction
       if (dirRest !== 0 && hasOwn(JOINT_CONFLICTS, j)) {
@@ -2407,22 +2446,9 @@ export function createActivity({
   const hitMoves = hit => Boolean(hit) && ((hit.bodyKey !== null && hit.bodyKey !== undefined) || (hit.armAction !== null && hit.armAction !== undefined)
     || (hit.rotation !== null && hit.rotation !== undefined));
 
-  /** 21 November 2026 (SEEMOVE, section 189; Message 204: "make sure there's clear movement for each brain activation
-   * area"): the left forearm's turn asked for where the forearm already is ("Turn left palm up" at the start: the palm
-   * is up; measured in the browser: nothing moved at all). As for a body joint that is at the stop its movement ends at
-   * (JOINT_LATCH stopBounceShare / stopBounceMaxDeg: the right palm does this), the turn STRIKES its stop: the forearm is
-   * thrown off it by the same share of its whole turn (never more than stopBounceMaxDeg: 38 of its 160 degrees) and is
-   * drawn straight back onto it by the turn's own ease, a visible twitch against the stop. With the ease's time
-   * constant tau (critically damped) a start speed v away from the goal carries the turn v x tau / e at the most, after
-   * tau seconds. Only when the forearm is at that end (within TURN_AT_END of its whole turn); a turn with room turns.
-   * Not under reduced motion (no kick there, as for the body). */
-  function strikeTurn(s, channel) {
-    if (!(kickShare > 0) || !(stopShare > 0) || !(rotationTau > 0) || !isPlainObject(s.rotation) || !isFiniteNumber(s.rotation.value)) return;
-    const end = channel === 'supination' ? 1 : 0;
-    if (Math.abs(s.rotation.value - end) > TURN_AT_END) return;
-    const share = Math.min(stopMaxDeg, stopShare * TURN_RANGE_DEG) / TURN_RANGE_DEG;
-    if (share > 0) s.rotation.speed = (end === 1 ? -1 : 1) * share * Math.E / rotationTau + 0;
-  }
+  // (21 November 2026, SEEMOVE: strikeTurn threw the left forearm off the end it was at when its turn asked for that end;
+  // withdrawn 25 November 2026 with the body's stop bounce, JOINT_LATCH: its first motion was the other way. The forearm
+  // now rests a part-turn short of the end, ROTATION.restDeg, so "Turn left palm up" turns it up from the start.)
 
   /** 20 November 2026 (Message 206): commit a deliberate activation's movement: its CONTRACTION (contractBody,
    * contractArm; a forearm-turn area turns the forearm for the contraction and it turns back, integrate). The area's
@@ -2432,7 +2458,6 @@ export function createActivity({
     if (!hitMoves(hit)) return;
     if (hit.bodyKey !== null && hit.bodyKey !== undefined) contractBody(s, hit.bodyKey);
     if (hit.armAction !== null && hit.armAction !== undefined) contractArm(s, hit.armAction);
-    if (hit.rotation !== null && hit.rotation !== undefined) strikeTurn(s, hit.rotation);
     if (s.pulseRemaining > 0 && s.pulseRegion === hit.regionId && s.pulseBody === hit.bodyKey && s.pulseAction === hit.armAction && s.pulseRotation === hit.rotation) {
       s.pulseRemaining = contractS;
       s.pulseMove = true;
@@ -2518,7 +2543,9 @@ export function createActivity({
       if (!a) fail('activity_action', `region ${r.id} has no action ${JSON.stringify(actionId)}`);
       return a;
     }
-    // R558: the same split as ns-brain regionActionAt: the region's core (its own control cell), else its extent.
+    // R558: the region's core (its own control cell), else its extent, in equal shares. (26 November 2026: the look picks
+    // by the area's places, ns-bodymap ACTION_PLACES, in ns-brain regionActionAt, and the app's gaze event always carries
+    // that pick as actionId; this split serves only an event that gives u without a movement.)
     const span = Array.isArray(r.core) && r.core[1] > r.core[0] ? r.core : r.extent;
     if (isFiniteNumber(u) && span[1] > span[0]) {
       const f = (u - span[0]) / (span[1] - span[0]);
@@ -3109,7 +3136,7 @@ export function createActivity({
           if (driving && jk[2] !== 0 && (was - goal) * jk[2] <= 0 && (p - goal) * jk[2] > 0) { q = goal; w = springBounce > 0 && Math.sign(v) === jk[2] ? -springBounce * v : 0; }
           // 21 November 2026 (SEEMOVE, JOINT_LATCH backStop): thrown back off the end, the part stops dead at the place it
           // started from and is driven in again, so a movement with little room never shows as its opposite (not for a
-          // stop bounce, whose end is its place)
+          // movement with no room, whose end is its place: it has no kick, contractBody)
           else if (backStop && driving && jk[2] !== 0 && Math.abs(goal - place) > JOINT_LATCH.restEpsDeg && (was - place) * jk[2] >= 0 && (q - place) * jk[2] < 0) { q = place; w = 0; }
           const ql = limitJoint(j, q);
           if (ql !== q) { w = springBounce > 0 && Math.sign(w) === Math.sign(q - ql) ? -springBounce * w : 0; q = ql; }
@@ -3533,8 +3560,13 @@ export function createActivity({
       if (sl > 0) for (const m of ROTATION_MUSCLES[c].shoulder) muscles[m] = Math.max(muscles[m] || 0, sl);
       if (c === 'supination') catalogBic = Math.max(catalogBic, fl);
     }
+    // (25 November 2026: the end of its turn the forearm rests at, if any: 'supinated' / 'pronated' / null. It rests a
+    // part-turn short of the end (ROTATION.restDeg) unless the limb turn left it there (rotation.hold); a turn toward an
+    // end it rests at moves nothing, so the card says the palm is already turned.)
+    const place = isFiniteNumber(state.rotation.hold) ? state.rotation.hold : rotValue(state.rotationState);
     return {
       state: state.rotationState,
+      end: place >= 1 - TURN_AT_END ? 'supinated' : place <= TURN_AT_END ? 'pronated' : null,
       value: state.rotation.value,
       target,
       pronationDeg: forearmPronationDeg(state.rotation.value),

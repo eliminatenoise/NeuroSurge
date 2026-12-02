@@ -3,7 +3,10 @@
 // back as it was and the map does nothing in a frame. M on again: a look at a motor area sends a volley, and the map
 // reports its area, its route's stations and when the front reaches the farthest muscle. The map changes no camera and
 // no control, and it stays on through a pause and through the outside view.
-// NS_RAW=1 refuses the pack index. NS_REDUCED=1 uses a reduced-motion browser context (no sparks, steady light).
+// NS_RAW=1 refuses the pack index. The test runs in a reduced-motion browser context (no sparks, steady light), as it
+// did before only with NS_REDUCED=1 (2 December 2026): without it the examination light roams over time
+// (ns-examination createExaminationLight, which reads prefers-reduced-motion every frame), so the picture after M off
+// differed from the one before M on for that reason alone.
 // The picture quality is fixed for the run (NS_QUALITY: "low", the default here, or "high"): with "auto" a busy machine
 // changes the level in the middle of the run, and the test compares pictures taken before and after the map.
 // NS_PLAYWRIGHT_MODULE and NS_CHROMIUM can point to a local installation; NS_ANGLE selects the graphics back end.
@@ -29,7 +32,7 @@ const angle = process.env.NS_ANGLE;
 if (angle) args.push(`--use-angle=${angle}`);
 if (angle === 'swiftshader') args.push('--enable-unsafe-swiftshader');
 const raw = process.env.NS_RAW === '1';
-const reducedMotion = process.env.NS_REDUCED === '1' ? 'reduce' : 'no-preference';
+const reducedMotion = 'reduce'; // prefers-reduced-motion: reduce, as the game reads it (see the head of this file)
 const quality = process.env.NS_QUALITY === 'high' ? 'high' : 'low';
 const errors = [];
 const WAIT = 180_000; // the map's model is built a few milliseconds a frame; a busy machine draws few frames

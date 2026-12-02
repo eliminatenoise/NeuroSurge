@@ -116,3 +116,52 @@ test('a required label takes a place on the picture rather than vanish beside a 
   const [r2] = declutterLabels([item], { width: 800, height: 600, obstacles: [all] });
   assert.equal(r2.shown, false);
 });
+
+// 27 November 2026 (READMOVE; a check of the label fix of 25 November: the labels were laid out afresh after every pose
+// change, so the "Face and neck" pair jumped 13 px at the hold of movements whose hand was nowhere near it and back after
+// the return). labelsKeptStill: a label moves after a pose change only when a body now covers it, or when it had been
+// pushed aside and its own place is free again.
+test('after a pose change a label nothing covers stays; one a body covers is pushed aside and comes back', async () => {
+  const { declutterLabels, labelsKeptStill, LABEL_KEEP } = await import('../scene/src/ns-scene-three.mjs');
+  const W = 1000, H = 600;
+  const items = [
+    { id: 'right:face', x: 300, y: 330, w: 120, h: 22, priority: 3, pair: 'face', mirror: -1, text: 'Face and neck' },
+    { id: 'left:face', x: 700, y: 330, w: 120, h: 22, priority: 3, pair: 'face', mirror: 1, text: 'Face and neck' },
+    { id: 'right:arm', x: 300, y: 150, w: 100, h: 28, priority: 9, required: true, pair: 'arm', mirror: -1, text: 'Left arm' },
+    { id: 'left:arm', x: 700, y: 150, w: 100, h: 28, priority: 9, required: true, pair: 'arm', mirror: 1, text: 'Right arm' }
+  ];
+  const lay = (bodies, more = []) => declutterLabels(items, { width: W, height: H, obstacles: [...bodies, ...more] });
+  const at = (pos, id) => pos[items.findIndex(it => it.id === id)];
+  const same = (a, b) => a.every((q, i) => q.shown === b[i].shown && q.x === b[i].x && q.y === b[i].y);
+  // at rest your right hand's flesh lies under the left-half label's own place: the pair stands pushed aside
+  const rest = [{ x0: 640, y0: 330, x1: 700, y1: 420 }];
+  const prev0 = lay(rest);
+  assert.ok(at(prev0, 'left:face').shown && at(prev0, 'left:face').y !== 330, 'the pair stands off its own place at rest');
+  // the hand moves away (its own place frees): the free layout would move the pair back, but nothing covers it: it stays
+  const away = [{ x0: 640, y0: 400, x1: 700, y1: 480 }];
+  let k = labelsKeptStill({ items, prev: prev0, next: lay(away), still: lay(rest), bodyNow: away });
+  assert.equal(at(lay(away), 'left:face').y, 330, '(the free layout would move it)');
+  assert.ok(same(k.pos, prev0), 'a label nothing covers stays where it stands');
+  assert.equal(k.settled, false);
+  // the hand grazes the label by less than coverPx (the flesh padding of the bone boxes): still no move
+  const lf = at(prev0, 'left:face'), graze = [{ x0: lf.x - 70, y0: lf.y - 20, x1: lf.x - 60 + LABEL_KEEP.coverPx - 2, y1: lf.y + 20 }];
+  k = labelsKeptStill({ items, prev: prev0, next: lay(graze), still: lay(rest), bodyNow: graze });
+  assert.ok(same(k.pos, prev0), 'a graze at the edge is not a cover');
+  // a raised arm covers the label: the pair (both twins) takes the free layout's place
+  const arm = [{ x0: lf.x - 30, y0: lf.y - 40, x1: lf.x + 30, y1: lf.y + 40 }];
+  k = labelsKeptStill({ items, prev: prev0, next: lay(arm), still: lay(rest), bodyNow: arm });
+  assert.ok(same(k.pos, lay(arm)), 'covered: pushed aside');
+  assert.notEqual(at(k.pos, 'left:face').y, lf.y);
+  assert.equal(at(k.pos, 'right:face').y, at(k.pos, 'left:face').y, 'twins move together');
+  assert.ok(same([at(k.pos, 'left:arm')], [at(prev0, 'left:arm')]), 'the arm pair, not covered, stays');
+  // the arm goes back: the pushed pair returns to where it stood
+  const pushed = k.pos;
+  k = labelsKeptStill({ items, prev: pushed, next: lay(rest), still: lay(rest), bodyNow: rest });
+  assert.ok(same(k.pos, prev0), 'back where it stood before the push');
+  assert.equal(k.settled, true);
+  // something else than a body (a card of words) covering it still moves it as before
+  const card = [{ x0: lf.x - 70, y0: lf.y - 15, x1: lf.x + 70, y1: lf.y + 15, words: true }];
+  k = labelsKeptStill({ items, prev: prev0, next: lay(away, card), still: lay(rest, card), bodyNow: away });
+  assert.notEqual(at(k.pos, 'left:face').y, lf.y, 'a card moves it');
+  assert.ok(same(k.pos, lay(away, card)));
+});

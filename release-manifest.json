@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "repository-method-guides-20261202",
+  "version": "experimental-2026-12-02-body-update-82",
   "experimental": true,
-  "source": "Full and Lite share the game. Examination lighting follows the anatomy, and each launcher and visible game label responds to pointing or pressing.",
+  "source": "Body update 82. An opened hand and a straightened finger end straight and the hand fans; five movements that first went the wrong way now go the named way first; both knees and the right elbow straighten visibly; every movement has a place on its area that can be pointed at, and the places stay within one view; a limb pushed aside by the chosen limb's own movement goes back. iPhones and iPads: the game's bundle parses on Safari 15 and the Lite game keeps less in memory. Full and Lite share the game.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1089196,
-      "sha256": "4da5d5b696ee4b5c8eaf947ddae571d7baed474a1fed59c65de39cfee0ee8352"
+      "bytes": 1109103,
+      "sha256": "c385ead9ee7a9573f42f7165a7bae8e95a7a52df0022c777039e221689f8dbe9"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 72682,
-      "sha256": "302a7adfb00a2dd6af29ae5f5bcfa58b4c7bef419fb70a07ed02a9516f64c417"
+      "bytes": 75030,
+      "sha256": "b97e7c0ffa42ca8b2f2f0529edd7ae1505ce022a967b6bc675d6d78213ede40b"
     },
     {
       "path": "README.md",
@@ -73,12 +73,12 @@
     {
       "path": "START.html",
       "bytes": 4578,
-      "sha256": "50004b8187b523de985f87e891c966ff3be7ae072f7f9e4e7ae86b033e920faa"
+      "sha256": "3889e520df53540663ea24a37a505dec2662730d65a19c482573d8db56ccc8ad"
     },
     {
       "path": "index.html",
       "bytes": 3970,
-      "sha256": "3f41898666ed0ae3f9d56460f9962c357fb25ce8b230e26dead275926cca14dd"
+      "sha256": "3204497029b6022320682da5daa1499752d6e0fd3049c9ab042967848cc34aa9"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -178,7 +178,7 @@
     {
       "path": "lite/asset-pin.mjs",
       "bytes": 163,
-      "sha256": "14ee22c53a5b69803699bd992e526b1bff6469078ca11d528e76e07fa0f15056"
+      "sha256": "4cf307e6b610fe8a0f101bec22bdc87150f7966f15b9a026598ab98e087421ea"
     },
     {
       "path": "lite/brotli.mjs",
@@ -208,17 +208,17 @@
     {
       "path": "lite/mobile-pack-pin.mjs",
       "bytes": 180,
-      "sha256": "4578765f985451eb24ac596e0646accfcfc9aebf2b6713416bd39a16a93b3e9a"
+      "sha256": "e45b1d59e8ab084cf543c4fefaaa9c65ed604fbfcf3d1dbbb2ca5c1cd160fdf1"
     },
     {
       "path": "lite/mobile-packs/BODY-RIG.json",
-      "bytes": 224072,
-      "sha256": "ac3db58a8e4585c2f891bad6e87e8e65e1cf26128ed6c0d75eb5991c03e171ac"
+      "bytes": 224074,
+      "sha256": "2bf53ef53f9633f6f9fb3fc023aeed51bbdcaafcb4dfe68b1fa645f51b470f66"
     },
     {
       "path": "lite/mobile-packs/PACK-INDEX.json",
       "bytes": 36626,
-      "sha256": "26d4eb4e2eb10df798ae977425a78ff2934bc41157c1d6bebe77600786a85059"
+      "sha256": "d58e7a3e8d4712b3ac23edc187a50278581fad311e593cecaefb8c80a12eaeb8"
     },
     {
       "path": "lite/mobile-packs/arm-brain.nspack",
@@ -247,13 +247,13 @@
     },
     {
       "path": "lite/packs/BODY-RIG.json",
-      "bytes": 224072,
-      "sha256": "ac3db58a8e4585c2f891bad6e87e8e65e1cf26128ed6c0d75eb5991c03e171ac"
+      "bytes": 224074,
+      "sha256": "2bf53ef53f9633f6f9fb3fc023aeed51bbdcaafcb4dfe68b1fa645f51b470f66"
     },
     {
       "path": "lite/packs/PACK-INDEX.json",
       "bytes": 33418,
-      "sha256": "3fcb080c9c15d120809b7cefcbbcbf43705a5947aff67474318ab5a420224dc9"
+      "sha256": "14b5fa6486569615354d9d09f925b020d721e78db79baa8086d72024110bf810"
     },
     {
       "path": "lite/packs/arm-brain.nspack",
@@ -3942,13 +3942,13 @@
     },
     {
       "path": "packs/BODY-RIG.json",
-      "bytes": 224072,
-      "sha256": "ac3db58a8e4585c2f891bad6e87e8e65e1cf26128ed6c0d75eb5991c03e171ac"
+      "bytes": 224074,
+      "sha256": "2bf53ef53f9633f6f9fb3fc023aeed51bbdcaafcb4dfe68b1fa645f51b470f66"
     },
     {
       "path": "packs/PACK-INDEX.json",
       "bytes": 33405,
-      "sha256": "2de73c341a2a417a079c24f7af63e00dba14e657893c155e0b12052cbf620d64"
+      "sha256": "b7d4d4982c2a4f1aaa8e043132735e06cfc5d3bb60827cbeef742f1d4678ed30"
     },
     {
       "path": "packs/README.md",
@@ -4021,9 +4021,9 @@
       "sha256": "00d942d3bb9e0c189d7af857ddd42f2cfc785898b8fd0b8c4f0c2989e4ce7c90"
     },
     {
-      "path": "scene/example/mesh-reader-e26d79e13986ac6de3f9cbbec76add9879a1ed6f9554d79219a01c80c5bad15b.mjs",
+      "path": "scene/example/mesh-reader-a874238ea2d9fe99910442acf1bf65e5aaf63fc065c74ab1bc492f006cf521a6.mjs",
       "bytes": 9881,
-      "sha256": "e26d79e13986ac6de3f9cbbec76add9879a1ed6f9554d79219a01c80c5bad15b"
+      "sha256": "a874238ea2d9fe99910442acf1bf65e5aaf63fc065c74ab1bc492f006cf521a6"
     },
     {
       "path": "scene/example/neurosurge.css",
@@ -4036,14 +4036,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-b92d346fcfaa9a529ae0a04c84fa54b904e529d50c008017736b678ea236fa3a.mjs",
-      "bytes": 3426247,
-      "sha256": "b92d346fcfaa9a529ae0a04c84fa54b904e529d50c008017736b678ea236fa3a"
-    },
-    {
-      "path": "scene/example/play-e68ea12fb3f3e8b2eaa1e854b118826fc01f7d751ba30845f34f83805d15664b.mjs",
-      "bytes": 3426247,
-      "sha256": "e68ea12fb3f3e8b2eaa1e854b118826fc01f7d751ba30845f34f83805d15664b"
+      "path": "scene/example/play-5509240500fbc2dd1054b1fb3f93c90d8235e7c607f60d54faa211e83b58e5db.mjs",
+      "bytes": 3478589,
+      "sha256": "5509240500fbc2dd1054b1fb3f93c90d8235e7c607f60d54faa211e83b58e5db"
     },
     {
       "path": "scene/example/preview.css",
@@ -4053,7 +4048,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 83555,
-      "sha256": "4959aaac73439842c9ecde48e812557b293380c03a415dae495adcaab82b71fa"
+      "sha256": "7ddd0c0589dcccfc0f30d1d8a7a2a506730b420ead222f218c0eba68f565b42f"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4062,13 +4057,13 @@
     },
     {
       "path": "scene/src/ns-actions.mjs",
-      "bytes": 248124,
-      "sha256": "bea14fe6123e6bff19c7ab7bcc64ca146f0a6bb4cc93f7e28fc7a2dadd9ffcbc"
+      "bytes": 251507,
+      "sha256": "73bcc21a97e42af51515c53a4d382e9fdbd5e8fa86e6323d52f23f2b4f5fc6a2"
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1258867,
-      "sha256": "a3190c305b45ade19c03ffdbbf33fc7f21e7f4db48eead4694e7f5c1ad5d7305"
+      "bytes": 1285685,
+      "sha256": "615056bc5208a20f7677a095698043cceee0ac981f102f7b89742534d62a975e"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4077,8 +4072,8 @@
     },
     {
       "path": "scene/src/ns-arm.mjs",
-      "bytes": 164267,
-      "sha256": "69125652b5d2da38c2ea30af85133d5dbab37a8b501f8d836a981b6058671c0b"
+      "bytes": 164526,
+      "sha256": "62f12f0d9bf14e8675a39ab1e99aeb44fd638afeef1c1394969d667a59fddcaa"
     },
     {
       "path": "scene/src/ns-arrows3d.mjs",
@@ -4127,13 +4122,13 @@
     },
     {
       "path": "scene/src/ns-body.mjs",
-      "bytes": 651013,
-      "sha256": "c5c3363cea92fd5da9e6d78ad4bceb3fbf272579bdc8d383af4e6faabd6cc92b"
+      "bytes": 661398,
+      "sha256": "c8982f747ca6769f1d2732741784d541fa490dc9a4455ee270d73d338d2da1f7"
     },
     {
       "path": "scene/src/ns-bodymap.mjs",
-      "bytes": 239318,
-      "sha256": "b00065acca266b2dc1d7016d0457f56adbd856bbbed6a35aa05e62650c54a5f1"
+      "bytes": 249769,
+      "sha256": "76b5ba3f3638fb0825d5b8889b61a3a4b6ff3fb8de20612bc333ae5017cbcdd2"
     },
     {
       "path": "scene/src/ns-brain-eyes.mjs",
@@ -4162,8 +4157,8 @@
     },
     {
       "path": "scene/src/ns-brain.mjs",
-      "bytes": 284013,
-      "sha256": "1a9e6aa43da443e9f27fcc05000d5d0b41d7b5aab81e008da86587e7f234e997"
+      "bytes": 337942,
+      "sha256": "48c3466d6c5e75c06ab6f7e010313db14322be875d788a84b0b08e4694770a6d"
     },
     {
       "path": "scene/src/ns-camera.mjs",
@@ -4267,8 +4262,8 @@
     },
     {
       "path": "scene/src/ns-guide-cues.mjs",
-      "bytes": 25339,
-      "sha256": "bdf9408a65f16710018213150bc9e350149fb79c91587fbe1d826c629996f3d5"
+      "bytes": 25557,
+      "sha256": "01c090aea199a27b349e63715fbc5257824c811f4f09c82b18258c0dbf67efae"
     },
     {
       "path": "scene/src/ns-guide.mjs",
@@ -4282,8 +4277,8 @@
     },
     {
       "path": "scene/src/ns-limb-pace.mjs",
-      "bytes": 82198,
-      "sha256": "73274213c7e5eb85cc1f965f708e86cc9f284c2ff8444c08026318acd720ed14"
+      "bytes": 90380,
+      "sha256": "d0c27f2ff96d521923d64b1f08daa35a5975ec56b8d5973a1fe650cb38024dc2"
     },
     {
       "path": "scene/src/ns-links.mjs",
@@ -4332,8 +4327,8 @@
     },
     {
       "path": "scene/src/ns-organs.mjs",
-      "bytes": 29948,
-      "sha256": "abe2d781b1609c9325facc68e18801df9be6080faf78068b643856b7eb837214"
+      "bytes": 30374,
+      "sha256": "b911454970ce81c5476da2d2bb4738d8ac1983eaa0dd204e9111c786b7075fa0"
     },
     {
       "path": "scene/src/ns-outline.mjs",
@@ -4353,7 +4348,7 @@
     {
       "path": "scene/src/ns-pack.mjs",
       "bytes": 15471,
-      "sha256": "85ea7ed7426eb191135c1db2e720ea0527d2d68e83eca28b2019db625b36fdf5"
+      "sha256": "faca8cbff1c455510d1a2aff958e35b213acc124e241eddc97c2724fb22ce43c"
     },
     {
       "path": "scene/src/ns-perf.mjs",
@@ -4367,8 +4362,8 @@
     },
     {
       "path": "scene/src/ns-quiet.mjs",
-      "bytes": 32455,
-      "sha256": "530c91427be2052854bf098743107cfecfe968a92aa8492e5348e9dc8d8fecba"
+      "bytes": 40683,
+      "sha256": "9e528d7b029bc4477f7c5627df5947005a1ea16b7ab8b17adce8356a26ebff31"
     },
     {
       "path": "scene/src/ns-raw-look.mjs",
@@ -4407,13 +4402,13 @@
     },
     {
       "path": "scene/src/ns-scene-canvas.mjs",
-      "bytes": 24152,
-      "sha256": "c944dd43467be7e063c414fab6ef38cd4064b88e3af74b6706cead931ffe3e69"
+      "bytes": 34216,
+      "sha256": "724061d1160ed86194c6dca3cd53a4a840270f3db0daf66b513b72fc1fc8566d"
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1405847,
-      "sha256": "4904063bd855f9db65f6fdb2885bc2d7536aa294485a1970697826395d10bd32"
+      "bytes": 1437021,
+      "sha256": "c2bc1a874abe8375cd6fa1287a40a1f62bbc01451453dea0070546e4308f76ac"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4422,8 +4417,8 @@
     },
     {
       "path": "scene/src/ns-text.mjs",
-      "bytes": 161992,
-      "sha256": "2b7a071bf1b75ef4788d991edb94864f58ad841353fadf7eee653c2ebcd1858a"
+      "bytes": 162219,
+      "sha256": "21185cfd55b015de5d4a83df5f28d2fd26159203d683aa9d2ad0de0720bb054b"
     },
     {
       "path": "scene/src/ns-vessels.mjs",
@@ -4517,8 +4512,8 @@
     },
     {
       "path": "tests/bodymap-moves.test.mjs",
-      "bytes": 8685,
-      "sha256": "15bf978b0f6ac243fb62510627197b51fb3c9f8a9537890495e4afa4ef378980"
+      "bytes": 12191,
+      "sha256": "1b75ebf904f5081c0a52b65842bcbee274be4120f1bbe8c94a6291a9d9cc2c2a"
     },
     {
       "path": "tests/brain-gap.test.mjs",
@@ -4552,8 +4547,8 @@
     },
     {
       "path": "tests/browser-brain-eyes.mjs",
-      "bytes": 8509,
-      "sha256": "1407f66f63a46c7545e211a3ad5d94ed066467f4f0ee7753145a9ecf1d4dcce1"
+      "bytes": 9640,
+      "sha256": "570e3590ba30d42de1ed210441929dc22b8eb09fbb47d5f1859dcd3cd7f50a64"
     },
     {
       "path": "tests/browser-camera-resize.mjs",
@@ -4562,8 +4557,8 @@
     },
     {
       "path": "tests/browser-emap.mjs",
-      "bytes": 19070,
-      "sha256": "35bf8b7aae0b3e615ac73386810a35f1278ff45fc86fbe6e81cfeebe4119bc95"
+      "bytes": 19392,
+      "sha256": "0fbc39f551a5ffa4c91c537666afb738d878f0c173e03afe7ef29a30eb3a5d11"
     },
     {
       "path": "tests/browser-free-aim.mjs",
@@ -4577,8 +4572,8 @@
     },
     {
       "path": "tests/browser-keyboard-aim.mjs",
-      "bytes": 33023,
-      "sha256": "a741e5d5916b74186f7e71e1dcf9558a8c5c1ffeec16679632908190071e6045"
+      "bytes": 34546,
+      "sha256": "633bf5b0efa98a709ba788f1de8280f9c7421856bee132543700a4b327e19043"
     },
     {
       "path": "tests/browser-keyboard-only.mjs",
@@ -4602,8 +4597,8 @@
     },
     {
       "path": "tests/browser-limb-touch.mjs",
-      "bytes": 8439,
-      "sha256": "0b142cdc883db6e09c10bd9290e98561e1c564c750ceea245284b0fe96a552d3"
+      "bytes": 8809,
+      "sha256": "e96b54929a1ba5c5bc5f40fc971f778aea5f73a9f859de8491335b6acf3a9658"
     },
     {
       "path": "tests/browser-mirror-compass.mjs",
@@ -4622,8 +4617,13 @@
     },
     {
       "path": "tests/browser-outside-compass.mjs",
-      "bytes": 13297,
-      "sha256": "249357d4a4c8d84a105051d64788607370608880b845d675bc857c97166563e3"
+      "bytes": 14322,
+      "sha256": "2952804eec0ee39afa4dd04cce0b57d499de9eb7ca7d822d3f4919305a776ff8"
+    },
+    {
+      "path": "tests/browser-places.mjs",
+      "bytes": 17105,
+      "sha256": "88a2e9e6f86f4692947431a1060267f9e028f3e29cd45918dc4565528e3dd74b"
     },
     {
       "path": "tests/browser-play-settings.mjs",
@@ -4637,8 +4637,18 @@
     },
     {
       "path": "tests/browser-punch-in.mjs",
-      "bytes": 15431,
-      "sha256": "77fa426c5f5745230b65615001ae7320477298a037322ad75f386178b4ac7cac"
+      "bytes": 16366,
+      "sha256": "156c114c975171d3db39b73da98fe05a59b88d4fa2ea1e9f20a52219d2c3a422"
+    },
+    {
+      "path": "tests/browser-push-back.mjs",
+      "bytes": 14057,
+      "sha256": "ea72ff996b731db238381c4d5b74d1d9712ff8119b596abe0268bda34f54d16f"
+    },
+    {
+      "path": "tests/browser-read-moves.mjs",
+      "bytes": 24874,
+      "sha256": "afa6aa1ae235dfeff430ff3e05d121fffb7f6379ed08e34e761a44191c521608"
     },
     {
       "path": "tests/browser-shared-link.mjs",
@@ -4666,6 +4676,11 @@
       "sha256": "df4957f1b0b3e50b3176c2e6f99761aed0401c0bccf579a6c884dc145e695e3a"
     },
     {
+      "path": "tests/browser-straighten.mjs",
+      "bytes": 8840,
+      "sha256": "5e747512eb903acee0cd04e19d278e55ac78d1ef9dfc62e899e115f1fb4add96"
+    },
+    {
       "path": "tests/browser-tall-tips.mjs",
       "bytes": 7169,
       "sha256": "9056e8dbe9740ca38d276828b8c01a43cf822e8d5906c3f731b02798ebfa45d7"
@@ -4676,9 +4691,14 @@
       "sha256": "ef4f207b9b03ab8913219ff98525bc7602b73af27a86c1728de0ff5ab23d5645"
     },
     {
+      "path": "tests/browser-tip-hand.mjs",
+      "bytes": 8160,
+      "sha256": "a8bb50fdd1570bf414c9fbfe71eb6a9cacb9b24ad97a431423e2a9590b91041b"
+    },
+    {
       "path": "tests/browser-touch.mjs",
-      "bytes": 6312,
-      "sha256": "57b1df4b019266455dd5513ded1c9673878a222d837808dae27d124b4a16e5e6"
+      "bytes": 6968,
+      "sha256": "74f86f08eef5946a12541e13fa6f735484c4e5988d6840f6dd751ff5f8ec280a"
     },
     {
       "path": "tests/bulk.test.mjs",
@@ -4837,8 +4857,8 @@
     },
     {
       "path": "tests/hud-layout.test.mjs",
-      "bytes": 9167,
-      "sha256": "2c436c4a0d915019338ece3c7d222dd318087256bb65479b622c19cad20b948c"
+      "bytes": 13122,
+      "sha256": "d50b9290339454211637f47251ac27e921b3b9d1989f83c18b9b43075785ed0f"
     },
     {
       "path": "tests/hud-words.test.mjs",
@@ -4897,8 +4917,8 @@
     },
     {
       "path": "tests/limb-turn.test.mjs",
-      "bytes": 20276,
-      "sha256": "5549951d30788b100ba4720ae3221673241edc60a996596cee97943d66a021e2"
+      "bytes": 20768,
+      "sha256": "28b3b25371b5822fed93d0752dc845e80f79717c01ceb90cfd7ddd749b41141d"
     },
     {
       "path": "tests/limbs2.test.mjs",
@@ -4917,8 +4937,8 @@
     },
     {
       "path": "tests/limbs5.test.mjs",
-      "bytes": 45872,
-      "sha256": "8af379296fe0477db33d6310d7f298411fd78390027cb8f0c6b8470fb9b66402"
+      "bytes": 46353,
+      "sha256": "67572d8e7ff96392e671ce160d10ff8079ba1c6e3f1123540eb99b15698a04f7"
     },
     {
       "path": "tests/load-guard.test.mjs",
@@ -4967,8 +4987,8 @@
     },
     {
       "path": "tests/motion.test.mjs",
-      "bytes": 13984,
-      "sha256": "b0ed2ce669e0a141b13b5a65a56f45f87aaf59aa85e71fe17df7276786b6edc7"
+      "bytes": 15812,
+      "sha256": "de79784b0b0b1755dc2b185f83a46aa3b521213467103bcf677f51294f8cb62b"
     },
     {
       "path": "tests/move-key.test.mjs",
@@ -5021,6 +5041,21 @@
       "sha256": "6c0a6542091caed78a33a5ff5a44229fae884c6d1615ec0a85a7c7f152245143"
     },
     {
+      "path": "tests/place-spots.mjs",
+      "bytes": 1363,
+      "sha256": "7981380a4ac7488abf5b7414c97653d8cb54aae169722f3329ae514e13f84f8c"
+    },
+    {
+      "path": "tests/places-stay.test.mjs",
+      "bytes": 14258,
+      "sha256": "2c299f077d117c96d147b2387e82e93ed4e00962ea60ebad994b9920caa5b8d0"
+    },
+    {
+      "path": "tests/places.test.mjs",
+      "bytes": 10262,
+      "sha256": "ae4442d269a3e22c374351d76272ad45ff0c3f1982aaaec168cf1a8b4bdeb0e3"
+    },
+    {
       "path": "tests/plain-look.test.mjs",
       "bytes": 4464,
       "sha256": "4d610dc003819cb4184b9bf68dd48eaf485252584437decb8e353588b3da8b73"
@@ -5034,6 +5069,11 @@
       "path": "tests/pointer-release.test.mjs",
       "bytes": 15412,
       "sha256": "76becb1c5962a00030c73eacddf3bdb5f2ce7d4c4a31f3c2c3f9ed5f73a54dee"
+    },
+    {
+      "path": "tests/push-by-move.test.mjs",
+      "bytes": 11540,
+      "sha256": "97d09838896a3819f9443b430ff78dd55b79f78097299526e321ff1545d10fde"
     },
     {
       "path": "tests/quality-controller.test.mjs",
@@ -5061,6 +5101,11 @@
       "sha256": "ca94deaf789d67160b085e3a29f4597aa25d6220ce02f0914e0728881bfb95fd"
     },
     {
+      "path": "tests/right-fingers-straight.test.mjs",
+      "bytes": 4660,
+      "sha256": "045641567cec052b9eb15d10f14462a6650498b6e101d1643162e421fb2b599d"
+    },
+    {
       "path": "tests/room.test.mjs",
       "bytes": 11201,
       "sha256": "126fecd7cd32c519c8ef475705cdafc471a694f86210d3a43442b3148df53193"
@@ -5077,8 +5122,8 @@
     },
     {
       "path": "tests/seemove.test.mjs",
-      "bytes": 59056,
-      "sha256": "6b2d2d67008b0e38921583aa1510f8fd7ffebce0df52f15ed15796bbf539059e"
+      "bytes": 71838,
+      "sha256": "c0b526822d5c638a2c9a329ec8e65313a75489eb620967b50d31ec507c20be33"
     },
     {
       "path": "tests/serve-local.test.mjs",
@@ -5106,6 +5151,11 @@
       "sha256": "436728b953de466181be9b8affc76e50fa7a49f68663363a2aef396ae2ded5de"
     },
     {
+      "path": "tests/soft-straighten.test.mjs",
+      "bytes": 10145,
+      "sha256": "4ddd1a5ba4106162da4ab98ede060488cf15b88051e692826e5a7d5b81ea282b"
+    },
+    {
       "path": "tests/space-click.test.mjs",
       "bytes": 19677,
       "sha256": "b2bc861fcc6a6f7f39f1ede469b56cabf0f46a0f53cec7593535f2cefd25cf81"
@@ -5127,8 +5177,8 @@
     },
     {
       "path": "tests/strip-blocks.test.mjs",
-      "bytes": 7995,
-      "sha256": "8f1e0becfc50cb90397f3a4484694b3e2e71a4ecf60c26ff84a7f66d505f9828"
+      "bytes": 8274,
+      "sha256": "5b87d546424825b577eb6cdab1d7f552738b74d226be3797aefe55c05480e49a"
     },
     {
       "path": "tests/switch-on.test.mjs",
@@ -5137,8 +5187,8 @@
     },
     {
       "path": "tests/tip-keep-off.test.mjs",
-      "bytes": 15652,
-      "sha256": "9a63c814f8995078bfe33dbe06096f2b449d67b0e63596434d83f317e6ba19eb"
+      "bytes": 26435,
+      "sha256": "9059895d541f1f564d259d65fe7605828a5b2c7ae9678b35c78688444d6e2c26"
     },
     {
       "path": "tests/touch-holds.test.mjs",
@@ -5157,8 +5207,8 @@
     },
     {
       "path": "tests/ui4.test.mjs",
-      "bytes": 30696,
-      "sha256": "f500887e4bb177d16fc4475181b5dd4fa2e60b99678372555efcccadd21716e8"
+      "bytes": 31161,
+      "sha256": "81561d13d16a92818cc8d0fa0155073c5d93e5857cdd05e8fdd09e45c0fb475b"
     },
     {
       "path": "tests/ui5.test.mjs",
@@ -5169,6 +5219,11 @@
       "path": "tests/vessels.test.mjs",
       "bytes": 11512,
       "sha256": "d0a39968efe31a0265fea3d601ca1dbf845cd3f74c761b3f40c398bc5b180089"
+    },
+    {
+      "path": "tests/view-places.test.mjs",
+      "bytes": 12929,
+      "sha256": "ed9faafa50816dfa502dd84850df1d2170964b71c6d022ff539b4e1a0d3296aa"
     },
     {
       "path": "tests/wheel-stays.test.mjs",
@@ -5192,8 +5247,8 @@
     },
     {
       "path": "tools/browser-startup/build.mjs",
-      "bytes": 5793,
-      "sha256": "2f9d9b28162f62c53d324659c6eee0dc3d4ec314d13f46dd6b5db104af4aaa60"
+      "bytes": 5806,
+      "sha256": "fb2eecf38a3cfe7483bb632fa68aedd51e0ad6654bd5b3147c641e73ee1cee5b"
     },
     {
       "path": "tools/browser-startup/package-lock.json",
@@ -5213,7 +5268,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 8799,
-      "sha256": "650114a90e5dbe00b734bd89b9f70380cf5b0e4937ae9d9729ed58576a42e599"
+      "sha256": "4094eec057133df172f03815fc72aa3f27636a52c945378a972b318644508328"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5273,7 +5328,7 @@
     {
       "path": "tools/mobile-mesh/sources.json",
       "bytes": 875,
-      "sha256": "3060d4d81897a77b8e43e0c536483d7f3c3608976706c54462b49eaa3ecf86d5"
+      "sha256": "3a0b2171f113e4a5f1d20c3e3e732d29b2f6196b9ecb2091e9d10db908b2cb13"
     },
     {
       "path": "tools/mobile-mesh/surface-check.mjs",
@@ -5313,6 +5368,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "lite-browser-resume-20261202",
+  "runtime_version": "experimental-2026-12-02-body-update-82",
   "documentation_version": "repository-method-guides-20261202"
 }

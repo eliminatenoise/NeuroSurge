@@ -45,7 +45,7 @@ const plugins=[{name:'game-source-addresses',setup(b){
 }}];
 async function compile(entry,define={}){
   const result=await build({absWorkingDir:root,entryPoints:[entry],outfile:path.join(page,'build.mjs'),bundle:true,
-    write:false,format:'esm',platform:'browser',target:'es2022',supported:{'template-literal':false},minify:true,keepNames:true,
+    write:false,format:'esm',platform:'browser',target:['es2022','safari15'],supported:{'template-literal':false},minify:true,keepNames:true,
     legalComments:'inline',metafile:true,plugins,define,logLevel:'silent'});
   if(result.outputFiles.length!==1)throw Error('A startup phase must produce exactly one file');
   const code=result.outputFiles[0].text;

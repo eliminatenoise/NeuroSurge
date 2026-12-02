@@ -14,7 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDance, startTurnStep, startTurnHold, stepDance, stopDance, observeDance, DANCE, DANCE_LIMBS, DANCE_JOINT_IDS, DANCE_UNDERSIDE, DANCE_OVERSIDE, ARM_TURN, SHOULDER_TURN_RANGE, shoulderTurnRange, shoulderElevationDeg } from '../scene/src/ns-dance.mjs';
-import { DANCE_AREAS, DANCE_MUSCLES, DANCE_BODY_JOINTS, createActivity } from '../scene/src/ns-actions.mjs';
+import { DANCE_AREAS, DANCE_MUSCLES, DANCE_BODY_JOINTS, createActivity, ROTATION } from '../scene/src/ns-actions.mjs';
 import { BODY_POSTURES, BODY_JOINT_LIMITS, COMBINED_RANGE, shoulderCombinedRange } from '../scene/src/ns-body.mjs';
 const SH = ARM_TURN.shoulder;
 
@@ -181,7 +181,10 @@ test('the upper arm\'s narrowed turn range and the start posture agree with ns-b
     const body = shoulderCombinedRange(f, ab).rot, mine = shoulderTurnRange(shoulderElevationDeg(Math.max(f, shoulderCombinedRange(f, ab).flexMin), Math.min(ab, shoulderCombinedRange(f, ab).abdMax)));
     assert.ok(Math.abs(body[0] - mine[0]) < 1e-9 && Math.abs(body[1] - mine[1]) < 1e-9, `flex ${f} abd ${ab}: ${body} vs ${mine}`);
   }
-  for (const [j, v] of Object.entries(DANCE_UNDERSIDE)) if (j in BODY_JOINT_LIMITS) assert.equal(BODY_POSTURES.open[j], v, `the start posture holds ${j} at the underside end`);
+  // (25 November 2026: the forearm rests ROTATION.restDeg short of the underside end, still palm up, so "Turn right palm
+  // up" has room from the start; every other joint is at the underside end)
+  const restShort = { r_pronation: ROTATION.restDeg };
+  for (const [j, v] of Object.entries(DANCE_UNDERSIDE)) if (j in BODY_JOINT_LIMITS) assert.equal(BODY_POSTURES.open[j], v + (restShort[j] || 0), `the start posture holds ${j} at the underside end`);
 });
 
 test('the activity starts on the underside with both upper arms outward; a switch turns both over; Reset body returns there; a raised right arm turns less', () => {
@@ -190,7 +193,9 @@ test('the activity starts on the underside with both upper arms outward; a switc
   let s = A.step(A.state, [], 2.5);
   const view = () => A.danceView(s).angles;
   let v = view();
-  assert.ok(Math.abs(v.l_shoulder_rot - SH.open) < 1e-9 && Math.abs(v.r_shoulder_rot - SH.open) < 1e-9 && Math.abs(v.l_forearm - -80) < 1e-6 && Math.abs(v.r_pronation) < 1e-9, `start: ${JSON.stringify(v)}`);
+  // (25 November 2026: both forearms start ROTATION.restDeg short of palm up, ns-actions ROTATION.restDeg)
+  const R = ROTATION.restDeg, START = { ...DANCE_UNDERSIDE, l_forearm: -80 + R, r_pronation: R };
+  assert.ok(Math.abs(v.l_shoulder_rot - SH.open) < 1e-9 && Math.abs(v.r_shoulder_rot - SH.open) < 1e-9 && Math.abs(v.l_forearm - (-80 + R)) < 1e-6 && Math.abs(v.r_pronation - R) < 1e-9, `start: ${JSON.stringify(v)}`);
   s = A.step(s, [{ type: 'turn', phase: 'step' }], 0.02); s = A.step(s, [], 1.0);
   v = view();
   for (const [j, e] of Object.entries(DANCE_OVERSIDE)) assert.ok(Math.abs(v[j] - e) < 1e-3, `after a double tap ${j} = ${v[j]} (overside ${e})`);
@@ -200,7 +205,7 @@ test('the activity starts on the underside with both upper arms outward; a switc
   s = A.step(s, [{ type: 'turn', phase: 'step' }], 0.02); s = A.step(s, [], 1.0);
   s = A.step(s, [{ type: 'reset' }], 0.02); s = A.step(s, [], 0.1);
   v = view();
-  for (const [j, e] of Object.entries(DANCE_UNDERSIDE)) assert.ok(Math.abs(v[j] - e) < 1e-3, `Reset body: ${j} = ${v[j]} (underside ${e})`);
+  for (const [j, e] of Object.entries(START)) assert.ok(Math.abs(v[j] - e) < 1e-3, `Reset body: ${j} = ${v[j]} (the start ${e})`);
   // the right arm raised straight up: its upper arm turns only inside +-30 (ns-body COMBINED_RANGE.shoulder)
   const B = createActivity({ bodyRest: { ...rest, r_shoulder_flex: 180, r_shoulder_abd: 0 } });
   let u = B.step(B.state, [], 2.5);

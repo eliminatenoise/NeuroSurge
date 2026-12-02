@@ -66,14 +66,16 @@ test('on the atlas brain every toe movement lies on the crest, and the medial wa
     assert.ok(md && md.sHi === md.sLo, `${h}: the whole medial wall is the strip's medial end`);
     const code = h === 'right' ? 'rh' : 'lh';
     const toes = seg.regionById.get(`${code}_toes`);
-    // crest area per toe movement (triangle centroid s, the picker's own rule)
+    // crest area per toe movement (triangle centroid s and y, the picker's own rule; 26 November 2026: the toes' places,
+    // ns-bodymap ACTION_PLACES, are cut across the gyrus on y, and each runs from the medial wall over the crest)
     const per = new Map();
     let crest = 0, sSum = 0;
     for (const p of seg.parts.filter(q => q.regionId === toes.id && q.hemisphere === h)) {
       if (p.surface !== 'convexity') continue;
       for (let t = 0; t < p.indices.length; t += 3) {
         const i = p.indices, s = (p.s[i[t]] + p.s[i[t + 1]] + p.s[i[t + 2]]) / 3, a = triArea(p.positions, i[t], i[t + 1], i[t + 2]);
-        const act = NB.regionActionAt(toes, s, s);
+        const y = (p.positions[3 * i[t] + 1] + p.positions[3 * i[t + 1] + 1] + p.positions[3 * i[t + 2] + 1]) / 3;
+        const act = NB.regionActionAt(toes, s, s, { y });
         per.set(act.id, (per.get(act.id) || 0) + a); crest += a; sSum += s * a;
       }
     }

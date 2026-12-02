@@ -44,12 +44,25 @@ try {
     assets.refused++;
     return route.abort();
   });
+  // 2 December 2026: the game draws with the copy of three.js built into its program (scene/example/play-<sha>.mjs),
+  // not with /vendor/three.module.js, so the Scene class to observe is the game's own. three announces each Scene it
+  // makes to a __THREE_DEVTOOLS__ event target ('observe'); the scenes are kept so that the game's own class is found.
+  await page.addInitScript(() => {
+    const scenes = [], devtools = new EventTarget();
+    devtools.addEventListener('observe', event => { if (event.detail?.isScene) scenes.push(event.detail); });
+    window.__THREE_DEVTOOLS__ = devtools;
+    window.__nsObservedScenes = scenes;
+  });
   await page.goto('http://' + host + '/scene/example/preview.html', { waitUntil: 'domcontentloaded' });
   await page.waitForURL('**/scene/example/preview.html');
   await page.waitForFunction(() => document.querySelector('#ns-app')?.dataset.nsPhase === 'playing');
   report.graphics = await page.evaluate(async () => {
     // Read the actual perspective projection passed to a WebGL pass. Leave game input and draw state to the game.
-    const { Scene } = await import(new URL('../../vendor/three.module.js', location.href).href);
+    // The game's own Scene class: the one the scenes three announced are made from.
+    let proto = window.__nsObservedScenes[0] && Object.getPrototypeOf(window.__nsObservedScenes[0]);
+    while (proto && proto.constructor.name !== 'Scene') proto = Object.getPrototypeOf(proto);
+    if (!proto) throw new Error('three announced no scene of the game');
+    const Scene = proto.constructor;
     const original = Scene.prototype.onAfterRender;
     let last = null, low = null, high = null, drawn = 0;
     let tongue = null, peakTongueGlow = 0;

@@ -38,11 +38,16 @@ try {
   for (let i = 0; i < 12 && (await page.evaluate(() => document.querySelector('.ns-prompt-count')?.textContent ?? '')); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(250); }
   const read = () => page.evaluate(() => { const s = window.__nsQA.inspect(); return { front: s.controlTargets?.front ?? null, at: s.controlTargets?.at ?? null, trigger: s.state.trigger, look: [s.controls.yaw, s.controls.pitch], lock: document.pointerLockElement?.id ?? null, moving: (s.motion?.contracting || []).length + ((s.motion?.arm || {}).contracting || []).length }; });
   // places found with the mouse (a finger cannot hover): two motor areas that move something, and an empty place
+  const frames = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const areas = new Map(); let empty = null;
   for (let y = 60; y <= 400 && areas.size < 2; y += 24) for (let x = 300; x <= 980 && areas.size < 2; x += 24) {
     await page.mouse.move(x, y); await page.waitForTimeout(50);
     const m = /^brain:area:(?!.*(scan|tongue))(.+)$/.exec((await read()).front || '');
-    if (m && !areas.has(m[2])) areas.set(m[2], [x, y]);
+    // (2 December 2026: read again six drawn frames later before the place is kept. With the machine loaded a frame takes
+    // longer than the 50 ms, and the read can name the area of the pointer's last place: on a loaded machine every tree
+    // kept "rh_hip" for a place where the tap pressed "rh_toes"; with the processor slowed eight times, frames of 138 ms,
+    // the read 0.35 s after the move still named "rh_hip" there.)
+    if (m && !areas.has(m[2])) { await frames(6); if ((await read()).front === m[0]) areas.set(m[2], [x, y]); }
   }
   for (const [x, y] of [[width - 40, 60], [40, 60], [width - 40, height / 2], [40, height / 2]]) { await page.mouse.move(x, y); await page.waitForTimeout(80); const s = await read(); if (!s.front && s.at === 'pointer') { empty = [x, y]; break; } }
   assert.equal(areas.size, 2, 'two motor areas are found');

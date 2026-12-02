@@ -308,10 +308,14 @@ function sectionPoint(sec, phi, E) {
 }
 /** Distance from point p to the polyline `line` ([{ p, r }]) and the nearest point and radius there. */
 function nearOnLine(line, p) {
+  // (2 December 2026, start-up memory) in plain numbers, with the arithmetic of sub/dot/add/scale in the same order:
+  // the vector helpers made five small arrays per segment for every lung point, just before the first frame
   let best = Infinity, at = null, r = 0;
   for (let i = 0; i + 1 < line.length; i++) {
-    const a = line[i].p, b = line[i + 1].p, ab = sub(b, a), l2 = dot(ab, ab) || 1, t = clamp01(dot(sub(p, a), ab) / l2), q = add(a, scale(ab, t)), d = Math.hypot(...sub(p, q));
-    if (d < best) { best = d; at = q; r = line[i].r + (line[i + 1].r - line[i].r) * t; }
+    const a = line[i].p, b = line[i + 1].p, ab0 = b[0] - a[0], ab1 = b[1] - a[1], ab2 = b[2] - a[2], l2 = (ab0 * ab0 + ab1 * ab1 + ab2 * ab2) || 1;
+    const t = clamp01(((p[0] - a[0]) * ab0 + (p[1] - a[1]) * ab1 + (p[2] - a[2]) * ab2) / l2);
+    const q0 = a[0] + ab0 * t, q1 = a[1] + ab1 * t, q2 = a[2] + ab2 * t, d = Math.hypot(p[0] - q0, p[1] - q1, p[2] - q2);
+    if (d < best) { best = d; at = [q0, q1, q2]; r = line[i].r + (line[i + 1].r - line[i].r) * t; }
   }
   return { d: best, at, r };
 }

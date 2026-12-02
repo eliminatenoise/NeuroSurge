@@ -898,6 +898,8 @@ export const INFO = deepFreeze({
   steadying: 'Muscles that steady the joint',
   /** R3-fix (SL-2): appended to a forearm-turn card's movement row when the palm already faces that way. */
   // (21 November 2026, section 189: the forearm now twitches against its stop there, so "nothing moves now" was untrue)
+  // (25 November 2026: the twitch is gone, it went the other way first; the palm rests short of the end, so these show
+  // only after the limbs' turn has left the palm right at the end, and nothing turns further: still true)
   alreadyDown: ' (your palm is already down, so it does not turn further)',
   alreadyUp: ' (your palm is already up, so it does not turn further)',
   /** R558: this movement moves nothing now (a left-arm movement: an elbow already straight; 20 November 2026, Message

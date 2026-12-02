@@ -3,7 +3,7 @@
 // middle of a narrow picture it is slid to either side as well as up or down to find a clear place (tipSides).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createQuietUi, tipSides, tipStays, tipKeepOffBoxes, TIP_KEEP_OFF, TIP_SLIDE_MAX } from '../scene/src/ns-quiet.mjs';
+import { createQuietUi, tipSides, tipStays, tipKeepOffBoxes, tipHandGrazes, TIP_KEEP_OFF, TIP_SLIDE_MAX, TIP_KEEP_SLACK_PX, TIP_HAND_PASS_MS } from '../scene/src/ns-quiet.mjs';
 import { readFileSync } from 'node:fs';
 import { fakeDoc, all, hasClass } from './fake-doc.mjs';
 
@@ -193,4 +193,132 @@ test('the extra read of the boxes after the tutorial\'s marks moved passes the s
     for (const ch of args) { if ('([{'.includes(ch)) depth++; else if (')]}'.includes(ch)) depth--; else if (ch === ',' && depth === 0) n++; }
     assert.equal(n, 4, `tipCards called with the step: ${c.slice(0, 90)}`);
   }
+});
+
+// 2 December 2026 (a check of update 81's kept places joined with READMOVE's kept side, at 700x900: during "Right
+// sartorius" the tip's words changed three times at a resting pointer, and during "Left flexor carpi radialis" your own
+// hand grazed the tip by 9 px; both tips, slid off a label, went to the other side of the pointer and back: tipKeepsSide
+// keeps no slid tip, and the kept place needed the same words and no hand on it at all). While a movement runs, a tip at
+// a resting point keeps its place, slid or not, with new words too, while that place is still clear at the tip's size and
+// your own hand only grazes it.
+test('while a movement runs new words at a resting point keep the tip\'s place, slid or not, while it stays clear', () => {
+  const doc = fakeDoc(), root = doc.createElement('div');
+  const ui = createQuietUi({ doc, root });
+  const tip = all(root, e => hasClass(e, 'ns-tip'))[0];
+  const placed = () => `${tip.style.left}|${tip.style.top}|${tip.style.transform}`;
+  // a label to the lower right, beyond the narrow tip's reach, and marks on the other three corners
+  const cards = [{ x0: 500, y0: 420, x1: 610, y1: 450, weight: 1 }, { x0: 300, y0: 330, x1: 560, y1: 380, weight: 2 }, { x0: 40, y0: 430, x1: 290, y1: 470, weight: 2 }, { x0: 40, y0: 330, x1: 290, y1: 370, weight: 2 }, { x0: 500, y0: 530, x1: 610, y1: 560, weight: 1 }];
+  const at = { x: 300, y: 400, width: 700, height: 900, cards };
+  const wide = { kind: 'area', title: 'Right sartorius', hint: '', rows: [{ n: 1, words: 'Bend right hip and knee, and turn the thigh out' }], key: 'area|a' };
+  const narrow = { ...wide, rows: [{ n: 1, words: 'Bend right hip', now: true }], key: 'area|b' };
+  assert.deepEqual(tipSides({ ...at, tipW: 233, tipH: 65, card: cards }), { right: false, low: false, dy: 38 }, 'the wide words: slid down past the label');
+  assert.deepEqual(tipSides({ ...at, tipW: 160, tipH: 65, card: cards }), { right: false, low: false }, 'the narrow words: the usual place');
+  tip.offsetWidth = 233; tip.offsetHeight = 65;
+  ui.update({ ...at, tip: wide });
+  const first = placed();
+  assert.equal(first, '300px|438px|translate(22px, 18px)');
+  // the words change while a movement runs: the place stays, slid as it was
+  tip.offsetWidth = 160;
+  ui.update({ ...at, tip: narrow, moving: true });
+  assert.equal(placed(), first, 'new words during a movement');
+  tip.offsetWidth = 233;
+  ui.update({ ...at, tip: wide, moving: true });
+  assert.equal(placed(), first, 'and back');
+  // a place no longer clear at the new size is placed again, as before
+  tip.offsetWidth = 320; tip.offsetHeight = 110;
+  ui.update({ ...at, tip: { ...wide, key: 'area|c' }, moving: true });
+  assert.notEqual(placed(), first, 'a tip too wide for its place moves');
+  // at rest, new words ask the rule again (update 81)
+  const doc2 = fakeDoc(), root2 = doc2.createElement('div'), ui2 = createQuietUi({ doc: doc2, root: root2 }), tip2 = all(root2, e => hasClass(e, 'ns-tip'))[0];
+  tip2.offsetWidth = 233; tip2.offsetHeight = 65;
+  ui2.update({ ...at, tip: wide });
+  tip2.offsetWidth = 160;
+  ui2.update({ ...at, tip: narrow });
+  assert.equal(`${tip2.style.left}|${tip2.style.top}|${tip2.style.transform}`, '300px|400px|translate(22px, 18px)', 'at rest: the usual place for the new words');
+});
+
+test('while a movement runs your own hand grazing a slid tip leaves it where it is; well onto it, or at rest, the tip moves', async () => {
+  const c = { x: 300, y: 400, tipW: 233, tipH: 65 }, slid = { right: false, low: false, dy: 38 }; // (its box 322..555 x 456..521)
+  assert.equal(tipHandGrazes({ ...c, place: slid, avoid: { x0: 200, y0: 512, x1: 400, y1: 700 } }), true, '9 px down into it');
+  assert.equal(tipHandGrazes({ ...c, place: slid, avoid: { x0: 200, y0: 521 - TIP_KEEP_SLACK_PX, x1: 400, y1: 700 } }), false, 'the slack itself');
+  assert.equal(tipHandGrazes({ ...c, place: slid, avoid: { x0: 300, y0: 470, x1: 600, y1: 700 } }), false, 'well onto it');
+  assert.equal(tipHandGrazes({ ...c, place: slid, avoid: null }), true, 'no hand');
+  const cards = [{ x0: 500, y0: 420, x1: 610, y1: 450, weight: 1 }, { x0: 300, y0: 330, x1: 560, y1: 380, weight: 2 }, { x0: 40, y0: 430, x1: 290, y1: 470, weight: 2 }, { x0: 40, y0: 330, x1: 290, y1: 370, weight: 2 }];
+  const at = { x: 300, y: 400, width: 700, height: 900, cards }, model = { kind: 'area', title: 'Left flexor carpi radialis', hint: '', rows: [{ n: 1, words: 'Bend left wrist' }], key: 'area|w' };
+  const make = () => { const doc = fakeDoc(), root = doc.createElement('div'), ui = createQuietUi({ doc, root }), tip = all(root, e => hasClass(e, 'ns-tip'))[0]; tip.offsetWidth = 233; tip.offsetHeight = 65; return { ui, placed: () => `${tip.style.left}|${tip.style.top}|${tip.style.transform}` }; };
+  const graze = { x0: 200, y0: 512, x1: 400, y1: 700 }, onto = { x0: 300, y0: 470, x1: 600, y1: 700 };
+  const a = make();
+  a.ui.update({ ...at, tip: model, avoid: { x0: 0, y0: 800, x1: 100, y1: 900 } });
+  const first = a.placed();
+  assert.equal(first, '300px|438px|translate(22px, 18px)', 'slid down past the label, clear of the hand');
+  a.ui.update({ ...at, tip: model, avoid: graze, moving: true });
+  assert.equal(a.placed(), first, 'the hand grazes it during a movement: it stays');
+  // (2 December 2026: well onto it, the tip waits TIP_HAND_PASS_MS for a hand that only passes over it, then moves)
+  a.ui.update({ ...at, tip: model, avoid: onto, moving: true });
+  await new Promise(r => setTimeout(r, TIP_HAND_PASS_MS + 30));
+  a.ui.update({ ...at, tip: model, avoid: onto, moving: true });
+  assert.notEqual(a.placed(), first, 'the hand well onto it: it moves');
+  const b = make();
+  b.ui.update({ ...at, tip: model, avoid: { x0: 0, y0: 800, x1: 100, y1: 900 } });
+  b.ui.update({ ...at, tip: model, avoid: graze });
+  assert.notEqual(b.placed(), first, 'at rest a hand on it moves it, as before');
+});
+
+// 2 December 2026 (a check at 1600x900: during "Swing left arm in across the body" your own left hand as drawn sweeps
+// across the top of the picture and back, over a resting tip's place for two frames each way, 24 to 41 ms; the tip moved
+// off it at once, lay in its way again on the other side and went back, in 26 of 30 visits). While a movement runs the
+// hand's box moves a resting tip only once it has lain well onto its place for TIP_HAND_PASS_MS without a break.
+test('while a movement runs your own hand passing over a resting tip leaves it where it is; one that stays on it moves it', async () => {
+  assert.ok(TIP_HAND_PASS_MS >= 100 && TIP_HAND_PASS_MS <= 400, 'a pass of two or three frames, not a hand at rest on the tip');
+  const cards = [{ x0: 550, y0: 148, x1: 645, y1: 175, weight: 1 }]; // ("Left arm", under the usual place)
+  const at = { x: 656, y: 118, width: 1600, height: 900, cards, side: 'left' }, model = { kind: 'area', title: 'Left shoulder', hint: '', rows: [{ n: 1, words: 'Swing left arm in across the body' }], key: 'area|s' };
+  const make = () => { const doc = fakeDoc(), root = doc.createElement('div'), ui = createQuietUi({ doc, root }), tip = all(root, e => hasClass(e, 'ns-tip'))[0]; tip.offsetWidth = 217; tip.offsetHeight = 68; return { ui, placed: () => `${tip.style.left}|${tip.style.top}|${tip.style.transform}` }; };
+  const rest = { x0: 772, y0: 393, x1: 821, y1: 443 }, over = { x0: 462, y0: -68, x1: 612, y1: 93 }, right = { x0: 877, y0: 24, x1: 1013, y1: 192 };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // the tip to the upper left of the pointer (the brain's right half), the hand at rest below
+  const a = make();
+  a.ui.update({ ...at, tip: model, avoid: rest });
+  const first = a.placed();
+  assert.equal(first, '656px|118px|translate(calc(-100% - 22px), calc(-100% - 18px))');
+  // the hand passes over the tip's place in two frames, then on to the right, and back the same way
+  for (const hand of [over, over, right, right, over, over, rest]) { a.ui.update({ ...at, tip: model, avoid: hand, moving: true }); await sleep(16); }
+  assert.equal(a.placed(), first, 'a hand passing over the tip leaves it where it is');
+  // a hand that stays on it moves it, once TIP_HAND_PASS_MS has gone by
+  a.ui.update({ ...at, tip: model, avoid: over, moving: true });
+  assert.equal(a.placed(), first, 'not at once');
+  await sleep(TIP_HAND_PASS_MS + 30);
+  a.ui.update({ ...at, tip: model, avoid: over, moving: true });
+  assert.notEqual(a.placed(), first, 'a hand that stays on the tip moves it');
+  // a break in between starts the wait again
+  const b = make();
+  b.ui.update({ ...at, tip: model, avoid: rest });
+  b.ui.update({ ...at, tip: model, avoid: over, moving: true });
+  await sleep(TIP_HAND_PASS_MS * 0.6);
+  b.ui.update({ ...at, tip: model, avoid: rest, moving: true });
+  b.ui.update({ ...at, tip: model, avoid: over, moving: true });
+  await sleep(TIP_HAND_PASS_MS * 0.6);
+  b.ui.update({ ...at, tip: model, avoid: over, moving: true });
+  assert.equal(b.placed(), first, 'two short passes are not added up');
+  // at rest a hand on the tip moves it at once, as before
+  const c = make();
+  c.ui.update({ ...at, tip: model, avoid: rest });
+  c.ui.update({ ...at, tip: model, avoid: over });
+  assert.notEqual(c.placed(), first, 'at rest: at once');
+});
+
+// 2 December 2026 (the same check: the box of your own left hand the tip kept off was worked out from the eye, while the
+// eye view's camera stands half a metre behind and above the eye; during the elbow, wrist, hand and thumb movements it lay
+// 99 to 213 px aside of the hand as drawn). The tip keeps off your hand as drawn: the scene's handScreenBox, the box round
+// the centres of the hand's and digits' bones with the camera that draws, padded as the eye's box was.
+test('the tip keeps off your own left hand as drawn (scene handScreenBox), the eye\'s box only for a scene without it', () => {
+  const app = readFileSync(new URL('../scene/src/ns-app.mjs', import.meta.url), 'utf8');
+  const at = app.indexOf("if (sceneFn('handScreenBox'))");
+  assert.ok(at > 0, 'ns-app asks the scene for the hand as drawn');
+  assert.ok(app.indexOf('quietUi.update(quietArgs = { avoid: handBox', at) > at, 'and hands that box to the tip');
+  const scene = readFileSync(new URL('../scene/src/ns-scene-three.mjs', import.meta.url), 'utf8');
+  assert.match(scene, /\n {4}handScreenBox, /, 'the scene gives handScreenBox');
+  const body = scene.slice(scene.indexOf('  function handScreenBox() {'), scene.indexOf('  /* 20 November 2026 (package LAYOUT'));
+  assert.match(body, /HAND_SEGMENTS\.includes\(rec\.segment\)/, 'the hand and digit bones');
+  assert.match(body, /camera\.matrixWorldInverse/, 'with the camera that draws');
+  assert.match(body, /ARM_AVOID\.handPadM/, 'padded as the eye\'s box was');
 });

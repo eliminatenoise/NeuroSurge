@@ -83,10 +83,18 @@ function meshTopology(geometry, start, count, cells) {
   }
   return {
     vertices: Uint32Array.from(vertices),
-    triangles: Uint32Array.from(triangles),
-    projected: new Float32Array(vertices.length * 4)
+    triangles: Uint32Array.from(triangles)
   };
 }
+
+const NO_UNIFORMS = Object.freeze({});
+const FALLBACK_COLOR = Object.freeze({ r: 0.34, g: 0.4, b: 0.44 });
+// Stable draw order: opaque first, then by renderOrder, opaque near to far and transparent far to near.
+// (the original comparison, unchanged, now made once instead of on every frame)
+const byDrawOrder = (a, b) =>
+  Number(a.m.transparent) - Number(b.m.transparent) ||
+  a.o.renderOrder - b.o.renderOrder ||
+  (a.m.transparent ? b.d - a.d : a.d - b.d);
 
 export function createCanvasSceneRenderer({ THREE, canvas }) {
   const doc = canvas.ownerDocument;
@@ -128,7 +136,9 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     world = new THREE.Matrix4(),
     inst = new THREE.Matrix4(),
     v3 = new THREE.Vector3(),
-    tmpTint = new THREE.Color();
+    tmpTint = new THREE.Color(),
+    instanceTint = new THREE.Color(),
+    batchRange = {};
   const frustum = new THREE.Frustum(),
     sphere = new THREE.Sphere(),
     cache = new WeakMap();
@@ -138,14 +148,50 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     cssH = 1,
     ratio = 1,
     image,
+    rgba,
     zbuf,
     motorMask,
     clearColor = new THREE.Color(0x080c12),
     alpha = 1;
   let viewport = null,
     scissor = null,
-    scissorOn = false,
-    clip = [0, 0, 1, 1];
+    scissorOn = false;
+  const clip = [0, 0, 1, 1];
+  // Drawing a frame allocates nothing that grows with the number of vertices or triangles. (It used to make several
+  // small arrays per vertex and per triangle, close to 19 MB of garbage a frame, which a phone's browser had to collect
+  // while it ran out of memory.) Every per-vertex and per-triangle value lives in the scratch storage below: the
+  // per-vertex arrays are sized to the largest mesh drawn so far and grow only when a larger one appears; the rest is
+  // fixed. Values keep the precision they were computed in (Float64Array), and the clip-space positions are rounded to
+  // 32 bits as before, so every pixel comes out the same.
+  let capacity = 0,
+    clipXYZW = new Float32Array(0), // each vertex in clip space (x, y, z, w)
+    screenXYZ = new Float64Array(0), // its screen position (x, y, depth) when it is in front of the near plane
+    inFront = new Uint8Array(0), // 1 when it is
+    vertexRGB = new Float64Array(0); // the cortical shell's colour at each vertex (bytes)
+  function reserve(n) {
+    if (n <= capacity) return;
+    capacity = Math.ceil(n / 1024) * 1024;
+    clipXYZW = new Float32Array(capacity * 4);
+    screenXYZ = new Float64Array(capacity * 3);
+    inFront = new Uint8Array(capacity);
+    vertexRGB = new Float64Array(capacity * 3);
+  }
+  // A triangle cut at the near plane has at most four corners: clip space (x, y, z, w) and screen (x, y, depth).
+  const cutXYZW = new Float64Array(16),
+    cutScreen = new Float64Array(12);
+  const flatRGB = new Float64Array(3), // the colour of the current draw
+    faceRGB = new Float64Array(3), // the colour of one shaded triangle
+    pointXYZW = new Float64Array(4), // a point or line vertex in clip space (not rounded, as before)
+    endB = new Float64Array(3); // the far end of a line segment on screen
+  let endA = new Float64Array(3), // a point or the near end of a line on screen
+    endPrior = new Float64Array(3); // the previous vertex of a line strip on screen
+  const gapPoint = [0, 0, 0],
+    gapParts = { side: 0, kind: 0 };
+  // the viewport toScreen maps into, read once per draw
+  let rectX = 0,
+    rectY = 0,
+    rectW = 1,
+    rectH = 1;
   const clearFallback = { r: 0.002, g: 0.003, b: 0.006 };
   const canvasStyle = () => {
     screen.style.left = canvas.offsetLeft + 'px';
@@ -163,6 +209,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       screen.width = w;
       screen.height = h;
       image = ctx.createImageData(w, h);
+      rgba = image.data;
       zbuf = new Float32Array(w * h);
       motorMask = new Uint8Array(w * h);
     }
@@ -170,13 +217,15 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     viewport = null;
   }
   function area() {
-    const r = scissorOn && scissor ? scissor : [0, 0, cssW, cssH];
-    clip = [
-      clamp(Math.floor((r[0] * w) / cssW), 0, w),
-      clamp(Math.floor(((cssH - r[1] - r[3]) * h) / cssH), 0, h),
-      clamp(Math.ceil(((r[0] + r[2]) * w) / cssW), 0, w),
-      clamp(Math.ceil(((cssH - r[1]) * h) / cssH), 0, h)
-    ];
+    const on = scissorOn && scissor;
+    const r0 = on ? scissor[0] : 0,
+      r1 = on ? scissor[1] : 0,
+      r2 = on ? scissor[2] : cssW,
+      r3 = on ? scissor[3] : cssH;
+    clip[0] = clamp(Math.floor((r0 * w) / cssW), 0, w);
+    clip[1] = clamp(Math.floor(((cssH - r1 - r3) * h) / cssH), 0, h);
+    clip[2] = clamp(Math.ceil(((r0 + r2) * w) / cssW), 0, w);
+    clip[3] = clamp(Math.ceil(((cssH - r1) * h) / cssH), 0, h);
   }
   function clear(color = true, depth = true, c = clearColor) {
     if (!image) return;
@@ -193,142 +242,203 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
           motorMask[i] = 0;
         }
         if (color) {
-          image.data[j] = red;
-          image.data[j + 1] = green;
-          image.data[j + 2] = blue;
-          image.data[j + 3] = 255;
+          rgba[j] = red;
+          rgba[j + 1] = green;
+          rgba[j + 2] = blue;
+          rgba[j + 3] = 255;
         }
       }
   }
   let spotX = 0, spotY = 0, spotWidth = 1, spotStrength = 0, specimen = false;
   let corticalPass = false,
     motorPass = false;
-  function pixel(x, y, z, color, opacity, depthTest, depthWrite) {
-    const i = y * w + x,
+  // the current draw's opacity and depth test / write (set once per draw, not passed per triangle or pixel)
+  let drawOpacity = 1,
+    drawDepthTest = true,
+    drawDepthWrite = true;
+  // One pixel of a point or line in the draw's flat colour (raster fills the triangles' own). Points and lines write no
+  // depth, except in the cortical pass.
+  function pixel(x, y, z, depthTest) {
+    const opacity = drawOpacity,
+      i = y * w + x,
       j = i * 4;
     if (z < -1.00001 || z > 1.00001 || (depthTest && z > zbuf[i] + 1e-6)) return;
     // The native stencil leaves an opening in the shell over visible motor areas.
     if (corticalPass && motorMask[i]) return;
     if (motorPass) motorMask[i] = 1;
-    if (depthWrite || corticalPass) zbuf[i] = z;
+    if (corticalPass) zbuf[i] = z;
     if (opacity >= 0.998) {
-      image.data[j] = color[0];
-      image.data[j + 1] = color[1];
-      image.data[j + 2] = color[2];
+      rgba[j] = flatRGB[0];
+      rgba[j + 1] = flatRGB[1];
+      rgba[j + 2] = flatRGB[2];
     } else {
       const inv = 1 - opacity;
-      for (let k = 0; k < 3; k++) image.data[j + k] = color[k] * opacity + image.data[j + k] * inv;
+      rgba[j] = flatRGB[0] * opacity + rgba[j] * inv;
+      rgba[j + 1] = flatRGB[1] * opacity + rgba[j + 1] * inv;
+      rgba[j + 2] = flatRGB[2] * opacity + rgba[j + 2] * inv;
     }
     if (specimen && spotStrength > 0) {
       const dx = (x-spotX)*spotWidth, dy = (y-spotY)*spotWidth;
       const r2 = dx*dx + dy*dy;
       if (r2 < 1) {
         const gain = 1 + spotStrength*0.45*(1-r2)*(1-r2);
-        for (let k = 0; k < 3; k++) image.data[j+k] *= gain;
+        for (let k = 0; k < 3; k++) rgba[j+k] *= gain;
       }
     }
-    image.data[j + 3] = 255;
+    rgba[j + 3] = 255;
     diagnostics.visiblePixels++;
   }
-  function raster(a, b, c, color, opacity, mat, colorB = null, colorC = null) {
-    const paint = colorB && colorC ? [0, 0, 0] : color;
-    const dx1 = b[0] - a[0],
-      dy1 = b[1] - a[1],
-      dx2 = c[0] - a[0],
-      dy2 = c[1] - a[1];
+  // Fills the triangle whose corners are at offsets a, b and c of P (screen x, y, depth). Its colour is at offset ca of
+  // C (bytes); with blend, the colours of corners b and c are at cb and cc and are interpolated across the triangle.
+  function raster(P, a, b, c, C, ca, cb, cc, blend) {
+    const opacity = drawOpacity,
+      depthTest = drawDepthTest,
+      depthWrite = drawDepthWrite;
+    const ax = P[a],
+      ay = P[a + 1],
+      az = P[a + 2],
+      bx = P[b],
+      by = P[b + 1],
+      cx = P[c],
+      cy = P[c + 1];
+    const dx1 = bx - ax,
+      dy1 = by - ay,
+      dx2 = cx - ax,
+      dy2 = cy - ay;
     const det = dx1 * dy2 - dy1 * dx2;
     if (Math.abs(det) < 0.01) return;
-    const x0 = Math.max(clip[0], Math.floor(Math.min(a[0], b[0], c[0]))),
-      x1 = Math.min(clip[2] - 1, Math.ceil(Math.max(a[0], b[0], c[0]))),
-      y0 = Math.max(clip[1], Math.floor(Math.min(a[1], b[1], c[1]))),
-      y1 = Math.min(clip[3] - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+    const x0 = Math.max(clip[0], Math.floor(Math.min(ax, bx, cx))),
+      x1 = Math.min(clip[2] - 1, Math.ceil(Math.max(ax, bx, cx))),
+      y0 = Math.max(clip[1], Math.floor(Math.min(ay, by, cy))),
+      y1 = Math.min(clip[3] - 1, Math.ceil(Math.max(ay, by, cy)));
     const udx = dy2 / det,
       vdx = -dy1 / det,
-      zd1 = b[2] - a[2],
-      zd2 = c[2] - a[2];
+      zd1 = P[b + 2] - az,
+      zd2 = P[c + 2] - az;
+    const r0 = C[ca],
+      g0 = C[ca + 1],
+      b0 = C[ca + 2],
+      r1 = blend ? C[cb] : 0,
+      g1 = blend ? C[cb + 1] : 0,
+      b1 = blend ? C[cb + 2] : 0,
+      r2 = blend ? C[cc] : 0,
+      g2 = blend ? C[cc + 1] : 0,
+      b2 = blend ? C[cc + 2] : 0;
+    const spot = specimen && spotStrength > 0;
     for (let y = y0; y <= y1; y++) {
-      const ay = y + 0.5 - a[1],
-        ax = x0 + 0.5 - a[0];
-      let u = (ax * dy2 - ay * dx2) / det,
-        v = (ay * dx1 - ax * dy1) / det;
+      const py = y + 0.5 - ay,
+        px = x0 + 0.5 - ax;
+      let u = (px * dy2 - py * dx2) / det,
+        v = (py * dx1 - px * dy1) / det;
       for (let x = x0; x <= x1; x++, u += udx, v += vdx)
         if (u >= 0 && v >= 0 && u + v <= 1) {
-          if (paint !== color)
-            for (let k = 0; k < 3; k++)
-              paint[k] = color[k] + u * (colorB[k] - color[k]) + v * (colorC[k] - color[k]);
-          pixel(
-            x,
-            y,
-            a[2] + u * zd1 + v * zd2,
-            paint,
-            opacity,
-            mat.depthTest !== false,
-            mat.depthWrite !== false
-          );
+          // pixel(), written out here: a call would box every double argument in some engines
+          const z = az + u * zd1 + v * zd2,
+            i = y * w + x,
+            j = i * 4;
+          if (z < -1.00001 || z > 1.00001 || (depthTest && z > zbuf[i] + 1e-6)) continue;
+          if (corticalPass && motorMask[i]) continue;
+          if (motorPass) motorMask[i] = 1;
+          if (depthWrite || corticalPass) zbuf[i] = z;
+          let red = r0,
+            green = g0,
+            blue = b0;
+          if (blend) {
+            red = r0 + u * (r1 - r0) + v * (r2 - r0);
+            green = g0 + u * (g1 - g0) + v * (g2 - g0);
+            blue = b0 + u * (b1 - b0) + v * (b2 - b0);
+          }
+          if (opacity >= 0.998) {
+            rgba[j] = red;
+            rgba[j + 1] = green;
+            rgba[j + 2] = blue;
+          } else {
+            const inv = 1 - opacity;
+            rgba[j] = red * opacity + rgba[j] * inv;
+            rgba[j + 1] = green * opacity + rgba[j + 1] * inv;
+            rgba[j + 2] = blue * opacity + rgba[j + 2] * inv;
+          }
+          if (spot) {
+            const dx = (x - spotX) * spotWidth,
+              dy = (y - spotY) * spotWidth;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 1) {
+              const gain = 1 + spotStrength * 0.45 * (1 - d2) * (1 - d2);
+              rgba[j] *= gain;
+              rgba[j + 1] *= gain;
+              rgba[j + 2] *= gain;
+            }
+          }
+          rgba[j + 3] = 255;
+          diagnostics.visiblePixels++;
         }
     }
   }
-  function clipNear(points) {
-    let a = points.at(-1);
-    const out = [];
-    for (const b of points) {
-      const da = a[2] + a[3],
-        db = b[2] + b[3],
+  // Cuts the triangle of vertices ia, ib, ic (clip space in p) at the near plane (z + w >= 0), corners taken in the
+  // order (c, a), (a, b), (b, c); writes the corners' screen positions to cutScreen and returns how many there are.
+  function clipNear(p, ia, ib, ic) {
+    let n = 0,
+      a = ic * 4;
+    for (let s = 0; s < 3; s++) {
+      const b = (s === 0 ? ia : s === 1 ? ib : ic) * 4;
+      const da = p[a + 2] + p[a + 3],
+        db = p[b + 2] + p[b + 3],
         ain = da >= 0,
         bin = db >= 0;
       if (ain !== bin) {
-        const t = da / (da - db);
-        out.push(a.map((v, i) => v + t * (b[i] - v)));
+        const t = da / (da - db),
+          o = n * 4;
+        for (let k = 0; k < 4; k++) cutXYZW[o + k] = p[a + k] + t * (p[b + k] - p[a + k]);
+        n++;
       }
-      if (bin) out.push(b);
+      if (bin) {
+        const o = n * 4;
+        for (let k = 0; k < 4; k++) cutXYZW[o + k] = p[b + k];
+        n++;
+      }
       a = b;
     }
-    return out;
+    for (let k = 0; k < n; k++) toScreen(cutXYZW, k * 4, cutScreen, k * 3);
+    return n;
   }
-  function toScreen(p) {
-    const rect = viewport || [0, 0, cssW, cssH],
-      iw = 1 / p[3];
-    return [
-      ((rect[0] + (p[0] * iw + 1) * 0.5 * rect[2]) * w) / cssW,
-      ((cssH - rect[1] - (p[1] * iw + 1) * 0.5 * rect[3]) * h) / cssH,
-      p[2] * iw
-    ];
+  // The clip-space point at offset o of p on screen (x, y, depth), written to offset k of out.
+  function toScreen(p, o, out, k) {
+    const iw = 1 / p[o + 3];
+    out[k] = ((rectX + (p[o] * iw + 1) * 0.5 * rectW) * w) / cssW;
+    out[k + 1] = ((cssH - rectY - (p[o + 1] * iw + 1) * 0.5 * rectH) * h) / cssH;
+    out[k + 2] = p[o + 2] * iw;
   }
-  function position(mesh, g, id) {
-    if (mesh.isSkinnedMesh || (mesh.morphTargetInfluences && g.morphAttributes.position?.length))
-      mesh.getVertexPosition(id, v3);
+  // Vertex id of the mesh in clip space, written to offset o of out (deformed: skinned or morphed, as in the pose).
+  function position(mesh, g, id, deformed, out, o) {
+    if (deformed) mesh.getVertexPosition(id, v3);
     else v3.fromBufferAttribute(g.attributes.position, id);
     const e = mvp.elements,
       x = v3.x,
       y = v3.y,
       z = v3.z;
-    return [
-      e[0] * x + e[4] * y + e[8] * z + e[12],
-      e[1] * x + e[5] * y + e[9] * z + e[13],
-      e[2] * x + e[6] * y + e[10] * z + e[14],
-      e[3] * x + e[7] * y + e[11] * z + e[15]
-    ];
+    out[o] = e[0] * x + e[4] * y + e[8] * z + e[12];
+    out[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+    out[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    out[o + 3] = e[3] * x + e[7] * y + e[11] * z + e[15];
   }
   function materialColor(mat) {
-    const u = mat.uniforms || {};
+    const u = mat.uniforms || NO_UNIFORMS;
     const c = mat.color || u.diffuse?.value || u.color?.value || u.uColor?.value || u.tint?.value;
     if (c?.isColor) return c;
     const other = Object.values(u).find((v) => v?.value?.isColor);
-    return other?.value || { r: 0.34, g: 0.4, b: 0.44 };
+    return other?.value || FALLBACK_COLOR;
   }
-  function tinted(mat, color, tint, brightness = 1) {
+  // The material's colour times tint and brightness plus its emission, as bytes, written to offset o of out.
+  function tinted(out, o, mat, color, tint, brightness) {
     const em = mat.emissive,
       ei = mat.emissiveIntensity ?? 1;
-    return [
-      byte(color.r * tint.r * brightness + (em?.r || 0) * ei),
-      byte(color.g * tint.g * brightness + (em?.g || 0) * ei),
-      byte(color.b * tint.b * brightness + (em?.b || 0) * ei)
-    ];
+    out[o] = byte(color.r * tint.r * brightness + (em?.r || 0) * ei);
+    out[o + 1] = byte(color.g * tint.g * brightness + (em?.g || 0) * ei);
+    out[o + 2] = byte(color.b * tint.b * brightness + (em?.b || 0) * ei);
   }
   const white = { r: 1, g: 1, b: 1 };
   const crown = new THREE.Color().setRGB(...BRAIN_FLESH_LOOK.crown, THREE.SRGBColorSpace);
   const groove = new THREE.Color().setRGB(...BRAIN_FLESH_LOOK.groove, THREE.SRGBColorSpace);
-  const corticalTint = new THREE.Color();
   const normalMatrix = new THREE.Matrix3();
   const lightDirection = new THREE.Vector3(0.6, 1.2, 0.8).normalize();
   const lightTarget = new THREE.Vector3();
@@ -357,7 +467,7 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
         data: painter.getImageData(0, 0, w, h).data
       };
     }
-    image.data.set(cachedBackground.data);
+    rgba.set(cachedBackground.data);
   }
   function drawRange(mesh, g, mat, start, count, tint, pxSize) {
     corticalPass =
@@ -376,152 +486,322 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       return;
     }
     const color = materialColor(mat),
-      opacity = corticalPass ? 1 : clamp(mat.opacity ?? 1, 0, 1),
-      flat = tinted(mat, color, tint);
-    const indexAt = (i) => (g.index ? g.index.getX(i) : i);
+      opacity = corticalPass ? 1 : clamp(mat.opacity ?? 1, 0, 1);
+    tinted(flatRGB, 0, mat, color, tint, 1);
+    if (viewport) {
+      rectX = viewport[0];
+      rectY = viewport[1];
+      rectW = viewport[2];
+      rectH = viewport[3];
+    } else {
+      rectX = 0;
+      rectY = 0;
+      rectW = cssW;
+      rectH = cssH;
+    }
+    const deformed = mesh.isSkinnedMesh || (mesh.morphTargetInfluences && g.morphAttributes.position?.length);
+    drawOpacity = opacity;
+    drawDepthTest = mat.depthTest !== false;
+    drawDepthWrite = mat.depthWrite !== false;
     if (mesh.isLine || mesh.isPoints) {
-      const step = mesh.isLineSegments ? 2 : 1;
-      let prior;
-      for (let i = start; i < start + count; i += step) {
-        const p = position(mesh, g, indexAt(i));
-        if (p[3] <= 0 || p[2] < -p[3]) {
-          prior = null;
-          continue;
-        }
-        const a = toScreen(p);
-        if (mesh.isPoints) {
-          const x = Math.round(a[0]),
-            y = Math.round(a[1]);
-          if (x >= clip[0] && x < clip[2] && y >= clip[1] && y < clip[3])
-            pixel(x, y, a[2], flat, opacity, true, false);
-          info.render.points++;
-        } else {
-          let b = prior;
-          if (mesh.isLineSegments && i + 1 < start + count) {
-            const q = position(mesh, g, indexAt(i + 1));
-            b = q[3] > 0 && q[2] >= -q[3] ? toScreen(q) : null;
-          }
-          if (b) {
-            const n = Math.max(
-              1,
-              Math.min(2 * (w + h), Math.ceil(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))))
-            );
-            for (let k = 0; k <= n; k++) {
-              const t = k / n,
-                x = Math.round(a[0] + t * (b[0] - a[0])),
-                y = Math.round(a[1] + t * (b[1] - a[1]));
-              if (x >= clip[0] && x < clip[2] && y >= clip[1] && y < clip[3])
-                pixel(x, y, a[2] + t * (b[2] - a[2]), flat, opacity, mat.depthTest !== false, false);
-            }
-            info.render.lines++;
-          }
-          prior = a;
-        }
-      }
+      drawPointsOrLines(mesh, g, start, count, deformed);
       return;
     }
     let rc = cache.get(g);
     if (!rc || rc.source !== g.attributes.position || rc.index !== g.index) {
-      rc = { source: g.attributes.position, index: g.index, lods: new Map() };
+      rc = { source: g.attributes.position, index: g.index, lods: new Map(), start: -1, count: -1, cells: -1, top: null };
       cache.set(g, rc);
     }
     const cells =
       count < 240 ? 0 : corticalPass ? 42 : pxSize < 14 ? 3 : pxSize < 45 ? 4 : pxSize < 120 ? 6 : 9;
-    const key = start + '/' + count + '/' + cells;
-    let top = rc.lods.get(key);
-    if (!top) {
-      top = meshTopology(g, start, count, cells);
-      rc.lods.set(key, top);
+    let top = rc.top;
+    if (rc.start !== start || rc.count !== count || rc.cells !== cells) {
+      const key = start + '/' + count + '/' + cells;
+      top = rc.lods.get(key);
+      if (!top) {
+        top = meshTopology(g, start, count, cells);
+        rc.lods.set(key, top);
+      }
+      rc.start = start;
+      rc.count = count;
+      rc.cells = cells;
+      rc.top = top;
     }
-    const proj = top.projected,
-      verts = top.vertices,
-      faces = top.triangles;
-    for (let i = 0; i < verts.length; i++) {
-      proj.set(position(mesh, g, verts[i]), i * 4);
-    }
-    const screenPoints = Array.from({ length: verts.length }, (_, i) => {
-      const p = proj.subarray(i * 4, i * 4 + 4);
-      return p[3] > 0 && p[2] >= -p[3] ? toScreen(p) : null;
-    });
+    reserve(top.vertices.length);
+    projectVertices(mesh, g, top.vertices, deformed);
     // The cortical shader uses the original normals even though the shell's base material is unlit.
-    let corticalColors;
-    if (corticalPass) {
-      corticalColors = Array.from(verts, (v) => {
-        const valley = Math.pow(clamp(g.attributes.nsSulc?.getX(v) || 0, 0, 1), BRAIN_FLESH_LOOK.grooveCurve);
-        v3.fromBufferAttribute(g.attributes.normal, v).applyNormalMatrix(normalMatrix);
-        const lambert = Math.abs(v3.dot(lightDirection));
-        const lighting =
-          (BRAIN_FLESH_LOOK.fill + BRAIN_FLESH_LOOK.key * lambert) *
-          (1 - (1 - BRAIN_FLESH_LOOK.aoMin) * valley);
-        corticalTint.copy(crown).lerp(groove, valley);
-        return tinted(mat, corticalTint, white, lighting);
-      });
+    if (corticalPass) shellColours(g, mat, top.vertices);
+    drawTriangles(mesh, g, mat, color, tint, top.vertices, top.triangles);
+  }
+  // (The loops of a draw are separate small functions: an optimising engine can then keep their numbers in registers
+  // instead of making a heap object of every number passed to a call it did not inline.)
+  function drawPointsOrLines(mesh, g, start, count, deformed) {
+    const step = mesh.isLineSegments ? 2 : 1,
+      end = start + count,
+      index = g.index,
+      p = pointXYZW;
+    let prior = false;
+    for (let i = start; i < end; i += step) {
+      position(mesh, g, index ? index.getX(i) : i, deformed, p, 0);
+      if (p[3] <= 0 || p[2] < -p[3]) {
+        prior = false;
+        continue;
+      }
+      const a = endA;
+      toScreen(p, 0, a, 0);
+      if (mesh.isPoints) {
+        const x = Math.round(a[0]),
+          y = Math.round(a[1]);
+        if (x >= clip[0] && x < clip[2] && y >= clip[1] && y < clip[3])
+          pixel(x, y, a[2], true);
+        info.render.points++;
+      } else {
+        let b = prior ? endPrior : null;
+        if (mesh.isLineSegments && i + 1 < end) {
+          position(mesh, g, index ? index.getX(i + 1) : i + 1, deformed, p, 0);
+          b = null;
+          if (p[3] > 0 && p[2] >= -p[3]) {
+            toScreen(p, 0, endB, 0);
+            b = endB;
+          }
+        }
+        if (b) segment(a, b);
+        // this vertex becomes the previous one: the two screen buffers change roles
+        endA = endPrior;
+        endPrior = a;
+        prior = true;
+      }
     }
+  }
+  // A line from screen point a to b (x, y, depth).
+  function segment(a, b) {
+    const n = Math.max(
+      1,
+      Math.min(2 * (w + h), Math.ceil(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))))
+    );
+    for (let k = 0; k <= n; k++) {
+      const t = k / n,
+        x = Math.round(a[0] + t * (b[0] - a[0])),
+        y = Math.round(a[1] + t * (b[1] - a[1]));
+      if (x >= clip[0] && x < clip[2] && y >= clip[1] && y < clip[3])
+        pixel(x, y, a[2] + t * (b[2] - a[2]), drawDepthTest);
+    }
+    info.render.lines++;
+  }
+  // Every vertex in clip space (32-bit) and, when in front of the near plane, on screen.
+  function projectVertices(mesh, g, verts, deformed) {
+    const n = verts.length,
+      proj = clipXYZW,
+      screenPoints = screenXYZ,
+      front = inFront;
+    for (let i = 0; i < n; i++) {
+      const o = i * 4;
+      position(mesh, g, verts[i], deformed, proj, o);
+      // (read back after the 32-bit rounding, as before)
+      if (proj[o + 3] > 0 && proj[o + 2] >= -proj[o + 3]) {
+        front[i] = 1;
+        toScreen(proj, o, screenPoints, i * 3);
+      } else front[i] = 0;
+    }
+  }
+  // The cortical shell's colour at every vertex: tinted(mat, crown.lerp(groove, valley), white, lighting), written out.
+  function shellColours(g, mat, verts) {
+    const n = verts.length,
+      sulc = g.attributes.nsSulc,
+      normal = g.attributes.normal,
+      em = mat.emissive,
+      ei = mat.emissiveIntensity ?? 1;
+    const emR = (em?.r || 0) * ei,
+      emG = (em?.g || 0) * ei,
+      emB = (em?.b || 0) * ei;
+    for (let i = 0; i < n; i++) {
+      const v = verts[i];
+      const valley = Math.pow(clamp(sulc?.getX(v) || 0, 0, 1), BRAIN_FLESH_LOOK.grooveCurve);
+      v3.fromBufferAttribute(normal, v).applyNormalMatrix(normalMatrix);
+      const lambert = Math.abs(v3.dot(lightDirection));
+      const lighting =
+        (BRAIN_FLESH_LOOK.fill + BRAIN_FLESH_LOOK.key * lambert) *
+        (1 - (1 - BRAIN_FLESH_LOOK.aoMin) * valley);
+      const red = crown.r + (groove.r - crown.r) * valley,
+        green = crown.g + (groove.g - crown.g) * valley,
+        blue = crown.b + (groove.b - crown.b) * valley,
+        k = i * 3;
+      vertexRGB[k] = byte(red * white.r * lighting + emR);
+      vertexRGB[k + 1] = byte(green * white.g * lighting + emG);
+      vertexRGB[k + 2] = byte(blue * white.b * lighting + emB);
+    }
+  }
+  function drawTriangles(mesh, g, mat, color, tint, verts, faces) {
+    const proj = clipXYZW,
+      screenPoints = screenXYZ,
+      front = inFront;
     const vertexColors = mat.vertexColors && g.attributes.color;
+    const lit = !mat.isMeshBasicMaterial && !mat.isShaderMaterial && g.attributes.normal;
+    const flip = reversed ? -1 : 1;
     for (let i = 0; i < faces.length; i += 3) {
       const ia = faces[i],
         ib = faces[i + 1],
         ic = faces[i + 2],
-        a = screenPoints[ia],
-        b = screenPoints[ib],
-        c = screenPoints[ic];
-      if (!a && !b && !c) continue;
-      let poly;
-      if (a && b && c) poly = [a, b, c];
-      else
-        poly = clipNear([ia, ib, ic].map((j) => Array.from(proj.subarray(j * 4, j * 4 + 4)))).map(toScreen);
-      if (poly.length < 3) continue;
-      const n1 = poly[1][0] - poly[0][0],
-        n2 = poly[1][1] - poly[0][1],
-        n3 = poly[2][0] - poly[0][0],
-        n4 = poly[2][1] - poly[0][1];
-      const winding = (n1 * n4 - n2 * n3) * (reversed ? -1 : 1);
+        whole = front[ia] && front[ib] && front[ic];
+      if (!whole && !front[ia] && !front[ib] && !front[ic]) continue;
+      // the corners on screen: three of screenPoints, or the triangle cut at the near plane (a fan in cutScreen)
+      let P = screenPoints,
+        o0 = ia * 3,
+        o1 = ib * 3,
+        o2 = ic * 3,
+        corners = 3;
+      if (!whole) {
+        corners = clipNear(proj, ia, ib, ic);
+        P = cutScreen;
+        o0 = 0;
+        o1 = 3;
+        o2 = 6;
+      }
+      if (corners < 3) continue;
+      const n1 = P[o1] - P[o0],
+        n2 = P[o1 + 1] - P[o0 + 1],
+        n3 = P[o2] - P[o0],
+        n4 = P[o2 + 1] - P[o0 + 1];
+      const winding = (n1 * n4 - n2 * n3) * flip;
       if ((mat.side === THREE.FrontSide && winding > 0) || (mat.side === THREE.BackSide && winding < 0))
         continue;
-      let shade = 1;
-      if (!mat.isMeshBasicMaterial && !mat.isShaderMaterial && g.attributes.normal) {
-        v3.fromBufferAttribute(g.attributes.normal, verts[ia]).applyNormalMatrix(normalMatrix);
-        const lambert = v3.dot(lightDirection);
-        shade = 0.42 + 0.58 * Math.max(0, mat.side === THREE.DoubleSide ? Math.abs(lambert) : lambert);
-      }
-      let paint = flat;
+      let C = flatRGB,
+        ca = 0;
       if (corticalPass) {
-        const v = verts[ia],
-          channels = g.attributes,
-          gap = channels.nsGap;
-        const parts = gap ? { side: gap.getX(v), kind: gap.getY(v) } : mesh.userData.nsGap;
-        if (
-          parts &&
-          brainGapCut(
-            [channels.position.getX(v), channels.position.getY(v), channels.position.getZ(v)],
-            parts
-          )
-        )
-          continue;
-        paint = corticalColors[ia];
-      } else if (vertexColors) {
-        const k = verts[ia];
-        tmpTint.setRGB(
-          vertexColors.getX(k) * tint.r,
-          vertexColors.getY(k) * tint.g,
-          vertexColors.getZ(k) * tint.b
-        );
-        paint = tinted(mat, color, tmpTint, shade);
-      } else if (shade !== 1) paint = tinted(mat, color, tint, shade);
-      for (let j = 1; j + 1 < poly.length; j++) {
-        raster(
-          poly[0],
-          poly[j],
-          poly[j + 1],
-          paint,
-          opacity,
-          mat,
-          a && b && c && corticalColors?.[ib],
-          a && b && c && corticalColors?.[ic]
-        );
+        if (gapCut(mesh, g, verts[ia])) continue;
+        C = vertexRGB;
+        ca = ia * 3;
+      } else if ((lit || vertexColors) && faceColour(g, mat, color, tint, verts[ia], lit, vertexColors)) C = faceRGB;
+      // a whole triangle of the cortical shell blends its corners' colours; everything else is flat
+      const blend = corticalPass && whole;
+      for (let j = 1; j + 1 < corners; j++) {
+        if (whole) raster(P, o0, o1, o2, C, ca, ib * 3, ic * 3, blend);
+        else raster(P, 0, j * 3, (j + 1) * 3, C, ca, 0, 0, false);
         info.render.triangles++;
       }
     }
+  }
+  // True when vertex v of a cortical piece lies in the cut next to the gap between the halves (not drawn).
+  function gapCut(mesh, g, v) {
+    const channels = g.attributes,
+      gap = channels.nsGap;
+    let parts = mesh.userData.nsGap;
+    if (gap) {
+      gapParts.side = gap.getX(v);
+      gapParts.kind = gap.getY(v);
+      parts = gapParts;
+    }
+    if (!parts) return false;
+    gapPoint[0] = channels.position.getX(v);
+    gapPoint[1] = channels.position.getY(v);
+    gapPoint[2] = channels.position.getZ(v);
+    return brainGapCut(gapPoint, parts);
+  }
+  // A lit or vertex-coloured triangle's colour (from its first corner, vertex v) in faceRGB; false when it is the
+  // draw's flat colour (a lit face turned straight to the light).
+  function faceColour(g, mat, color, tint, v, lit, vertexColors) {
+    let shade = 1;
+    if (lit) {
+      v3.fromBufferAttribute(g.attributes.normal, v).applyNormalMatrix(normalMatrix);
+      const lambert = v3.dot(lightDirection);
+      shade = 0.42 + 0.58 * Math.max(0, mat.side === THREE.DoubleSide ? Math.abs(lambert) : lambert);
+    }
+    if (vertexColors) {
+      tmpTint.setRGB(vertexColors.getX(v) * tint.r, vertexColors.getY(v) * tint.g, vertexColors.getZ(v) * tint.b);
+      tinted(faceRGB, 0, mat, color, tmpTint, shade);
+      return true;
+    }
+    if (shade === 1) return false;
+    tinted(faceRGB, 0, mat, color, tint, shade);
+    return true;
+  }
+  // Draw jobs are kept between frames (one record per draw, reused): no object, closure or matrix copy per mesh.
+  const jobs = [],
+    jobPool = [];
+  let jobCount = 0,
+    jobCamera = null,
+    lightPower = 0;
+  function pushJob(o, g, m, s, c, matrix, tint, size, d) {
+    if (!(m?.visible && m.colorWrite !== false && c > 0)) return;
+    let job = jobPool[jobCount];
+    if (!job)
+      jobPool[jobCount] = job = {
+        o: null,
+        g: null,
+        m: null,
+        matrix: null,
+        s: 0,
+        c: 0,
+        tint: null,
+        size: 0,
+        d: 0,
+        ownMatrix: new THREE.Matrix4(),
+        ownTint: new THREE.Color()
+      };
+    job.o = o;
+    job.g = g;
+    job.m = m;
+    job.matrix = matrix === o.matrixWorld ? matrix : job.ownMatrix.copy(matrix);
+    job.s = s;
+    job.c = c;
+    job.tint = tint === white ? white : job.ownTint.copy(tint);
+    job.size = size;
+    job.d = d;
+    jobs[jobCount++] = job;
+  }
+  function addJob(o, g, total, matrix, sub, subStart, subCount, tint) {
+    const camera = jobCamera;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    sphere.copy(g.boundingSphere).applyMatrix4(matrix);
+    if (o.frustumCulled && !frustum.intersectsSphere(sphere)) return;
+    const dist = Math.max(camera.near, sphere.center.distanceTo(camera.position));
+    const projectedSize = (h * sphere.radius * Math.abs(camera.projectionMatrix.elements[5])) / dist;
+    const start = Math.max(sub ? subStart ?? 0 : 0, g.drawRange.start, 0),
+      end = Math.min(
+        total,
+        g.drawRange.start + g.drawRange.count,
+        sub ? subStart + subCount : Infinity
+      );
+    if (end <= start) return;
+    if (Array.isArray(o.material)) {
+      const groups = g.groups;
+      for (let k = 0; k < groups.length; k++) {
+        const group = groups[k];
+        const lo = Math.max(start, group.start),
+          hi = Math.min(end, group.start + group.count);
+        pushJob(o, g, o.material[group.materialIndex], lo, hi - lo, matrix, tint, projectedSize, dist);
+      }
+    } else pushJob(o, g, o.material, start, end - start, matrix, tint, projectedSize, dist);
+  }
+  function collect(o) {
+    if (o.isDirectionalLight && o.intensity > lightPower) {
+      lightDirection
+        .setFromMatrixPosition(o.matrixWorld)
+        .sub(lightTarget.setFromMatrixPosition(o.target.matrixWorld))
+        .normalize();
+      lightPower = o.intensity;
+    }
+    if (!(o.isMesh || o.isLine || o.isPoints) || !o.layers.test(jobCamera.layers)) return;
+    const g = o.geometry;
+    if (!g?.attributes?.position) return;
+    const total = g.index?.count ?? g.attributes.position.count;
+    if (o.isBatchedMesh) {
+      for (let i = 0; i < o.maxInstanceCount; i++) {
+        if (!o._instanceInfo?.[i]?.active || !o.getVisibleAt(i)) continue;
+        const range = o.getGeometryRangeAt(o.getGeometryIdAt(i), batchRange);
+        o.getMatrixAt(i, inst);
+        world.multiplyMatrices(o.matrixWorld, inst);
+        addJob(o, g, total, world, true, range.start, range.count, white);
+      }
+    } else if (o.isInstancedMesh) {
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, inst);
+        world.multiplyMatrices(o.matrixWorld, inst);
+        const tint = o.instanceColor ? instanceTint : white;
+        if (o.instanceColor) o.getColorAt(i, tint);
+        addJob(o, g, total, world, false, 0, 0, tint);
+      }
+    } else addJob(o, g, total, o.matrixWorld, false, 0, 0, white);
   }
   function render(scene, camera) {
     if (!image) resize(canvas.clientWidth || 1, canvas.clientHeight || 1, 1);
@@ -535,7 +815,12 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       applyBackground(scene);
       diagnostics.visiblePixels = 0;
     }
-    Object.assign(info.render, { frame: info.render.frame + 1, calls: 0, triangles: 0, lines: 0, points: 0 });
+    const counts = info.render;
+    counts.frame = counts.frame + 1;
+    counts.calls = 0;
+    counts.triangles = 0;
+    counts.lines = 0;
+    counts.points = 0;
     diagnostics.objects = diagnostics.skippedMaterials = diagnostics.emptyObjects = 0;
     const contact = scene.userData?.nsExamination;
     spotStrength = contact?.strength || 0;
@@ -543,87 +828,27 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
       spotX = contact.x*w; spotY = contact.y*h;
       spotWidth = 1/Math.max(1, Math.min(w,h)*0.115);
     }
-    const jobs = [];
-    let lightPower = 0;
-    scene.traverseVisible((o) => {
-      if (o.isDirectionalLight && o.intensity > lightPower) {
-        lightDirection
-          .setFromMatrixPosition(o.matrixWorld)
-          .sub(lightTarget.setFromMatrixPosition(o.target.matrixWorld))
-          .normalize();
-        lightPower = o.intensity;
-      }
-      if (!(o.isMesh || o.isLine || o.isPoints) || !o.layers.test(camera.layers)) return;
-      const g = o.geometry;
-      if (!g?.attributes?.position) return;
-      const total = g.index?.count ?? g.attributes.position.count;
-      function addJob(matrix, sub, tint) {
-        if (!g.boundingSphere) g.computeBoundingSphere();
-        sphere.copy(g.boundingSphere).applyMatrix4(matrix);
-        if (o.frustumCulled && !frustum.intersectsSphere(sphere)) return;
-        const dist = Math.max(camera.near, sphere.center.distanceTo(camera.position));
-        const projectedSize = (h * sphere.radius * Math.abs(camera.projectionMatrix.elements[5])) / dist;
-        const start = Math.max(sub?.start ?? 0, g.drawRange.start, 0),
-          end = Math.min(
-            total,
-            g.drawRange.start + g.drawRange.count,
-            sub ? sub.start + sub.count : Infinity
-          );
-        if (end <= start) return;
-        const push = (m, s, c) => {
-          if (m?.visible && m.colorWrite !== false && c > 0)
-            jobs.push({
-              o,
-              g,
-              m,
-              matrix: matrix === o.matrixWorld ? matrix : matrix.clone(),
-              s,
-              c,
-              tint,
-              size: projectedSize,
-              d: dist
-            });
-        };
-        if (Array.isArray(o.material)) {
-          for (const group of g.groups) {
-            const lo = Math.max(start, group.start),
-              hi = Math.min(end, group.start + group.count);
-            push(o.material[group.materialIndex], lo, hi - lo);
-          }
-        } else push(o.material, start, end - start);
-      }
-      if (o.isBatchedMesh) {
-        for (let i = 0; i < o.maxInstanceCount; i++) {
-          if (!o._instanceInfo?.[i]?.active || !o.getVisibleAt(i)) continue;
-          const range = o.getGeometryRangeAt(o.getGeometryIdAt(i), {});
-          o.getMatrixAt(i, inst);
-          world.multiplyMatrices(o.matrixWorld, inst);
-          addJob(world, { start: range.start, count: range.count }, white);
-        }
-      } else if (o.isInstancedMesh) {
-        for (let i = 0; i < o.count; i++) {
-          o.getMatrixAt(i, inst);
-          world.multiplyMatrices(o.matrixWorld, inst);
-          const tint = o.instanceColor ? new THREE.Color() : white;
-          if (o.instanceColor) o.getColorAt(i, tint);
-          addJob(world, null, tint);
-        }
-      } else addJob(o.matrixWorld, null, white);
-    });
-    jobs.sort(
-      (a, b) =>
-        Number(a.m.transparent) - Number(b.m.transparent) ||
-        a.o.renderOrder - b.o.renderOrder ||
-        (a.m.transparent ? b.d - a.d : a.d - b.d)
-    );
-    for (const j of jobs) {
+    jobCount = 0;
+    jobCamera = camera;
+    lightPower = 0;
+    scene.traverseVisible(collect);
+    if (jobs.length !== jobCount) jobs.length = jobCount;
+    jobs.sort(byDrawOrder);
+    for (let k = 0; k < jobCount; k++) {
+      const j = jobs[k];
       mvp.multiplyMatrices(pv, j.matrix);
       normalMatrix.getNormalMatrix(j.matrix);
       reversed = j.matrix.determinant() < 0;
       drawRange(j.o, j.g, j.m, j.s, j.c, j.tint, j.size);
-      info.render.calls++;
+      counts.calls++;
     }
-    diagnostics.objects = jobs.length;
+    diagnostics.objects = jobCount;
+    // keep no scene object alive through the reused records
+    for (let k = 0; k < jobCount; k++) {
+      const j = jobs[k];
+      j.o = j.g = j.m = j.matrix = j.tint = null;
+    }
+    jobCamera = null;
     ctx.putImageData(image, 0, 0);
   }
   const api = {
@@ -661,7 +886,14 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     dispose: () => {
       screen.remove();
       image = null;
+      rgba = null;
       zbuf = null;
+      capacity = 0;
+      clipXYZW = new Float32Array(0);
+      screenXYZ = new Float64Array(0);
+      inFront = new Uint8Array(0);
+      vertexRGB = new Float64Array(0);
+      jobs.length = jobPool.length = 0;
     }
   };
   resize(canvas.clientWidth || 1, canvas.clientHeight || 1, 1);

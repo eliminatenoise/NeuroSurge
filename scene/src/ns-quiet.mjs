@@ -149,9 +149,9 @@ export function quietPromptCount(guide) {
  * half) and `low` (above the point, near the bottom edge). With `avoid` (a box in CSS px: your own left hand) and the
  * tip's size, a placement whose box would cover it is changed for the next of: the other height, the other side, both,
  * the first that stays clear of the box and inside the picture; when none does, the usual one. Offsets as drawn (22 px
- * across, 18 px down). Pure.
+ * across, 18 px down). `keep` ({ right, low }): only tests whether those sides would be clear here. Pure.
  */
-export function tipSides({ x = 0, y = 0, width = 0, height = 0, side = null, tipW = 0, tipH = 0, avoid = null, card = null } = {}) {
+export function tipSides({ x = 0, y = 0, width = 0, height = 0, side = null, tipW = 0, tipH = 0, avoid = null, card = null, keep = null } = {}) {
   const sized = tipW > 0 && tipH > 0;
   // 25 November 2026 (section 209, hunt of update 73, finding 9): with the tip's size known, a tip that would run past
   // the right or bottom edge opens to the other side (at 800x600 the tips of the right half's in-between areas, with the
@@ -177,6 +177,14 @@ export function tipSides({ x = 0, y = 0, width = 0, height = 0, side = null, tip
   const hits = (b, a) => Boolean(a) && b.x0 < a.x1 && b.x1 > a.x0 && b.y0 < a.y1 && b.y1 > a.y0;
   const hitsHard = b => hard.some(a => hits(b, a));
   const inside = b => b.x0 >= 0 && b.y0 >= 0 && b.x1 <= width && b.y1 <= height;
+  // 27 November 2026 (READMOVE): `keep` ({ right, low }) asks whether those sides would do here: { right, low, clear }
+  // with clear true when their box lies inside the picture and off the cards, and the hand's box reaches less than
+  // TIP_KEEP_SLACK_PX into it across or down (the box is padded with flesh: a corner it grazes does not move a tip).
+  if (keep) {
+    const bk = box(Boolean(keep.right), Boolean(keep.low));
+    const grazes = Boolean(soft) && Math.min(bk.x1, soft.x1) - Math.max(bk.x0, soft.x0) < TIP_KEEP_SLACK_PX || Boolean(soft) && Math.min(bk.y1, soft.y1) - Math.max(bk.y0, soft.y0) < TIP_KEEP_SLACK_PX;
+    return { right: Boolean(keep.right), low: Boolean(keep.low), clear: sized && inside(bk) && (!soft || grazes) && !hitsHard(bk) };
+  }
   const b0 = box(right, low);
   if ((!soft && !hard.length) || !sized || (!hits(b0, soft) && !hitsHard(b0))) return { right, low };
   const others = [[right, !low], [!right, low], [!right, !low]];
@@ -325,6 +333,39 @@ export function tipKeepOffBoxes(doc, origin) {
   }
   return out;
 }
+/** 27 November 2026 (READMOVE): how long the side the rule gives must stay the same before a tip at a resting point
+ * follows it (ms; createQuietUi), and how far the hand's box may reach into the tip's box it keeps (CSS px, across or
+ * down) before the tip goes. */
+export const TIP_KEEP_MS = 600, TIP_KEEP_SLACK_PX = 12;
+/** 2 December 2026: whether your own hand's box (`avoid`) only grazes the tip drawn at `place` for the point (x, y):
+ * it reaches less than TIP_KEEP_SLACK_PX into the tip's box across or down, or not at all (the hand's box is padded with
+ * flesh; tipSides `keep` asks the same of an unslid tip). Pure. */
+export function tipHandGrazes({ x = 0, y = 0, tipW = 0, tipH = 0, place = null, avoid = null } = {}) {
+  if (!place || !avoid || ![avoid.x0, avoid.y0, avoid.x1, avoid.y1].every(Number.isFinite)) return true;
+  const x0 = (place.right ? x - 22 - tipW : x + 22) + (place.dx || 0), y0 = (place.low ? y - 18 - tipH : y + 18) + (place.dy || 0);
+  return Math.min(x0 + tipW, avoid.x1) - Math.max(x0, avoid.x0) < TIP_KEEP_SLACK_PX || Math.min(y0 + tipH, avoid.y1) - Math.max(y0, avoid.y0) < TIP_KEEP_SLACK_PX;
+}
+/** 2 December 2026 (a check at 1600x900: during "Swing left arm in across the body" your own left hand as drawn sweeps
+ * across the top of the picture and back, over the place of a tip resting there for two frames each way, 24 to 41 ms;
+ * a tip that moved off it at once lay in its way again on the other side, and went back). While a movement runs, your
+ * own hand's box moves a resting tip only once it has lain well onto the tip's place (TIP_KEEP_SLACK_PX or more across
+ * and down) for this long without a break (ms; createQuietUi); a hand that only passes over the tip leaves it where it
+ * is. At rest the hand moves the tip at once, as before. */
+export const TIP_HAND_PASS_MS = 200;
+/** 28 November 2026 (READMOVE; a check: with the pointer resting on the place of "Close left hand" or "Swing left arm down
+ * and back", the hand's box left the side the rule gives free for longer than TIP_KEEP_MS during the movement, so the tip
+ * went to the other side of the pointer and back, and the area labels moved 16 px with it each time). Whether a tip at a
+ * resting point keeps the side it has (`kept`: { right, low, dy }) against the side the rule gives now (`rule`, the same
+ * since `ruleSince` ms): never when they agree, when the tip was slid off a card (dy) or when its side is not clear
+ * (`clearNow()`, tipSides keep); else always while a movement runs (`moving`: contracting, held or returning), and for
+ * TIP_KEEP_MS after the rule changed when nothing moves. Pure. */
+export function tipKeepsSide({ kept, rule, ruleSince = 0, now = 0, moving = false, clearNow = () => false, keepMs = TIP_KEEP_MS } = {}) {
+  if (!kept || !rule) return false;
+  const moved = rule.right !== kept.right || rule.low !== kept.low || (rule.dy || 0) !== (kept.dy || 0);
+  if (!moved || kept.dy || !(moving || now - ruleSince < keepMs)) return false;
+  return Boolean(clearNow());
+}
+const nowMs = () => (typeof performance !== 'undefined' && performance && typeof performance.now === 'function' ? performance.now() : Date.now());
 
 export function createQuietUi({ doc, root }) {
   const el = (tag, cls, parent) => { const e = doc.createElement(tag); e.className = cls; parent.appendChild(e); return e; };
@@ -369,7 +410,7 @@ export function createQuietUi({ doc, root }) {
     } catch { promptRect = null; }
     return promptRect;
   }
-  function update({ tip: model = null, prompt: words = '', count = '', skip = '', x = 0, y = 0, width = 0, height = 0, show = true, side = null, avoid = null, cards = null } = {}) {
+  function update({ tip: model = null, prompt: words = '', count = '', skip = '', x = 0, y = 0, width = 0, height = 0, show = true, side = null, avoid = null, cards = null, moving = false } = {}) {
     if (show !== shown) { shown = show; layer.hidden = !show; }
     if (!show) return;
     const key = model ? model.key : null;
@@ -427,13 +468,56 @@ export function createQuietUi({ doc, root }) {
       const kx = Math.round(x), ky = Math.round(y);
       // (a review: and off your own hand's box, `avoid`, when the place was clear of it as chosen; a place chosen on it, where
       // no side was clear, stays there)
-      const stays = Boolean(kept) && kept.x === kx && kept.y === ky && kept.key === tipKey && kept.w === tipW && kept.h === tipH && kept.width === width && kept.height === height &&
-        tipStays({ x, y, width, height, tipW, tipH, card: hard, place: kept.place, avoid: kept.handClear ? avoid : null });
-      if (!stays) {
+      const here = Boolean(kept) && kept.x === kx && kept.y === ky && kept.width === width && kept.height === height;
+      const same = here && kept.key === tipKey && kept.w === tipW && kept.h === tipH;
+      // 2 December 2026 (a check of the joined rules at 700x900, a grid of resting points each clicked: during "Right
+      // sartorius" the tip's words changed three times, a click marking the next row, and each time the rule was asked
+      // afresh; during "Left flexor carpi radialis" your own left hand grazed the tip by 9 px. Both tips had been slid off a
+      // label, which tipKeepsSide does not keep, and they went to the other side of the pointer and back: 6 times in 91
+      // points with a leg chosen, 3 in the tutorial). While a movement runs, a tip at a resting point keeps its place, slid
+      // or not, with new words too, as long as that place is still clear at the tip's size and your own hand only grazes it
+      // (tipHandGrazes, as tipKeepsSide allows an unslid tip): the words are those of the same rest, not a new place.
+      const during = here && moving === true && kept.side === side;
+      // (2 December 2026: and your own hand only passing over it while the movement runs, TIP_HAND_PASS_MS: the hand's box
+      // well onto the kept place since `handOnAt`)
+      let passing = false;
+      if (during && kept.handClear && !tipHandGrazes({ x, y, tipW, tipH, place: kept.place, avoid })) {
+        const now = nowMs();
+        if (!Number.isFinite(kept.handOnAt)) kept.handOnAt = now;
+        passing = now - kept.handOnAt < TIP_HAND_PASS_MS;
+      } else if (kept) kept.handOnAt = NaN;
+      const handOk = () => !kept.handClear || tipStays({ x, y, width, height, tipW, tipH, place: kept.place, avoid }) || (during && (passing || tipHandGrazes({ x, y, tipW, tipH, place: kept.place, avoid })));
+      const stays = (same || during) && tipStays({ x, y, width, height, tipW, tipH, card: hard, place: kept.place }) && handOk();
+      if (stays) { covering = false; kept.rule = ''; if (!same) { kept.key = tipKey; kept.w = tipW; kept.h = tipH; } }
+      else {
         const place = tipSides({ x, y, width, height, side, tipW, tipH, avoid, card: hard });
-        kept = { x: kx, y: ky, key: tipKey, w: tipW, h: tipH, width, height, place, handClear: tipStays({ x, y, width, height, tipW, tipH, place, avoid }) };
-        covering = !tipStays({ x, y, width, height, tipW, tipH, card: hard, place: kept.place });
-      } else covering = false;
+        // 27 November 2026 (READMOVE; a check: at two of the left arm's dots the tip went above and below the resting pointer
+        // six times during one "Flex left elbow", as the rising and falling hand's box crossed it, and the area labels made
+        // way for it each time). At the same point, the tip stays where it is while that place stays clear (the hand's box
+        // grazing it by less than TIP_KEEP_SLACK_PX), until the side the rule gives has stayed the same for TIP_KEEP_MS.
+        // (28 November 2026: and for as long as a movement runs, tipKeepsSide)
+        // 28 November 2026 (READMOVE joined with update 81's kept places): the two rules are asked one after the other.
+        // A place clear of every box and of your own hand stays, above, and the rule is not asked at all: so a tip the
+        // hand pushed aside stays aside after the hand has gone, until the pointer moves or the words change (update 81;
+        // READMOVE alone sent it back after TIP_KEEP_MS, and with the region labels among the boxes the rule's side
+        // changes as the labels make way). Only where that place is no longer clear is READMOVE's rule asked, here: the
+        // hand's box grazing an unslid tip does not move it while a movement runs, nor for TIP_KEEP_MS at rest; the hand
+        // well onto it, or a card, a mark or a label on it, moves it at once. New words at the same point (a click marks
+        // the next row) keep the side only while a movement runs: the rule was not followed while the place stayed.
+        let keeps = false;
+        if (here && kept.side === side) {
+          const now = nowMs(), slid = p => ((p.dy || 0) !== 0 || (p.dx || 0) !== 0 ? 1 : 0);
+          const rk = `${place.right ? 1 : 0}${place.low ? 1 : 0}|${place.dy || 0}|${place.dx || 0}`;
+          if (kept.rule !== rk) { kept.rule = rk; kept.ruleSince = same ? now : -Infinity; }
+          keeps = tipKeepsSide({ kept: { right: kept.place.right, low: kept.place.low, dy: slid(kept.place) }, rule: { right: place.right, low: place.low, dy: slid(place) }, ruleSince: kept.ruleSince, now, moving: moving === true,
+            clearNow: () => tipSides({ x, y, width, height, side, tipW, tipH, avoid, card: hard, keep: kept.place }).clear });
+        }
+        if (keeps) { kept.key = tipKey; kept.w = tipW; kept.h = tipH; kept.handClear = true; covering = false; }
+        else {
+          kept = { x: kx, y: ky, key: tipKey, w: tipW, h: tipH, width, height, side, place, handClear: tipStays({ x, y, width, height, tipW, tipH, place, avoid }), rule: '', ruleSince: 0 };
+          covering = !tipStays({ x, y, width, height, tipW, tipH, card: hard, place: kept.place });
+        }
+      }
       const { right, low, dy = 0, dx = 0 } = kept.place;
       const pk = `${Math.round(x)}|${Math.round(y)}|${right ? 1 : 0}${low ? 1 : 0}|${dy}|${dx}`; // (dy follows the card's box: a card that grows moves the tip)
       if (pk !== placeKey) {

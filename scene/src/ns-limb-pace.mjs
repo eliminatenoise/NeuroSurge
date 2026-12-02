@@ -199,7 +199,11 @@ export function acrossStep({ q, chain, across, way, wayLevel = null, endAt, limi
   // D: the opening is closed back first, to where it began
   const wo = Array.isArray(wayLevel) ? wayLevel : way;
   if (!across && openR) {
-    const lim = limits[bid], d = spinStepDeg(per(bid, el, sg), wo, { rot: el, lo: lim[0], hi: lim[1], stop: openR.from }, o);
+    const lim = limits[bid], pe = per(bid, el, sg);
+    let d = spinStepDeg(pe, wo, { rot: el, lo: lim[0], hi: lim[1], stop: openR.from }, o);
+    // (25 November 2026: the opening's last bit, drawn at the elbow's end (the soft bend), moves the end nothing: it is
+    // closed in one step so the opening's record ends and the turn back follows)
+    if (!d && !(len(pe) > 1e-6) && Math.abs(openR.from - el) > 1e-3) d = openR.from - el;
     return d ? { id: bid, d, from: openR.from, phase: 'open', back: true, way: wo } : null;
   }
   const lim = limits[id];
@@ -210,7 +214,12 @@ export function acrossStep({ q, chain, across, way, wayLevel = null, endAt, limi
   // A at the turn's end: the elbow opens (only opening, at most openMostDeg from where it began)
   const from = openR ? openR.from : el, bl = limits[bid];
   const lo = sg > 0 ? Math.max(bl[0], from - o.openMostDeg) : el, hi = sg > 0 ? el : Math.min(bl[1], from + o.openMostDeg);
-  const d2 = spinStepDeg(per(bid, el, -sg), wo, { rot: el, lo, hi }, o);
+  let d2 = spinStepDeg(per(bid, el, -sg), wo, { rot: el, lo, hi }, o);
+  // (25 November 2026: with the elbow right at its end the drawn elbow does not open over the first half degree (the
+  // soft bend, ns-body softExtensionAngles, keeps it drawn at the end), so the probe saw half a degree's worth, the step
+  // came out twice too long and the keys refused it: the arm then swung up toward the face. The step is shortened to the
+  // keys' own length when it would carry the end further; the start posture's forearm turn put the keys' S right there.)
+  if (d2) { const m = len(sub(endAt({ ...q, [bid]: el + d2 }), e0)), wl = len(wo); if (m > wl && wl > 0) d2 *= wl / m; }
   if (d2) return { id: bid, d: d2, from, phase: 'open', back: false, way: wo };
   // (A's own turn and opening both made and at their end: the arm lies across; A moves it no further this way, and no
   // other way either: the swing that would take over raised the upper arm and the hand to the face, 100 mm above the
@@ -489,21 +498,105 @@ export function blockRefuses(penNow, penNew, o = LIMB_BLOCK, allowM = -Infinity)
  * 22 November 2026, round r31 (LIMBS4): what the keys and the look do to a chosen pushed limb is no longer carried as
  * joint changes once the shadow has moved (KEY_SHADOW below, pushBackStep's ownTo): the place it goes back to is where
  * the same input takes the limb from its own place. A drag or a limb turn is still carried as joint changes.
+ * 25 November 2026 (a browser hunt of Body update 78, finding 7: with your left arm chosen, "Swing left arm in across the
+ * body" pushed the left leg 26 mm off its place, and the leg stayed there until Reset body; with a leg chosen, "Lift left
+ * thigh" left the left arm 71 mm off and "Lift right thigh" the right arm). A push had a way back only while the trunk
+ * was away from rest, but a movement from the brain of the CHOSEN limb itself pushes as the keys do, and it returns by
+ * itself too (no permanent movements: a pushed limb goes back):
+ *   byMove      with the trunk at rest, a push made while the chosen limb is carried by its own movement from the brain
+ *               (pushMoverMove: a contraction or its return under way on a joint, or a game-arm movement, that moves
+ *               the limb's end, PUSH_BACK_MOVERS) is recorded as a push during a trunk movement is, marked with that
+ *               limb (`by`), and goes back in step with that movement's return (away: how far the movement has the
+ *               limb from its place now), to exactly the places from before the first push once it is over. A push
+ *               made with the keys or the look at rest still stays.
+ *   handRestMmS the left arm pushed that way (the game arm: its kept place beside the shoulder, which had no way back at
+ *               all) goes back the same way, its place in millimetres; near rest and after it, at most this fast.
+ * byMove false: such a push stays, as before.
+ * A check of byMove (25 November 2026: with your right leg chosen, "Lift right thigh" and the look turned up during it,
+ * the look's aim kept the leg up at 106 degrees once the movement had returned, and the right arm it had pushed went
+ * back to its place inside the leg, 47 mm deep; with the left leg, the left hand 18 mm. Update 79 left the arm 10 cm off
+ * its place, clear of the leg). That way back followed the movement's return whether or not the leg came back with it:
+ *   moveClear    each frame of such a way back (a record with `by`, and the left hand's) takes only the share of its step
+ *                that sinks the pushed limb into no other limb deeper than touching (LIMB_PUSH slackM) or than the least
+ *                it has lain in that limb since its way back began (pushBackAllowM; kept on the record, `clear`), found
+ *                as LIMB_BLOCK ahead finds it (aheadShare; pushBackCut); the rest waits, and goes on once that limb is
+ *                out of the way (the look lowers the leg). The pushed limb comes back as far as there is room. (Measured
+ *                against the overlap of the frame before, the stop's tolerance let the arm sink 1 mm a frame: 47 mm.)
+ *   restPushEnds a push made with your trunk at rest and no movement of the chosen limb under way (your keys, a drag or
+ *                the look on it) ends such a way back of the limb it pushes: that push stays, as a push at rest does.
+ * The trunk's way back is not changed. moveClear false: the whole step is taken; restPushEnds false: the way back goes on.
  */
-export const PUSH_BACK = Object.freeze({ on: true, shareMin: 0.02, restDegS: 90, chosenKept: true });
+export const PUSH_BACK = Object.freeze({ on: true, shareMin: 0.02, restDegS: 90, chosenKept: true, byMove: true, handRestMmS: 300, moveClear: true, restPushEnds: true });
+
+/** PUSH_BACK moveClear: the overlap (m) a pushed limb's way back may reach with one other limb: touching (slackM), or
+ * the least it has lain in that limb since the way back began (prevM: this rule's last answer, none at first; nowM: the
+ * overlap at the places now), whichever is more. It never grows, so a stop measured frame by frame cannot creep deeper
+ * by its tolerance. Pure. */
+export function pushBackAllowM(prevM, nowM, slackM) {
+  const s = Number.isFinite(slackM) ? slackM : 0, n = Number.isFinite(nowM) ? nowM : -Infinity;
+  return Math.max(s, Number.isFinite(prevM) ? Math.min(prevM, n) : n);
+}
+
+/** PUSH_BACK moveClear: one frame of a way back (pushBackStep's answer, `step`) cut to `share` (0..1) of its change from
+ * the places now (`place`). The record keeps the places as cut (`last`), so the next frame goes on from them and does not
+ * take them for a change made by something else; it is not done while anything was cut. Pure; returns { rec, joints,
+ * done } as pushBackStep does (the step itself when nothing is cut). */
+export function pushBackCut(step, place, share) {
+  if (!step || !(share < 1)) return step;
+  const s = Math.max(0, Number.isFinite(share) ? share : 0), joints = {}, last = { ...(step.rec && step.rec.last ? step.rec.last : {}) };
+  for (const id of Object.keys(step.joints || {})) {
+    const p = Number.isFinite(place && place[id]) ? place[id] : step.joints[id], v = p + (step.joints[id] - p) * s;
+    if (Math.abs(v - p) > 1e-9) joints[id] = v + 0;
+    last[id] = (Math.abs(v - p) > 1e-9 ? v : p) + 0;
+  }
+  return { rec: { ...step.rec, last }, joints, done: false };
+}
+
+/** PUSH_BACK byMove: per limb, what carries its end when a movement from the brain runs: body joints (`joints`: a
+ * contraction note in the activity's bodyJerk) or game-arm movements (`arm`: a note in armJerk). The hand's and the
+ * foot's own movements (fingers, ankle, toes) do not move the limb's two rods, and are not here. */
+export const PUSH_BACK_MOVERS = Object.freeze({
+  leftArm: Object.freeze({ arm: Object.freeze(['shoulder_flexion', 'shoulder_extension', 'shoulder_abduction', 'shoulder_adduction',
+    'elbow_flexion', 'elbow_extension', 'wrist_flexion', 'wrist_extension', 'wrist_radial_deviation', 'wrist_ulnar_deviation']) }),
+  rightArm: Object.freeze({ joints: Object.freeze(['r_shoulder_flex', 'r_shoulder_abd', 'r_shoulder_rot', 'r_elbow_flex', 'r_pronation',
+    'r_wrist_flex', 'r_wrist_ext', 'r_wrist_dev']) }),
+  leftLeg: Object.freeze({ joints: Object.freeze(['hip_flex_L', 'hip_abd_L', 'hip_rot_L', 'knee_ext_L', 'leg_turn_L']) }),
+  rightLeg: Object.freeze({ joints: Object.freeze(['hip_flex_R', 'hip_abd_R', 'hip_rot_R', 'knee_ext_R', 'leg_turn_R']) })
+});
+
+/** PUSH_BACK byMove: whether `limb` is carried by its own movement from the brain now, and how far that movement has it
+ * from its place. act: the activity's state (plain data: bodyJerk, bodyPos, bodyGoal; armJerk, drive). Returns { moving,
+ * away }: away is the root of the sum of the squares of each moving joint's angle less its place (degrees), or of each
+ * moving game-arm movement's drive (hundredths of the movement; their place is 0). Pure. */
+export function pushMoverMove(act, limb, o = PUSH_BACK_MOVERS) {
+  const m = o && o[limb];
+  if (!act || !m) return { moving: false, away: 0 };
+  let moving = false, sq = 0;
+  if (m.arm) {
+    const aj = act.armJerk || {}, dr = act.drive || {};
+    for (const id of m.arm) if (aj[id]) { moving = true; const d = Number.isFinite(dr[id]) ? dr[id] * 100 : 0; sq += d * d; }
+  }
+  if (m.joints) {
+    const bj = act.bodyJerk || {}, pos = act.bodyPos || {}, goal = act.bodyGoal || {};
+    for (const id of m.joints) if (bj[id]) { moving = true; const d = Number.isFinite(pos[id]) && Number.isFinite(goal[id]) ? pos[id] - goal[id] : 0; sq += d * d; }
+  }
+  return { moving, away: Math.sqrt(sq) };
+}
 
 /** PUSH_BACK: the record of a limb pushed during a movement after one more push. rec: the record so far or null;
  * before / after: the limb's joint PLACES before and after this push (degrees by joint); away: how far the trunk is from
- * rest now (ns-app holdTrunkAway). The places to go back to stay those before the FIRST push (a joint first pushed later
- * gets its own); the way back is measured from this push on. Pure; returns a new record. */
-export function pushBackAfter(rec, before, after, away) {
+ * rest now (ns-app holdTrunkAway), or (byMove, `by` given) how far the chosen limb `by`'s own movement has it from its
+ * place (pushMoverMove). The places to go back to stay those before the FIRST push (a joint first pushed later gets its
+ * own); the way back is measured from this push on, and goes with what pushed this time. Pure; returns a new record. */
+export function pushBackAfter(rec, before, after, away, by = null) {
   const to = { ...before, ...(rec && rec.to ? rec.to : {}) };
-  return { to, from: { ...after }, last: { ...after }, away0: away, share: 1 };
+  return { to, from: { ...after }, last: { ...after }, away0: away, share: 1, ...(by ? { by } : {}) };
 }
 
 /** PUSH_BACK: one frame of a pushed limb's way back. rec: pushBackAfter's record (or the last step's); input { place: the
  * joints' places now (bodyGoal), moving(id): a movement of that joint or its return is under way, away: the trunk's
- * distance from rest, atRest, dt (s) }. Each joint's place goes from `from` to `to` in step with the share of the trunk's
+ * distance from rest (byMove, rec.by: that limb's movement's, 0 once it is over), atRest (byMove: that movement over),
+ * dt (s) }. Each joint's place goes from `from` to `to` in step with the share of the trunk's
  * way still to go (it never grows again); a moving joint is left alone; a joint whose place something else changed (the
  * end of its movement, another push) goes on from where it is; near rest and after it, what is left goes at most
  * restDegS. own (r30, chosenKept: the limb is the chosen one): a joint whose place something else changed was moved by

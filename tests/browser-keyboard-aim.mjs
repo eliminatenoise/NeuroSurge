@@ -81,6 +81,7 @@ try {
       trigger: s.state.trigger, orbit: s.scene.mirror?.orbit, mirrorCentre: s.scene.mirror?.centre,
       mirrorBox: s.scene.mirror?.onScreen?.box,
       thumbOpposition: s.state.activity.drive.thumb_opposition,
+      thumbDrives: Object.fromEntries(['thumb_mcp_flexion', 'thumb_mcp_extension', 'thumb_opposition', 'thumb_reposition'].map(k => [k, s.state.activity.drive[k]])),
       rightArm: ['r_elbow_flex', 'r_shoulder_flex', 'r_shoulder_abd'].map(joint => s.bodyJointTargets[joint]),
       mirrorHover: compasses.mirror.hovered,
       overlapTip: mirrorForward.retainedDraw, overlapClick: mirrorForward.clickPx,
@@ -188,8 +189,18 @@ try {
     // back would turn nothing and would itself be the aim (FREE_AIM). The pointer is captured here, where the carry left
     // it, so the same move back restores the look and the walk goes on with the crosshair, as this path always did.
     await captureMouse(page, x + dx, y + dy);
+    // 2 December 2026: the 8 frames are counted from the move back, not from the carry's end. Choosing Capture mouse
+    // takes many frames (the pause page and back), so counted from the carry's end they had already passed and the read
+    // came at once after the move back, within the pick's lag after a look movement (ns-app PICK_LAG: the controls'
+    // answer at the crosshair serves up to two more frames, while the tip's hover is asked every frame). Such a read
+    // had the tip hovered but input.arrow false, and the area of the look before the move. On update 81 the tip came
+    // under the crosshair at the third correction below, and when that read came too early a fourth correction followed.
+    // Since the resting pose of "Five movements no longer go the other way first" (the forearms rest 20 degrees short of
+    // palm up, the jaw 3 degrees open) the carries take the mirror body along another path and the tip comes there at the
+    // fourth, the last: a read that early failed the walk.
+    const captured = await inspect();
     await page.mouse.move(...(returnPoint || [x, y]));
-    return nextFrames(displaced.frames, 8);
+    return nextFrames(captured.frames, 8);
   }
 
   async function aim() {
@@ -257,9 +268,11 @@ try {
     assert.equal(covered.area, 'rh_thumb', 'the real outside-view strip walk reaches the left thumb area');
     const gazeLine = page.locator('#ns-hud .ns-slot-gaze').filter({ hasText: /^Looking at \(motor area\): Left thumb\b/ });
     await gazeLine.waitFor({ state: 'attached', timeout: 5_000 });
+    // (26 November 2026, ns-bodymap ACTION_PLACES: the thumb area's four movements each have an equal share of it, cut
+    // across the gyrus, so the walk's place on the area may now be another thumb movement than the turn: any of them)
     await page.waitForFunction(
-      rest => window.__nsQA.inspect().state.activity.drive.thumb_opposition > rest,
-      initial.thumbOpposition, { polling: 80, timeout: 5_000 });
+      rest => Object.entries(rest).some(([k, v]) => window.__nsQA.inspect().state.activity.drive[k] > v),
+      initial.thumbDrives, { polling: 80, timeout: 5_000 });
     covered = await inspect();
     // Move the drawn forward tip toward the same crosshair. A pointer carry restores the previous look on release.
     // Each correction uses part of the measured screen error because the camera moves with the look during a carry.
@@ -307,7 +320,7 @@ try {
     assert.equal(covered.trigger.source, 'gaze', 'A motor-area look makes a keyboard look activate its area');
     assert.equal(covered.trigger.regionId, covered.area);
     assert.ok(covered.trigger.seq > third.trigger.seq);
-    assert.ok(covered.thumbOpposition > initial.thumbOpposition, 'the keyboard look drives the simulated thumb turn');
+    assert.ok(Object.keys(initial.thumbDrives).some(k => covered.thumbDrives[k] > initial.thumbDrives[k]), 'the keyboard look drives a simulated thumb movement');
     return { initial, third, covered };
   }
 

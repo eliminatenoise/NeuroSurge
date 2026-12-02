@@ -10,7 +10,9 @@ const ARM = new Set(['leftArm', 'rightArm']);
 const LEG = new Set(['leftLeg', 'rightLeg']);
 const KEYS = {
   chooseLimb: /\b[1-4]\b/g,
-  aimJoint: /\bE\b|[↑↓]/g, // (25 November 2026: the up and down arrow keys turn the look, ns-controls LOOK_KEY)
+  // (2 December 2026, start-up memory) the arrow signs are written as \u escapes, here and below, so the game's bundle
+  // stays Latin-1 text, kept at one byte per character
+  aimJoint: /\bE\b|[\u2191\u2193]/g, // (25 November 2026: the up and down arrow keys turn the look, ns-controls LOOK_KEY)
   moveHand: /\b[WASD]\b/g,
   dragBrain: /\bSpace\b/g,
   thirdPerson: /\bE\b/g,
@@ -52,7 +54,7 @@ function decorateKeys(prompt, step) {
   for (const match of matches) {
     fragment.append(doc.createTextNode(text.slice(end, match.index)));
     const key = doc.createElement('kbd');
-    key.className = /^[←→↑↓]$/.test(match[0]) ? 'ns-guide-key ns-guide-key-arrow' : 'ns-guide-key';
+    key.className = /^[\u2190\u2192\u2191\u2193]$/.test(match[0]) ? 'ns-guide-key ns-guide-key-arrow' : 'ns-guide-key'; // the four arrow signs
     key.textContent = match[0];
     fragment.append(key);
     end = match.index + match[0].length;

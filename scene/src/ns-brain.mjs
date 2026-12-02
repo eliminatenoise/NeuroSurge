@@ -175,8 +175,8 @@ export const CROWN_NOTE = 'visible crown may be premotor (BA6); M1 (BA4) lies la
  * Educational control targets only. R558: the hand markers sit on the atlas's own hand knob (|x| about 29 mm, u 0.44)
  * instead of about 8.5 mm lateral of it; all stay inside ARM_BAND, which is unchanged. R558 (strip audit round 2): these
  * u values serve only the legacy single-band path (no segmentation). Region mode picks the left-arm actions at the body
- * map's own positions in the along-gyrus coordinate (ns-bodymap LEFT_ARM_ACTION_U = action uCentre; regionActionAt) and
- * draws the dots there (placeRegionMarkers). The values are the left-arm actions' positions in the activation-point
+ * map's own places (26 November 2026: ns-bodymap ACTION_PLACES; regionActionAt) and draws the dots inside them
+ * (placeRegionMarkers). The values are the left-arm actions' positions in the activation-point
  * layout of the |x| fraction (R558, Message 14), the coordinate this legacy path still uses. */
 export const MARKERS = Object.freeze([
   ['grasp_close', 0.40657],
@@ -219,6 +219,11 @@ export const MARKER_OCTAHEDRON = Object.freeze({
 });
 /** A vertex counts as visible from above when no strip triangle lies more than this above it on its vertical. */
 export const MARKER_VISIBILITY_TOL_MM = 0.25;
+/** 27 November 2026 (READMOVE): the margins (mm round the dot's centre, widest first) placeRegionMarkers tries to keep on
+ * the dot's own movement's place: 3 and 2.2 dot radii, the radius of a dot whose movement runs (MARKER_GEOMETRY), then
+ * less, for the narrow places (the hand area's "Close left hand" is a slanting band about 1.4 mm across on the atlas
+ * brain: the dot is then put on its middle). */
+export const MARKER_MARGIN_MM = Object.freeze([2.4, 1.8, 1.36, 1, 0.7, 0.5, 0.35]);
 /** R3 placement check: rays through a candidate's lifted dot centre from these virtual viewpoints must all land on band
  * triangles of the marker's own nearest-u region, so the drawn dot sits on its own region (not a neighbour's, not empty
  * space) as the default camera sees it. Viewpoints sit above the band's aim point, found as frameBand finds it (the
@@ -415,16 +420,33 @@ export function placeMarkers(positions, u, { band = ARM_BAND, uWindow = MARKER_W
     for (const h of viewpoints.heightsMm) eyes.push([ax, ay, az + h]);
     const off = viewpoints.offsetsMm, hMid = viewpoints.heightsMm[Math.floor(viewpoints.heightsMm.length / 2)];
     for (const [dx, dy] of [[off, 0], [-off, 0], [0, off], [0, -off]]) eyes.push([ax + dx, ay + dy, az + hMid]);
+    // (2 December 2026, start-up memory) the ray test (ns-math rayTriangle, Moller-Trumbore) and the barycentric weights
+    // are written out in plain numbers, with the same operations in the same order: with the vector helpers every
+    // triangle tested made about eight small arrays, some 300,000 triangles while the brain loaded.
     const uAt = (o, d) => {
       let bt = Infinity, bu = null;
+      const o0 = o[0], o1 = o[1], o2 = o[2], d0 = d[0], d1 = d[1], d2 = d[2];
       for (const t of band3) {
         const ia = indices[t], ib = indices[t + 1], ic = indices[t + 2];
-        const A = vtx(pos, ia), B = vtx(pos, ib), C = vtx(pos, ic);
-        const h = rayTriangle(o, d, A, B, C);
+        const a0 = pos[3 * ia], a1 = pos[3 * ia + 1], a2 = pos[3 * ia + 2];
+        const e10 = pos[3 * ib] - a0, e11 = pos[3 * ib + 1] - a1, e12 = pos[3 * ib + 2] - a2; // B - A
+        const e20 = pos[3 * ic] - a0, e21 = pos[3 * ic + 1] - a1, e22 = pos[3 * ic + 2] - a2; // C - A
+        const h0 = d1 * e22 - d2 * e21, h1 = d2 * e20 - d0 * e22, h2 = d0 * e21 - d1 * e20; // cross(d, C - A)
+        const det = e10 * h0 + e11 * h1 + e12 * h2;
+        if (Math.abs(det) < 1e-12) continue;
+        const f = 1 / det, s0 = o0 - a0, s1 = o1 - a1, s2 = o2 - a2;
+        const tu = f * (s0 * h0 + s1 * h1 + s2 * h2);
+        if (tu < 0 || tu > 1) continue;
+        const q0 = s1 * e12 - s2 * e11, q1 = s2 * e10 - s0 * e12, q2 = s0 * e11 - s1 * e10; // cross(o - A, B - A)
+        const tv = f * (d0 * q0 + d1 * q1 + d2 * q2);
+        if (tv < 0 || tu + tv > 1) continue;
+        const tt = f * (e20 * q0 + e21 * q1 + e22 * q2);
+        const h = tt >= 0 ? tt : null;
         if (h === null || !(h < bt)) continue;
         bt = h;
-        const P = add(o, scale(d, h)), v0 = sub(B, A), v1 = sub(C, A), v2 = sub(P, A);
-        const d00 = dot(v0, v0), d01 = dot(v0, v1), d11 = dot(v1, v1), d20 = dot(v2, v0), d21 = dot(v2, v1), den = d00 * d11 - d01 * d01;
+        const v20 = (o0 + d0 * h) - a0, v21 = (o1 + d1 * h) - a1, v22 = (o2 + d2 * h) - a2; // (o + d h) - A
+        const d00 = e10 * e10 + e11 * e11 + e12 * e12, d01 = e10 * e20 + e11 * e21 + e12 * e22, d11 = e20 * e20 + e21 * e21 + e22 * e22;
+        const d20 = v20 * e10 + v21 * e11 + v22 * e12, d21 = v20 * e20 + v21 * e21 + v22 * e22, den = d00 * d11 - d01 * d01;
         const wb = den > 0 ? (d11 * d20 - d01 * d21) / den : 1 / 3, wc = den > 0 ? (d00 * d21 - d01 * d20) / den : 1 / 3;
         bu = (1 - wb - wc) * u[ia] + wb * u[ib] + wc * u[ic];
       }
@@ -1323,7 +1345,7 @@ const freezeR2 = Object.freeze;
 
 /** Primary precentral strip meshes (= ns-assets BRAIN.rightPrecentral / BRAIN.leftPrecentral). R558 (strip audit
  * round 2): in region mode both take the along-gyrus coordinate v (alongGyrusCoordinate); the left-arm actions are
- * picked at the body map's own positions in v (action uCentre) and the dots are placed there (placeRegionMarkers). The
+ * picked at the body map's own places (ns-bodymap ACTION_PLACES) and the dots are placed inside them (placeRegionMarkers). The
  * legacy single-band path keeps the |x| fraction u of FJ1801 (stripParam, MARKERS, ARM_BAND, actionForU). */
 export const STRIP_MESH_IDS = freezeR2({ right: 'FJ1801', left: 'FJ1800' });
 
@@ -1355,6 +1377,8 @@ export const MEDIAL_WALL = freezeR2({ bandMm: 4.5, minFacing: 0.5, motorMarginMm
 // gap is cut out of the first and the last movement's share of an area (regionActionAt splits the core), and the
 // narrowest shares are 0.0036 (the hip's six movements); at 0.003 the first hip movement kept a sixth of its share and
 // was not hit once in a scan of the start view. The picture's gap is never under REGION_SLICE.minCss a side.
+// (26 November 2026: an area's movements are now picked by their places, ns-bodymap ACTION_PLACES, equal shares of the
+// area as drawn with its gaps, so no movement loses more of its place to a gap than another.)
 export const SEGMENT_DEFAULTS = freezeR2({ gapTolU: 0.03, hysteresisU: 0.004, hysteresisActionU: 0.0015, sliceHalfS: 0.001 });
 
 /** Every left-arm action id the body map may reference via armActionId (the 12 MARKERS actions plus forearm rotation,
@@ -1440,6 +1464,12 @@ export function validateBodyMotorMap(map) {
       actions: freezeR2(actions),
       explanation: typeof r.explanation === 'string' ? r.explanation : '',
       citationKeys: Array.isArray(r.citationKeys) ? freezeR2(r.citationKeys.slice()) : freezeR2([]),
+      // 26 November 2026 (ns-bodymap ACTION_PLACES): where the look picks each action (regionActionAt), or null.
+      places: (() => {
+        if (r.places === undefined || r.places === null) return null;
+        if (!validPlaces(r.places, actions.length)) { warnings.push(`${id}: places ignored (axis 'y' | 's', one rising cut between each two actions, inside range)`); return null; }
+        return freezeR2({ axis: r.places.axis, cuts: freezeR2(r.places.cuts.slice()), range: freezeR2(r.places.range.slice()) });
+      })(),
       index: out.length
     }));
   });
@@ -2191,6 +2221,9 @@ export function segmentMotorStrips(strips, bodyMap, {
     kind: 'ns-motor-segmentation', version: 1, mapVersion: v.version, caveats: v.caveats, citations: v.citations, warnings: freezeR2([...v.warnings, ...extraWarnings]),
     options: freezeR2({ gapTolU, hysteresisU, hysteresisActionU, medialTurn: turn ? freezeR2({ sTop: turn.sTop, crestV: turn.crestV }) : null }),
     regions: outRegions, regionById: new Map(outRegions.map(r => [r.id, r])),
+    // 27 November 2026 (READMOVE, VIEW_PLACES): the places fitted to the view now (fitViewPlaces; set by the renderer;
+    // empty: the table's), and a count of the fits for the caches that follow them
+    viewFit: { places: new Map(), serial: 0 },
     hemispheres: freezeR2(hemispheres), parts, unassigned, strips: stripTables, coverage: freezeR2(coverage),
     glassGrid: glassMeshes ? buildBrainHitGrid(glassMeshes, { voxelMm: glassVoxelMm }) : null,
     // Round 3 (R3-brain): outline support points of the whole brain (glass meshes + strips; brainOutlinePoints) for the
@@ -2307,17 +2340,584 @@ function leftArmRegionFor(seg, armActionId, u) {
   return list.find(r => Number.isFinite(u) && u >= r.extent[0] && u <= r.extent[1]) || list[0];
 }
 
-/** The action a gaze point selects inside `region`: left-arm regions pick, among their actions that have a marker dot
- * (the 12 MARKERS actions), the one whose representative position is nearest to the gaze u (the active action keeps the
- * gaze within hysteresisActionU). R558 (strip audit round 2): the representative position is the map's own action
- * uCentre (in the segmentation's strip coordinate, the along-gyrus v); only an action without one falls back to its
- * legacy MARKERS u. Otherwise (and for left-arm actions without a dot, e.g. pronation / supination, as ns-actions
- * pickRegionAction does) the region's core is split into equal control sub-bands in the listed action order (display
- * control rule, not a cortical location). Returns the action or null. */
-export function regionActionAt(region, u, s, { activeActionId = null, hysteresisU = SEGMENT_DEFAULTS.hysteresisU, hysteresisActionU = SEGMENT_DEFAULTS.hysteresisActionU } = {}) {
+/**
+ * 27 November 2026 (READMOVE; a check of the places of 26 November: they were cut once, on the start view's picture at
+ * 1600x900, so after one press of the brain's "back" arrow 22 movements had no pixel left in the picture and 30 less
+ * than a tenth of their area; after two, three could not be reached from any look, and "forward" was alike; at the start
+ * view the area labels also hid three places wholly). The places FITTED TO THE VIEW: each time the brain's view settles
+ * after a change (a turn of the brain, a carry, the other view, a new window size), every area of two or more movements
+ * is cut again into equal shares of its surface as seen from the camera then, in the picture and past its edges (so
+ * that every place keeps its share whichever way the look turns), each place also showing at least 0.4 of an equal share
+ * of the part that is in the picture uncovered by an area label (balancedCuts); the
+ * cut runs on the point's source y (across the gyrus) or along the strip, whichever shows every place in the picture,
+ * then leaves its thinnest place the more room deep inside it (fitViewPlaces, kept in the segmentation's viewFit;
+ * ns-scene-three works it out and hands it on).
+ * Moving the look alone does not cut them again, so a resting aim keeps its movement. Display control rule, not a
+ * cortical location.
+ *  cellPx: the grid the strips are drawn into (CSS px; the look's own rule decides each cell's centre), made coarser
+ *    when the strips' box would need more than maxCells cells;
+ *  pastEdge: how far past the picture's edges the grid reaches (in picture widths and heights);
+ *  floorAll: every place's least share of its area's surface, times the number of movements (balancedCuts), lowered
+ *    to floorMin where it must;
+ *  floorSeen: every place's least share of the part that shows in the picture uncovered, times the number of movements
+ *    (lowered together with floorAll where both cannot be had);
+ *  showsMin: of two cuts that show every place by at least this (as floorSeen), the one whose every place can be pointed
+ *    at is taken;
+ *  seenPxMin: (28 November 2026, a check: after one press of "back" the toe areas lay mostly above the picture's top edge,
+ *    and the cut that gave every place its share of the whole area left "Lift right toes" and "Lift left toes" 71 and 72
+ *    square px in the picture, of 1242 and 1155 drawn; the brief asks no place under about 150 square px at 1600x900)
+ *    the least a place has in the picture (square CSS px at 1600x900, in proportion to the picture's area; never more
+ *    than seenShareMax of an equal share of the part of its area in the picture; a label over it counts, as the picker
+ *    still picks there: what matters is the picture's edge). The cuts are made both ways
+ *    (balancedCuts seenFirst), and the one taken gives every place leastShare of its area, then a spot in the picture to
+ *    point at, then seenPxMin, before the shares of the whole area (fitViewPlaces);
+ *  leastShare: every place's least share of its area, past the picture's edges too (a tenth, as the brief asks, and a
+ *    margin for the cells' coarseness: the picker's pixels gave a place cut at a tenth 9.3 %);
+ *  dotGapPx: the least gap between two left-arm dots' centres where there is room (CSS px; a dot is about 9 px across at
+ *    1600x900, 15 lit);
+ *  rangeQ: the drawn range on the place axis (the outer edges of the first and last place, for the hold), as quantiles.
+ */
+/** The parts of fitViewPlaces' score a place kept with `keep` must not lose to a cut made now (28 November 2026): a
+ * place's least share, a spot to point at, seenPxMin, floorMin and showsMin. Not the equal shares beyond those (floorAll,
+ * floorSeen): a label that hides uncovers more of an area and a fresh cut always shares that out better, which moved the
+ * "Flex left elbow" dot when the "Belly and back" pair hid. */
+const KEEP_RULES = Object.freeze([0, 1, 2, 3, 4]);
+export const VIEW_PLACES = freezeR2({ on: true, cellPx: 2, maxCells: 500000, pastEdge: 1, floorAll: 0.85, floorMin: 0.65, floorSeen: 0.7, showsMin: 0.2, seenPxMin: 150, seenShareMax: 0.8, leastShare: 0.12, dotGapPx: 12, rangeQ: freezeR2([0.01, 0.99]) });
+
+/** The places fitted to the view for `region` of the segmentation `seg` (fitViewPlaces, kept in seg.viewFit.places), or
+ * null (the region's own table places then apply). */
+export function viewPlacesOf(seg, region) {
+  const m = seg && seg.viewFit && seg.viewFit.places;
+  return m && region && typeof region.id === 'string' ? m.get(region.id) || null : null;
+}
+
+/** The cuts of n places over `vals` (sorted ascending; seen[q] 1: that cell is in the picture and not under a label):
+ * every place has at least floorAll of an equal share of all the cells (VIEW_PLACES.floorAll: no place under a seventh
+ * of its area with up to six movements) and shows at least floorSeen of an equal share of the seen ones, and within
+ * that the places get as nearly equal shares of all the cells as can be (the largest a for which each has at least
+ * a / n of them; places cut in turn as soon as each has its shares, the last place left with both), then as nearly
+ * equal shares of the seen cells as those allow. Where the two floors cannot both be had (an area mostly past the
+ * picture's edge or under a label), floorSeen is lowered first, as far as showsMin, then both together, floorAll as far
+ * as floorMin (no place under a tenth of its area with up to six movements), then the share that shows to none, each as
+ * little as needed. With `seenFirst` (28 November 2026, VIEW_PLACES.seenPxMin) floorAll is lowered first instead, as far as
+ * VIEW_PLACES.leastShare of the area (times n, at most floorMin), while every place keeps floorSeen of what shows; then as
+ * before. A
+ * cut lies halfway between the two values it falls between, never between two equal values. Returns { cuts, all, seen
+ * (the shares reached, 0..1) } or null when no rising cuts can be made. Pure. */
+export function balancedCuts(vals, seen, n, floorAll = VIEW_PLACES.floorAll, floorSeen = VIEW_PLACES.floorSeen, showsMin = VIEW_PLACES.showsMin, floorMin = VIEW_PLACES.floorMin, { seenFirst = false } = {}) {
+  const N = vals.length;
+  if (!(n >= 2 && N >= n)) return null;
+  let V = 0;
+  for (let q = 0; q < N; q++) V += seen[q] ? 1 : 0;
+  const cutAt = (aT, aV) => {
+    const needT = (aT * N) / n, needV = (aV * V) / n, idx = [];
+    let q = 0;
+    for (let p = 0; p < n - 1; p++) {
+      let t = 0, v = 0;
+      while (q < N && (t < needT || v < needV)) { t++; if (seen[q]) v++; q++; }
+      while (q < N && vals[q] === vals[q - 1]) { t++; if (seen[q]) v++; q++; }
+      if (q >= N || t < needT || v < needV || t === 0) return null;
+      idx.push(q);
+    }
+    let t = 0, v = 0;
+    for (let r = q; r < N; r++) { t++; if (seen[r]) v++; }
+    return t >= needT && v >= needV && t > 0 ? idx : null;
+  };
+  const most = (f, lo) => { if (f(1)) return 1; let hi = 1; for (let it = 0; it < 20; it++) { const mid = (lo + hi) / 2; if (f(mid)) lo = mid; else hi = mid; } return lo; };
+  const tiny = 1e-9; // (one cell a place at least)
+  if (!cutAt(tiny, 0)) return null;
+  let aT, aV;
+  const fs = V > 0 ? floorSeen : 0, fm = V > 0 ? Math.min(showsMin, floorSeen) : 0, fl = Math.min(floorMin, floorAll);
+  // both floors; else the share that shows lowered as far as showsMin; else both lowered together as far as floorMin;
+  // else the share that shows lowered as far as none; else the share of the area too
+  let fT = floorAll, fV = fs;
+  const between = (a, b, ok) => { const x = most(t => Boolean(ok(a + t * (b - a))), 0); return a + x * (b - a); };
+  const tenth = Math.min(fl, VIEW_PLACES.leastShare * n);
+  if (!cutAt(fT, fV)) {
+    if (seenFirst && fs > 0 && tenth < floorAll && cutAt(tenth, fs)) fT = between(tenth, floorAll, t => cutAt(t, fs));
+    else if (cutAt(fT, fm)) fV = between(fm, fs, v => cutAt(fT, v));
+    else if (cutAt(fl, fl / floorAll * fm)) { const k = between(fl / floorAll, 1, x => cutAt(x * floorAll, x * fm)); fT = k * floorAll; fV = k * fm; }
+    else if (cutAt(fl, 0)) { fT = fl; fV = between(0, fl / floorAll * fm, v => cutAt(fl, v)); }
+    else { fV = 0; fT = between(tiny, fl, t => cutAt(t, 0)); }
+  }
+  aT = most(a => Boolean(cutAt(a, fV)), fT);
+  aV = fs > 0 ? most(v => Boolean(cutAt(aT, v)), fV) : 0;
+  const idx = cutAt(aT, aV);
+  if (!idx) return null;
+  return { cuts: idx.map(q => (vals[q - 1] + vals[q]) / 2), all: aT, seen: aV };
+}
+
+/**
+ * Fit the places to a view (VIEW_PLACES; pure). The strips are drawn on the processor into a grid of cells over the
+ * strips' box in a width x height picture through `clip` (column-major 4x4 from source mm to clip space: the camera's
+ * projection x its view x the brain's world matrix), reaching pastEdge past the picture's edges. Each cell's centre
+ * takes the nearest strip triangle there (two-sided, like the look's ray) and its point is owned by the look's own rule
+ * without hold (stripPointAt; a point in a drawn gap is left out). A cell in the picture whose centre lies in an
+ * `exclude` box ({ x0, y0, x1, y1 } CSS px: the area labels drawn over the strip) counts as covered. Each area of two or
+ * more movements with at least one cell per movement is cut by balancedCuts on both axes ('y': the point's source y;
+ * 's': the strip coordinate s, as regionActionAt reads them), each way (seenFirst false; and true over the part in the
+ * picture, a label over it or not), and the cut wins
+ * that gives every place leastShare of its area (times n, of an equal share, at most floorMin), then gives every place a cell
+ * in the picture, uncovered, with all eight neighbours in that same place (one that can be pointed at), then shows every
+ * place by seenPxMin (VIEW_PLACES), then gives every place floorMin of an equal share, then shows every place in the
+ * picture by showsMin of an equal share of the part there, then gives every place floorAll of an equal share, then
+ * shows every place by floorSeen, then leaves its thinnest place more such cells (then: anywhere; ties: the first cut
+ * made on the table's axis). (28 November 2026: floorMin and showsMin came first, so after one press of "back" a toe
+ * place kept its share of the whole area mostly above the picture and 71 square px in it.) With `keep` (28 November
+ * 2026; Map(regionId -> places) as fitted before, for the same view: labels that moved), an area's places stay as they
+ * are unless a cut made now does better on the first five of that order (KEEP_RULES), and so does a dot on them that is
+ * still on its place, in the picture and uncovered. With `dots` (the left-arm dots as placed now), each dot is moved onto its own movement's place as
+ * fitted, in the picture and uncovered, far from the place's edge. Returns { places: Map(regionId -> { axis, cuts,
+ * range, deep, share }), cells (strip cells counted), seen (of them in the picture, uncovered), cellPx, ms, kept (areas
+ * whose places stayed, with `keep`), dots (with
+ * `dots`: the dots in the same form, frozen, `position` moved, `viewPlaced` true) }. */
+export function fitViewPlaces(seg, { clip, width, height, cellPx = VIEW_PLACES.cellPx, maxCells = VIEW_PLACES.maxCells, pastEdge = VIEW_PLACES.pastEdge, exclude = [], sliceHalfS = SEGMENT_DEFAULTS.sliceHalfS, rangeQ = VIEW_PLACES.rangeQ, floorAll = VIEW_PLACES.floorAll, floorMin = VIEW_PLACES.floorMin, floorSeen = VIEW_PLACES.floorSeen, showsMin = VIEW_PLACES.showsMin, seenPxMin = VIEW_PLACES.seenPxMin, keep = null, dots = null, dotGapPx = VIEW_PLACES.dotGapPx, explain = false } = {}) {
+  if (!isSegmentation(seg)) throw new Error('ns:brain_segment: a segmentMotorStrips result is required');
+  const explained = [];
+  if (!clip || clip.length !== 16 || !Array.prototype.every.call(clip, Number.isFinite)) throw new Error('ns:brain_places: clip must be a finite column-major 4x4');
+  if (!(width > 0 && height > 0 && cellPx > 0)) throw new Error('ns:brain_places: width, height and cellPx must be > 0');
+  const now = () => (typeof performance !== 'undefined' && performance && typeof performance.now === 'function' ? performance.now() : Date.now());
+  const t0 = now(), M = clip;
+  // 1. the corners in CSS px, and the strips' box (in front of the camera), kept within pastEdge of the picture
+  const proj = seg.strips.map(S => {
+    const P = S.positions, nv = P.length / 3, X = new Float64Array(nv), Y = new Float64Array(nv), Wc = new Float64Array(nv);
+    for (let v = 0; v < nv; v++) {
+      const x = P[3 * v], y = P[3 * v + 1], z = P[3 * v + 2];
+      const cx = M[0] * x + M[4] * y + M[8] * z + M[12], cy = M[1] * x + M[5] * y + M[9] * z + M[13], cw = M[3] * x + M[7] * y + M[11] * z + M[15];
+      Wc[v] = cw;
+      if (cw > 1e-9) { X[v] = (cx / cw + 1) * 0.5 * width; Y[v] = (1 - cy / cw) * 0.5 * height; } else { X[v] = NaN; Y[v] = NaN; }
+    }
+    return { X, Y, Wc };
+  });
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  for (const { X, Y } of proj) for (let v = 0; v < X.length; v++) if (Number.isFinite(X[v])) { if (X[v] < bx0) bx0 = X[v]; if (X[v] > bx1) bx1 = X[v]; if (Y[v] < by0) by0 = Y[v]; if (Y[v] > by1) by1 = Y[v]; }
+  const places = new Map();
+  if (!(bx1 > bx0 && by1 > by0)) return { places, cells: 0, seen: 0, cellPx, ms: now() - t0 };
+  bx0 = Math.max(bx0, -pastEdge * width); by0 = Math.max(by0, -pastEdge * height); bx1 = Math.min(bx1, (1 + pastEdge) * width); by1 = Math.min(by1, (1 + pastEdge) * height);
+  let c = cellPx;
+  while (((bx1 - bx0) / c) * ((by1 - by0) / c) > maxCells) c *= 1.5;
+  const ox = Math.floor(bx0 / c) * c, oy = Math.floor(by0 / c) * c, nx = Math.max(1, Math.ceil((bx1 - ox) / c)), ny = Math.max(1, Math.ceil((by1 - oy) / c)), N = nx * ny;
+  const depth = new Float32Array(N).fill(Infinity), cellStrip = new Int16Array(N).fill(-1), cellTri = new Int32Array(N), B1 = new Float32Array(N), B2 = new Float32Array(N);
+  // 2. draw: cell (i, j) has its centre at (ox + (i + 0.5) c, oy + (j + 0.5) c) CSS px
+  seg.strips.forEach((S, si) => {
+    const I = S.indices, m = Math.floor(I.length / 3), { X, Y, Wc } = proj[si];
+    const gx = v => (X[v] - ox) / c - 0.5, gy = v => (Y[v] - oy) / c - 0.5;
+    for (let t = 0; t < m; t++) {
+      const a = I[3 * t], b = I[3 * t + 1], e = I[3 * t + 2];
+      const w0 = Wc[a], w1 = Wc[b], w2 = Wc[e];
+      if (!(w0 > 1e-9 && w1 > 1e-9 && w2 > 1e-9)) continue;
+      const x0 = gx(a), y0 = gy(a), x1 = gx(b), y1 = gy(b), x2 = gx(e), y2 = gy(e);
+      const d = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+      if (!(Math.abs(d) > 1e-12)) continue;
+      const i0 = Math.max(0, Math.ceil(Math.min(x0, x1, x2))), i1 = Math.min(nx - 1, Math.floor(Math.max(x0, x1, x2)));
+      const j0 = Math.max(0, Math.ceil(Math.min(y0, y1, y2))), j1 = Math.min(ny - 1, Math.floor(Math.max(y0, y1, y2)));
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const l1 = ((i - x0) * (y2 - y0) - (x2 - x0) * (j - y0)) / d, l2 = ((x1 - x0) * (j - y0) - (i - x0) * (y1 - y0)) / d, l0 = 1 - l1 - l2;
+          if (l0 < -1e-9 || l1 < -1e-9 || l2 < -1e-9) continue;
+          const q0 = l0 / w0, q1 = l1 / w1, q2 = l2 / w2, Q = q0 + q1 + q2, z = 1 / Q, o = j * nx + i;
+          if (z < depth[o]) { depth[o] = z; cellStrip[o] = si; cellTri[o] = t; B1[o] = q1 / Q; B2[o] = q2 / Q; }
+        }
+      }
+    }
+  });
+  // 3. the cells that show: in the picture and not under an exclude box
+  const seenCell = new Uint8Array(N), picCell = new Uint8Array(N);
+  {
+    const ia = Math.max(0, Math.ceil(-ox / c - 0.5)), ib = Math.min(nx - 1, Math.ceil((width - ox) / c - 0.5) - 1);
+    const ja = Math.max(0, Math.ceil(-oy / c - 0.5)), jb = Math.min(ny - 1, Math.ceil((height - oy) / c - 0.5) - 1);
+    for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) seenCell[j * nx + i] = 1;
+    picCell.set(seenCell); // (28 November 2026: in the picture, a label over it or not; seenPxMin)
+    for (const r of Array.isArray(exclude) ? exclude : []) {
+      if (!r || ![r.x0, r.y0, r.x1, r.y1].every(Number.isFinite)) continue;
+      const xa = Math.max(0, Math.ceil((r.x0 - ox) / c - 0.5)), xb = Math.min(nx - 1, Math.ceil((r.x1 - ox) / c - 0.5) - 1);
+      const ya = Math.max(0, Math.ceil((r.y0 - oy) / c - 0.5)), yb = Math.min(ny - 1, Math.ceil((r.y1 - oy) / c - 0.5) - 1);
+      for (let j = ya; j <= yb; j++) for (let i = xa; i <= xb; i++) seenCell[j * nx + i] = 0;
+    }
+  }
+  // 4. each cell's area and its point on both axes, by the look's own rule (its owners by table, ownerRuns)
+  const runs = new Map(), ownerOf = (list, x) => { let f = runs.get(list); if (!f) { f = ownerRuns(list, seg.options.gapTolU); runs.set(list, f); } return f(x); };
+  const cellRegion = new Int32Array(N).fill(-1), cellY = new Float32Array(N), cellS = new Float32Array(N), cellU = new Float32Array(N), count = new Int32Array(seg.regions.length);
+  const pt = [0, 0, 0];
+  let cells = 0, seen = 0;
+  for (let o = 0; o < N; o++) {
+    const si = cellStrip[o];
+    if (si < 0) continue;
+    const S = seg.strips[si], k = cellTri[o], b1 = B1[o], b2 = B2[o], wa = 1 - b1 - b2, I = S.indices, P = S.positions;
+    const ia = 3 * I[3 * k], ib = 3 * I[3 * k + 1], ic = 3 * I[3 * k + 2];
+    pt[0] = wa * P[ia] + b1 * P[ib] + b2 * P[ic]; pt[1] = wa * P[ia + 1] + b1 * P[ib + 1] + b2 * P[ic + 1]; pt[2] = wa * P[ia + 2] + b1 * P[ib + 2] + b2 * P[ic + 2];
+    const q = stripPointAt(seg, S, k, b1, b2, pt, sliceHalfS, ownerOf);
+    if (q.gap) continue;
+    const ri = q.pointOwner && Number.isInteger(q.pointOwner.index) ? q.pointOwner.index : S.triRegion[k];
+    if (!(ri >= 0)) continue;
+    cellRegion[o] = ri; cellY[o] = pt[1]; cellS[o] = Number.isFinite(q.s) ? q.s : q.u; cellU[o] = q.u;
+    count[ri]++; cells++; if (seenCell[o]) seen++;
+  }
+  // 5. each area's cuts
+  const start = new Int32Array(seg.regions.length + 1);
+  for (let r = 0; r < seg.regions.length; r++) start[r + 1] = start[r] + count[r];
+  const list = new Int32Array(cells), fill = start.slice(0, seg.regions.length);
+  for (let o = 0; o < N; o++) if (cellRegion[o] >= 0) list[fill[cellRegion[o]]++] = o;
+  const placeOf = (v, cuts) => { let i = 0; while (i < cuts.length && v >= cuts[i]) i++; return i; };
+  const keptIds = new Set();
+  for (const region of seg.regions) {
+    const n = region.actions ? region.actions.length : 0, ri = region.index, nr = count[ri];
+    if (n < 2 || nr < n) continue;
+    const L = list.subarray(start[ri], start[ri + 1]), tenth = Math.min(floorMin, VIEW_PLACES.leastShare * n);
+    // how a cut does (cuts on axis V; all: the least share of the area it gives, as balancedCuts gives it): how much room
+    // the thinnest place has (its cells whose eight neighbours are in the same place, in the picture uncovered, and
+    // anywhere), and its score: in turn, each in steps of a twentieth so that a near tie goes on to the next, every place
+    // has leastShare of the area; every place has a cell deep inside it in the picture, so it can be pointed at; every
+    // place shows seenPxMin in the picture; every place has floorMin of an equal share of the area; every place shows in
+    // the picture by at least showsMin of an equal share of the area's part there; every place has floorAll of an equal
+    // share; every place shows by floorSeen; then the cut made with the share of the whole area first (the first way,
+    // `first` 1: the second way is taken only where it does better on a rule above); then the room deep inside the
+    // thinnest place, in the picture and anywhere
+    const rate = (V, cuts, all, first = 1) => {
+      const deepSeen = new Array(n).fill(0), deepAll = new Array(n).fill(0), inAll = new Array(n).fill(0), inSeen = new Array(n).fill(0), inPic = new Array(n).fill(0);
+      for (let q = 0; q < nr; q++) {
+        const o = L[q], i = o % nx, j = (o - i) / nx;
+        const p = placeOf(V[o], cuts);
+        inAll[p]++; if (seenCell[o]) inSeen[p]++; if (picCell[o]) inPic[p]++;
+        if (i < 1 || j < 1 || i >= nx - 1 || j >= ny - 1) continue;
+        let inside = true;
+        for (let dj = -1; dj <= 1 && inside; dj++) for (let di = -1; di <= 1; di++) { const nb = o + dj * nx + di; if (cellRegion[nb] !== ri || placeOf(V[nb], cuts) !== p) { inside = false; break; } }
+        if (inside) { deepAll[p]++; if (seenCell[o]) deepSeen[p]++; }
+      }
+      if (!Number.isFinite(all)) all = (Math.min(...inAll) * n) / nr;
+      const S = inSeen.reduce((a, b) => a + b, 0), shows = S > 0 ? (Math.min(...inSeen) * n) / S : 1, step = v => Math.floor(v * 20 + 1e-9) / 20;
+      const Pc = inPic.reduce((a, b) => a + b, 0);
+      // (the cells a place should show: seenPxMin at 1600x900, in proportion to the picture, at most seenShareMax of an equal
+      // share)
+      const need = Math.min((seenPxMin * width * height) / (1600 * 900) / (c * c), (VIEW_PLACES.seenShareMax * Pc) / n), showsPx = need > 0 ? Math.min(1, Math.min(...inPic) / need) : 1;
+      const score = [step(Math.min(tenth, all)), Math.min(1, Math.min(...deepSeen)), step(showsPx), step(Math.min(floorMin, all)), step(Math.min(showsMin, shows)), step(Math.min(floorAll, all)), step(Math.min(floorSeen, shows)), first, Math.min(...deepSeen), Math.min(...deepAll)];
+      return { score, inAll, inSeen, inPic, deepSeen, deepAll, all };
+    };
+    // (28 November 2026, `keep`: the places as fitted before stay unless a cut made now does better on the score's first
+    // rules, KEEP_RULES, as it does where a moved label now lies on them)
+    const kept = keep && typeof keep.get === 'function' ? keep.get(region.id) : null;
+    let keptScore = null;
+    if (kept && validPlaces(kept, n)) {
+      const k = rate(kept.axis === 'y' ? cellY : cellS, kept.cuts, NaN);
+      if (explain) explained.push({ region: region.id, axis: kept.axis, cuts: Array.from(kept.cuts), kept: true, score: k.score, share: [k.all, NaN], cells: nr, all: k.inAll, seen: k.inSeen, pic: k.inPic, deepSeen: k.deepSeen, deepAll: k.deepAll });
+      keptScore = k.score;
+    }
+    let best = null;
+    for (const axis of ['y', 's']) {
+      const V = axis === 'y' ? cellY : cellS, order = Array.from(L).sort((a, b) => V[a] - V[b]);
+      const vals = new Float64Array(nr), sn = new Uint8Array(nr), pn = new Uint8Array(nr);
+      for (let q = 0; q < nr; q++) { vals[q] = V[order[q]]; sn[q] = seenCell[order[q]]; pn[q] = picCell[order[q]]; }
+      // (the second way shares out the part in the picture, a label over it or not: the edge of the picture, seenPxMin)
+      const cut0 = balancedCuts(vals, sn, n, floorAll, floorSeen, showsMin, floorMin), cut1 = balancedCuts(vals, pn, n, floorAll, floorSeen, showsMin, floorMin, { seenFirst: true });
+      for (const cut of [cut0, cut1]) {
+        if (!cut || (cut === cut1 && cut0 && cut0.cuts.length === cut1.cuts.length && cut0.cuts.every((v, i) => v === cut1.cuts[i]))) continue;
+        const cuts = cut.cuts, span = vals[nr - 1] - vals[0];
+        const lo = Math.min(vals[Math.floor(rangeQ[0] * (nr - 1))], cuts[0] - 1e-3 * span), hi = Math.max(vals[Math.ceil(rangeQ[1] * (nr - 1))], cuts[cuts.length - 1] + 1e-3 * span);
+        const { score, inAll, inSeen, inPic, deepSeen, deepAll } = rate(V, cuts, cut.all, cut === cut1 ? 0 : 1);
+        const tableAxis = region.places && region.places.axis === axis;
+        let better = !best;
+        for (let k = 0; !better && k < score.length; k++) { if (score[k] > best.score[k]) better = true; else if (score[k] < best.score[k]) break; else if (k === score.length - 1 && tableAxis && !best.tableAxis) better = true; }
+        if (explain) explained.push({ region: region.id, axis, cuts: Array.from(cuts), seenFirst: cut === cut1, score, share: [cut.all, cut.seen], cells: nr, all: inAll, seen: inSeen, pic: inPic, deepSeen, deepAll });
+        if (better) best = { axis, cuts, range: [lo, hi], score, share: [cut.all, cut.seen], tableAxis };
+      }
+    }
+    if (keptScore && !(best && KEEP_RULES.some(k => best.score[k] > keptScore[k] && KEEP_RULES.every(j => j >= k || best.score[j] === keptScore[j])))) { places.set(region.id, kept); keptIds.add(region.id); continue; }
+    if (!best) continue;
+    const rd = best.axis === 'y' ? 1e5 : 1e7, rnd = v => Math.round(v * rd) / rd;
+    let cand = { axis: best.axis, cuts: best.cuts.map(rnd), range: best.range.map(rnd) };
+    if (!validPlaces(cand, n)) cand = { axis: best.axis, cuts: best.cuts, range: best.range };
+    if (validPlaces(cand, n)) places.set(region.id, freezeR2({ axis: cand.axis, cuts: freezeR2(cand.cuts), range: freezeR2(cand.range), deep: freezeR2(best.score), share: freezeR2(best.share.map(v => Math.round(v * 1000) / 1000)) }));
+  }
+  // 6. the left-arm dots (with `dots`: the dots as placed now, placeRegionMarkers' form): each moves onto its own
+  // movement's place as fitted, to the cell of that place in the picture and uncovered (anywhere on the place when none
+  // of it shows) that lies farthest from the place's edge (steps of one cell, diagonals counted as one), nearer the
+  // place's middle on a tie, whose dot centre, lifted off the surface as drawn, still lands on such a cell two or more
+  // steps from the edge, and that lies dotGapPx or more from the dots placed before it (else the farthest from them);
+  // a dot whose place has no cell keeps its place.
+  let dotsOut = null;
+  if (Array.isArray(dots)) {
+    const pointAt = o => {
+      const S = seg.strips[cellStrip[o]], k = cellTri[o], b1 = B1[o], b2 = B2[o], wa = 1 - b1 - b2, I = S.indices, P = S.positions;
+      const ia = 3 * I[3 * k], ib = 3 * I[3 * k + 1], ic = 3 * I[3 * k + 2];
+      return [wa * P[ia] + b1 * P[ib] + b2 * P[ic], wa * P[ia + 1] + b1 * P[ib + 1] + b2 * P[ic + 1], wa * P[ia + 2] + b1 * P[ib + 2] + b2 * P[ic + 2]];
+    };
+    const cellOfPoint = p => {
+      const cw = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15];
+      if (!(cw > 1e-9)) return -1;
+      const x = ((M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12]) / cw + 1) * 0.5 * width, y = (1 - (M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13]) / cw) * 0.5 * height;
+      const i = Math.floor((x - ox) / c), j = Math.floor((y - oy) / c);
+      return i >= 0 && j >= 0 && i < nx && j < ny ? j * nx + i : -1;
+    };
+    const placedPx = [];
+    dotsOut = dots.map(mk => {
+      if (!mk || typeof mk.actionId !== 'string') return mk;
+      const region = seg.regions.find(r => r.isLeftArm && r.hemisphere === 'right' && !r.medialSurface && r.actions.some(a => a.armActionId === mk.actionId));
+      if (!region) return mk;
+      const ai = region.actions.findIndex(a => a.armActionId === mk.actionId), ri = region.index;
+      const pl = regionPlaces(region, places.get(region.id) || null), val = pl ? (pl.axis === 'y' ? cellY : cellS) : null;
+      const L = list.subarray(start[ri], start[ri + 1]);
+      const mine = new Uint8Array(N);
+      let any = false, anySeen = false;
+      for (let q = 0; q < L.length; q++) { const o = L[q]; if (!pl || placeOf(val[o], pl.cuts) === ai) { mine[o] = 1; any = true; if (seenCell[o]) anySeen = true; } }
+      if (!any) return mk;
+      if (anySeen) for (let q = 0; q < L.length; q++) if (!seenCell[L[q]]) mine[L[q]] = 0;
+      // (28 November 2026, `keep`: a dot on places that stay keeps its spot while that spot is still on its place, in the
+      // picture and uncovered where the place shows)
+      if (keptIds.has(region.id) && mk.viewPlaced && Array.isArray(mk.position)) {
+        const o = cellOfPoint(mk.position);
+        if (o >= 0 && mine[o]) { placedPx.push([ox + (o % nx + 0.5) * c, oy + (Math.floor(o / nx) + 0.5) * c]); return mk; }
+      }
+      // steps to the place's edge (8-neighbour), by repeated peeling
+      const dist = new Map();
+      let ring = [];
+      for (let q = 0; q < L.length; q++) {
+        const o = L[q];
+        if (!mine[o]) continue;
+        const i = o % nx, j = (o - i) / nx;
+        let edge = i < 1 || j < 1 || i >= nx - 1 || j >= ny - 1;
+        for (let dj = -1; dj <= 1 && !edge; dj++) for (let di = -1; di <= 1; di++) if (!mine[o + dj * nx + di]) { edge = true; break; }
+        if (edge) { dist.set(o, 1); ring.push(o); }
+      }
+      for (let d = 2; ring.length; d++) {
+        const next = [];
+        for (const o of ring) {
+          const i = o % nx, j = (o - i) / nx;
+          for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+            const ii = i + di, jj = j + dj;
+            if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+            const nb = jj * nx + ii;
+            if (mine[nb] && !dist.has(nb)) { dist.set(nb, d); next.push(nb); }
+          }
+        }
+        ring = next;
+      }
+      // (28 November 2026, `keep`: and with labels that moved, a dot whose areas were cut again keeps its spot while that
+      // spot is still on its own place, in the picture and uncovered where the place shows, two steps or more from its edge)
+      if (keep && mk.viewPlaced && Array.isArray(mk.position)) {
+        const o = cellOfPoint(mk.position);
+        if (o >= 0 && (dist.get(o) || 0) >= 2) { placedPx.push([ox + (o % nx + 0.5) * c, oy + (Math.floor(o / nx) + 0.5) * c]); return mk; }
+      }
+      let cx = 0, cy = 0;
+      for (const o of dist.keys()) { cx += o % nx; cy += Math.floor(o / nx); }
+      cx /= dist.size; cy /= dist.size;
+      const order = Array.from(dist.keys()).sort((a, b) => (dist.get(b) - dist.get(a)) || ((a % nx - cx) ** 2 + (Math.floor(a / nx) - cy) ** 2) - ((b % nx - cx) ** 2 + (Math.floor(b / nx) - cy) ** 2));
+      // (and clear of the dots placed before it by dotGapPx, the farthest from them when no cell is)
+      const gapTo = o => { const x = ox + (o % nx + 0.5) * c, y = oy + (Math.floor(o / nx) + 0.5) * c; let g = Infinity; for (const q of placedPx) g = Math.min(g, Math.hypot(q[0] - x, q[1] - y)); return g; };
+      let pick = -1, bestScore = -Infinity;
+      for (const o of order.slice(0, 256)) {
+        const p = pointAt(o), lifted = cellOfPoint([p[0], p[1], p[2] + MARKER_GEOMETRY.liftMm]);
+        const liftOk = lifted >= 0 && (dist.get(lifted) || 0) >= 2, g = gapTo(o);
+        if (liftOk && g >= dotGapPx) { pick = o; break; }
+        // (no such cell: the lifted centre on the place first, then the gap to the other dots)
+        const score = (liftOk ? 2 : 0) + Math.min(1, g / dotGapPx);
+        if (score > bestScore + 1e-9) { bestScore = score; pick = o; }
+      }
+      if (pick < 0) pick = order[0];
+      placedPx.push([ox + (pick % nx + 0.5) * c, oy + (Math.floor(pick / nx) + 0.5) * c]);
+      const p = pointAt(pick);
+      return freezeR2({ ...mk, position: freezeR2(p), uVertex: cellU[pick], triangleIndex: cellTri[pick], viewPlaced: true, edgeSteps: dist.get(pick) });
+    });
+  }
+  return { places, cells, seen, cellPx: c, ms: now() - t0, kept: keptIds.size, ...(dotsOut ? { dots: freezeR2(dotsOut) } : {}), ...(explain ? { explained } : {}) };
+}
+
+/**
+ * 1 December 2026 (PLACES_STAY; a check of the places fitted to the view in windows about 800 px wide or less: a small
+ * area's gold ring pushed the arm labels 28 px, an info card came, labels a movement had pushed stayed moved, and each
+ * time the places were cut again in the same view. A spot that had started one movement then started another of the
+ * same area, and the left-arm dots jumped with no input aimed at them). Within one view (the same window, the same turn
+ * of the brain, the same eye or outside view) the places and the dots stay where they are while the player looks, aims,
+ * presses and watches movements. What comes and goes by itself (a ring round a small area, an info card, the tip, a
+ * toast, a body part going through a movement, labels pushed aside by any of these) never cuts them again. In the same
+ * view they are fitted again only for something that lasts, `lasting`:
+ *   reading   the reading level, whose labels are larger or smaller (the player's own choice)
+ *   tutorial  the tutorial's card: its step, or '' once it has gone for good. It counts only for the labels that move
+ *             with it (those that move, come or go in the drawn frame the card's own box or a cue's changes, within
+ *             cardFrames of its step's change, placesStayMoved): a card that leaves and moves no label fits nothing,
+ *             and one that does has the places fitted to those labels only, not to labels a ring or an info card holds
+ *             elsewhere at that time. (With more to read the card is hidden and its line stands in the status panel,
+ *             whose lines come and go as the player looks and presses: that line's leaving is no change of the card.)
+ *   placed    where the bodies rest, which the player changes by placing a limb: a list of numbers (the joints' places
+ *             in degrees, the free hand's kept place in cm), or null while not known
+ * PLACES_STAY: settleFrames: a lasting thing counts once it has stood unchanged for this many drawn frames with no
+ * movement running (a limb a movement pushed aside is on its way back by itself, and home again is no change);
+ * placedStep: the bodies rest elsewhere when a number differs by more than this from the last fit's; stillStep: a number
+ * further than this from where it was last seen still is changing; cardFrames: how long after the card's step has
+ * changed a change of its box is put down to that (the page's boxes are read in the frame the page changes, or 12
+ * frames later at most; the labels take them in that frame). The card's labels are fitted settleFrames after they last
+ * moved with it, as moved labels were before.
+ * A new view's own fit is made a few frames after the view stops changing, while its labels may still stand where the
+ * way to it left them (in a 700 by 900 window the status panel holds the line of the brain arrow just pressed, 17 px
+ * taller, until the pointer leaves the arrow; the labels then rise 21 px over places fitted beside them, and after one
+ * press of "back" 3 places lay wholly under a label). viewFrames: labels that move and stay within this many drawn frames
+ * of a new view's fit, before any movement has run in it, fit that view's places once more; the view counts as changing
+ * until then.
+ */
+export const PLACES_STAY = freezeR2({ on: true, settleFrames: 30, placedStep: 1, stillStep: 0.01, cardFrames: 16, viewFrames: 180 });
+function placesStayLasting(l) {
+  const o = l && typeof l === 'object' ? l : {};
+  return { reading: typeof o.reading === 'string' ? o.reading : '', tutorial: typeof o.tutorial === 'string' ? o.tutorial : '', placed: o.placed && o.placed.length > 0 ? o.placed : null };
+}
+function placesStayRestDiffers(a, b, step) {
+  if (!a || !b) return false; // (not known: no change can be told)
+  if (a.length !== b.length) return true;
+  for (let i = 0; i < a.length; i++) if (!(Math.abs(a[i] - b[i]) <= step)) return true;
+  return false;
+}
+/** The labels that differ between two layouts of the shown labels (pure). before, after: { ids: [label's number],
+ * boxes: [{ x0, y0, x1, y1 } CSS px] } in step; px: boxes are told apart in steps of this. Returns [{ id, box }]: the
+ * labels that have moved or come (box: where it is now) or gone (box: null), by number. */
+export function placesStayMoved(before, after, px = 4) {
+  const q = v => Math.round(v / (px > 0 ? px : 1)), key = b => `${q(b.x0)},${q(b.y0)},${q(b.x1)},${q(b.y1)}`;
+  const was = new Map(), out = [];
+  if (before && Array.isArray(before.ids) && Array.isArray(before.boxes)) before.ids.forEach((id, k) => { if (before.boxes[k]) was.set(id, key(before.boxes[k])); });
+  if (after && Array.isArray(after.ids) && Array.isArray(after.boxes)) after.ids.forEach((id, k) => {
+    const b = after.boxes[k];
+    if (!b) return;
+    if (was.get(id) !== key(b)) out.push({ id, box: b });
+    was.delete(id);
+  });
+  for (const id of was.keys()) out.push({ id, box: null });
+  return out.sort((a, b) => a.id - b.id);
+}
+/** What the places stand for after a fit made at drawn frame `frame` with the lasting things `lasting` (pure): the
+ * record placesStayStep goes on from ({ fitted, last, since, cardAt, owed, owedAt, viewAt }). `view`: the fit was made
+ * for a new view (viewAt: its frame, else null). */
+export function placesStayFitted(lasting, frame = 0, { view = false } = {}) {
+  const n = placesStayLasting(lasting), kept = { reading: n.reading, tutorial: n.tutorial, placed: n.placed ? Array.from(n.placed) : null };
+  return { fitted: kept, last: kept, since: frame, cardAt: null, owed: false, owedAt: frame, viewAt: view ? frame : null };
+}
+/**
+ * One drawn frame of the rule above, in a view whose places are fitted (pure). seen: the record of the last frame
+ * (placesStayFitted after a fit); frame: the drawn frame's number; lasting: the lasting things now; moving: a movement
+ * is contracting, returning or lit; labels: 'fitted' (the shown labels stand where they stood at the fit, or where they
+ * were last taken as fitted), 'moving' (they have moved and not yet stayed, or the bodies are not yet still, or a tip
+ * shows) or 'stayed' (moved and stayed); layoutSame: with 'stayed', the labels laid out freely and the bodies as drawn
+ * are those of the last fit (labels a body pushed aside that have not gone back); bodiesSame: with 'stayed', the bodies
+ * as drawn are those of the last fit (a limb placed too little to be seen is no reason); cardBox: the tutorial card's
+ * own box, or a cue's, differs from the frame before; cardLabels: so do the shown labels (placesStayMoved).
+ * Returns { seen, act, why, card }:
+ *   act 'none'     nothing to do
+ *       'take'     the moved labels are taken as fitted; the places stay
+ *       'wait'     something lasting differs, but it is still changing or a movement runs: decided on a later frame
+ *       'fit'      fit the places again to the labels as they stand, keeping what still does (fitViewPlaces `keep`);
+ *                  then placesStayFitted
+ *       'fitCard'  the same, to the labels as last fitted with those the card moved; then placesStayFitted
+ *   why   what lasting differs from the last fit: 'reading', 'tutorial', 'limb'; or 'view': the labels of a new view
+ *         moved and stayed within viewFrames of its fit, before any movement ran in it
+ *   card  the labels that moved this frame are the card's own (to be added to the labels as last fitted).
+ * A reading level or a rest that left the labels where they were is taken over as fitted once it has settled, so that a
+ * ring or a card that comes later is never put down to it.
+ */
+export function placesStayStep(seen, { frame = 0, lasting = null, moving = false, labels = 'fitted', layoutSame = true, bodiesSame = false, cardBox = false, cardLabels = false, rules = PLACES_STAY } = {}) {
+  const now = placesStayLasting(lasting);
+  let s = seen && seen.fitted && seen.last ? seen : placesStayFitted(now, frame);
+  // (where the bodies rest is not read while a movement runs: a limb it pushes aside has its place moved for the time)
+  const placedNow = moving ? s.last.placed : now.placed;
+  const restChanged = Boolean(placedNow) && (!s.last.placed || placesStayRestDiffers(placedNow, s.last.placed, rules.stillStep));
+  const changed = restChanged || now.reading !== s.last.reading, stepped = now.tutorial !== s.last.tutorial;
+  if (moving || changed || stepped) {
+    const last = changed || stepped ? { reading: now.reading, tutorial: now.tutorial, placed: restChanged ? Array.from(placedNow) : s.last.placed } : s.last;
+    // (the bodies' rest first known after the fit stands for the fit's)
+    s = { ...s, fitted: !s.fitted.placed && last.placed ? { ...s.fitted, placed: last.placed } : s.fitted, last, since: moving || changed ? frame : s.since, cardAt: stepped ? frame : s.cardAt };
+  }
+  // (the tutorial's card: labels that move in the frame its box does, shortly after its step has changed, are its own)
+  const card = cardBox === true && cardLabels === true && Number.isFinite(s.cardAt) && frame - s.cardAt <= rules.cardFrames;
+  if (card) s = { ...s, owed: true, owedAt: frame };
+  // (a new view: once a movement runs in it, or viewFrames have passed, what moves its labels is what passes)
+  if (Number.isFinite(s.viewAt) && (moving || !(frame - s.viewAt <= rules.viewFrames))) s = { ...s, viewAt: null };
+  if (labels === 'stayed' && !layoutSame && Number.isFinite(s.viewAt)) return { seen: s, act: 'fit', why: ['view'], card };
+  const owed = s.owed === true;
+  const settled = !moving && frame - s.since >= rules.settleFrames;
+  const cardSettled = settled && frame - s.owedAt >= rules.settleFrames;
+  const rest = placesStayRestDiffers(s.last.placed, s.fitted.placed, rules.placedStep);
+  const why = [];
+  if (s.last.reading !== s.fitted.reading) why.push('reading');
+  if (owed) why.push('tutorial');
+  if (rest && !bodiesSame) why.push('limb');
+  // (a reading level and a rest need the labels as they stand; the card's labels are known already)
+  const standing = why.length - (owed ? 1 : 0);
+  if (labels === 'moving') return { seen: s, act: owed && !standing ? (cardSettled ? 'fitCard' : 'wait') : 'none', why, card };
+  if (labels === 'stayed' && !layoutSame && standing) return { seen: s, act: settled ? 'fit' : 'wait', why, card };
+  // (the labels stand as fitted, or only something passing moved them: what lasting has settled is taken over)
+  if (settled && (standing || rest)) s = { ...s, fitted: s.last };
+  if (owed) return { seen: s, act: cardSettled ? 'fitCard' : 'wait', why: ['tutorial'], card };
+  return { seen: s, act: labels === 'stayed' ? 'take' : 'none', why, card };
+}
+
+/** 26 November 2026 (ns-bodymap ACTION_PLACES; hunt of update 78, finding 6): the hold inside an area. The action being
+ * looked at is kept while the look stays within yMm (a place across the gyrus, axis 'y') or hysteresisActionU (a place
+ * along the strip, axis 's') past its own place, but never more than `share` of the place being entered, so the middle
+ * half of every place can be reached from either neighbour. (The equal split's hold, 0.004 of s, was wider than a sixth
+ * of the hip's or the right shoulder's core: from "Swing right arm down and back" no point of "Raise right arm up" could
+ * be reached without leaving the area.) yMm 0.3: about the left-arm areas' hold before (0.0015 of s past the middle
+ * between two action positions, about 0.25 mm along the gyrus); 0.75 kept the wrist's extension while a look that had
+ * crossed it came to rest 4 px inside the wrist's bend. Display control rule. */
+export const PLACE_HOLD = freezeR2({ share: 0.25, yMm: 0.3 });
+
+/** True when `p` is a valid places record for an area of n actions (pure): axis 'y' or 's', n - 1 finite cuts rising
+ * strictly inside range [lo, hi]. */
+export function validPlaces(p, n) {
+  if (!p || (p.axis !== 'y' && p.axis !== 's') || !Array.isArray(p.cuts) || !Array.isArray(p.range) || p.range.length !== 2) return false;
+  const c = p.cuts, [lo, hi] = p.range;
+  if (!(Number.isInteger(n) && n >= 2 && c.length === n - 1 && Number.isFinite(lo) && Number.isFinite(hi) && lo < hi)) return false;
+  for (let i = 0; i < c.length; i++) if (!(Number.isFinite(c[i]) && c[i] > (i ? c[i - 1] : lo) && c[i] < hi)) return false;
+  return true;
+}
+
+/** The place of each action of `region` on its axis (pure): { axis, cuts, bounds: [[lo, hi] per action, in list order]
+ * }, the first lo and the last hi at the area's drawn range (the places themselves run on past it: a point beyond the
+ * range belongs to the first or the last action), or null when the region has no valid places. `viewPlaces` (27
+ * November 2026, READMOVE: the places fitted to the view now, fitViewPlaces; viewPlacesOf) stands in for the region's
+ * own table places when it is valid. */
+export function regionPlaces(region, viewPlaces = null) {
+  const acts = region && region.actions, p = acts && viewPlaces && validPlaces(viewPlaces, acts.length) ? viewPlaces : region && region.places;
+  if (!acts || !validPlaces(p, acts.length)) return null;
+  const c = p.cuts, b = [];
+  for (let i = 0; i < acts.length; i++) b.push([i ? c[i - 1] : p.range[0], i < c.length ? c[i] : p.range[1]]);
+  return { axis: p.axis, cuts: c, bounds: b };
+}
+
+/** The place of one action (id or armActionId) of `region` (pure): { axis ('y': the point's source y, mm; 's': the
+ * strip coordinate), lo, hi (-Infinity / Infinity at the area's two ends), mid (the middle of the drawn part) }, or null
+ * when the region has no places or no such action. `viewPlaces`: as regionPlaces. */
+export function regionActionPlace(region, actionId, viewPlaces = null) {
+  const pl = regionPlaces(region, viewPlaces);
+  if (!pl || typeof actionId !== 'string') return null;
+  const i = region.actions.findIndex(a => a.id === actionId || a.armActionId === actionId);
+  if (i < 0) return null;
+  const [lo, hi] = pl.bounds[i], n = pl.bounds.length;
+  return { axis: pl.axis, lo: i === 0 ? -Infinity : lo, hi: i === n - 1 ? Infinity : hi, mid: (lo + hi) / 2 };
+}
+
+/** The action a gaze point selects inside `region`. 26 November 2026: a region with places (ns-bodymap ACTION_PLACES,
+ * every area of two or more actions) picks by them: on axis 'y' by the point's source y (`y`, mm), on axis 's' by its
+ * strip coordinate s; the action being looked at (`activeActionId`) is kept within PLACE_HOLD of its own place. Equal
+ * shares of the area as drawn at the start view (display control rule, not a cortical location).
+ * `places` (27 November 2026, READMOVE): the places fitted to the view now (viewPlacesOf), in place of the table's.
+ * Without places, or on axis 'y' with no point y given (a caller without a point), the rules before: left-arm regions
+ * pick, among their actions that have a marker dot (the 12 MARKERS actions), the one whose representative position
+ * (the map's action uCentre, else its legacy MARKERS u) is nearest to the gaze u (the active action keeps the gaze within
+ * hysteresisActionU); otherwise the region's core is split into equal control sub-bands in the listed action order.
+ * Returns the action or null. */
+export function regionActionAt(region, u, s, { activeActionId = null, hysteresisU = SEGMENT_DEFAULTS.hysteresisU, hysteresisActionU = SEGMENT_DEFAULTS.hysteresisActionU, y = null, hold = PLACE_HOLD, places = null } = {}) {
   const acts = region && region.actions;
   if (!acts || acts.length === 0) return null;
   const matchesActive = a => activeActionId !== null && (a.id === activeActionId || a.armActionId === activeActionId);
+  const pl = regionPlaces(region, places);
+  const px = pl ? (pl.axis === 'y' ? y : Number.isFinite(s) ? s : u) : null;
+  if (pl && Number.isFinite(px)) {
+    const c = pl.cuts;
+    let i = 0;
+    while (i < c.length && px >= c[i]) i++;
+    const j = acts.findIndex(matchesActive);
+    if (j >= 0 && j !== i) {
+      const [lo, hi] = pl.bounds[i], [jl, jh] = pl.bounds[j];
+      const h = Math.min(pl.axis === 'y' ? hold.yMm : hysteresisActionU, hold.share * Math.max(0, hi - lo));
+      if (px >= jl - h && px <= jh + h) i = j;
+    }
+    return acts[i];
+  }
   // R558: a left-arm action's position is its map uCentre when present (every new left-hand action has one), else the
   // legacy MARKERS u (the two agree for the 12 movement-map actions).
   const markerU = a => (Number.isFinite(a.uCentre) ? a.uCentre : a.armActionId === null ? undefined : MARKER_U.get(a.armActionId));
@@ -2357,18 +2957,20 @@ export function regionActionAt(region, u, s, { activeActionId = null, hysteresis
  * (the along-gyrus v of the right hemisphere's primary strip) near the body map's own action positions (uCentre), with
  * the region picker's own rule. A dot sits on the CENTROID of one strip triangle (lifted MARKER_GEOMETRY.liftMm along
  * superior, as every dot): a triangle drawn in the action's region, visible from above (no strip surface more than
- * visibilityTolMm above its centroid), whose centroid v picks the action (regionActionAt). Candidates are tried in
- * order of the share of their edge neighbours drawn in the same region with the same action (most first), then
- * nearness to uCentre; the first that passes the view check wins: the vertical ray and the rays from the
+ * visibilityTolMm above its centroid), whose centroid picks the action (regionActionAt; 26 November 2026: with the
+ * area's places, by the centroid's y). Candidates are tried in order of the share of their edge neighbours drawn in the
+ * same region with the same action (most first), then nearness to the middle of the action's place (else its uCentre);
+ * the first that passes the view check wins: the vertical ray and the rays from the
  * MARKER_VIEWPOINTS virtual cameras (above the left-arm territory's aim point) through the dot centre all first hit
  * triangles of the action's region whose point picks the action. With no passing candidate the first visible one is
- * used (viewChecked false); with no visible one, the region's triangle whose centroid v is nearest (crownVisible false).
+ * used (viewChecked false); with no visible one, the region's triangle nearest the action's place (crownVisible false).
  * So a drawn dot sits inside its own area and its own action's share of it, as the default camera sees it (the old
  * vertex placement could not: the region bands are only one or two triangles wide where the gyrus is seen from above).
  * Returns a frozen array in MARKERS order of { actionId, u (uCentre), kind, vertexIndex (a vertex of the triangle),
  * triangleIndex, position (source mm, the centroid), uVertex (v at the centroid), fallback, crownVisible, viewChecked,
- * band ({ uMin, uMax }: the left-arm cores' range, which classifyRegionGaze's dot test uses) }, or null when the
- * segmentation has no right primary strip or the map has no position for one of the MARKERS actions.
+ * band ({ uMin, uMax }: the left-arm cores' range, which classifyRegionGaze's dot test uses) } for each MARKERS action
+ * the body map has (27 November 2026: 11, all but "relax_release", which the map no longer has), or null when the
+ * segmentation has no right primary strip or the map has none of the MARKERS actions.
  */
 export function placeRegionMarkers(seg, { visibilityTolMm = MARKER_VISIBILITY_TOL_MM, viewpoints = MARKER_VIEWPOINTS } = {}) {
   if (!isSegmentation(seg)) throw new Error('ns:brain_segment: a segmentMotorStrips result is required');
@@ -2378,18 +2980,23 @@ export function placeRegionMarkers(seg, { visibilityTolMm = MARKER_VISIBILITY_TO
   const arm = seg.regions.filter(r => r.isLeftArm && r.hemisphere === 'right' && !r.medialSurface);
   const at = new Map(), regionOf = new Map();
   for (const r of arm) for (const a of r.actions) if (a.armActionId !== null && Number.isFinite(a.uCentre)) { at.set(a.armActionId, a.uCentre); regionOf.set(a.armActionId, r); }
-  if (!MARKERS.every(mk => at.has(mk.actionId))) return null;
+  // (27 November 2026, READMOVE: a MARKERS action the body map no longer has gets no dot. "relax_release" left the map in
+  // R558, and this returned null for the whole set, so region mode drew the legacy dots, laid out by the |x| fraction u:
+  // some stood over a neighbouring area. The map's own left-arm actions keep their dots.)
+  const present = MARKERS.filter(mk => at.has(mk.actionId));
+  if (!present.length) return null;
   const cell = r => (Array.isArray(r.core) && r.core[1] > r.core[0] ? r.core : r.extent);
   const band = freezeR2({ uMin: Math.min(...arm.map(r => cell(r)[0])), uMax: Math.max(...arm.map(r => cell(r)[1])) });
   const P = S.positions, I = S.indices, U = S.u, m = S.triangleCount;
   const armIdx = new Set(arm.map(r => r.index));
-  const actAt = (ri, u) => { const a = ri >= 0 && armIdx.has(ri) ? regionActionAt(seg.regions[ri], u, u) : null; return a ? a.armActionId : null; };
+  // (26 November 2026: with the area's places, ns-bodymap ACTION_PLACES, the point's source y picks too)
+  const actAt = (ri, u, y) => { const a = ri >= 0 && armIdx.has(ri) ? regionActionAt(seg.regions[ri], u, u, { y }) : null; return a ? a.armActionId : null; };
   const cen = new Float64Array(3 * m), cu = new Float64Array(m), cact = new Array(m).fill(null);
   for (let t = 0; t < m; t++) {
     const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2];
     for (let k = 0; k < 3; k++) cen[3 * t + k] = (P[3 * a + k] + P[3 * b + k] + P[3 * c + k]) / 3;
     cu[t] = (U[a] + U[b] + U[c]) / 3;
-    cact[t] = actAt(S.triRegion[t], cu[t]);
+    cact[t] = actAt(S.triRegion[t], cu[t], cen[3 * t + 1]);
   }
   // Edge neighbours (vertices welded by position: the parser splits them along seams).
   const keyOf = new Map(), wid = new Int32Array(P.length / 3);
@@ -2409,28 +3016,52 @@ export function placeRegionMarkers(seg, { visibilityTolMm = MARKER_VISIBILITY_TO
   for (const h of viewpoints.heightsMm) eyes.push([ax, ay, az + h]);
   const off = viewpoints.offsetsMm, hMid = viewpoints.heightsMm[Math.floor(viewpoints.heightsMm.length / 2)];
   for (const [dx, dy] of [[off, 0], [-off, 0], [0, off], [0, -off]]) eyes.push([ax + dx, ay + dy, az + hMid]);
-  const firstHit = (o, d) => { const h = rayStripTable(o, d, S); if (!h) return null; const k = h.tri, w = 1 - h.b1 - h.b2; return { ri: S.triRegion[k], u: w * U[I[3 * k]] + h.b1 * U[I[3 * k + 1]] + h.b2 * U[I[3 * k + 2]] }; };
+  const firstHit = (o, d) => { const h = rayStripTable(o, d, S); if (!h) return null; const k = h.tri, w = 1 - h.b1 - h.b2; return { ri: S.triRegion[k], u: w * U[I[3 * k]] + h.b1 * U[I[3 * k + 1]] + h.b2 * U[I[3 * k + 2]], y: o[1] + h.t * d[1] }; };
+  // (27 November 2026, READMOVE: and the look's own rule, classifyRegionGaze without dots, which owns each point by its
+  // strip coordinate and leaves the drawn gaps between areas glass, must give the action's area and the action: the
+  // triangle's own area alone let the elbow's bend dot stand in the gap at the elbow area's edge on the atlas brain)
+  const regionId = ri => seg.regions[ri].id;
   const viewOk = (t, actionId, ri) => {
     const c = [cen[3 * t], cen[3 * t + 1], cen[3 * t + 2] + MARKER_GEOMETRY.liftMm];
     for (const e of [[c[0], c[1], c[2] + 30], ...eyes]) {
-      const h = firstHit(e, normalize(sub(c, e)));
-      if (!h || h.ri !== ri || actAt(h.ri, h.u) !== actionId) return false;
+      const dir = normalize(sub(c, e)), h = firstHit(e, dir);
+      if (!h || h.ri !== ri || actAt(h.ri, h.u, h.y) !== actionId) return false;
+      const q = classifyRegionGaze(e, dir, seg, {});
+      if (!q || q.kind !== 'region' || q.regionId !== regionId(ri) || q.armActionId !== actionId) return false;
     }
     return true;
   };
-  return freezeR2(MARKERS.map(mk => {
+  return freezeR2(present.map(mk => {
     const actionId = mk.actionId, target = at.get(actionId), ri = regionOf.get(actionId).index;
+    // nearness to the action's own place: the middle of its place (across the gyrus: in y), else its uCentre
+    const place = regionActionPlace(seg.regions[ri], actionId);
+    const far = place && place.axis === 'y' ? t => Math.abs(cen[3 * t + 1] - place.mid) : place ? t => Math.abs(cu[t] - place.mid) : t => Math.abs(cu[t] - target);
     const mine = [];
     for (let t = 0; t < m; t++) if (S.triRegion[t] === ri && cact[t] === actionId) mine.push(t);
     const inside = t => (nbr[t].length ? nbr[t].filter(q => S.triRegion[q] === ri && cact[q] === actionId).length / nbr[t].length : 0);
-    const vis = mine.filter(visible).sort((a, b) => (inside(b) - inside(a)) || (Math.abs(cu[a] - target) - Math.abs(cu[b] - target)) || (a - b));
-    let best = vis.find(t => viewOk(t, actionId, ri)), viewChecked = true, crownVisible = true, fallback = false;
+    const vis = mine.filter(visible).sort((a, b) => (inside(b) - inside(a)) || (far(a) - far(b)) || (a - b));
+    // (27 November 2026, READMOVE: of the candidates that pass the view check, the one with the widest margin round it
+    // on its own movement's place is taken: looked at straight down, the eight points of a ring of MARKER_MARGIN_MM round
+    // its centre pick the action too, the widest ring first. The first that passed was often at the place's edge: in the
+    // start view 12 of the 49 pixels round "Spread left fingers"' dot were the little finger's area.)
+    const ringOk = (t, r) => {
+      const z = cen[3 * t + 2] + MARKER_GEOMETRY.liftMm + 30, k = Math.SQRT1_2 * r;
+      for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [k, k], [-k, k], [k, -k], [-k, -k]]) {
+        const q = classifyRegionGaze([cen[3 * t] + dx, cen[3 * t + 1] + dy, z], [0, 0, -1], seg, {});
+        if (!q || q.kind !== 'region' || q.regionId !== regionId(ri) || q.armActionId !== actionId) return false;
+      }
+      return true;
+    };
+    let best, viewChecked = true, crownVisible = true, fallback = false;
+    const seen = new Map(), viewed = t => { if (!seen.has(t)) seen.set(t, viewOk(t, actionId, ri)); return seen.get(t); };
+    for (const r of MARKER_MARGIN_MM) { best = vis.find(t => ringOk(t, r) && viewed(t)); if (best !== undefined) break; }
+    if (best === undefined) best = vis.find(viewed);
     if (best === undefined && vis.length) { best = vis[0]; viewChecked = false; }
     if (best === undefined) {
       viewChecked = false; crownVisible = false; fallback = true;
       const pool = mine.length ? mine : Array.from({ length: m }, (_, t) => t).filter(t => S.triRegion[t] === ri);
       if (!pool.length) throw new Error(`ns:brain_markers: region ${seg.regions[ri].id} has no strip triangle for ${actionId}`);
-      best = pool.reduce((p, t) => (Math.abs(cu[t] - target) < Math.abs(cu[p] - target) ? t : p), pool[0]);
+      best = pool.reduce((p, t) => (far(t) < far(p) ? t : p), pool[0]);
     }
     return freezeR2({
       actionId, u: target, kind: MARKER_KIND, vertexIndex: I[3 * best], triangleIndex: best,
@@ -2477,6 +3108,74 @@ function regionResult(kind, extra) {
     u: null, s: null, surface: null, meshId: null, point: null, t: null, overlaps: [], via: null, label: null, bodySide: null, effector: null,
     ...extra
   };
+}
+
+/** 27 November 2026 (READMOVE, fitViewPlaces): regionOwnerAt over one owner list as a table (pure): the owner can change
+ * only at an extent's edge, gapTolU past it, or halfway between two centres, so it is worked out once between each two of
+ * those and looked up by halving. Returns (s) => the region or null; the same as regionOwnerAt but exactly at a change. */
+export function ownerRuns(list, gapTolU = SEGMENT_DEFAULTS.gapTolU) {
+  const b = new Set();
+  for (const r of list) { b.add(r.extent[0]); b.add(r.extent[1]); b.add(r.extent[0] - gapTolU); b.add(r.extent[1] + gapTolU); for (const q of list) if (q !== r) b.add((r.centre + q.centre) / 2); }
+  const cuts = Float64Array.from([...b].filter(Number.isFinite).sort((x, y) => x - y)), owners = [];
+  for (let i = 0; i <= cuts.length; i++) {
+    const x = i === 0 ? cuts[0] - 1 : i === cuts.length ? cuts[cuts.length - 1] + 1 : (cuts[i - 1] + cuts[i]) / 2;
+    owners.push(regionOwnerAt(list, x, gapTolU));
+  }
+  return s => {
+    if (!Number.isFinite(s)) return null;
+    let lo = 0, hi = cuts.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cuts[m] <= s) lo = m + 1; else hi = m; }
+    return owners[lo];
+  };
+}
+
+/** 27 November 2026 (READMOVE): where a strip point lies, by the look's own rule with no hold (shared by
+ * classifyRegionGaze and fitViewPlaces, so that the places are fitted to what is picked): `point` (source mm) at the
+ * barycentric weights b1, b2 of triangle k of strip table S (the triangle's second and third corners). Returns { u (the
+ * strip coordinate as drawn, the crest bent per point), s (the assignment coordinate: u, or the medial depth on the
+ * medial wall), surface, medialRule (truthy on the medial wall), owners (the hemisphere's owner lists), pointOwner (the
+ * owner of s, or null), gap (true in the drawn gap between two blocks, sliceHalfS of s each side) }. `ownerOf(list, s)`
+ * stands in for regionOwnerAt (fitViewPlaces: ownerRuns, the same owners by a table). Pure. */
+function stripPointAt(seg, S, k, b1, b2, point, sliceHalfS, ownerOf = null) {
+  const I = S.indices;
+  const ia = I[3 * k], ib = I[3 * k + 1], ic = I[3 * k + 2];
+  const wa = 1 - b1 - b2;
+  let u;
+  // (22 November 2026, UI4, STRIP_DRAWN: the drawn coordinate, uDraw, where the strip has one)
+  const SU = S.uDraw && S.uDraw.length === S.u.length ? S.uDraw : S.u;
+  if (CREST_PER_POINT.on === true) {
+    // 22 November 2026 (LOOK2, CREST_PER_POINT): as the renderer draws it, v interpolated and bent at the point
+    const va = crestStripV(SU[ia]), vb = crestStripV(SU[ib]), vc = crestStripV(SU[ic]);
+    let v = wa * va + b1 * vb + b2 * vc;
+    const vLo = Math.min(va, vb, vc), vHi = Math.max(va, vb, vc);
+    u = crestBendFull(v < vLo ? vLo : v > vHi ? vHi : v);
+  } else {
+    u = wa * SU[ia] + b1 * SU[ib] + b2 * SU[ic];
+    const uLo = Math.min(SU[ia], SU[ib], SU[ic]), uHi = Math.max(SU[ia], SU[ib], SU[ic]);
+    u = u < uLo ? uLo : u > uHi ? uHi : u;
+  }
+  const surface = S.triSurface[k] ? 'medial' : 'convexity';
+  const owners = seg._owners[S.hemisphere];
+  const hemi = seg.hemispheres[S.hemisphere];
+  let s = u;
+  const medialRule = surface === 'medial' && owners && owners.medial && hemi.medial;
+  if (medialRule) {
+    const md = hemi.medial;
+    const w0 = (md.zTop - point[2]) / (md.zTop - md.zBottom), w = w0 < 0 ? 0 : w0 > 1 ? 1 : w0;
+    s = md.sLo + (md.sHi - md.sLo) * (1 - w);
+  }
+  // R558: the region is the owner of the gaze POINT's strip coordinate (the segmentation's own rule per point instead
+  // of per triangle centre), as the renderer draws the areas per fragment (ns-scene-three REGION_BORDER); a point in a
+  // map gap keeps its triangle's assignment, as drawn.
+  const pointList = owners ? (medialRule ? owners.medial : owners.all) : null;
+  const own = ownerOf || ((list, x) => regionOwnerAt(list, x, seg.options.gapTolU));
+  const pointOwner = pointList ? own(pointList, s) : null;
+  let gap = false;
+  if (pointOwner && sliceHalfS > 0) {
+    const a = own(pointList, s - sliceHalfS), b = own(pointList, s + sliceHalfS);
+    gap = Boolean((a && a !== pointOwner) || (b && b !== pointOwner));
+  }
+  return { u, s, surface, medialRule, owners, pointOwner, gap };
 }
 
 /**
@@ -2537,44 +3236,12 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
     }
   }
   if (best) {
-    const S = bestS, I = S.indices, k = best.tri;
-    const ia = I[3 * k], ib = I[3 * k + 1], ic = I[3 * k + 2];
-    const wa = 1 - best.b1 - best.b2;
-    let u;
-    // (22 November 2026, UI4, STRIP_DRAWN: the drawn coordinate, uDraw, where the strip has one)
-    const SU = S.uDraw && S.uDraw.length === S.u.length ? S.uDraw : S.u;
-    if (CREST_PER_POINT.on === true) {
-      // 22 November 2026 (LOOK2, CREST_PER_POINT): as the renderer draws it, v interpolated and bent at the point
-      const va = crestStripV(SU[ia]), vb = crestStripV(SU[ib]), vc = crestStripV(SU[ic]);
-      let v = wa * va + best.b1 * vb + best.b2 * vc;
-      const vLo = Math.min(va, vb, vc), vHi = Math.max(va, vb, vc);
-      u = crestBendFull(v < vLo ? vLo : v > vHi ? vHi : v);
-    } else {
-      u = wa * SU[ia] + best.b1 * SU[ib] + best.b2 * SU[ic];
-      const uLo = Math.min(SU[ia], SU[ib], SU[ic]), uHi = Math.max(SU[ia], SU[ib], SU[ic]);
-      u = u < uLo ? uLo : u > uHi ? uHi : u;
-    }
+    const S = bestS, k = best.tri;
     const point = add(o, scale(d, best.t));
-    const surface = S.triSurface[k] ? 'medial' : 'convexity';
-    const owners = seg._owners[S.hemisphere];
-    const hemi = seg.hemispheres[S.hemisphere];
-    let s = u;
-    const medialRule = surface === 'medial' && owners && owners.medial && hemi.medial;
-    if (medialRule) {
-      const md = hemi.medial;
-      const w0 = (md.zTop - point[2]) / (md.zTop - md.zBottom), w = w0 < 0 ? 0 : w0 > 1 ? 1 : w0;
-      s = md.sLo + (md.sHi - md.sLo) * (1 - w);
-    }
-    // R558 (Message 18): the region is the owner of the gaze POINT's strip coordinate (the segmentation's own rule per
-    // point instead of per triangle centre), as the renderer draws the areas per fragment (ns-scene-three REGION_BORDER);
-    // a point in a map gap keeps its triangle's assignment, as drawn.
-    const pointList = owners ? (medialRule ? owners.medial : owners.all) : null;
-    const pointOwner = pointList ? regionOwnerAt(pointList, s, seg.options.gapTolU) : null;
+    // (27 November 2026, READMOVE: stripPointAt, shared with fitViewPlaces, so that the places are fitted to what is picked)
+    const { u, s, surface, medialRule, owners, pointOwner, gap } = stripPointAt(seg, S, k, best.b1, best.b2, point, sliceHalfS);
     // 20 November 2026 (Message 206): the gap the renderer draws between two blocks takes no area
-    if (pointOwner && sliceHalfS > 0) {
-      const a = regionOwnerAt(pointList, s - sliceHalfS, seg.options.gapTolU), b = regionOwnerAt(pointList, s + sliceHalfS, seg.options.gapTolU);
-      if ((a && a !== pointOwner) || (b && b !== pointOwner)) return regionResult('glass', { hemisphere: S.hemisphere, u, s, surface, meshId: S.id, point, t: best.t, via: 'gap' });
-    }
+    if (gap) return regionResult('glass', { hemisphere: S.hemisphere, u, s, surface, meshId: S.id, point, t: best.t, via: 'gap' });
     let ri = pointOwner && Number.isInteger(pointOwner.index) ? pointOwner.index : S.triRegion[k];
     if (activeRegionId !== null && owners) {
       const active = seg.regionById.get(activeRegionId);
@@ -2590,7 +3257,9 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
       return regionResult('glass', { hemisphere: S.hemisphere, u, s, surface, meshId: S.id, point, t: best.t, via: 'strip' });
     }
     const region = seg.regions[ri];
-    const act = regionActionAt(region, u, s, { activeActionId, hysteresisU, hysteresisActionU });
+    // (26 November 2026, ns-bodymap ACTION_PLACES: an area's places across the gyrus are cut on the point's source y)
+    // (27 November 2026, READMOVE: the places fitted to the view now, when there are any; fitViewPlaces)
+    const act = regionActionAt(region, u, s, { activeActionId, hysteresisU, hysteresisActionU, y: point[1], places: viewPlacesOf(seg, region) });
     const list = medialRule ? owners.medial : owners ? owners.all : [];
     return regionResult('region', {
       regionId: region.id, hemisphere: S.hemisphere, isLeftArm: region.isLeftArm,

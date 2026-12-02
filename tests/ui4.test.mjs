@@ -274,16 +274,24 @@ test('UI4 item 4: the drawn coordinate leaves every block where it was: the same
   assert.ok(off.strips.every(S => !S.uDraw) && off.parts.every(p => !p.sDraw), 'off: as before');
 });
 
+// 26 November 2026 (ns-bodymap ACTION_PLACES): an area's movements are picked by their places, most of them across the
+// gyrus (the point's source y), so a movement's pick point is the point deepest inside both its area's core (in s) and
+// its own place (on the place's axis); before, it was the point deepest inside an equal share of s.
 test('UI4 item 4: every area\'s pick point picks the same area and movement with the drawn coordinate', () => {
   const { on, off } = bothSegs();
   const bands = new Map();
   for (const r of off.regions) {
     if (r.medialSurface) continue;
-    bands.set(r.id, [r.extent[0], r.extent[1]]);
-    const lohi = new Map();
-    for (let i = 0; i <= 2000; i++) { const s = r.extent[0] + (r.extent[1] - r.extent[0]) * i / 2000, a = NB.regionActionAt(r, s, s); if (!a) continue; const e = lohi.get(a.id) || [Infinity, -Infinity]; e[0] = Math.min(e[0], s); e[1] = Math.max(e[1], s); lohi.set(a.id, e); }
-    for (const [id, e] of lohi) bands.set(`${r.id}/${id}`, e);
+    bands.set(r.id, { s: [r.extent[0], r.extent[1]] });
+    const pl = NB.regionPlaces(r);
+    if (pl) r.actions.forEach((a, i) => bands.set(`${r.id}/${a.id}`, { s: [r.core[0], r.core[1]], axis: pl.axis, p: pl.bounds[i] }));
   }
+  const depth = (b, s, y) => {
+    const ds = Math.min(s - b.s[0], b.s[1] - s) / (b.s[1] - b.s[0]);
+    if (!b.axis) return ds;
+    const x = b.axis === 'y' ? y : s, w = b.p[1] - b.p[0];
+    return Math.min(ds, Math.min(x - b.p[0], b.p[1] - x) / w);
+  };
   let n = 0;
   for (const S of off.strips) {
     if (S.kind !== 'precentral') continue;
@@ -294,10 +302,11 @@ test('UI4 item 4: every area\'s pick point picks the same area and movement with
       for (let i = 1; i < 6; i++) for (let j = 1; j < 6 - i; j++) {
         const wb = i / 6, wc = j / 6, wa = 1 - wb - wc, s = NB.crestBendFull(wa * va + wb * vb + wc * vc), r = NB.regionOwnerAt(owners, s, off.options.gapTolU);
         if (!r) continue;
-        const act = NB.regionActionAt(r, s, s);
+        const y = wa * P[3 * a + 1] + wb * P[3 * b + 1] + wc * P[3 * c + 1];
+        const act = NB.regionActionAt(r, s, s, { y });
         for (const key of [r.id, act ? `${r.id}/${act.id}` : null]) {
           if (!key || !bands.has(key)) continue;
-          const [lo, hi] = bands.get(key), m = Math.min(s - lo, hi - s);
+          const m = depth(bands.get(key), s, y);
           if (!best.has(key) || m > best.get(key).m) best.set(key, { m, t, w: [wa, wb, wc] });
         }
       }

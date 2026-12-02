@@ -49,6 +49,15 @@ try {
     const { data } = await cd.send('Page.captureScreenshot', {format:'png'});
     await writeFile(path, Buffer.from(data,'base64'));
   }
+  // 2 December 2026: the game draws with the copy of three.js built into its program (scene/example/play-<sha>.mjs),
+  // not with /vendor/three.module.js, so the Scene class to observe is the game's own. three announces each Scene it
+  // makes to a __THREE_DEVTOOLS__ event target ('observe'); the scenes are kept so that the game's own class is found.
+  await page.addInitScript(() => {
+    const scenes = [], devtools = new EventTarget();
+    devtools.addEventListener('observe', event => { if (event.detail?.isScene) scenes.push(event.detail); });
+    window.__THREE_DEVTOOLS__ = devtools;
+    window.__nsObservedScenes = scenes;
+  });
   const started = performance.now();
   await page.goto(`http://${host}/START.html`);
   // 24 November 2026 (DESIGN-DECISIONS section 204): GitHub main's start page offers two editions, "Play Full" and "Play
@@ -59,7 +68,12 @@ try {
   report.readyMs = Math.round(performance.now() - started);
   await page.locator('.ns-keys.ns-ctl').waitFor({state:'detached'});
   report.graphics = await page.evaluate(async () => {
-    const { Scene, Vector3 } = await import('/vendor/three.module.js');
+    const { Vector3 } = await import('/vendor/three.module.js');
+    // The game's own Scene class: the one the scenes three announced are made from.
+    let proto = window.__nsObservedScenes[0] && Object.getPrototypeOf(window.__nsObservedScenes[0]);
+    while (proto && proto.constructor.name !== 'Scene') proto = Object.getPrototypeOf(proto);
+    if (!proto) throw new Error('three announced no scene of the game');
+    const Scene = proto.constructor;
     const onAfterRender = Scene.prototype.onAfterRender;
     const tips = new Map();
     let camera;

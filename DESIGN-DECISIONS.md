@@ -9171,6 +9171,201 @@ four presses reach the mirror body). 880 unit tests, 27 browser tests. Frame tim
 - `browser-touch` fails now and then (a scan point on the line between two areas), as on update 80; `browser-limb-ring`
   depends on timing when the machine is busy.
 
+## 219. An opened hand ends straight and fans, five movements no longer start the wrong way, knees and right elbow straighten visibly, every movement has a place that can be pointed at, a pushed limb goes back, and iPhones and iPads load the game on Safari 15 with less memory (25 November to 2 December)
+
+The faults of the third play-through (217) that were left: its findings 2, 5, 6 and 7. Each was reproduced on update
+80 first, fixed, and then checked by a separate reviewer who tried to show it was not fixed or that something else got
+worse (one to three rounds for each fault, then three on the whole package). Pixel numbers are for the eye view at
+1600x900 unless said.
+
+**1. "Open left hand", "Open right hand" and a finger's "Straighten" end straight, and the open hand fans (finding
+2).** They took the knuckles past straight (left 10 degrees, right 30 with the middle joint left bent), and the
+fingertips went 20 to 23 px toward the wrist, as in a closing: the eye looks nearly along the fingers, so a relaxed
+finger is drawn at its longest. They now end straight at all three joints (`ACTION_TARGETS` in `ns-actions.mjs`; on
+the right hand `FINGER_SOURCE_BEND`, `digitJointDeg` and `BODY_JOINT_SHARES` in `ns-body.mjs`). The open hand also
+spreads the fingers 20, 15 and 20 degrees and swings the thumb out; its card and lights name the muscles that do it
+(`ROLE_JOINS`). The aim alone no longer tilts a hand (on update 80 the left wrist stood 11 degrees turned, unlit,
+while the aim rested on a hand area); only "Open left hand" and the four left "Straighten" movements tilt it toward
+the eye while they run (`LEFT_HAND_TILT`, `leftHandTiltWanted`, `leftHandTiltStep`, `leftHandTiltDeg` in
+`ns-app.mjs`), and a bend moves its own finger only. The open hand's gap from index to little fingertip grows 34.5 px
+on your own left hand (update 80: 9.5) and 21.1 on the mirror body (6.1). A left "Straighten" moves its fingertip 17
+to 19 px on your own hand and 15 to 21 on the mirror body. "Extend right thumb" now reaches its own stops too, 20 and
+10 degrees (`BODY_JOINT_SHARES.thumb`): the start look's closing of the hand had used 13 of its 20 degrees, so its tip
+moved 6 px; now 11. Tried and dropped: a palm turn that followed the aim drew straightened fingers 8 to 23 px longer
+than at rest, but was the unlit wrist bend that 189 had ruled out; a rest tilt of 11 degrees on the left hand brought
+the mirror body's bends to 8.2 to 9.0 px, but drew your own straightened fingers 12 to 23 px shorter than at rest and
+the mirror body's middle and ring 3.1 to 3.5 px shorter.
+
+**2. Five movements no longer go the other way first (finding 5).** A movement that ended at a stop where the part
+already rested struck the stop and rebounded (the stop bounce of `JOINT_LATCH` and the left forearm's strike in
+`ns-actions.mjs`), so its first and largest motion was the opposite of its name: "Clench the jaw" opened the jaw 11.7
+degrees, "Turn left palm up" and "Turn right palm up" turned 37.8 and 29.4 degrees toward palm down, "Lower the throat
+bone again" raised it and "Bring right fingers together" spread them 7.8 degrees; under reduced motion they drew
+nothing. Both rebounds are withdrawn, and each movement has room its own way instead: the jaw rests 3 degrees open and
+both forearms 20 degrees short of palm up (`BODY_POSTURES.open` in `ns-body.mjs`, `ROTATION.restDeg`), "Bring right
+fingers together" presses 5 degrees past the rest, and the throat's movement is now "Pull the throat bone down", to
+3.75 mm below its rest (`BODY_JOINT_LIMITS`). All five go the named way first and return, the same under reduced
+motion. They are smaller than the old rebound: on your own body the left palm moves 12.3 px (23.3), the right 15.3
+(22.5), the jaw 2.3 (8.8), the throat 3.3 (5.3), the fingers 4.0 (5.9). With the right arm chosen and the right
+forearm's new rest, S ends with the elbow at its very end, where the keys' across move (A held after S) would not have
+opened it and would have swung the arm up toward the face; the opening step is cut to the keys' own length, and D
+closes the last bit in one step, so the arm turns back instead of swinging sideways (`acrossStep` in
+`ns-limb-pace.mjs`).
+
+**3. "Straighten left knee", "Straighten right knee" and "Straighten right elbow" can be seen (finding 5).** 31 of the
+tester's 123 names moved their part under 6 px on both bodies. For these three the drawing hid the joint's range: the
+soft bend that keeps a straight limb a little bent rather than perfectly straight (`EXTENSION_SOFT_BEND` in
+`ns-body.mjs`) drew the knee's 6 degrees of straightening as 1.7 and the elbow's 8 as 2.4. While a movement from the
+brain straightens the joint, half the soft bend now fades and comes back with the return (`softBendRelease`,
+`easeSoftRelease`, `softExtensionAngles`, `SOFT_EXTENSION_JOINTS`; `moveRelease` 0.5): the knee is drawn from 11.7 to
+5 degrees and the right elbow from 14.4 to 6, still a little bent, as the cards say. The knees' movement is about 21
+px (5.3) and the right elbow's about 29 (8.4). Tried and dropped: letting the whole soft bend go gave 35 to 36 and 50
+px, but drew the joint fully straight for about 0.65 s, against that rule. Names under 6 px went from 31 to 26. Left
+as they are, all under 7 px: the face's shapes (already at `FACE_MOVE.fullDeg`), the jaw's shift to a side, "Swallow",
+the soles turned outward, "Bend head forward", "Straighten left elbow" and, from point 2, the jaw, the throat bone and
+the fingers.
+
+**4. Every movement has a place on its area that can be pointed at, fitted to the view (finding 6).** The look picked
+a movement inside an area by equal parts of the strip's own coordinate (`regionActionAt` in `ns-brain.mjs`), which are
+far from equal in the picture: "Pull left foot up" had 21 square px, 1.1 % of its area, against 1757 for "Curl left
+big toe"; 13 movements had under a tenth of their area or under 150 square px, 15 had no 3 by 3 px spot, and a 7 px
+grid missed 2.94 movements. A fixed table cut on the start view (`ACTION_PLACES` in `ns-bodymap.mjs`) was tried first
+and dropped as the only rule: after one press of the brain compass's "back" arrow 22 movements had no pixel in the
+picture, and after two presses three could not be reached from any look. Each time the brain's view settles, every
+area with two or more movements is now cut again into equal shares of its surface as the camera then sees it, with the
+area labels over the strip left out (`fitViewPlaces`, `balancedCuts`, `viewPlacesOf`, `VIEW_PLACES` in `ns-brain.mjs`;
+`stepPlaceFit`, `fitPlacesNow` in `ns-scene-three.mjs`). Before the equal shares come a least share (`leastShare`), a
+spot to point at, and about 150 square px inside the picture where the area has room (`seenPxMin`). Moving the look
+alone never cuts the places again; when labels move, only the areas whose places then fail these rules are cut again
+(`KEEP_RULES`). At the start view there are 142 places, the least share is 13.7 %, the smallest place has 122 square
+px (the right throat), every movement has a 3 by 3 spot, the 7 px grid misses 0.51, no place lies wholly under a
+label, and a free pointer brought to each place starts its own movement for 141 of 142. After one press of "back" all
+142 are in the picture, with a least share of 10.9 % and 14 places of 78 to 149 square px, in areas with no room for
+more. In a 700x900 window the fit brought the places wholly under an area label from 19 to 3. The left arm's dots (12
+before, ten of them with their centre on another movement's place after the first cut) are now 11, each set inside its
+own movement's place (`placeRegionMarkers`, `MARKER_MARGIN_MM`): at all three reading levels the 25 pixels round each
+centre are its own place.
+
+**5. A limb pushed aside by the chosen limb's own movement goes back (finding 7).** With the left arm chosen, "Swing
+left arm in across the body" left the left leg 2.7 cm off its place until Reset body: `stepLimbPush` in `ns-app.mjs`
+recorded a way back (`PUSH_BACK`) only while the trunk was away from its rest. With a leg chosen, "Lift left thigh"
+left the left arm 7.1 cm off and "Lift right thigh" the right arm 12.3 cm, and in about half the tries the right thigh
+stayed lifted. A push made while the chosen limb is carried by its own movement from the brain is now recorded with
+that movement and goes back in step with its return (`PUSH_BACK.byMove`, `PUSH_BACK_MOVERS`, `pushMoverMove`,
+`pushBackAfter` in `ns-limb-pace.mjs`; `stepPushBack`, `stepHandBack` in `ns-app.mjs`), and the view's hold no longer
+ends the chosen limb's own movement (`stepLimbHoldCore`). All three limbs end on their places, and the thigh came down
+in 6 of 6 tries. A first form took the returning arm 47 mm into a leg held up by the look; the way back now takes only
+the part of each step that sinks no deeper than touching (`pushBackAllowM`, `pushBackCut`), so the arm waits no deeper
+in the leg than the same look alone leaves it (just touching: 11 to 14 mm on the test's rods) and goes home when the
+leg goes down. A push made at rest by the keys, a drag or the look still stays.
+
+**6. Area labels and the pointer's tip keep still while a movement runs.** A label now moves after a pose change only
+when a body covers it by 16 px or more both ways, and returns when its place is free (`labelsKeptStill`, `LABEL_KEEP`
+in `ns-scene-three.mjs`); a resting tip keeps its side as long as that side stays clear (`tipKeepsSide` in
+`ns-quiet.mjs`). Of 142 movements a label changed during 19 (update 80: 33 of 149) and was not back at the end after 2
+(17 of 149).
+
+**Not done, or not right.**
+- *The mirror body's left finger bends and closing are small.* A bend moves the fingertip 5.9 to 7.7 px and the
+  closing 5.8 to 7.6 (update 80: 10.1 to 13.0 and 8.9 to 10.7, the hand then already tilted by the aim), under the aim
+  of 8 px. Accepted as a known limit: no rest tilt or sideways turn of the wrist that was tried gets them to 8 px
+  while the mirror body's straightened fingers stay within 2 px of their rest length and no joint moves that the card
+  does not name. A different starting posture of the hand would do it; that design decision is still open.
+- *From the eye your own straightened finger is drawn shorter.* A single finger's "Straighten" and the open hand's
+  middle and ring fingers are drawn 6 to 19 px shorter than at rest on your own hands (update 80, left hand: 14 to
+  26). The open hand reads by its fan. Known limit; `browser-read-moves` guards the present values.
+- *The left hand turns while it opens.* During a left "Straighten" and "Open left hand" the wrist tilts about 11
+  degrees toward the eye, so the other fingertips move about 5 px. Kept: the tilt is what makes the straightening
+  readable from the eye.
+- *Places.* "Pull the lower lip down" starts "Shift the jaw to the left" when the pointer arrives from the side (1 of
+  142); the hips' places lie mostly under the leg and trunk labels.
+- *Stops and pushed limbs.* After a limb turn the forearms rest on their full ends, so "Turn ... palm up" then lights
+  and moves nothing. Choosing the left arm during your left hand's way back ends that way back.
+
+**7. The two lines of work joined, and places that stay in one view.** The work that made points 1 to 6 and the work
+that became update 81 had both changed how the pointer's tip chooses its place. In the join the rule of update 81's
+line is asked first (a place clear of every box and of the hand stays while the pointer, its words and its size stay);
+only where that fails at the same pointer place does the package's rule apply (during a movement, or for 600 ms at
+rest, the hand's box grazing the tip by under 12 px does not move it) (`tipSides`, `tipKeepsSide`, `TIP_KEEP_MS`,
+`TIP_KEEP_SLACK_PX` in `ns-quiet.mjs`). The fit of point 4 then ran too often in windows about 800 px wide or less: a
+gold ring, an info card or a label that a movement had moved was enough to cut the places again, so spots started a
+neighbour's movement and the left arm's dots jumped with no input aimed at them (at 700x900, 5 wrong starts at the
+'read' level and 13 at 'more'). Places and dots now stay within one view while the player only looks, aims and watches
+movements (`PLACES_STAY`, `placesStayStep`, `placesStayFitted`, `placesStayMoved` in `ns-brain.mjs`); they are fitted
+again when the view changes (window size, a turn of the brain, the eye or outside view), when the reading level
+changes, when the player places a limb so that the bodies rest elsewhere, once more if a new view's labels move and
+stay within 180 frames of its fit, and for the tutorial's card. A resting tip also keeps its place during a movement
+when its words change or your hand only grazes it, by under 12 px (`tipHandGrazes` in `ns-quiet.mjs`). It keeps off
+your own left hand as drawn (`handScreenBox` in `ns-scene-three.mjs`), no longer off the box worked out from the eye
+(`armAvoidShapes`): that box lay 99 to 213 px beside the drawn hand during five hand movements, and during "Swing left
+arm in across the body" it covered the tip or grew wider than the whole picture for 8 to 28 frames of each swing, so
+the tip went to the other side of the pointer and back (in 18 of 84 visits). While a movement runs, a hand that only
+passes over the tip now leaves it where it is: it moves the tip only once it has lain well onto it for 200 ms
+(`TIP_HAND_PASS_MS`). At 700x900 and both reading levels 138 movements start from their own spot and none starts a
+neighbour's; after three movements no spot is lost at 600x900, 700x900, 700x1000 and 800x900; at 900 px wide and more
+nothing differs from before. Tried and withdrawn: cutting an area again when a label came to rest over its place. It
+also cut places when the electrical map opened (at 700x900, 12 spots lost that stayed lost after the map closed) and
+after a full pass at 600x900, where the face labels move inward (4 face areas cut again).
+
+**Not done, or not right (continued).**
+- *Places under labels in narrow windows.* With 'more' to read, a few places can lie wholly under the region labels:
+  at 850x900 up to five arm places (138 to 314 square px), at 800x800 two thumb places, at 700x800 one finger place;
+  at 700x800 and 700x900 three lip places (62 to 74 square px) are covered on every build. It varies from run to run,
+  because the last fit races the arm labels rising about 21 px when the tutorial's last line leaves the status panel.
+  The labels let the pointer through, so these movements can still be aimed at.
+- *Looking up and back down refits the places.* After three movements one cycle of the look keys up and down cuts the
+  chosen limb's areas again (at 700x900, 10 areas, 8 dots, 16 spots lost); the look and the labels end where they
+  were.
+- *Four movements in 700x900.* Both "Bend ... knee" and both "Curl ... big toe" still do not start from the game's own
+  spot.
+
+**8. iPhones and iPads: the page parses on Safari 15, and the game keeps less in memory.** iPhones, iPads and devices
+that report 4 GB of memory or less play with the software renderer (Canvas 2D) by default
+(`scene/example/device-entry.js`). Three things made that fail or run out of memory there, and each was already fixed
+in the hosted copy of the game in the NeuroTranslation repository; the same changes are made here. (a) Built for
+es2022 with kept names, the bundle held 220 class static blocks, which Safari before 16.4 cannot parse, so the page
+stopped at "Loading did not finish". `tools/browser-startup/build.mjs` now builds for `['es2022', 'safari15']`; a scan
+of the bundle, the inline router, the mesh reader and the 22 modules loaded at run time finds nothing newer than
+Safari 15.4. (b) The software renderer made small arrays for every vertex and triangle of every frame; it now reuses
+its buffers, and every frame it draws is byte-identical to before (442 of 442 Lite renders, 439 of 439 with software
+drawing in Full). (c) Seven functions that run while the body loads made garbage or repeated work
+(`continuousSkinWeights`, `stackChainValue`, `bodyReachForward`, `muscleNameMatches`, `nearOnLine`, `placeMarkers`,
+`smoothDisplacement`); each gives the same results to the last bit over generated inputs (600 to 467,217 cases a
+function), and again in a second, separate check (up to about 1.3 million cases); over 1,500 generated test cases
+`bodyReachForward` evaluated a pose 563,008 times instead of 1,789,495: it no longer runs its search once in vain
+before the shoulder is known. Three regular expressions written with arrow signs are now written with escapes, so the
+3.5 MB bundle is plain ASCII and the browser no longer holds the program text at two bytes per character. In WebKitGTK
+2.54 with an iPhone user agent, on the Lite page (not a real phone; memory of the web process only, 3 runs each) the
+peak fell from a median 1173 MB to 1000 MB, and the memory after start-up from 1152 MB to 918 MB; under a 1200 MiB cap
+the game played for 60 s in 3 of 3 runs, where the same build without these changes was killed 21 to 38 s after play
+began in 3 of 3. Nothing the game computes or shows changes.
+
+**Tests.** New unit tests `right-fingers-straight`, `soft-straighten`, `push-by-move`, `places`, `view-places` and
+`places-stay`, with additions to `seemove`, `hud-layout`, `bodymap-moves`, `motion`, `tip-keep-off`, `ui4`,
+`limb-turn`, `limbs5` and `strip-blocks`; new browser tests `browser-read-moves`, `browser-straighten`,
+`browser-places` (the start view at 1600x900 and 1280x720, the dots, presses of "back" and "forward", and a 700x900
+window through three movements), `browser-push-back` (fails on update 80 with the pushed limb 26.6, 71.3 and 123 mm
+off) and `browser-tip-hand` (30 visits to the place of "Swing left arm in across the body": the tip keeps its place,
+and the hand's box it keeps off is finite and no larger than the picture), and the helper `tests/place-spots.mjs`,
+which asks the game where each movement's place is. `browser-keyboard-aim` failed in about half the runs on this
+update: after each carry of the mirror body it read the pick 3 or 4 frames after the look was put back, at the edge of
+the pick's lag (`PICK_LAG` in `ns-app.mjs`), and the path on which that early read fails came with the new resting
+pose of point 2; it now reads 8 frames after the move back. `browser-touch` failed on a loaded machine, on update 81
+as well: it read an area found by hovering 50 ms after the move, when the read can still name the area of the
+pointer's last place; it now keeps an area only if a read six drawn frames later names it again. Five browser tests
+that have failed on the repository's main version since its changes after update 81 were fixed in the tests:
+`browser-brain-eyes`, `browser-outside-compass` and `browser-punch-in` hooked the copy of three.js in `vendor/`, which
+the game no longer draws with (its bundle carries its own), and now hook the game's own classes; `browser-limb-touch`
+compared the box of a hidden card and now counts only what is drawn; `browser-emap` assumed a still light, but the
+light now roams over time, so the test runs with reduced motion, where it stands still. Two more,
+`browser-shared-link` and `browser-startup`, fail on main and here for a fault of the game that is left for the next
+update: after "Start the game" or "Try again" the start-up recovery shows the choice of graphics instead of starting
+the game. `browser-limb-ring` fails now and then here and was not seen failing on main (2 of 2 runs passed there): the
+left leg's ring lies beside the left arm and sometimes samples it. The changes of point 8 change no result, so they
+were checked by running the old and the new code on the same inputs, as said there. With this update joined to the
+repository's latest version: all 938 unit tests and 31 of the 33 browser tests pass, the two above failing as on main.
+Frame times as update 80's.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

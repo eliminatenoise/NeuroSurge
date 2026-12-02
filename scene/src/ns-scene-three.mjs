@@ -2099,8 +2099,9 @@ export const REGION_RENDER = Object.freeze({
 });
 /** R558 (user, Message 6: "Maybe faintly highlight the opposing area on the brain to reset after brain activation ...
  * Agonist vs antagonist principles"): while a joint is held where an action put it, the area that brings it back gets
- * a faint, steady hint: the opposing action's own sub-band of that area (the same rule the look uses to pick an action,
- * ns-brain regionActionAt), or the whole area when that action has no sub-band of its own (pronation / supination).
+ * a faint, steady hint: the opposing action's own place in that area (the same rule the look uses to pick an action,
+ * ns-brain regionActionAt; 26 November 2026: the places of ns-bodymap ACTION_PLACES, a band across the gyrus or along
+ * the strip), or the whole area when that action has no place of its own.
  * Additive pale light over the area's own colour, never picked, no animation (calm under reduced motion). `color` is
  * linear RGB; a hint may bring its own colour. Display choices. */
 export const REGION_HINT = Object.freeze({ color: Object.freeze([0.62, 0.86, 1.0]), opacity: 0.28, renderOrderOffset: 0.2, minTriangles: 8 });
@@ -2302,6 +2303,8 @@ export function patchRegionBorderShaders(vertexShader, fragmentShader) {
     // along-gyrus v (the leg blocks' borders followed the triangles), else the interpolated s as before
     CREST_ON ? '\tfloat nsSq = nsCrestS( vNsV );' : '\tfloat nsSq = vNsS;',
     '\tfloat nsFw = max( length( vec2( dFdx( nsSq ), dFdy( nsSq ) ) ), 1e-7 ) * nsPr;',
+    // 26 November 2026 (ns-bodymap ACTION_PLACES): the source y per CSS pixel, for a hint whose place runs across the gyrus
+    '\tfloat nsYw = max( length( vec2( dFdx( vNsY ), dFdy( vNsY ) ) ), 1e-7 ) * nsPr;',
     // antialiasing ramp: the CSS-pixel ramp, never under aaMinDevicePx drawing-buffer pixels (no stair steps at low scales)
     `\tfloat nsAA = max( nsBorderAA.x, ${glslFloat(REGION_BORDER.aaMinDevicePx)} / nsPr );`,
     '\tfloat nsSv = clamp( nsSq, 0.0, 1.0 );',
@@ -2324,7 +2327,8 @@ export function patchRegionBorderShaders(vertexShader, fragmentShader) {
     '\t\tnsSeamCov = max( nsKLo == 1.0 ? nsCov( nsDLo, nsLineW.x, nsAA ) : 0.0, nsKHi == 1.0 ? nsCov( nsDHi, nsLineW.x, nsAA ) : 0.0 );',
     '\t\tnsTerrCov = max( nsKLo >= 2.0 ? nsCov( nsDLo, nsLineW.y, nsAA ) : 0.0, nsKHi >= 2.0 ? nsCov( nsDHi, nsLineW.y, nsAA ) : 0.0 );',
     '\t\tif ( nsHi.a > 0.0 ) nsHiCov = max( nsKLo >= 1.0 ? nsCov( nsDLo, nsHi.a, nsAA ) : 0.0, nsKHi >= 1.0 ? nsCov( nsDHi, nsHi.a, nsAA ) : 0.0 );',
-    '\t\tif ( nsHint.z > 0.0 ) { float nsHw = nsBorderAA.y * nsFw; nsHintAmt = nsHint.z * smoothstep( nsHint.x - nsHw, nsHint.x + nsHw, nsSv ) * ( 1.0 - smoothstep( nsHint.y - nsHw, nsHint.y + nsHw, nsSv ) ); }',
+    // (nsHint.z: 1 = the hinted place is a band of s, 2 = a band of the source y, across the gyrus)
+    '\t\tif ( nsHint.z > 0.0 ) { bool nsHy = nsHint.z > 1.5; float nsHv = nsHy ? vNsY : nsSv; float nsHw = nsBorderAA.y * ( nsHy ? nsYw : nsFw ); nsHintAmt = smoothstep( nsHint.x - nsHw, nsHint.x + nsHw, nsHv ) * ( 1.0 - smoothstep( nsHint.y - nsHw, nsHint.y + nsHw, nsHv ) ); }',
     '\t}'
   ].join('\n');
   const color = [
@@ -2343,13 +2347,13 @@ export function patchRegionBorderShaders(vertexShader, fragmentShader) {
     '\ttotalEmissiveRadiance *= 1.0 - nsGapCov;'
   ].join('\n');
   const head = 'uniform sampler2D nsOwnTex;\nuniform vec2 nsOwnInfo;\nuniform float nsRegionId;\nuniform vec4 nsSeam;\nuniform vec4 nsTerr;\nuniform float nsTerrGlow;\nuniform vec4 nsSlice;\nuniform vec3 nsGapCol;\n' +
-    'uniform vec4 nsLineW;\nuniform vec4 nsHi;\nuniform vec4 nsHint;\nuniform vec3 nsHintColor;\nuniform vec4 nsBorderAA;\nvarying float vNsS;\nvarying vec2 vNsRow;\nvarying float vNsCav;\n' +
+    'uniform vec4 nsLineW;\nuniform vec4 nsHi;\nuniform vec4 nsHint;\nuniform vec3 nsHintColor;\nuniform vec4 nsBorderAA;\nvarying float vNsS;\nvarying vec2 vNsRow;\nvarying float vNsCav;\nvarying float vNsY;\n' +
     (CREST_ON ? `varying float vNsV;\n${CREST_GLSL}\n` : '') +
     'float nsCov( float d, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, d ); }\n';
   return {
-    vertexShader: 'attribute float nsS;\nattribute vec2 nsRow;\nattribute float nsCav;\nvarying float vNsS;\nvarying vec2 vNsRow;\nvarying float vNsCav;\n' +
+    vertexShader: 'attribute float nsS;\nattribute vec2 nsRow;\nattribute float nsCav;\nvarying float vNsS;\nvarying vec2 vNsRow;\nvarying float vNsCav;\nvarying float vNsY;\n' +
       (CREST_ON ? `varying float vNsV;\n${CREST_GLSL}\n` : '') +
-      vertexShader.replace(BORDER_VERTEX_HOOK, `${BORDER_VERTEX_HOOK}\nvNsS = nsS;\nvNsRow = nsRow;\nvNsCav = nsCav;${CREST_ON ? '\nvNsV = nsCrestV( nsS );' : ''}`),
+      vertexShader.replace(BORDER_VERTEX_HOOK, `${BORDER_VERTEX_HOOK}\nvNsS = nsS;\nvNsRow = nsRow;\nvNsCav = nsCav;\nvNsY = position.y;${CREST_ON ? '\nvNsV = nsCrestV( nsS );' : ''}`),
     fragmentShader: head + fragmentShader
       .replace(BORDER_EARLY_HOOK, `${BORDER_EARLY_HOOK}\n${early}`)
       .replace(BORDER_COLOR_HOOK, `${BORDER_COLOR_HOOK}\n${color}`)
@@ -3344,6 +3348,78 @@ export function declutterLabels(items, { width, height, topPx = 0, obstacles = [
     }
   }
   return res;
+}
+
+/**
+ * 27 November 2026 (READMOVE; a check of the label fix of 25 November: the labels were laid out afresh after every pose
+ * change, so the "Face and neck" pair jumped 13 px down at the hold of movements whose part is nowhere near it, "Turn
+ * right palm down", "Bend right wrist back", "Straighten right elbow" and others, and back after the return, where
+ * update 80 left them still). A label moves after a pose change only when a body part now covers it, or when it had been
+ * pushed aside and its own place is free again; a label nothing covers stays where it is. Pure.
+ *   items          declutterLabels' items (the same view: their anchors have not moved since `prev`)
+ *   prev           the places shown now (declutterLabels' form)
+ *   next           declutterLabels' places with the bodies as they are now
+ *   still          declutterLabels' places with the bodies as they were when the labels were last laid out freely (the
+ *                  same obstacles otherwise): where the labels would go had no body moved
+ *   bodyNow        the bodies' boxes now ({ x0, y0, x1, y1 }, CSS px)
+ * A unit (a label, or twins) whose `still` place is its shown place has nothing but the bodies to move it: it keeps its
+ * place unless the bodies' boxes now cover it, together reaching LABEL_KEEP.coverPx or more into its box both across
+ * and up and down (then it takes `next`: pushed aside). (The bodies' boxes are bone boxes padded with flesh,
+ * LABEL_BODY.fleshM, about 20 px at your right hand's distance, on a 4 px grid: at the hold of "Bend right wrist toward
+ * the thumb" they reached 12 by 9 px into the right "Face and neck" label while the fingertips stayed 6 px left of it
+ * and 10 px below; with "Spread right fingers" 4 by 9 px. Not a cover. A raised arm covers a label's whole height.)
+ * Every other unit takes `next`: something else moved it (the HUD, a card), or it had been pushed aside by a body and
+ * `still` (its place without that push) is not where it is now, so it goes where the bodies now leave room for it, its
+ * own place once that is free. If a unit that moves would then meet one that stays, all take `next`. Returns { pos
+ * (declutterLabels' form), settled: true when `next` is `still` throughout: the bodies' change makes no difference to
+ * the places, so the bodies as they are now can stand for "as they were" from here on (not while a body pushes a label
+ * aside: the pushed label must still find its own place free again once the body has gone back) }.
+ */
+export const LABEL_KEEP = Object.freeze({ coverPx: 16 });
+export function labelsKeptStill({ items, prev, next, still, bodyNow = [], rules = LABEL_LAYOUT, keep = LABEL_KEEP }) {
+  if (!Array.isArray(prev) || !Array.isArray(still) || prev.length !== items.length || still.length !== items.length || next.length !== items.length) return { pos: next, settled: true };
+  const g = rules.gapPx;
+  const same = (a, b) => Boolean(a && b) && a.shown === b.shown && (!a.shown || (Math.abs(a.x - b.x) <= 0.5 && Math.abs(a.y - b.y) <= 0.5));
+  const boxOf = (i, q) => { const it = items[i]; return { x0: q.x - it.w / 2 - g / 2, y0: q.y - it.h / 2 - g / 2, x1: q.x + it.w / 2 + g / 2, y1: q.y + it.h / 2 + g / 2 }; };
+  const meets = (a, b) => Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0);
+  const cover = Number.isFinite(keep.coverPx) ? keep.coverPx : 0;
+  // (what the body boxes cover of the label's own box: the boxes are runs of grid cells, a slanting bone a stack of
+  // 4 px rows, so it is the part of the label they cover together that must reach coverPx both ways, and cover at
+  // least coverPx x coverPx)
+  const covers = (i, q) => {
+    const it = items[i], x0 = q.x - it.w / 2, y0 = q.y - it.h / 2, x1 = q.x + it.w / 2, y1 = q.y + it.h / 2;
+    let area = 0, bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+    for (const o of bodyNow) {
+      if (!o) continue;
+      const ox0 = Math.max(x0, o.x0), oy0 = Math.max(y0, o.y0), ox1 = Math.min(x1, o.x1), oy1 = Math.min(y1, o.y1);
+      if (!(ox1 > ox0 && oy1 > oy0)) continue;
+      area += (ox1 - ox0) * (oy1 - oy0);
+      bx0 = Math.min(bx0, ox0); by0 = Math.min(by0, oy0); bx1 = Math.max(bx1, ox1); by1 = Math.max(by1, oy1);
+    }
+    return area > 0 && area >= cover * cover && bx1 - bx0 >= cover && by1 - by0 >= cover;
+  };
+  const units = [], byPair = new Map();
+  for (let i = 0; i < items.length; i++) {
+    const k = typeof items[i].pair === 'string' && items[i].pair !== '' ? items[i].pair : null;
+    let u = k ? byPair.get(k) : null;
+    if (!u) { u = []; units.push(u); if (k) byPair.set(k, u); }
+    u.push(i);
+  }
+  const settled = next.every((q, i) => same(q, still[i]));
+  const pos = next.slice(), unitOf = new Array(items.length);
+  let kept = false;
+  units.forEach((u, n) => {
+    for (const i of u) unitOf[i] = n;
+    if (!u.every(i => same(still[i], prev[i]))) return; // something besides the bodies moves it
+    if (u.some(i => prev[i].shown && covers(i, prev[i]))) return; // a body covers it now
+    for (const i of u) { pos[i] = prev[i]; if (!same(prev[i], next[i])) kept = true; }
+  });
+  if (!kept) return { pos: next, settled };
+  for (let i = 0; i < pos.length; i++) {
+    if (!pos[i].shown) continue;
+    for (let j = i + 1; j < pos.length; j++) if (pos[j].shown && unitOf[j] !== unitOf[i] && meets(boxOf(i, pos[i]), boxOf(j, pos[j]))) return { pos: next, settled };
+  }
+  return { pos, settled };
 }
 
 /** R4-fix (review F2, R11c "so you can see which parts of the brain you've activated"): a switched-on area whose
@@ -8655,41 +8731,9 @@ export function createScene({
         rec.markPts = n >= 3 ? Float32Array.from(pts) : null;
         rec.markCentre = n >= 1 ? c : null;
       }
-      // 19 November 2026 (the light beam; the owner: "match the relevant surface area of both brain and muscle";
-      // "Ensure it's precise to its correlates"): the part of this area that does each of its movements (its KEY: the
-      // picker's own rule, ns-brain regionActionAt, asked for each of the area's vertices), as up to BEAM_KEY_POINTS
-      // sample points and their mean, under the movement's id (and its game-arm id). A beam of that movement starts
-      // on exactly these points.
+      // 19 November 2026 (the light beam): the part of this area that does each of its movements (actionKeys).
       {
-        const byAct = new Map();
-        if (typeof NsBrain.regionActionAt === 'function' && Array.isArray(r.actions) && r.actions.length) {
-          for (const pi of r.partIndices || []) {
-            const part = seg.parts[pi];
-            if (!part || !(part.faceCount > 0)) continue;
-            const nv = part.positions.length / 3, U = part.u && part.u.length === nv ? part.u : null, S2 = part.s && part.s.length === nv ? part.s : U;
-            if (!U && !S2) continue;
-            for (let v = 0; v < nv; v++) {
-              let act = null;
-              try { act = NsBrain.regionActionAt(r, U ? U[v] : NaN, S2 ? S2[v] : NaN); } catch { act = null; }
-              if (!act || typeof act.id !== 'string') continue;
-              let list = byAct.get(act.id);
-              if (!list) { list = { act, pts: [] }; byAct.set(act.id, list); }
-              list.pts.push(part.positions[3 * v], part.positions[3 * v + 1], part.positions[3 * v + 2]);
-            }
-          }
-        }
-        rec.keys = new Map();
-        for (const { act, pts: all } of byAct.values()) {
-          const total = all.length / 3;
-          if (total < 3) continue;
-          const stride = Math.max(1, Math.ceil(total / BEAM_KEY_POINTS)), kp = [];
-          for (let i = 0; i < total; i += stride) kp.push(all[3 * i], all[3 * i + 1], all[3 * i + 2]);
-          const kn = kp.length / 3, kc = [0, 0, 0];
-          for (let i = 0; i < kp.length; i += 3) { kc[0] += kp[i] / kn; kc[1] += kp[i + 1] / kn; kc[2] += kp[i + 2] / kn; }
-          const key = { pts: Float32Array.from(kp), n: kn, centre: kc, points: total };
-          rec.keys.set(act.id, key);
-          if (typeof act.armActionId === 'string' && act.armActionId) rec.keys.set(act.armActionId, key);
-        }
+        rec.keys = actionKeys(r, seg);
         // the whole area, for a link that names no movement of it
         rec.wholeKey = rec.markPts && rec.markCentre ? { pts: rec.markPts, n: rec.markPts.length / 3, centre: rec.markCentre, points: rec.markPts.length / 3 } : null;
       }
@@ -8978,12 +9022,14 @@ export function createScene({
       const mesh = new THREE.Mesh(octa, mmat);
       mesh.name = `representative marker: ${mk.actionId}`;
       const solid = markerSolid(mk, false); // the picker's solid (repair R5): centre = position + lift, scale = radius
+      let atRef = null;
       mesh.position.set(solid.centre[0], solid.centre[1], solid.centre[2]);
       mesh.scale.setScalar(solid.scale);
       {
         // 18 November (ns-brain-live): the marker rides the living brain: it moves, whole, as the tissue under its
         // centre moves (its own vertices are in its own small frame, so the move is divided by its scale each frame).
         const at = { value: new THREE.Vector4(solid.centre[0], solid.centre[1], solid.centre[2], 1 / (solid.scale || 1)) };
+        atRef = at; // (the record keeps it: moveMarker)
         mmat.onBeforeCompile = shader => {
           const vs = patchLiveVertex(shader.vertexShader, undefined, { rigidAt: true });
           if (!vs) { liveStats.missed++; return; }
@@ -8995,8 +9041,20 @@ export function createScene({
       still(mesh); // static; highlightMarker re-composes the matrix when the scale changes
       mesh.renderOrder = RENDER_ORDER.marker;
       brainGroup.add(mesh);
-      markers.push({ mesh, mat: mmat, actionId: mk.actionId, active: false, source: mk });
+      markers.push({ mesh, mat: mmat, actionId: mk.actionId, active: false, source: mk, at: atRef });
     }
+  }
+
+  /** 27 November 2026 (READMOVE, ns-brain VIEW_PLACES): a left-arm dot moved to a new marker record's place (the picker's
+   * solid: centre = position + lift; its drawn size as it is now, active or not). */
+  function moveMarker(rec, mk) {
+    if (!rec || !mk || !mk.position) return;
+    const solid = markerSolid(mk, rec.active);
+    rec.source = mk;
+    rec.mesh.position.set(solid.centre[0], solid.centre[1], solid.centre[2]);
+    rec.mesh.scale.setScalar(solid.scale);
+    rec.mesh.updateMatrix();
+    if (rec.at) rec.at.value.set(solid.centre[0], solid.centre[1], solid.centre[2], 1 / (solid.scale || 1));
   }
 
   /** CPU strip colours (no-shader fallback and the initial rest colours): ns-brain stripShade albedo + glow. */
@@ -10399,6 +10457,44 @@ export function createScene({
 
   // R558 (Message 6, REGION_HINT): faint hints on the areas whose action would bring a held joint back. Built lazily,
   // once per (area, action), from the area's own parts: the triangles whose centre the look rule gives to that action.
+  /** 19 November 2026 (the light beam covers exactly the matching surface of both the brain area and the muscle): the
+   * part of area `r` that does each of its movements (its KEY: the picker's own rule, ns-brain regionActionAt, asked
+   * for each of the area's vertices), as up to BEAM_KEY_POINTS sample points and their mean, under the movement's id
+   * (and its game-arm id). A beam of that movement starts on exactly these points.
+   * (27 November 2026, READMOVE: with the places fitted to the view now, ns-brain VIEW_PLACES, and made again after each
+   * fit.) Returns Map(actionId -> { pts, n, centre, points }). */
+  function actionKeys(r, seg) {
+    const byAct = new Map(), keys = new Map();
+    const places = typeof NsBrain.viewPlacesOf === 'function' ? NsBrain.viewPlacesOf(seg, r) : null;
+    if (typeof NsBrain.regionActionAt === 'function' && Array.isArray(r.actions) && r.actions.length) {
+      for (const pi of r.partIndices || []) {
+        const part = seg.parts[pi];
+        if (!part || !(part.faceCount > 0)) continue;
+        const nv = part.positions.length / 3, U = part.u && part.u.length === nv ? part.u : null, S2 = part.s && part.s.length === nv ? part.s : U;
+        if (!U && !S2) continue;
+        for (let v = 0; v < nv; v++) {
+          let act = null;
+          try { act = NsBrain.regionActionAt(r, U ? U[v] : NaN, S2 ? S2[v] : NaN, { y: part.positions[3 * v + 1], places }); } catch { act = null; }
+          if (!act || typeof act.id !== 'string') continue;
+          let list = byAct.get(act.id);
+          if (!list) { list = { act, pts: [] }; byAct.set(act.id, list); }
+          list.pts.push(part.positions[3 * v], part.positions[3 * v + 1], part.positions[3 * v + 2]);
+        }
+      }
+    }
+    for (const { act, pts: all } of byAct.values()) {
+      const total = all.length / 3;
+      if (total < 3) continue;
+      const stride = Math.max(1, Math.ceil(total / BEAM_KEY_POINTS)), kp = [];
+      for (let i = 0; i < total; i += stride) kp.push(all[3 * i], all[3 * i + 1], all[3 * i + 2]);
+      const kn = kp.length / 3, kc = [0, 0, 0];
+      for (let i = 0; i < kp.length; i += 3) { kc[0] += kp[i] / kn; kc[1] += kp[i + 1] / kn; kc[2] += kp[i + 2] / kn; }
+      const key = { pts: Float32Array.from(kp), n: kn, centre: kc, points: total };
+      keys.set(act.id, key);
+      if (typeof act.armActionId === 'string' && act.armActionId) keys.set(act.armActionId, key);
+    }
+    return keys;
+  }
   const hintMeshes = new Map(); // `${regionId}/${actionId}` -> { meshes, whole, triangles, material }
   let hintKey = '';
   let hintShown = [];
@@ -10408,8 +10504,9 @@ export function createScene({
     const D = part.sDraw && part.sDraw.length === (part.vertexCount || 0) ? part.sDraw : null; // (UI4, ns-brain STRIP_DRAWN: as drawn)
     const U = D || part.u, S = D || part.s, n = part.vertexCount || (U ? U.length : 0), a = new Float32Array(n);
     if (!U) return a;
+    const P = part.positions;
     for (let v = 0; v < n; v++) {
-      const act = NsBrain.regionActionAt(rec.region, U[v], S ? S[v] : U[v]);
+      const act = NsBrain.regionActionAt(rec.region, U[v], S ? S[v] : U[v], { y: P ? P[3 * v + 1] : null, places: viewPlacesFor(rec) });
       a[v] = act && act.id === actionId ? 1 : 0;
     }
     return a;
@@ -10457,12 +10554,24 @@ export function createScene({
   // R558 (Message 18, REGION_BORDER): with the per-fragment areas the hint is drawn by the area's own material: the
   // hinted action's sub-band of the strip coordinate (the same look rule, ns-brain regionActionAt), soft-edged in CSS
   // pixels, so it follows the drawn area exactly (no extra meshes, no additive overlap). Built once per (area, action).
-  const hintBands = new Map(); // `${regionId}/${actionId}` -> { lo, hi, whole, triangles }
+  // 26 November 2026 (ns-bodymap ACTION_PLACES): an area's places may run across the gyrus (axis 'y': a band of the
+  // source y, nsHint.z 2) or along the strip (axis 's': a band of s, nsHint.z 1); the first and last place run on past
+  // the area's drawn range (HINT_FAR_MM / the whole of s).
+  const HINT_FAR_MM = 1e4;
+  const hintBands = new Map(); // `${regionId}/${actionId}` -> { lo, hi, axis, whole, triangles }
+  // (27 November 2026, READMOVE: the places fitted to the view now, ns-brain VIEW_PLACES; the bands are made again after
+  // each fit)
+  const viewPlacesFor = rec => (typeof NsBrain.viewPlacesOf === 'function' ? NsBrain.viewPlacesOf(segmentation, rec.region) : null);
   function hintBand(rec, actionId) {
     const k = `${rec.id}/${actionId || ''}`;
     if (hintBands.has(k)) return hintBands.get(k);
-    let lo = Infinity, hi = -Infinity;
-    if (typeof actionId === 'string') {
+    let lo = Infinity, hi = -Infinity, axis = 's';
+    const place = typeof actionId === 'string' && typeof NsBrain.regionActionPlace === 'function' ? NsBrain.regionActionPlace(rec.region, actionId, viewPlacesFor(rec)) : null;
+    if (place) {
+      axis = place.axis;
+      const far = axis === 'y' ? HINT_FAR_MM : 1;
+      lo = Math.max(place.lo, -far); hi = Math.min(place.hi, axis === 'y' ? far : 1 + far);
+    } else if (typeof actionId === 'string') {
       const N = 4096;
       for (let i = 0; i <= N; i++) {
         const s = i / N, act = NsBrain.regionActionAt(rec.region, s, s);
@@ -10471,19 +10580,20 @@ export function createScene({
       if (lo <= hi) { lo -= 0.5 / N; hi += 0.5 / N; }
     }
     const whole = !(lo <= hi);
-    if (whole) { lo = -1; hi = 2; }
+    if (whole) { lo = -1; hi = 2; axis = 's'; }
     let triangles = 0;
     for (const m of [...rec.meshes, ...rec.fillMeshes]) {
-      const a = m.geometry.getAttribute('nsS'), ix = m.geometry.index;
+      const a = axis === 'y' ? m.geometry.getAttribute('position') : m.geometry.getAttribute('nsS'), ix = m.geometry.index;
       if (!a) continue;
       const cnt = ix ? ix.count : a.count;
+      const at = axis === 'y' ? i => a.getY(i) : i => a.getX(i);
       for (let t = 0; t + 2 < cnt; t += 3) {
         const i0 = ix ? ix.getX(t) : t, i1 = ix ? ix.getX(t + 1) : t + 1, i2 = ix ? ix.getX(t + 2) : t + 2;
-        const s0 = a.getX(i0), s1 = a.getX(i1), s2 = a.getX(i2);
+        const s0 = at(i0), s1 = at(i1), s2 = at(i2);
         if (Math.max(s0, s1, s2) >= lo && Math.min(s0, s1, s2) <= hi) triangles++;
       }
     }
-    const e = { lo, hi, whole, triangles };
+    const e = { lo, hi, axis, whole, triangles };
     hintBands.set(k, e);
     return e;
   }
@@ -10495,9 +10605,12 @@ export function createScene({
       const band = hintBand(rec, typeof h.actionId === 'string' ? h.actionId : null);
       const c = Array.isArray(h.color) && h.color.length === 3 && h.color.every(Number.isFinite) ? h.color : REGION_HINT.color;
       const w = want.get(rec.id);
-      // Two hints on one area (rare): the span of both sub-bands, the first hint's colour.
-      if (w) { w.lo = Math.min(w.lo, band.lo); w.hi = Math.max(w.hi, band.hi); if (!w.keys.includes(keys[i])) w.keys.push(keys[i]); }
-      else want.set(rec.id, { lo: band.lo, hi: band.hi, color: c, keys: [keys[i]] });
+      // Two hints on one area (rare): the span of both sub-bands, the first hint's colour (the whole area when one of
+      // them is the whole area, so the two bands are not on one axis).
+      if (w) {
+        if (w.axis !== band.axis) { w.lo = -1; w.hi = 2; w.axis = 's'; } else { w.lo = Math.min(w.lo, band.lo); w.hi = Math.max(w.hi, band.hi); }
+        if (!w.keys.includes(keys[i])) w.keys.push(keys[i]);
+      } else want.set(rec.id, { lo: band.lo, hi: band.hi, axis: band.axis, color: c, keys: [keys[i]] });
     });
     hintShown = [];
     for (const rec of regions) {
@@ -10506,7 +10619,7 @@ export function createScene({
       const w = want.get(rec.id);
       if (!w) { u.nsHint.value.set(0, 0, 0, 0); continue; }
       const g = REGION_BORDER.hintGain * (REGION_HINT.opacity / 0.28);
-      u.nsHint.value.set(w.lo, w.hi, 1, REGION_BORDER.hintAlpha);
+      u.nsHint.value.set(w.lo, w.hi, w.axis === 'y' ? 2 : 1, REGION_BORDER.hintAlpha);
       u.nsHintColor.value.set(w.color[0] * g, w.color[1] * g, w.color[2] * g);
       for (const k of w.keys) if (!hintShown.includes(k)) hintShown.push(k);
     }
@@ -10537,7 +10650,7 @@ export function createScene({
   }
   /** R558: read-only record of the shown hints (key, whole-area fallback, triangle count). */
   function regionHintState() {
-    return { shown: hintShown.map(k => { const e = hintMeshes.get(k) || hintBands.get(k); return { key: k, whole: Boolean(e && e.whole), triangles: e ? e.triangles : 0 }; }), built: hintMeshes.size + hintBands.size, style: REGION_HINT, inPass: hintBands.size > 0 };
+    return { shown: hintShown.map(k => { const e = hintMeshes.get(k) || hintBands.get(k); return { key: k, whole: Boolean(e && e.whole), triangles: e ? e.triangles : 0, ...(e && e.axis ? { axis: e.axis, lo: e.lo, hi: e.hi } : {}) }; }), built: hintMeshes.size + hintBands.size, style: REGION_HINT, inPass: hintBands.size > 0 };
   }
 
   // R4-fix (review F2): the small-area switched-on markers (DOM rings over the brain, one per marked small area).
@@ -12373,6 +12486,46 @@ export function createScene({
     bodyBoxCache = { own, mirror: mir }; bodyBoxKey = key;
     return bodyBoxCache;
   }
+  /** 2 December 2026 (a check of update 81 joined with READMOVE, at 1600x900: with the pointer resting on "Swing left arm
+   * in across the body" the tip went to the other side of the pointer and back during the movement in 18 of 84 visits,
+   * 1 in 54 on update 81). The pointer's tip kept off your own left hand by a box worked out FROM THE EYE (ns-app
+   * armAvoidShapes), but the eye view's camera stands half a metre behind and above the eye (ns-camera EYE_DOLLY):
+   * during "Bend left elbow", "Close left hand", "Bend left wrist toward the palm", "Open left hand" and "Turn left thumb
+   * across the palm" that box lay 99 to 213 px aside of the hand as drawn, and as the hand swung in front of the eye it
+   * lay over the resting tip, or over more than the whole picture (8 to 28 frames of each swing), where the hand as drawn
+   * passed over the tip's place in two frames each way (ns-quiet TIP_HAND_PASS_MS). The region labels have kept off the
+   * bodies as drawn since 20 November (LAYOUT, bodyLabelBoxes); the tip now does the same: your own left hand as last
+   * drawn, the box round the centres of its bones (hand and digits) padded by ARM_AVOID.handPadM at the nearest of them,
+   * as px at that depth (the same sizes as before, from the camera that draws). Bones within BODY_BOX.ownNearM of the
+   * camera are left out. { x0, y0, x1, y1 } CSS px, or null while the arm is not drawn or no hand bone is in front of the
+   * camera. Worked out once per drawn frame. */
+  let tipHandOut = null, tipHandKey = '';
+  function handScreenBox() {
+    if (!(cssW > 0 && cssH > 0) || renderSerial === 0) return null;
+    const key = `${renderSerial}|${cssW}x${cssH}`;
+    if (key === tipHandKey) return tipHandOut;
+    tipHandKey = key; tipHandOut = null;
+    if (!armGroup.visible) return null;
+    const v = camera.matrixWorldInverse.elements, p = camera.projectionMatrix.elements, c = new THREE.Vector3();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, dMin = Infinity;
+    for (const rec of bones) {
+      if (!rec.mesh || !rec.mesh.visible || !HAND_SEGMENTS.includes(rec.segment)) continue;
+      const geo = rec.mesh.userData.nsFullGeometry || rec.mesh.geometry;
+      if (!geo || !geo.attributes || !geo.attributes.position) continue;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      geo.boundingBox.getCenter(c).applyMatrix4(rec.mesh.matrixWorld);
+      const cx = v[0] * c.x + v[4] * c.y + v[8] * c.z + v[12], cy = v[1] * c.x + v[5] * c.y + v[9] * c.z + v[13], cz = v[2] * c.x + v[6] * c.y + v[10] * c.z + v[14];
+      const d = -cz;
+      if (!(d > BODY_BOX.ownNearM)) continue;
+      const x = ((p[0] * cx + p[8] * cz) / d + 1) * 0.5 * cssW, y = (1 - (p[5] * cy + p[9] * cz) / d) * 0.5 * cssH;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (d < dMin) dMin = d;
+    }
+    if (!(dMin < Infinity)) return null;
+    const pad = (ARM_AVOID.handPadM * 0.5 * cssH * p[5]) / dMin; // (px: p[5] is 1 / tan of half the view angle; square px)
+    tipHandOut = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+    return tipHandOut;
+  }
   /* 20 November 2026 (package LAYOUT; the owner's standing wish for the strip's labels: sparse, and never over a body).
    * The labels kept clear of your left arm only, by shapes ns-app works out from the arm's fit as seen FROM THE EYE
    * (armAvoidShapes). Since the eye view's camera stands half a metre behind and above the eye (ns-camera EYE_DOLLY)
@@ -12389,6 +12542,21 @@ export function createScene({
    * everyFrames drawn frames while that goes on. An outline for placing words, not a silhouette. */
   const LABEL_BODY = Object.freeze({ cellPx: 4, fleshM: 0.025, nearM: 0.3, maxShare: 0.5, everyFrames: 4 });
   let labelBodyOut = null, labelBodyKey = '', labelBodyAt = -1e9, labelBodyGrid = null, labelBodyCols = 0, labelBodyRows = 0;
+  // (25 November 2026, READMOVE: the two pose counters the boxes were made for. A pose change alone did not lay the labels
+  // out again: the "Face and neck" pair, pushed 13 px aside by the fanned right hand of "Open right hand", stayed there
+  // after the hand had closed again, until the aim moved. layoutOverlay now lays the labels out again once the bodies
+  // have stood still for everyFrames frames after moving since the boxes were made. Not on every frame of the movement:
+  // laid out every few frames of its way back, the pair jumped four times in 0.7 s.)
+  // (27 November 2026, READMOVE: such a layout no longer moves a label nothing covers, labelsKeptStill; labelKeep holds
+  // the view the places were made in, the places shown and the bodies' boxes when the labels were last laid out freely.)
+  let labelBodyPoses = '', labelPosesSeen = '', labelPosesSince = 0;
+  const labelKeep = { view: '', prev: null, refBody: null };
+  let labelFreeKey = ''; // (28 November 2026, READMOVE: the labels' places laid out freely now, layoutOverlay)
+  function labelBodyStale() {
+    const k = `${bodyPoseSerial}|${armPoseSerial}`;
+    if (k !== labelPosesSeen) { labelPosesSeen = k; labelPosesSince = frameVis.tick; }
+    return labelBodyOut !== null && labelBodyPoses !== k && frameVis.tick - labelPosesSince >= LABEL_BODY.everyFrames;
+  }
   const labelBodyBox = new THREE.Box3(), labelBodyStats = { bones: 0, cells: 0, boxes: 0, ms: 0 };
   function bodyLabelBoxes() {
     if (!(cssW > 0 && cssH > 0) || !body.length) return null;
@@ -12398,7 +12566,7 @@ export function createScene({
     // boxes of the place where the camera comes to rest are made)
     if (labelBodyOut && frameVis.tick - labelBodyAt < LABEL_BODY.everyFrames) { overlayDirty = true; return labelBodyOut; }
     const t0 = nowMs();
-    labelBodyAt = frameVis.tick; labelBodyKey = key;
+    labelBodyAt = frameVis.tick; labelBodyKey = key; labelBodyPoses = `${bodyPoseSerial}|${armPoseSerial}`;
     const L = LABEL_BODY, cell = L.cellPx, cols = Math.ceil(cssW / cell), rows = Math.ceil(cssH / cell);
     if (!labelBodyGrid || cols !== labelBodyCols || rows !== labelBodyRows) { labelBodyGrid = new Uint8Array(cols * rows); labelBodyCols = cols; labelBodyRows = rows; }
     const G = labelBodyGrid; G.fill(0);
@@ -15192,6 +15360,182 @@ export function createScene({
    * { origin: [x, y, z], dir: [x, y, z] (unit) } or null. The same ray controlLayersAt picks along, so that with a free
    * pointer the look's own classifier can be asked about what is drawn under the pointer. */
   const aimRayPoint = new THREE.Vector3(), aimRayDir = new THREE.Vector3();
+  /** 27 November 2026 (READMOVE; a check of the places: cut once on the start view's picture, after a turn of the brain
+   * whole places left the picture or came out as slivers). The places fitted to the view (ns-brain VIEW_PLACES): once
+   * the brain's view has stood still for PLACE_FIT.settleFrames drawn frames after a change (the brain turned, rolled or
+   * carried, the other view, a new window size; in your own view not the look alone, which would cut them again under a
+   * resting aim), the strips are drawn into the cell grid with the camera as it draws now (ns-brain fitViewPlaces), the
+   * shown area labels' boxes left out, and the places go to the segmentation, which the look's picker reads; the hint
+   * bands and the beams' keys follow. In the other view the camera's place is part of the view (the look swings it round
+   * the body). In the same view the places are fitted again when the shown labels have moved (by 4 px or more) and stayed
+   * for labelFrames frames with the bodies still as long and no tip shown (the tutorial's end, a limb the player has
+   * placed), not while a movement or the tip beside a resting pointer pushes a label aside and back.
+   * 28 November 2026 (a check: labels that stay pushed aside after a movement has returned, which the labels' own rule
+   * allows, labelsKeptStill, had the places and the left-arm dots fitted again with no input aimed at them, and the spots
+   * of some movements then named a neighbour): moved labels fit the places again only when the labels' places laid out
+   * freely (labelFreeKey: the tutorial's card gone, a card come, a small area's ring shown) or the bodies themselves (by
+   * bodyPx or more: a limb the player has placed) differ from those at the last fit; and such a fit keeps every area's
+   * places that still give each place its share, a spot to point at and room in the picture, and the dots on them
+   * (ns-brain fitViewPlaces `keep`).
+   * 1 December 2026 (a check in windows about 800 px wide or less: a small area's ring, an info card and labels left
+   * moved after a movement each differ in the free layout too, so the places were still cut again while playing, and
+   * spots started a neighbour's movement): in the same view such labels fit the places again only when something that
+   * lasts differs as well from the last fit: the reading level, the tutorial's card (its step, or gone for good), or
+   * where the bodies rest after the player has placed a limb; and never while a movement runs (ns-brain PLACES_STAY,
+   * placesStayStep; the app tells the card, the bodies' rest and a running movement: setPlacesStay). A look, an aim, a
+   * press and a movement leave the places and the dots where they are. The tutorial's card counts for the labels that
+   * move with it only (in the frame its own box or a cue's changes, within PLACES_STAY.cardFrames of its step's change,
+   * placesStayMoved): the places are then fitted to the labels as last fitted (placeFit.boxes) with those, so a ring or
+   * an info card that holds other labels elsewhere at that time cuts nothing. A new view's fit is made once more when its
+   * labels move and stay within PLACES_STAY.viewFrames of it, before any movement has run in it (the status panel's line
+   * for the brain arrow just pressed goes when the pointer leaves the arrow, and the labels rise into its room). */
+  const PLACE_FIT = Object.freeze({ settleFrames: 6, labelFrames: 30, labelPx: 4, bodyPx: 8 });
+  const placeFit = { key: '', since: 0, done: '', labels: '', labelsSeen: '', labelsSince: 0, last: null, fits: 0, free: '', bodies: '', kept: 0, stay: null, card: null, rest: null, moving: false, lasting: { reading: '', tutorial: '', placed: null }, boxes: new Map(), prev: null };
+  /** 1 December 2026 (ns-brain PLACES_STAY): what the app knows of the things that last, each frame: `card`: the
+   * tutorial's card ('' when none shows), `rest`: where the bodies rest (numbers: the joints' places in degrees, the free
+   * hand's kept place in cm), `moving`: a movement is contracting, returning or lit. Without it the tutorial's goal
+   * (setGuideGoal) stands for the card and the bodies' rest is not known. */
+  function setPlacesStay(card, rest, moving) {
+    placeFit.card = typeof card === 'string' ? card : '';
+    placeFit.moving = moving === true;
+    if (rest && rest.length > 0) {
+      if (!placeFit.rest || placeFit.rest.length !== rest.length) placeFit.rest = new Float64Array(rest.length);
+      placeFit.rest.set(rest);
+    }
+    return true;
+  }
+  /** The lasting things now (ns-brain placesStayStep `lasting`; one record, filled again each time). */
+  function placeFitLasting() {
+    const L = placeFit.lasting;
+    if (labelAppRoot === undefined) labelAppRoot = overlay && typeof overlay.closest === 'function' ? overlay.closest('.ns-app') : null;
+    const r = labelAppRoot && typeof labelAppRoot.getAttribute === 'function' ? labelAppRoot.getAttribute('data-ns-read') : null;
+    L.reading = typeof r === 'string' ? r : '';
+    L.tutorial = placeFit.card !== null ? placeFit.card : guideGoalAttr;
+    L.placed = placeFit.rest;
+    return L;
+  }
+  /** The bodies' boxes as drawn now (bodyLabelBoxes), in steps of PLACE_FIT.bodyPx (28 November 2026). */
+  function placeFitBodiesKey() {
+    const b = bodyLabelBoxes(), q = v => Math.round(v / PLACE_FIT.bodyPx);
+    return Array.isArray(b) ? b.map(r => `${q(r.x0)},${q(r.y0)},${q(r.x1)},${q(r.y1)}`).join(';') : '';
+  }
+  const placeFitClip = new THREE.Matrix4();
+  function placeFitKey() {
+    const T = lastBrainTransform || {}, r = (v, k = 1e4) => (Number.isFinite(v) ? Math.round(v * k) : '-');
+    const pw = Array.isArray(T.pivotWorld) || (T.pivotWorld && T.pivotWorld.length === 3) ? Array.from(T.pivotWorld, v => r(v, 1e3)).join(',') : '-';
+    let k = `${cssW}x${cssH}|${r(T.orbitYaw)},${r(T.orbitPitch)},${r(T.orbitRoll)},${r(T.grabYaw)},${r(T.grabPitch)}|${pw}|${brainDistK}`;
+    if (camPose) k += `|third|${r(camera.position.x, 100)},${r(camera.position.y, 100)},${r(camera.position.z, 100)}`;
+    return k;
+  }
+  function placeFitLabelBoxes(ids = null) {
+    const out = [];
+    for (let i = 0; i < labelEls.length; i++) {
+      const L = labelEls[i], b = labelBoxes[i];
+      if (!L || !L.shownNow || !b || b.skip || ![b.x, b.y, b.w, b.h].every(Number.isFinite)) continue;
+      out.push({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w / 2, y1: b.y + b.h / 2 });
+      if (ids) ids.push(i); // (1 December 2026: each box's label, for the labels the tutorial's card moves)
+    }
+    return out;
+  }
+  /** The tutorial card's own boxes as last read from the page: the card and its cues (1 December 2026, PLACES_STAY). */
+  function placeFitCardKey() {
+    const q = v => Math.round(v / PLACE_FIT.labelPx);
+    let k = '';
+    for (const r of hudRectCache || []) if (r.prompt || r.cue) k += `${q(r.x0)},${q(r.y0)},${q(r.x1)},${q(r.y1)};`;
+    return k;
+  }
+  function placeFitLabelsKey(boxes) {
+    const q = v => Math.round(v / PLACE_FIT.labelPx);
+    return boxes.map(b => `${q(b.x0)},${q(b.y0)},${q(b.x1)},${q(b.y1)}`).join(';');
+  }
+  function fitPlacesNow(key = placeFit.key, { keep = false, why = null, card = false } = {}) {
+    camera.updateMatrixWorld(true); brainGroup.updateMatrixWorld(true);
+    placeFitClip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(brainGroup.matrixWorld);
+    // (1 December 2026, `card`: the labels as last fitted with those the tutorial's card moved, placeFit.boxes; else the
+    // labels as they stand, which then are the labels as fitted)
+    const ids = [], shown = placeFitLabelBoxes(ids);
+    if (!card) { placeFit.boxes.clear(); ids.forEach((id, k) => placeFit.boxes.set(id, shown[k])); }
+    const exclude = card ? Array.from(placeFit.boxes.values()) : shown;
+    let res;
+    const dots = markers.length ? markers.map(mk => mk.source) : null;
+    // (28 November 2026: in the same view, for labels that moved, the places that still do stay: ns-brain fitViewPlaces keep)
+    const kept = keep && segmentation.viewFit.places.size ? new Map(segmentation.viewFit.places) : null;
+    try { res = NsBrain.fitViewPlaces(segmentation, { clip: placeFitClip.elements, width: cssW, height: cssH, exclude, dots, keep: kept }); } catch (err) { placeFit.last = { error: String((err && err.message) || err) }; return false; }
+    const m = segmentation.viewFit.places;
+    m.clear();
+    for (const [id, p] of res.places) m.set(id, p);
+    // the left-arm dots move onto their places as fitted (the picker takes the same list: segmentation.viewFit.markers)
+    if (dots && Array.isArray(res.dots) && res.dots.length === markers.length) {
+      res.dots.forEach((mk, i) => moveMarker(markers[i], mk));
+      segmentation.viewFit.markers = res.dots;
+    }
+    segmentation.viewFit.serial++;
+    placeFit.fits++;
+    hintBands.clear(); hintKey = ''; // (the next setRegionHints draws the bands of the new places)
+    for (const e of hintMeshes.values()) for (const mesh of e.meshes) { brainGroup.remove(mesh); if (mesh.geometry) mesh.geometry.dispose(); }
+    hintMeshes.clear();
+    for (const rec of regions) rec.keys = actionKeys(rec.region, segmentation);
+    placeFit.labels = placeFitLabelsKey(shown); placeFit.labelsSeen = placeFit.labels;
+    placeFit.free = labelFreeKey; placeFit.bodies = placeFitBodiesKey();
+    // (a new view's fit, `keep` false: its labels that move and stay soon after, before a movement, fit it once more)
+    if (typeof NsBrain.placesStayFitted === 'function') placeFit.stay = NsBrain.placesStayFitted(placeFitLasting(), renderSerial, { view: !keep });
+    placeFit.prev = { ids, boxes: shown, card: placeFitCardKey() };
+    placeFit.last = { serial: segmentation.viewFit.serial, ms: Math.round(res.ms * 10) / 10, cells: res.cells, areas: res.places.size, kept: res.kept || 0, labels: exclude.length, labelBoxes: exclude, size: [cssW, cssH], key, why: Array.isArray(why) && why.length ? why.slice() : ['view'] };
+    return true;
+  }
+  function stepPlaceFit() {
+    if (!NsBrain.VIEW_PLACES || NsBrain.VIEW_PLACES.on === false || typeof NsBrain.fitViewPlaces !== 'function') return;
+    if (!regionMode || !brainTransformSet || !segmentation || !segmentation.viewFit || !(cssW > 0 && cssH > 0) || !brainGroup.visible) return;
+    const key = placeFitKey();
+    if (key !== placeFit.key) { placeFit.key = key; placeFit.since = renderSerial; return; }
+    if (renderSerial - placeFit.since < PLACE_FIT.settleFrames) return;
+    let why = null, cardFit = false;
+    if (placeFit.done === key) {
+      // (the same view: the labels have moved and stayed, the bodies still, and no tip beside the pointer, which moves the
+      // labels it comes near: a resting pointer's tip must not cut the places again under it)
+      const ids = [], shown = placeFitLabelBoxes(ids), lk = placeFitLabelsKey(shown);
+      let labels = 'fitted';
+      if (lk !== placeFit.labels) {
+        if (lk !== placeFit.labelsSeen || tipZone) { placeFit.labelsSeen = lk; placeFit.labelsSince = renderSerial; labels = 'moving'; }
+        else labels = renderSerial - placeFit.labelsSince < PLACE_FIT.labelFrames || frameVis.tick - labelPosesSince < PLACE_FIT.labelFrames ? 'moving' : 'stayed';
+      }
+      // (only labels pushed aside by bodies that have come back: the places stay, and these labels are taken as fitted)
+      const bodiesSame = labels !== 'stayed' || placeFitBodiesKey() === placeFit.bodies;
+      const layoutSame = bodiesSame && (labels !== 'stayed' || labelFreeKey === placeFit.free);
+      // (1 December 2026, ns-brain PLACES_STAY: and labels moved by what comes and goes by itself are taken as fitted
+      // too; the places are fitted again only when something that lasts differs from the last fit)
+      if (NsBrain.PLACES_STAY && NsBrain.PLACES_STAY.on !== false && typeof NsBrain.placesStayStep === 'function') {
+        // (the tutorial's card: the labels that move in the frame its own box, or a cue's, changes are its own; a step
+        // that changes neither, as when its line stands in the status panel with the lines that come and go, moves none)
+        const lasting = placeFitLasting(), now = { ids, boxes: shown, card: placeFitCardKey() };
+        const cardBox = Boolean(placeFit.prev) && placeFit.prev.card !== now.card;
+        const moved = cardBox ? NsBrain.placesStayMoved(placeFit.prev, now, PLACE_FIT.labelPx) : null;
+        placeFit.prev = now;
+        const st = NsBrain.placesStayStep(placeFit.stay, { frame: renderSerial, lasting, moving: placeFit.moving, labels, layoutSame, bodiesSame, cardBox, cardLabels: Boolean(moved) && moved.length > 0 });
+        placeFit.stay = st.seen;
+        if (st.card) for (const m of moved) { if (m.box) placeFit.boxes.set(m.id, m.box); else placeFit.boxes.delete(m.id); }
+        if (st.act === 'take') { placeFit.labels = lk; placeFit.kept++; }
+        if (st.act !== 'fit' && st.act !== 'fitCard') return;
+        why = st.why; cardFit = st.act === 'fitCard';
+      } else {
+        if (labels !== 'stayed') return;
+        if (layoutSame) { placeFit.labels = lk; placeFit.kept++; return; }
+      }
+    }
+    const same = placeFit.done === key;
+    placeFit.done = key;
+    fitPlacesNow(key, { keep: same, why, card: cardFit });
+  }
+  /** QA (27 November 2026, READMOVE, VIEW_PLACES): the last fit ({ serial, ms, cells, areas, kept, labels, size, key }) and
+   * the matrix it was made with (source mm to clip space, column-major), the label boxes left out, and the places; `kept`
+   * (28 November 2026): how often moved labels left the places as they were. 1 December 2026 (PLACES_STAY): the last
+   * fit's `why` (['view'], or what lasting differed: 'reading', 'tutorial', 'limb') and `stay`: the lasting things now. */
+  function placesFitted() {
+    const L = placeFitLasting();
+    return { last: placeFit.last, fits: placeFit.fits, kept: placeFit.kept, clip: Array.from(placeFitClip.elements), labels: placeFitLabelBoxes(),
+      stay: { reading: L.reading, tutorial: L.tutorial, placed: L.placed ? Array.from(L.placed) : null, moving: placeFit.moving },
+      places: segmentation && segmentation.viewFit ? Object.fromEntries(Array.from(segmentation.viewFit.places, ([id, p]) => [id, { axis: p.axis, cuts: Array.from(p.cuts), range: Array.from(p.range), deep: p.deep }])) : null };
+  }
   function rayAt(x, y) {
     if (!(cssW > 0 && cssH > 0 && Number.isFinite(x) && Number.isFinite(y))) return null;
     camera.updateMatrixWorld(true);
@@ -15200,6 +15544,17 @@ export function createScene({
     if (!(aimRayDir.lengthSq() > 0)) return null;
     aimRayDir.normalize();
     return { origin: [camera.position.x, camera.position.y, camera.position.z], dir: [aimRayDir.x, aimRayDir.y, aimRayDir.z] };
+  }
+  /** QA (27 November 2026, READMOVE): the left-arm dots as drawn now: [{ actionId, x, y (CSS px of the dot's centre),
+   * shown }]. */
+  function leftArmDotsPx() {
+    if (!(cssW > 0 && cssH > 0)) return null;
+    camera.updateMatrixWorld(true);
+    return markers.map(m => {
+      m.mesh.updateWorldMatrix(true, false);
+      const v = new THREE.Vector3().setFromMatrixPosition(m.mesh.matrixWorld).project(camera);
+      return { actionId: m.actionId, x: Math.round(((v.x + 1) * 0.5 * cssW) * 10) / 10, y: Math.round(((1 - v.y) * 0.5 * cssH) * 10) / 10, shown: m.mesh.visible && brainGroup.visible && v.z < 1 };
+    });
   }
   function controlLayersAt(x, y) {
     if (!(cssW > 0 && cssH > 0 && Number.isFinite(x) && Number.isFinite(y))) return null;
@@ -16222,6 +16577,7 @@ export function createScene({
     }
     if (tipZoneHeld && nowMs() >= tipZoneUntil) { tipZoneHeld = false; hudDirty = true; hudReadIn = 0; } // (the gone tip's hold ended)
     if (emapRootChanged()) { hudDirty = true; hudReadIn = 0; overlayDirty = true; } // (UI4: the map card came or went)
+    if (labelEls.length && labelBodyStale()) overlayDirty = true; // (READMOVE: the bodies moved since the labels' boxes were made)
     if (hudMo ? !overlayDirty && !hudDirty : !overlayDirty && hudReadIn > 0) { if (!hudMo) hudReadIn--; return; }
     overlayDirty = false;
     const reserve = infoPanelRect({ width: cssW, height: cssH });
@@ -16300,26 +16656,52 @@ export function createScene({
       // the eye (labelAvoidPx), which since the camera stands behind the eye lie away from the arm; those are used only
       // while the bodies' boxes cannot be made.
       const bodyBoxes = bodyLabelBoxes();
-      if (bodyBoxes) for (const r of bodyBoxes) obst.push(r);
-      else for (const r of labelAvoidPx().boxes) obst.push(r);
-      // R4-fix (F2): the small-area switched-on rings stay visible (labels keep clear of them).
-      for (const d of markDots.values()) if (d.shown && Number.isFinite(d.px) && Number.isFinite(d.py)) { const R = SMALL_MARK.sizePx / 2 + 3; obst.push({ x0: d.px - R, y0: d.py - R, x1: d.px + R, y1: d.py + R }); }
+      const bodyNow = (bodyBoxes || labelAvoidPx().boxes).map(r => ({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }));
+      const nBase = obst.length;
       const compact = cssW / cssH < 1 || cssW < 900;
       const maxShown = compact ? LABEL_LAYOUT.maxShownCompact : LABEL_LAYOUT.maxShown;
-      let pos = declutterLabels(items, { width: cssW, height: cssH, topPx, obstacles: obst, maxShown });
-      // R558 (hunt 2 limit): keep the labels off the mirror body's V tips as well (at 16:9 its left tip sat under the
-      // "Right leg" label), but only when every label that has a place without them still has one: the leg pair, which
-      // sits between the mirror body's feet, matters more than a partly covered tip.
-      const MSL = arrowSets.mirror;
-      if (MSL && MSL.shown && MSL.boxes) {
-        const n0 = obst.length;
-        for (const d of ARROW_DIRS) { const b = MSL.boxes[d]; if (b) obst.push({ x0: b.x0 - 4, y0: b.y0 - 4, x1: b.x1 + 4, y1: b.y1 + 4 }); }
-        if (obst.length > n0) {
-          const alt = declutterLabels(items, { width: cssW, height: cssH, topPx, obstacles: obst, maxShown });
-          // (and no label that sat cleanly without them is forced and faded with them: hunt 3)
-          if (alt.every((q, i) => (q.shown || !pos[i].shown) && !(q.faded && !pos[i].faded))) pos = alt;
+      // the labels' places with the bodies' boxes `bodies` and every other obstacle as it is now
+      const placeFor = bodies => {
+        obst.length = nBase;
+        for (const r of bodies) obst.push(r);
+        // R4-fix (F2): the small-area switched-on rings stay visible (labels keep clear of them).
+        for (const d of markDots.values()) if (d.shown && Number.isFinite(d.px) && Number.isFinite(d.py)) { const R = SMALL_MARK.sizePx / 2 + 3; obst.push({ x0: d.px - R, y0: d.py - R, x1: d.px + R, y1: d.py + R }); }
+        let pos = declutterLabels(items, { width: cssW, height: cssH, topPx, obstacles: obst, maxShown });
+        // R558 (hunt 2 limit): keep the labels off the mirror body's V tips as well (at 16:9 its left tip sat under the
+        // "Right leg" label), but only when every label that has a place without them still has one: the leg pair, which
+        // sits between the mirror body's feet, matters more than a partly covered tip.
+        const MSL = arrowSets.mirror;
+        if (MSL && MSL.shown && MSL.boxes) {
+          const n0 = obst.length;
+          for (const d of ARROW_DIRS) { const b = MSL.boxes[d]; if (b) obst.push({ x0: b.x0 - 4, y0: b.y0 - 4, x1: b.x1 + 4, y1: b.y1 + 4 }); }
+          if (obst.length > n0) {
+            const alt = declutterLabels(items, { width: cssW, height: cssH, topPx, obstacles: obst, maxShown });
+            // (and no label that sat cleanly without them is forced and faded with them: hunt 3)
+            if (alt.every((q, i) => (q.shown || !pos[i].shown) && !(q.faded && !pos[i].faded))) pos = alt;
+          }
         }
-      }
+        return pos;
+      };
+      // 27 November 2026 (READMOVE, labelsKeptStill): in the same view (the anchors, the label sizes and the window as
+      // they were), a label moves after a pose change only when a body part now covers it, or when it had been pushed
+      // aside and its own place is free again. `still`: the places had the bodies stayed as they were when the labels
+      // were last laid out freely. A new view lays them out afresh.
+      // (27 November 2026, a check: the bodies of a layout whose places the bodies' change did not alter, labelsKeptStill
+      // `settled`, were taken as the bodies "as they were" from then on. When the tip moved during "Flex left elbow" in a
+      // 700x900 window, the hand's raised place became that, and after the return the "Left arm" pair stayed 32 px off
+      // its place. Only a free layout sets them now.)
+      const view = `${cssW}x${cssH}|${topPx}|${maxShown}|${items.map(it => `${Number.isFinite(it.x) ? Math.round(it.x * 2) : '-'},${Number.isFinite(it.y) ? Math.round(it.y * 2) : '-'},${it.w},${it.h}`).join(';')}`;
+      let pos;
+      // (28 November 2026, READMOVE, PLACE_FIT: where the labels would stand laid out freely with the bodies and every other
+      // obstacle as they are now: the places are fitted again for moved labels only when this or the bodies differ from
+      // those of the last fit, stepPlaceFit)
+      const freeKey = q => `${view}#${q.map((r, i) => (r && r.shown ? `${i}:${Math.round(r.x / 4)},${Math.round(r.y / 4)}` : '')).join(';')}`;
+      if (labelKeep.prev && labelKeep.refBody && labelKeep.view === view) {
+        const still = placeFor(labelKeep.refBody), next = placeFor(bodyNow);
+        labelFreeKey = freeKey(next);
+        pos = labelsKeptStill({ items, prev: labelKeep.prev, next, still, bodyNow }).pos;
+      } else { pos = placeFor(bodyNow); labelKeep.refBody = bodyNow; labelFreeKey = freeKey(pos); }
+      labelKeep.view = view; labelKeep.prev = pos.map(q => ({ ...q }));
       for (let i = 0; i < labelEls.length; i++) {
         const L = labelEls[i], q = pos[i], b = labelBoxes[i];
         const shown = q.shown;
@@ -16865,6 +17247,7 @@ export function createScene({
     const tOverlay = nowMs();
     updateFaceLayer();
     layoutOverlay();
+    stepPlaceFit(); // (27 November 2026, READMOVE: the places fitted to the view, after the labels are laid out)
     lastArrowsMs = tOverlay - tArrows; lastOverlayMs = nowMs() - tOverlay;
     // R558 (FIRST_PERSON_BODY): the eye point in view space and how much of the rule applies this frame.
     updateFirstPersonBody();
@@ -17212,6 +17595,7 @@ export function createScene({
     setOrientationRects,
     overlayObstacles,
     bodyScreenBoxes, // R558 (hunt 2)
+    handScreenBox, // 2 December 2026: your own left hand as drawn, for the pointer's tip
     // R4-scene
     setArmEnvelope,
     setBrainHeld,
@@ -17235,7 +17619,7 @@ export function createScene({
     /** R5-mirror's name for it (round5/R5-mirror-NOTES.md 4.1: scene.setMirror(NM.mirrorTransform(state))). */
     setMirror: setMirrorView,
     mirrorState,
-    mirrorPartAt, graspTargetAt, controlLayersAt, rayAt, reconcileMirrorCarry, setHeldItem, setLimbFlash, setPartGlows,
+    mirrorPartAt, graspTargetAt, controlLayersAt, rayAt, leftArmDotsPx, placesFitted, setPlacesStay, reconcileMirrorCarry, setHeldItem, setLimbFlash, setPartGlows,
     collisionItems, collisionStats, mirrorMatrices, setMirrorCorrection, setMirrorReach, // R558 (Message 12): keep the three items apart
     mirrorPlacementNow,
     bodyKeepOut,
@@ -17345,6 +17729,7 @@ export function createScene({
         hudRects: { mode: hudMo ? 'observers' : 'poll', reads: hudReads, lagged: hudLagged, msTotal: Math.round(hudReadMs * 100) / 100 },
         leftArmRim: { ...leftArmRim }, regionBorder: { ...regionBorder }, areaInk: { ...areaInk }, glassFold: (({ token, ...gf }) => gf)(glassFold),
         cameraRange: { near: camera.near, far: camera.far, brainNearM: cameraRange.brainNearM, brainFarM: cameraRange.brainFarM, mirrorFarM: cameraRange.mirrorFarM, brainDistanceScale: brainDistK },
+        tipHand: (b => (b ? [b.x0, b.y0, b.x1, b.y1].map(v => Math.round(v)) : null))(handScreenBox()), // (2 December 2026: your own left hand as last drawn, the box the tip keeps off, CSS px)
         armShapes: labelAvoid ? { rects: labelAvoid.rects.map(r => [r.x0, r.y0, r.x1, r.y1].map(v => Math.round(v * 1e4) / 1e4)), ellipses: labelAvoid.ellipses.map(e => [e.cx, e.cy, e.rx, e.ry].map(v => Math.round(v * 1e4) / 1e4)) } : null,
         arrowHover: hoverDir, mirrorArrowHover: arrowHover && arrowHover.target === 'mirror' && !arrowHover.blocked ? arrowHover.dir : null, brainBoundsPx: arrowsShown ? { ...brainBoundsPx } : null,
         brainSeen: { share: brainSeenShare, boundsMeet: brainBoundsMeet }, // (UI3: what the lost-brain tips read)
@@ -17606,7 +17991,7 @@ export const ARM_AVOID = Object.freeze({ handPadM: 0.025, forearmRadiusM: 0.04, 
  * Screen regions of the posed arm for HUD avoidance, in viewport fractions (x right, y down): the hand/digit fit boxes'
  * projected bounding box (fit.cornersNdc of the hand and digit segments) padded, plus ellipses sampled along the forearm (wrist -> elbow) and upper
  * arm (elbow -> shoulder) capsules from fit.solution.wristCam / elbowCam. Points closer than minDepthM (the shoulder is
- * behind the camera) are skipped. An approximation for placing HUD text, not a tissue bound.
+ * behind the camera), hand corners as well, are skipped. An approximation for placing HUD text, not a tissue bound.
  * @returns {{ rects: Array<{x0,y0,x1,y1}>, ellipses: Array<{cx,cy,rx,ry}> }}
  */
 export function armAvoidShapes(fit, { aspect, fovYDeg = CAMERA.fovYDeg, shoulderCam = [-0.19, -0.24, 0.04], options = ARM_AVOID } = {}) {
@@ -17618,7 +18003,9 @@ export function armAvoidShapes(fit, { aspect, fovYDeg = CAMERA.fovYDeg, shoulder
   // corners, rig, viewport and hand-bound calculations are not changed by this visual candidate.
   const groups = new Map();
   for (const c of Array.isArray(fit.cornersNdc) ? fit.cornersNdc : []) {
-    if (!c || !(c.depth > 0) || !Number.isFinite(c.x) || !Number.isFinite(c.y) || !SEGMENTS.includes(c.segment) || c.segment === 'forearm' || c.segment === 'upperarm') continue;
+    // (2 December 2026: hand corners nearer the eye than minDepthM are skipped too, as the forearm's and upper arm's points
+    // are: with the hand swung in front of the eye, corners a millimetre ahead of it spread the box to x -6991..145049 px)
+    if (!c || !(c.depth >= o.minDepthM) || !Number.isFinite(c.x) || !Number.isFinite(c.y) || !SEGMENTS.includes(c.segment) || c.segment === 'forearm' || c.segment === 'upperarm') continue;
     if (!groups.has(c.segment)) groups.set(c.segment, []);
     groups.get(c.segment).push(c);
   }

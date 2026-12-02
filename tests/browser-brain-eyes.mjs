@@ -40,13 +40,30 @@ try {
     return route.abort();
   });
 
+  // 2 December 2026: the game draws with the copy of three.js built into its program (scene/example/play-<sha>.mjs),
+  // not with /vendor/three.module.js, so the Mesh class to observe is the game's own. three announces each Scene it
+  // makes to a __THREE_DEVTOOLS__ event target ('observe'); the scenes are kept so that the game's own class is found.
+  await page.addInitScript(() => {
+    const scenes = [], devtools = new EventTarget();
+    devtools.addEventListener('observe', event => { if (event.detail?.isScene) scenes.push(event.detail); });
+    window.__THREE_DEVTOOLS__ = devtools;
+    window.__nsObservedScenes = scenes;
+  });
   await page.goto(`http://${host}/scene/example/preview.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForURL('**/scene/example/preview.html');
   await page.waitForFunction(() => document.querySelector('#ns-app')?.dataset.nsPhase === 'playing');
 
   // Observe the two real scene meshes at render time without issuing any game commands from the page.
   await page.evaluate(async () => {
-    const { Mesh } = await import(new URL('../../vendor/three.module.js', location.href).href);
+    // The game's own Mesh class: the one an eyeball of the game's scenes is made from.
+    let eyeball = null;
+    for (const scene of window.__nsObservedScenes) scene.traverse(object => {
+      if (!eyeball && object.isMesh && object.userData.nsBrainPart === 'eyeball') eyeball = object;
+    });
+    let proto = eyeball && Object.getPrototypeOf(eyeball);
+    while (proto && proto.constructor.name !== 'Mesh') proto = Object.getPrototypeOf(proto);
+    if (!proto) throw new Error('no eyeball mesh of the game found in the scenes three announced');
+    const Mesh = proto.constructor;
     const eyes = new Map();
     const beforeRender = Mesh.prototype.onBeforeRender;
     Mesh.prototype.onBeforeRender = function (...args) {

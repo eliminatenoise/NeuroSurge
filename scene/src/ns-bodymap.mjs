@@ -23,9 +23,9 @@
 // [c0, c1] (nearest-centre cell: a non-overlapping control partition that tiles [0, 1] per hemisphere; use it for gaze
 // picking and region tint borders), shortLabel, displayGroup, pathway, laterality, noActionReason, caveat (one short
 // plain-language hedge restating the explanation's own qualifier, shown by the info overlay), and per action:
-// uCentre (representative control position used to pick an action inside a region; left-arm values are LEFT_ARM_ACTION_U,
-// which region-mode picking and the marker dots use), stabilizers, catalogRoles (existing MOVEMENT-MAP catalog keys,
-// left arm only), lateralBias, note.
+// uCentre (representative strip position of an action: the middle of an equal share of the core; left-arm values are
+// LEFT_ARM_ACTION_U), stabilizers, catalogRoles (existing MOVEMENT-MAP catalog keys, left arm only), lateralBias, note;
+// per region with two or more actions: places ({ axis, cuts, range }: where the look picks each action, ACTION_PLACES).
 //
 // Plain-language fields (round 3, R3-text; user R17 "simple so that anyone can understand", lead decision D3). Additive:
 // the technical label/effector/explanation/caveat/citations stay unchanged and are the "More detail" layer.
@@ -114,9 +114,9 @@ export const JOINT_SEMANTICS = deepFreeze({
   neck_flex: sem('neck flexion (chin down)', 'neck extension (chin up)', -60, 50, 'midline'),
   neck_rot: sem("rotation of the face toward the subject's LEFT", "rotation toward the subject's RIGHT", -80, 80, 'midline'),
   neck_side: sem("neck side bend (left ear toward the left shoulder)", "side bend toward the subject's RIGHT", -45, 45, 'midline'),
-  jaw_open: sem('mandible depression (mouth opens)', 'none (0 = closed, the source pose)', 0, 30, 'midline'),
+  jaw_open: sem('mandible depression (mouth opens)', 'none (0 = closed, the source pose; the start posture rests at 3, teeth a little apart)', 0, 30, 'midline'),
   jaw_side: sem("jaw side shift, chin toward the subject's LEFT (millimetres)", "side shift toward the subject's RIGHT", -10, 10, 'midline', 'mm'),
-  hyoid_elev: sem('swallow: hyoid lift display amplitude (0..20 lifts the hyoid bone up to 15 mm)', 'none (0 = rest)', 0, 20, 'midline', 'display_deg'),
+  hyoid_elev: sem('swallow: hyoid lift display amplitude (0..20 lifts the hyoid bone up to 15 mm)', 'hyoid pulled down below rest (0 = rest, -5 = 3.75 mm down)', -5, 20, 'midline', 'display_deg'),
   brow_raise: sem('brow raise display amplitude', 'brow lowering (frown) display amplitude', -20, 20, 'midline', 'display_deg'),
   eye_close: sem('eyelid closure display amplitude', 'eyes opened wide display amplitude', -20, 20, 'midline', 'display_deg'),
   nose_wrinkle: sem('nose wrinkling display amplitude', 'nostril flaring display amplitude', -20, 20, 'midline', 'display_deg'),
@@ -134,11 +134,13 @@ export const JOINT_SEMANTICS = deepFreeze({
   r_open: sem('right finger and thumb opening beyond the source pose (degrees of digit extension)', 'none', 0, 30, 'right'),
   r_thumb_flex: sem('right thumb flexion at the MCP and IP joints (net digit degrees)', 'right thumb extension', -20, 90, 'right'),
   r_thumb_opp: sem('right thumb CMC turn across the palm (opposition)', 'right thumb out away from the palm (abduction / reposition)', -15, 40, 'right'),
-  r_index_flex: sem('right index finger flexion (net digit degrees: MCP 90, PIP 105, DIP 85 at 90)', 'right index finger extension (MCP hyperextension)', -30, 90, 'right'),
+  // (25 November 2026, READMOVE: extension takes the finger to straight at all three joints, never past: ns-body
+  // BODY_JOINT_SHARES.finger; it was MCP hyperextension)
+  r_index_flex: sem('right index finger flexion (net digit degrees: MCP 90, PIP 105, DIP 85 at 90)', 'right index finger extension (to straight)', -30, 90, 'right'),
   r_middle_flex: sem('right middle finger flexion (net digit degrees)', 'right middle finger extension', -30, 90, 'right'),
   r_ring_flex: sem('right ring finger flexion (net digit degrees)', 'right ring finger extension', -30, 90, 'right'),
   r_little_flex: sem('right little finger flexion (net digit degrees)', 'right little finger extension', -30, 90, 'right'),
-  r_finger_spread: sem('right finger spread (MCP abduction away from the middle finger)', 'none (0 = fingers together, the source pose)', 0, 20, 'right'),
+  r_finger_spread: sem('right finger spread (MCP abduction away from the middle finger)', 'fingers pressed together (0 = the source pose, fingers a little apart)', -5, 20, 'right'),
   r_pronation: sem('right forearm pronation from the palm-forward source pose (palm turns back/down)', 'none (0 = supinated, the source pose)', 0, 160, 'right'),
   // R558 (Space dance; no motor-map action names these yet: the dance turns them).
   r_shoulder_rot: sem('right shoulder external rotation (the front of the upper arm turns outward)', 'internal rotation (turns inward)', -70, 90, 'right'),
@@ -527,7 +529,7 @@ const CONTENT = {
       { id: `${c.code}_knee_extend`, label: `Straighten ${c.S} knee`, joints: { [`knee_ext_${c.J}`]: 0 },
         agonists: sided(c.S, 'rectus femoris', 'vastus lateralis', 'vastus medialis', 'vastus intermedius'),
         antagonists: sided(c.S, 'biceps femoris', 'semitendinosus', 'semimembranosus'),
-        note: 'At the start pose the knee is already straight, so this shows the quadriceps without moving the knee; after a knee bend it straightens the knee again. Isometric force is not modelled.' }
+        note: 'At the start pose the knee is a little bent (6 degrees), so this straightens it to full extension, then it returns; the picture still draws it slightly bent at the end. After a knee bend it straightens the knee again. A knee already at full extension shows the quadriceps without moving; isometric force is not modelled.' }
     ],
     explanation: `Knee area for the ${c.S} leg, near the dorsal margin of the ${c.H} hemisphere between the foot and hip areas. ${LEG_PATHWAY(c)} The game simulates bending the ${c.S} knee (hamstrings) or straightening it (quadriceps). The knee lies in a ring of the concentric foot zone and overlaps the ankle and hip areas.`,
     citationKeys: ['PENFIELD1937', 'GORDON2023', 'UAMS_LOWER']
@@ -700,7 +702,7 @@ const CONTENT = {
         agonists: ['right brachialis', 'right biceps brachii', 'right brachioradialis'], antagonists: ['right triceps brachii', 'right anconeus'] },
       { id: 'lh_r_elbow_extend', label: 'Straighten right elbow', joints: { r_elbow_flex: 0 },
         agonists: ['right triceps brachii', 'right anconeus'], antagonists: ['right brachialis', 'right biceps brachii', 'right brachioradialis'],
-        note: 'At the start pose the right elbow is already straight, so this shows the triceps without moving the elbow; after an elbow bend it straightens the elbow again.' }
+        note: 'At the start pose the right elbow is a little bent (8 degrees), so this straightens it to full extension, then it returns; the picture still draws it slightly bent at the end. After an elbow bend it straightens the elbow again. An elbow already at full extension shows the triceps without moving.' }
     ],
     explanation: 'Elbow area for the RIGHT arm in the left hemisphere, dorsal (medial) to the wrist and hand areas. Crossed corticospinal fibres reach cervical motor neurons for the arm. The game simulates bending (brachialis, biceps, brachioradialis) or straightening (triceps, anconeus) the right elbow. Meier 2008 measured right-arm elbow movement in the left hemisphere dorsal to the hand, without separate flexion and extension centres.',
     citationKeys: ['MEIER2008', 'GORDON2023', 'UAMS_UPPER']
@@ -782,7 +784,12 @@ const CONTENT = {
       // the same four (close, open, spread, together). Release lowers flexor and extensor drive; it is not active
       // extension and not cortical silence (Motawar 2012), and "Open" already brings a closed hand back first (the
       // latch rule). The game arm's relax_release itself stays (the grip's own release uses it).
-      leftArm('open_hand', 'Open left hand', ['ED', 'EI', 'EDM', 'EPB', 'EPL'], ['FDS', 'FDP', 'FPB', 'FPL'], ['LUM', 'DI', 'PI'],
+      // 25 November 2026 (READMOVE, fault 1): the open hand ends straight, the fingers spread and the thumb out
+      // (ns-actions ACTION_TARGETS.open_hand), so the spreading muscles are agonists and the palmar interossei are reduced
+      // (ns-actions ROLE_JOINS lights them so). The card names exactly the muscles that light: the game arm's muscle
+      // catalog has no long thumb abductor, so the thumb's swing out is the short thumb extensor's (EPB) here (a check of
+      // the fix: the card named the long abductor, which never lit).
+      leftArm('open_hand', 'Open left hand', ['ED', 'EI', 'EDM', 'EPB', 'EPL', 'DI', 'ADM'], ['FDS', 'FDP', 'FPB', 'FPL', 'PI'], ['LUM'],
         null, null, 'Letting go of Space does not open the hand: it goes back to rest (natural release can be passive).'),
       leftArm('spread_fingers', 'Spread left fingers', ['DI', 'ADM'], ['PI'], ['ED', 'LUM']),
       // R558 (Messages 14 / 15 / 6): the anatomical opposite of spreading (palmar interossei), as on the right hand.
@@ -852,21 +859,28 @@ const CONTENT = {
     displayGroup: 'right_arm', pathway: 'corticospinal', laterality: 'contralateral_predominant',
     actions: [
       // R558 (Messages 14 / 15): the right hand moves each digit on its own (ns-body r_<digit>_flex); the whole-hand
-      // actions set all five. Closing: fingers MCP 90 / PIP 104 / DIP 85, thumb CMC 30 / MCP 50 / IP 80. Opening: MCP
-      // 30 into hyperextension, thumb IP 20, thumb out 15 (BODY_JOINT_SHARES; AAOS ranges).
+      // actions set all five. Closing: fingers MCP 90 / PIP 104 / DIP 85, thumb CMC 30 / MCP 50 / IP 80 (BODY_JOINT_SHARES;
+      // AAOS ranges). 25 November 2026 (READMOVE, fault 1): opening ends with the fingers straight at all three joints
+      // (never past), spread 20 and the thumb straight and out 15, as the left hand's open does: an opening hand fans.
+      // So the spreading muscles (dorsal interossei, abductor digiti minimi) and the long thumb abductor join its agonists
+      // and the palmar interossei its antagonists.
       { id: 'lh_r_grasp', label: 'Close right hand', joints: { r_thumb_flex: 90, r_thumb_opp: 30, r_index_flex: 90, r_middle_flex: 90, r_ring_flex: 90, r_little_flex: 90 },
         agonists: ['right flexor digitorum superficialis', 'right flexor digitorum profundus', 'right flexor pollicis longus', 'right flexor pollicis brevis', 'right opponens pollicis', 'right adductor pollicis'],
         antagonists: ['right extensor digitorum', 'right extensor indicis', 'right extensor pollicis longus', 'right extensor pollicis brevis'] },
-      { id: 'lh_r_open', label: 'Open right hand', joints: { r_thumb_flex: -20, r_thumb_opp: -15, r_index_flex: -30, r_middle_flex: -30, r_ring_flex: -30, r_little_flex: -30 },
-        agonists: ['right extensor digitorum', 'right extensor indicis', 'right extensor digiti minimi', 'right extensor pollicis longus', 'right extensor pollicis brevis'],
-        antagonists: ['right flexor digitorum superficialis', 'right flexor digitorum profundus', 'right flexor pollicis longus'] },
+      { id: 'lh_r_open', label: 'Open right hand', joints: { r_thumb_flex: -20, r_thumb_opp: -15, r_index_flex: -30, r_middle_flex: -30, r_ring_flex: -30, r_little_flex: -30, r_finger_spread: 20 },
+        agonists: ['right extensor digitorum', 'right extensor indicis', 'right extensor digiti minimi', 'right extensor pollicis longus', 'right extensor pollicis brevis',
+          'dorsal interossei of right hand', 'abductor digiti minimi of right hand', 'right abductor pollicis longus'],
+        antagonists: ['right flexor digitorum superficialis', 'right flexor digitorum profundus', 'right flexor pollicis longus', 'palmar interossei of right hand'],
+        stabilizers: ['lumbricals of right hand'] },
       { id: 'lh_r_spread', label: 'Spread right fingers', joints: { r_finger_spread: 20 },
         agonists: ['dorsal interossei of right hand', 'abductor digiti minimi of right hand'], antagonists: ['palmar interossei of right hand'],
         stabilizers: ['right extensor digitorum', 'lumbricals of right hand'] },
-      { id: 'lh_r_together', label: 'Bring right fingers together', joints: { r_finger_spread: 0 },
+      // 25 November 2026: to -5, past the source pose (whose fingers stand a little apart), as the left hand's
+      // fingers_together (mcp_abd -5); at 0 the movement ended where the hand rests and could only strike the stop
+      { id: 'lh_r_together', label: 'Bring right fingers together', joints: { r_finger_spread: -5 },
         agonists: ['palmar interossei of right hand'], antagonists: ['dorsal interossei of right hand', 'abductor digiti minimi of right hand'] }
     ],
-    explanation: 'Hand area (the hand knob) for the RIGHT hand in the left hemisphere: whole-hand closing, opening, spreading and bringing the fingers together. Crossed corticospinal fibres, including direct cortico-motoneuronal connections (Lemon 2008), reach the hand motor neurons. The game simulates the right hand, which starts straight out in front of you, closing into a fist or opening, and the fingers spreading (dorsal interossei, abductor digiti minimi) or closing together (palmar interossei). Right-hand studies in the left hemisphere find overlapping finger patterns (Arbuckle 2020), and even the hand knob crown carries whole-body tuning (Willett 2020).',
+    explanation: 'Hand area (the hand knob) for the RIGHT hand in the left hemisphere: whole-hand closing, opening, spreading and bringing the fingers together. Crossed corticospinal fibres, including direct cortico-motoneuronal connections (Lemon 2008), reach the hand motor neurons. The game simulates the right hand, which starts straight out in front of you, closing into a fist or opening (the fingers straight and fanned, the thumb out), and the fingers spreading (dorsal interossei, abductor digiti minimi) or closing together (palmar interossei). Right-hand studies in the left hemisphere find overlapping finger patterns (Arbuckle 2020), and even the hand knob crown carries whole-body tuning (Willett 2020).',
     citationKeys: ['ARBUCKLE2020', 'MEIER2008', 'LEMON2008', 'YOUSRY1997', 'WILLETT2020', 'DEO2026', 'UAMS_UPPER']
   }),
   r_little: () => ({
@@ -878,7 +892,7 @@ const CONTENT = {
       { id: 'lh_r_little_extend', label: 'Extend right little finger', joints: { r_little_flex: -30 },
         agonists: ['right extensor digitorum', 'right extensor digiti minimi'], antagonists: ['right flexor digitorum superficialis', 'right flexor digitorum profundus'] }
     ],
-    explanation: 'Little-finger area for the RIGHT hand, inside the hand zone of the left hemisphere, between the hand area and the ring finger in Penfield\'s medial-to-lateral sequence. Crossed corticospinal fibres reach the motor neurons of the long finger flexors and extensors. The game simulates bending the right little finger on its own (MCP 90, PIP about 105, DIP 85) or straightening it into 30 degrees of hyperextension at the knuckle (its own short flexor and opponens help the bend; extensor digiti minimi helps the straightening). Single-finger flexion and extension share strongly overlapping patterns in the left hemisphere (Arbuckle 2020), and the long finger flexor and extensor meshes are whole muscles, so their colour covers every finger and this separate spot is a representative placement.',
+    explanation: 'Little-finger area for the RIGHT hand, inside the hand zone of the left hemisphere, between the hand area and the ring finger in Penfield\'s medial-to-lateral sequence. Crossed corticospinal fibres reach the motor neurons of the long finger flexors and extensors. The game simulates bending the right little finger on its own (MCP 90, PIP about 105, DIP 85) or straightening it at all three joints (its own short flexor and opponens help the bend; extensor digiti minimi helps the straightening). Single-finger flexion and extension share strongly overlapping patterns in the left hemisphere (Arbuckle 2020), and the long finger flexor and extensor meshes are whole muscles, so their colour covers every finger and this separate spot is a representative placement.',
     citationKeys: ['ARBUCKLE2020', 'MEIER2008', 'PENFIELD1937', 'UAMS_UPPER']
   }),
   r_ring: () => ({
@@ -890,7 +904,7 @@ const CONTENT = {
       { id: 'lh_r_ring_extend', label: 'Extend right ring finger', joints: { r_ring_flex: -30 },
         agonists: ['right extensor digitorum'], antagonists: ['right flexor digitorum superficialis', 'right flexor digitorum profundus'] }
     ],
-    explanation: 'Ring-finger area for the RIGHT hand, inside the hand zone of the left hemisphere, between the little and middle fingers in Penfield\'s medial-to-lateral sequence. Crossed corticospinal fibres reach the motor neurons of the long finger flexors and extensors. The game simulates bending the right ring finger on its own (MCP 90, PIP about 105, DIP 85) or straightening it into 30 degrees of hyperextension at the knuckle. Single-finger flexion and extension share strongly overlapping patterns in the left hemisphere (Arbuckle 2020), and the long finger flexor and extensor meshes are whole muscles, so their colour covers every finger and this separate spot is a representative placement.',
+    explanation: 'Ring-finger area for the RIGHT hand, inside the hand zone of the left hemisphere, between the little and middle fingers in Penfield\'s medial-to-lateral sequence. Crossed corticospinal fibres reach the motor neurons of the long finger flexors and extensors. The game simulates bending the right ring finger on its own (MCP 90, PIP about 105, DIP 85) or straightening it at all three joints. Single-finger flexion and extension share strongly overlapping patterns in the left hemisphere (Arbuckle 2020), and the long finger flexor and extensor meshes are whole muscles, so their colour covers every finger and this separate spot is a representative placement.',
     citationKeys: ['ARBUCKLE2020', 'MEIER2008', 'PENFIELD1937', 'UAMS_UPPER']
   }),
   r_middle: () => ({
@@ -902,7 +916,7 @@ const CONTENT = {
       { id: 'lh_r_middle_extend', label: 'Extend right middle finger', joints: { r_middle_flex: -30 },
         agonists: ['right extensor digitorum'], antagonists: ['right flexor digitorum superficialis', 'right flexor digitorum profundus'] }
     ],
-    explanation: 'Middle-finger area for the RIGHT hand, inside the hand zone of the left hemisphere, between the ring and index fingers in Penfield\'s medial-to-lateral sequence. Crossed corticospinal fibres reach the motor neurons of the long finger flexors and extensors. The game simulates bending the right middle finger on its own (MCP 90, PIP about 105, DIP 85) or straightening it into 30 degrees of hyperextension at the knuckle. Single-finger flexion and extension share strongly overlapping patterns in the left hemisphere (Arbuckle 2020), and the long finger flexor and extensor meshes are whole muscles, so their colour covers every finger and this separate spot is a representative placement.',
+    explanation: 'Middle-finger area for the RIGHT hand, inside the hand zone of the left hemisphere, between the ring and index fingers in Penfield\'s medial-to-lateral sequence. Crossed corticospinal fibres reach the motor neurons of the long finger flexors and extensors. The game simulates bending the right middle finger on its own (MCP 90, PIP about 105, DIP 85) or straightening it at all three joints. Single-finger flexion and extension share strongly overlapping patterns in the left hemisphere (Arbuckle 2020), and the long finger flexor and extensor meshes are whole muscles, so their colour covers every finger and this separate spot is a representative placement.',
     citationKeys: ['ARBUCKLE2020', 'MEIER2008', 'PENFIELD1937', 'UAMS_UPPER']
   }),
   r_index: () => ({
@@ -914,7 +928,7 @@ const CONTENT = {
       { id: 'lh_r_index_extend', label: 'Extend right index finger', joints: { r_index_flex: -30 },
         agonists: ['right extensor digitorum', 'right extensor indicis'], antagonists: ['right flexor digitorum superficialis', 'right flexor digitorum profundus'] }
     ],
-    explanation: 'Index-finger area for the RIGHT hand, inside the hand zone of the left hemisphere, between the middle finger and the thumb in Penfield\'s medial-to-lateral sequence. Crossed corticospinal fibres reach the motor neurons of the long finger flexors and extensors. The game simulates bending the right index finger on its own (MCP 90, PIP about 105, DIP 85) or straightening it into 30 degrees of hyperextension at the knuckle (extensor indicis helps the straightening). Single-finger flexion and extension share strongly overlapping patterns in the left hemisphere (Arbuckle 2020), and the long finger flexor and extensor meshes are whole muscles, so their colour covers every finger and this separate spot is a representative placement.',
+    explanation: 'Index-finger area for the RIGHT hand, inside the hand zone of the left hemisphere, between the middle finger and the thumb in Penfield\'s medial-to-lateral sequence. Crossed corticospinal fibres reach the motor neurons of the long finger flexors and extensors. The game simulates bending the right index finger on its own (MCP 90, PIP about 105, DIP 85) or straightening it at all three joints (extensor indicis helps the straightening). Single-finger flexion and extension share strongly overlapping patterns in the left hemisphere (Arbuckle 2020), and the long finger flexor and extensor meshes are whole muscles, so their colour covers every finger and this separate spot is a representative placement.',
     citationKeys: ['ARBUCKLE2020', 'MEIER2008', 'PENFIELD1937', 'UAMS_UPPER']
   }),
   r_thumb: () => ({
@@ -1080,8 +1094,8 @@ const CONTENT = {
         agonists: [...both('masseter'), ...both('temporalis'), ...both('medial pterygoid')],
         antagonists: [...both('lateral pterygoid'), 'anterior belly of left digastric', 'anterior belly of right digastric'], lateralBias: c.S,
         note: c.face
-          ? `Masseter, temporalis and the medial pterygoid come from ${FACE_PACKET_NAME} and are coloured with the simulated display level; the jaw is closed at rest, so clenching shows no movement then, and after the jaw has opened it closes the jaw again; bite force is not modelled.`
-          : 'Masseter, temporalis and the medial pterygoid have no BodyParts3D 4.0 mesh, so clenching shows no colour; the jaw is closed at rest, so clenching shows no movement then, and after the jaw has opened it closes the jaw again; bite force is not modelled.' },
+          ? `Masseter, temporalis and the medial pterygoid come from ${FACE_PACKET_NAME} and are coloured with the simulated display level; at rest the teeth are a little apart, so clenching closes the jaw that last little way and it returns; bite force is not modelled.`
+          : 'Masseter, temporalis and the medial pterygoid have no BodyParts3D 4.0 mesh, so clenching shows no colour; at rest the teeth are a little apart, so clenching closes the jaw that last little way and it returns; bite force is not modelled.' },
       // R558 (Message 14): side shift 10 mm (a usual adult lateral excursion). The pterygoids of one side push the chin
       // to the OTHER side; the crossed hemisphere drives the opposite pterygoids more, so each hemisphere shifts the chin
       // toward its own side (a game choice from that crossed bias).
@@ -1111,17 +1125,18 @@ const CONTENT = {
     displayGroup: 'face', pathway: 'corticobulbar', laterality: 'bilateral',
     actions: [
       // R558 (Message 14, "swallowing / larynx"): the swallow lifts the hyoid (ns-body HYOID_LIFT, up to 15 mm); its
-      // opposite lowers it again (Message 6).
+      // opposite lowers it again. 25 November 2026: the opposite pulls the hyoid 3.75 mm below rest (-5), as the strap
+      // muscles below it can; at 0 it ended where the hyoid rests and could only strike that stop.
       { id: `${c.code}_swallow`, label: 'Swallow (lift the hyoid)', joints: { hyoid_elev: 20 },
         agonists: [...both('digastric'), 'anterior belly of left digastric', 'anterior belly of right digastric', 'posterior belly of left digastric',
           'posterior belly of right digastric', ...both('geniohyoid'), ...both('mylohyoid'), ...both('stylohyoid'), ...both('thyrohyoid')],
         antagonists: [...both('sternohyoid'), ...both('omohyoid'), ...both('sternothyroid')] },
-      { id: `${c.code}_throat_relax`, label: 'Lower the hyoid again', joints: { hyoid_elev: 0 },
+      { id: `${c.code}_throat_relax`, label: 'Pull the hyoid down', joints: { hyoid_elev: -5 },
         agonists: [...both('sternohyoid'), ...both('omohyoid'), ...both('sternothyroid')],
         antagonists: [...both('geniohyoid'), ...both('mylohyoid')],
-        note: 'Lowering lights the muscles below the hyoid (sternohyoid, omohyoid, sternothyroid) and moves the hyoid back to rest.' }
+        note: 'Pulling down lights the muscles below the hyoid (sternohyoid, omohyoid, sternothyroid) and moves the hyoid a little below rest, then it returns.' }
     ],
-    explanation: `Swallowing area of the ${c.H} hemisphere, at the lateral end of the strip after the tongue, where Penfield placed swallowing. Swallowing is represented in both hemispheres; the swallow itself is run by a pattern generator in the brainstem, so the cortex starts and shapes it rather than timing each muscle. In the game, a swallow lifts the hyoid bone up and forward by up to 15 mm (a display choice inside the usual adult excursion of about 1 to 2 cm) and colours the muscles above it (digastric, geniohyoid, mylohyoid, stylohyoid, thyrohyoid); lowering it colours the muscles that pull it back down (sternohyoid, omohyoid, sternothyroid). The tongue, the pharynx and the larynx have no mesh in this body. Gordon 2023 lists swallowing among the movements most preferred at inter-effector centres, so this area borders the inferior in-between region.`,
+    explanation: `Swallowing area of the ${c.H} hemisphere, at the lateral end of the strip after the tongue, where Penfield placed swallowing. Swallowing is represented in both hemispheres; the swallow itself is run by a pattern generator in the brainstem, so the cortex starts and shapes it rather than timing each muscle. In the game, a swallow lifts the hyoid bone up and forward by up to 15 mm (a display choice inside the usual adult excursion of about 1 to 2 cm) and colours the muscles above it (digastric, geniohyoid, mylohyoid, stylohyoid, thyrohyoid); pulling it down colours the muscles below it (sternohyoid, omohyoid, sternothyroid), which draw it a little below rest. The tongue, the pharynx and the larynx have no mesh in this body. Gordon 2023 lists swallowing among the movements most preferred at inter-effector centres, so this area borders the inferior in-between region.`,
     citationKeys: ['PENFIELD1937', 'GORDON2023', 'UAMS_HEADNECK']
   }),
   scan_inferior: c => ({
@@ -1204,7 +1219,7 @@ const REGION_CAVEATS = {
   nose: c => (c.face ? FACE_COLOUR_ONLY : NO_FACE_MUSCLES),
   lower_face: c => (c.face ? FACE_COLOUR_ONLY : NO_FACE_MUSCLES),
   lips: c => (c.face ? FACE_COLOUR_ONLY : NO_FACE_MUSCLES),
-  jaw: c => (c.face ? 'The jaw is closed at rest, so clenching moves it only after it has opened.' : 'The clenching muscles have no mesh, so clenching shows no colour; it moves the jaw only after it has opened.'),
+  jaw: c => (c.face ? 'At rest the teeth are a little apart, so clenching closes the jaw only that last little way.' : 'The clenching muscles have no mesh, so clenching shows no colour; at rest the teeth are a little apart, so it closes the jaw only that last little way.'),
   tongue: () => 'Tongue movement and tongue-muscle colour changes are not ready in this loaded rig.',
   throat: () => 'The brainstem runs the swallow; the pharynx and the larynx have no mesh.',
   scan_inferior: () => SCAN_CAVEAT
@@ -1448,6 +1463,9 @@ const PLAIN_REGION = {
 /** Everyday names of the muscle groups an action's lists name (the Latin names stay in agonists/antagonists). */
 const FINGER_BENDERS = 'finger and thumb muscles that close the hand';
 const FINGER_STRAIGHTENERS = 'finger and thumb muscles that straighten';
+// 25 November 2026 (READMOVE): the open hand also spreads the fingers and swings the thumb out
+const HAND_OPENERS = 'finger and thumb muscles that straighten, and small hand muscles that spread the fingers';
+const HAND_CLOSERS = 'finger and thumb muscles that close the hand, and small palm muscles that pull the fingers together';
 const PALM_DOWN_MUSCLES = 'forearm muscles that turn the palm down';
 const PALM_UP_MUSCLES = 'muscles that turn the palm up (including the biceps)';
 
@@ -1506,7 +1524,7 @@ const PLAIN_ACTION = {
   wrist_ulnar_deviation: () => ({ plainLabel: 'Bend left wrist toward the little finger', pull: 'wrist muscles on the little-finger side of the forearm', relax: 'wrist muscles on the thumb side' }),
   grasp_close: () => ({ plainLabel: 'Close left hand', pull: FINGER_BENDERS, relax: FINGER_STRAIGHTENERS }),
   relax_release: () => ({ plainLabel: 'Relax left grip', pull: 'none: the grip just lets go', relax: 'finger and thumb muscles that bend and that straighten' }),
-  open_hand: () => ({ plainLabel: 'Open left hand', pull: FINGER_STRAIGHTENERS, relax: FINGER_BENDERS }),
+  open_hand: () => ({ plainLabel: 'Open left hand', pull: HAND_OPENERS, relax: HAND_CLOSERS }),
   spread_fingers: () => ({ plainLabel: 'Spread left fingers', pull: 'small muscles between the finger bones, plus one for the little finger', relax: 'small palm muscles that pull the fingers together' }),
   fingers_together: () => ({ plainLabel: 'Bring left fingers together', pull: 'small palm muscles that pull the fingers together', relax: 'small muscles between the finger bones, plus one for the little finger' }),
   middle_flexion: () => ({ plainLabel: 'Bend left middle finger', pull: 'finger-bending muscles in the forearm and palm', relax: 'finger-straightening muscles' }),
@@ -1522,7 +1540,7 @@ const PLAIN_ACTION = {
   thumb_mcp_flexion: () => ({ plainLabel: 'Bend left thumb at the knuckle', pull: 'a short thumb muscle in the palm that bends it', relax: 'a thumb muscle that straightens it' }),
   thumb_mcp_extension: () => ({ plainLabel: 'Straighten left thumb at the knuckle', pull: 'a thumb muscle that straightens it', relax: 'a short thumb muscle in the palm that bends it' }),
   r_grasp: () => ({ plainLabel: 'Close right hand', pull: FINGER_BENDERS, relax: FINGER_STRAIGHTENERS }),
-  r_open: () => ({ plainLabel: 'Open right hand', pull: FINGER_STRAIGHTENERS, relax: FINGER_BENDERS }),
+  r_open: () => ({ plainLabel: 'Open right hand', pull: HAND_OPENERS, relax: HAND_CLOSERS }),
   r_spread: () => ({ plainLabel: 'Spread right fingers', pull: 'small muscles between the finger bones, plus one for the little finger', relax: 'small palm muscles that pull the fingers together' }),
   r_together: () => ({ plainLabel: 'Bring right fingers together', pull: 'small palm muscles that pull the fingers together', relax: 'small muscles between the finger bones, plus one for the little finger' }),
   r_little_flex: () => ({ plainLabel: 'Bend right little finger', pull: 'finger-bending muscles in the forearm and palm, and two small little-finger muscles', relax: 'finger-straightening muscles' }),
@@ -1562,7 +1580,7 @@ const PLAIN_ACTION = {
   jaw_shift_right: () => ({ plainLabel: 'Move jaw to the right', pull: 'the deep chewing muscles on the left side (pterygoids)', relax: 'the deep chewing muscles on the right side' }),
   jaw_shift_left: () => ({ plainLabel: 'Move jaw to the left', pull: 'the deep chewing muscles on the right side (pterygoids)', relax: 'the deep chewing muscles on the left side' }),
   swallow: () => ({ plainLabel: 'Swallow', pull: 'muscles under the chin that lift the throat bone (digastric, geniohyoid, mylohyoid, stylohyoid, thyrohyoid)', relax: 'strap muscles below the throat bone (sternohyoid, omohyoid, sternothyroid)' }),
-  throat_relax: () => ({ plainLabel: 'Lower the throat bone again', pull: 'strap muscles below the throat bone (sternohyoid, omohyoid, sternothyroid)', relax: 'muscles under the chin' }),
+  throat_relax: () => ({ plainLabel: 'Pull the throat bone down', pull: 'strap muscles below the throat bone (sternohyoid, omohyoid, sternothyroid)', relax: 'muscles under the chin' }),
   jaw_clench: c => ({ plainLabel: 'Clench the jaw', pull: c.face ? 'jaw-closing (chewing) muscles (masseter, temporalis)' : 'jaw-closing (chewing) muscles', relax: c.face ? 'muscles under the chin and one deep chewing muscle (digastric, pterygoid)' : 'muscles under the chin and one deep chewing muscle' }),
 };
 
@@ -1794,8 +1812,8 @@ const PLAIN_DETAIL = {
       '(left hemisphere), between the hand area and the ring finger in Penfield’s order (medial-to-lateral sequence). Its fibres cross over and reach the ' +
       'nerve cells for the long muscles that bend and straighten the fingers (crossed corticospinal fibres, motor neurons, ' +
       'long finger flexors and extensors). In the game, ' + SIM_SIGNAL + ' bends the right little finger on its own (knuckle 90 ' +
-      'degrees, middle joint about 105, end joint 85; MCP, PIP, DIP) or straightens it, 30 degrees past straight at the ' +
-      'knuckle (hyperextension). Its own short flexor and opponens help the bend, and extensor digiti minimi helps the straightening. In the brain’s left half, bending and straightening one finger use strongly ' +
+      'degrees, middle joint about 105, end joint 85; MCP, PIP, DIP) or straightens it at all ' +
+      'three joints. Its own short flexor and opponens help the bend, and extensor digiti minimi helps the straightening. In the brain’s left half, bending and straightening one finger use strongly ' +
       'overlapping patterns (single-finger flexion and extension; Arbuckle 2020). The long finger muscles are whole ' +
       'muscles (finger flexor and extensor meshes), so their colour covers every finger, and this separate spot is a ' +
       'rough placement (representative).'
@@ -1805,8 +1823,8 @@ const PLAIN_DETAIL = {
       '(left hemisphere), between the little and middle fingers in Penfield’s order (medial-to-lateral sequence). Its fibres cross over and reach the ' +
       'nerve cells for the long muscles that bend and straighten the fingers (crossed corticospinal fibres, motor neurons, ' +
       'long finger flexors and extensors). In the game, ' + SIM_SIGNAL + ' bends the right ring finger on its own (knuckle 90 ' +
-      'degrees, middle joint about 105, end joint 85; MCP, PIP, DIP) or straightens it, 30 degrees past straight at the ' +
-      'knuckle (hyperextension). In the brain’s left half, bending and straightening one finger use strongly ' +
+      'degrees, middle joint about 105, end joint 85; MCP, PIP, DIP) or straightens it at all ' +
+      'three joints. In the brain’s left half, bending and straightening one finger use strongly ' +
       'overlapping patterns (single-finger flexion and extension; Arbuckle 2020). The long finger muscles are whole ' +
       'muscles (finger flexor and extensor meshes), so their colour covers every finger, and this separate spot is a ' +
       'rough placement (representative).'
@@ -1816,8 +1834,8 @@ const PLAIN_DETAIL = {
       '(left hemisphere), between the ring and index fingers in Penfield’s order (medial-to-lateral sequence). Its fibres cross over and reach the ' +
       'nerve cells for the long muscles that bend and straighten the fingers (crossed corticospinal fibres, motor neurons, ' +
       'long finger flexors and extensors). In the game, ' + SIM_SIGNAL + ' bends the right middle finger on its own (knuckle 90 ' +
-      'degrees, middle joint about 105, end joint 85; MCP, PIP, DIP) or straightens it, 30 degrees past straight at the ' +
-      'knuckle (hyperextension). In the brain’s left half, bending and straightening one finger use strongly ' +
+      'degrees, middle joint about 105, end joint 85; MCP, PIP, DIP) or straightens it at all ' +
+      'three joints. In the brain’s left half, bending and straightening one finger use strongly ' +
       'overlapping patterns (single-finger flexion and extension; Arbuckle 2020). The long finger muscles are whole ' +
       'muscles (finger flexor and extensor meshes), so their colour covers every finger, and this separate spot is a ' +
       'rough placement (representative).'
@@ -1827,8 +1845,8 @@ const PLAIN_DETAIL = {
       '(left hemisphere), between the middle finger and the thumb in Penfield’s order (medial-to-lateral sequence). Its fibres cross over and reach the ' +
       'nerve cells for the long muscles that bend and straighten the fingers (crossed corticospinal fibres, motor neurons, ' +
       'long finger flexors and extensors). In the game, ' + SIM_SIGNAL + ' bends the right index finger on its own (knuckle 90 ' +
-      'degrees, middle joint about 105, end joint 85; MCP, PIP, DIP) or straightens it, 30 degrees past straight at the ' +
-      'knuckle (hyperextension). Extensor indicis helps the straightening. In the brain’s left half, bending and straightening one finger use strongly ' +
+      'degrees, middle joint about 105, end joint 85; MCP, PIP, DIP) or straightens it at all ' +
+      'three joints. Extensor indicis helps the straightening. In the brain’s left half, bending and straightening one finger use strongly ' +
       'overlapping patterns (single-finger flexion and extension; Arbuckle 2020). The long finger muscles are whole ' +
       'muscles (finger flexor and extensor meshes), so their colour covers every finger, and this separate spot is a ' +
       'rough placement (representative).'
@@ -2002,17 +2020,21 @@ const PLAIN_NOTE = {
   // R558 (Messages 47 and 48): no ground under the legs; the knee bends all the way with the thigh level.
   knee_flex: () => 'Your thigh stays where it is and your lower leg swings down and back under it, all the way. ' +
     'The game has no ground under your legs.',
-  knee_extend: () => 'Your knee starts straight, so at first this shows the front thigh muscles (quadriceps) without moving ' +
-    'your leg. After you bend the knee, it straightens the knee again. Muscle force without movement is not modelled (isometric force).',
-  r_elbow_extend: () => 'Your right elbow starts straight, so at first this shows the muscle at the back of the arm (triceps) ' +
-    'without moving the elbow. After you bend the elbow, it straightens the elbow again.',
+  // 26 November 2026 (READMOVE): "Straighten knee" and "Straighten right elbow" now move the limb from the start (ns-body
+  // softBendRelease); these notes said they did not.
+  knee_extend: () => 'Your knee starts a little bent, so this straightens it with the front thigh muscles (quadriceps), ' +
+    'then it returns. The game still draws it slightly bent at the end. After you bend the knee, it straightens the knee again. ' +
+    'If your knee is already straight, the muscles only light: muscle force without movement is not modelled (isometric force).',
+  r_elbow_extend: () => 'Your right elbow starts a little bent, so this straightens it with the muscle at the back of the arm ' +
+    '(triceps), then it returns. The game still draws it slightly bent at the end. After you bend the elbow, it straightens ' +
+    'the elbow again. If your elbow is already straight, the muscle only lights.',
   pronation: () => 'The three forearm-turning muscles (pronator teres, pronator quadratus and supinator) are not in the ' +
     'game’s movement map (no catalog key in MOVEMENT-MAP r2; ns-assets maps them to null). While the forearm turns, the ' +
     'game colours these three 3D muscles by name, in the same colours (simulated display level; meshes). They are not ' +
     'movement-map muscles.',
   supination: () => 'The biceps turns the palm up strongly, mainly when the elbow is bent (biceps brachii is a powerful ' +
     'supinator mainly when the elbow is flexed; UAMS).',
-  r_supinate: () => 'This turns your right palm up, then it turns back. With the palm already up, it strikes its stop and you see a short twitch.',
+  r_supinate: () => 'This turns your right palm up, then it turns back. When the limbs\u2019 turn has left the palm right up, it does not turn further.',
   ankle_invert: () => 'One turning line through the ankle stands in for the joints below it (subtalar and midtarsal).',
   ankle_evert: () => 'One turning line through the ankle stands in for the joints below it (subtalar and midtarsal).',
   hip_flex: () => 'With a straight knee, the muscles at the back of the thigh would stop the lift early (hamstrings), so the ' +
@@ -2034,7 +2056,7 @@ const PLAIN_NOTE = {
   jaw_shift_right: () => JAW_SHIFT_PLAIN,
   jaw_shift_left: () => JAW_SHIFT_PLAIN,
   throat_relax: () => 'The strap muscles below the throat bone light up (sternohyoid, omohyoid, sternothyroid), and the throat bone ' +
-    '(hyoid) moves back to rest.',
+    '(hyoid) moves a little below rest, then returns.',
   wrist_radial_deviation: () => LEFT_WRIST_SIDE_PLAIN,
   wrist_ulnar_deviation: () => LEFT_WRIST_SIDE_PLAIN,
   grasp_close: () => 'When the hand makes a fist, the game lowers the displayed activity of the muscles that straighten the fingers. ' +
@@ -2058,11 +2080,84 @@ const PLAIN_NOTE = {
   jaw_clench: c => (c.face
     ? 'The jaw-closing muscles come from an extra set of 3D face muscles (masseter, temporalis and the medial pterygoid; ' +
       'the face-muscle packet, face-muscles-r1). They are coloured with the made-up level (simulated display level). The ' +
-      'jaw is closed at rest, so clenching shows no movement then. After the jaw has opened, clenching closes it again. Bite force is not modelled.'
+      'teeth are a little apart at rest, so clenching closes the jaw that last little way, then it returns. Bite force is not modelled.'
     : 'The clenching muscles have no 3D shape (masseter, temporalis and the medial pterygoid have no ' +
-      'BodyParts3D 4.0 mesh). So clenching shows no colour. The jaw is closed at rest, so clenching shows no movement then. After the jaw has opened, clenching closes it again. Bite ' +
+      'BodyParts3D 4.0 mesh). So clenching shows no colour. The teeth are a little apart at rest, so clenching closes the jaw that last little way, then it returns. Bite ' +
       'force is not modelled.'),
 };
+
+/**
+ * 26 November 2026 (hunt of update 78, finding 6: "Pull left foot up" was about 27 square px at the start view against
+ * "Curl left big toe" at 1476, and a 7 px grid of the strip met no place for 7 of 142 movements). Where each movement of
+ * an area is picked by the look (ns-brain regionActionAt; region field `places`). Every movement now gets an EQUAL SHARE
+ * OF ITS AREA AS DRAWN at the start view: the cuts are the area's i/n quantiles of its drawn pixels at 1600x900, as the
+ * game's own picker classifies them (the gaps and the left-arm dots left out).
+ *  axis 'y': the cuts run ACROSS the gyrus, on the point's source y (front to back, mm), so each movement is a tile that
+ *  runs the whole length of its area, the first movement at the lowest y; 'y' also shares the medial wall, where y
+ *  varies too. axis 's': along the strip coordinate, for the lips and the throats, which the start view sees edge-on (cut
+ *  across, their places would be slivers).
+ *  range: the area's drawn span on that axis (1st to 99th percentile of those pixels): the width of its first and last
+ *  place, for the in-area hold (ns-brain PLACE_HOLD) and the place's middle.
+ * Before, the core was cut into equal parts of s, and those are far from equal on the screen: the whole medial wall has s
+ * 0 and went to the first toe movement (1757 px2), the crest's bend made the ankle's first quarter a 1 to 2 px line
+ * (21 px2), and the slice gap took 28 % of an area's first and last share. Measured with the game's own picker at the
+ * start view, every movement now has at least 15 % of its area and at least 150 px2 at 1600x900, except the right throat's
+ * two (about 124 each: that whole area is a 249 px2 sliver at the start view). The area outlines are unchanged. A display
+ * control rule on one atlas brain and one view, not a cortical location: recompute it when the atlas mesh, the strip
+ * coordinate or the start view changes (tests/browser-places.mjs measures it in the game).
+ * 27 November 2026 (READMOVE): the game now fits the places to the view it shows each time that view settles, the area
+ * labels drawn over the strip left out (ns-brain VIEW_PLACES, fitViewPlaces); fitted to the start view without labels
+ * they are this table to within 3 % of each area's drawn range (tests/view-places.test.mjs). This table stands until the
+ * first fit, and for an area that shows less than a cell per movement.
+ */
+export const ACTION_PLACES = deepFreeze({
+  rh_toes: { axis: 'y', cuts: [-51.39, -47.47, -44.23], range: [-56.94, -40.68] },
+  rh_ankle: { axis: 'y', cuts: [-45.91, -43.17, -40.96], range: [-56.45, -39.5] },
+  rh_knee: { axis: 'y', cuts: [-47.98], range: [-57.43, -40.35] },
+  rh_hip: { axis: 'y', cuts: [-55.15, -52.86, -49.61, -46.52, -43.6], range: [-57.76, -41.15] },
+  rh_trunk: { axis: 'y', cuts: [-58.28, -55.16, -52.21], range: [-60.91, -48.01] },
+  rh_shoulder: { axis: 'y', cuts: [-59.29, -56.14, -53.02], range: [-62.08, -50.06] },
+  rh_elbow: { axis: 'y', cuts: [-56.31], range: [-62.75, -49.24] },
+  rh_forearm: { axis: 'y', cuts: [-55.81], range: [-63.26, -48.27] },
+  rh_wrist: { axis: 'y', cuts: [-59.78, -55.06, -49.75], range: [-63.59, -46.96] },
+  rh_hand: { axis: 'y', cuts: [-57.95, -53.82, -50.06], range: [-63.59, -46.79] },
+  rh_little: { axis: 'y', cuts: [-53.16], range: [-63.75, -47.42] },
+  rh_ring: { axis: 'y', cuts: [-58.93], range: [-65.13, -48.23] },
+  rh_middle: { axis: 'y', cuts: [-62.28], range: [-67.34, -50.66] },
+  rh_index: { axis: 'y', cuts: [-65.65], range: [-69.9, -53.95] },
+  rh_thumb: { axis: 'y', cuts: [-71.47, -69.23, -63.79], range: [-74.59, -57.75] },
+  rh_neck: { axis: 'y', cuts: [-77.73, -75.11, -71.81], range: [-81.09, -65.29] },
+  rh_brow: { axis: 'y', cuts: [-87.68], range: [-95.72, -73.54] },
+  rh_eyelid: { axis: 'y', cuts: [-89.78], range: [-93.69, -80.41] },
+  rh_nose: { axis: 'y', cuts: [-89.61], range: [-94.24, -82.93] },
+  rh_lower_face: { axis: 'y', cuts: [-91.28], range: [-94.64, -83.47] },
+  rh_lips: { axis: 's', cuts: [0.75064, 0.76046, 0.76931, 0.77793], range: [0.73907, 0.78675] },
+  rh_jaw: { axis: 'y', cuts: [-99, -97.48], range: [-101.66, -95.25] },
+  rh_throat: { axis: 's', cuts: [0.93938], range: [0.92396, 0.96051] },
+  lh_toes: { axis: 'y', cuts: [-52.01, -48.05, -45.05], range: [-56.78, -41.24] },
+  lh_ankle: { axis: 'y', cuts: [-45.9, -43.34, -41.25], range: [-56.29, -39.5] },
+  lh_knee: { axis: 'y', cuts: [-46.28], range: [-57.27, -40.36] },
+  lh_hip: { axis: 'y', cuts: [-55.31, -52.05, -48.96, -46.36, -43.61], range: [-57.6, -41.01] },
+  lh_trunk: { axis: 'y', cuts: [-57.7, -54.83, -52.05], range: [-59.91, -48.03] },
+  lh_shoulder: { axis: 'y', cuts: [-60.08, -58.29, -56.31, -54.17, -52.21], range: [-61.24, -50.07] },
+  lh_elbow: { axis: 'y', cuts: [-57.3], range: [-62.42, -49.72] },
+  lh_forearm: { axis: 'y', cuts: [-56.47], range: [-62.95, -48.93] },
+  lh_wrist: { axis: 'y', cuts: [-60.45, -55.81, -51.21], range: [-63.42, -47.46] },
+  lh_hand: { axis: 'y', cuts: [-58.78, -54.15, -50.07], range: [-63.59, -46.81] },
+  lh_little: { axis: 'y', cuts: [-52.34], range: [-63.59, -47.28] },
+  lh_ring: { axis: 'y', cuts: [-57.27], range: [-64.62, -48.07] },
+  lh_middle: { axis: 'y', cuts: [-61.44], range: [-67, -49.86] },
+  lh_index: { axis: 'y', cuts: [-64.97], range: [-69.4, -52.63] },
+  lh_thumb: { axis: 'y', cuts: [-70.95, -68.38, -63.62], range: [-73.54, -55.59] },
+  lh_neck: { axis: 'y', cuts: [-76.69, -74.24, -70.78], range: [-80.38, -60.59] },
+  lh_brow: { axis: 'y', cuts: [-86.88], range: [-95.53, -71.45] },
+  lh_eyelid: { axis: 'y', cuts: [-89.76], range: [-95.17, -78.28] },
+  lh_nose: { axis: 'y', cuts: [-90.33], range: [-94.04, -83.28] },
+  lh_lower_face: { axis: 'y', cuts: [-88.44], range: [-94.24, -82.93] },
+  lh_lips: { axis: 's', cuts: [0.75263, 0.76447, 0.77358, 0.78088], range: [0.73927, 0.787] },
+  lh_jaw: { axis: 'y', cuts: [-97.49, -95.97], range: [-100.52, -90.96] },
+  lh_throat: { axis: 's', cuts: [0.93697], range: [0.92423, 0.96071] }
+});
 
 // ---------------------------------------------------------------------------------------------
 // Build
@@ -2076,10 +2171,9 @@ function buildRegions({ faceLoaded = false } = {}) {
       const body = CONTENT[key](c);
       const { core, extent, centre } = LAYOUT[hemisphere][key];
       const actions = body.actions.map((a, i) => {
-        // R558: every action (left arm included) owns an equal share of its region's CORE, in list order, and uCentre
-        // is the middle of that share; nearest-uCentre picking (actionAtU) and ns-brain regionActionAt's equal split of
-        // the core therefore agree, and every action is reachable (the old equal split of the wider EXTENT left the
-        // first and last of three or more actions almost or entirely outside the core, e.g. "Raise right arm up").
+        // R558: uCentre is the middle of an equal share of the region's CORE, in list order (the strip position the
+        // electrical map's keys and actionAtU use). 26 November 2026: where an area has ACTION_PLACES (every area with
+        // two or more movements), the look picks by those places instead (equal drawn shares; ns-brain regionActionAt).
         const uCentre = Number((core[0] + ((i + 0.5) / body.actions.length) * (core[1] - core[0])).toFixed(5));
         const full = {
           id: a.id, label: a.label, armActionId: a.armActionId || null, joints: { ...a.joints },
@@ -2124,6 +2218,8 @@ function buildRegions({ faceLoaded = false } = {}) {
         laterality: body.laterality
       };
       if (body.noActionReason) region.noActionReason = body.noActionReason;
+      const place = ACTION_PLACES[region.id];
+      if (place && place.cuts.length === actions.length - 1) region.places = { axis: place.axis, cuts: [...place.cuts], range: [...place.range] };
       if (REGION_CAVEATS[key]) region.caveat = REGION_CAVEATS[key](c);
       if (!PLAIN_REGION[key]) throw new Error(`ns:bodymap_plain: no plain text for region ${key}`);
       const pr = PLAIN_REGION[key](c);
@@ -2162,6 +2258,7 @@ export function buildBodyMotorMap({ faceLoaded = false } = {}) {
     centre: 'Representative region position (u). Equals the extent midpoint.',
     core: 'Nearest-centre cell: a non-overlapping control partition per hemisphere tiling [0, 1]; use it for gaze picking and region borders. It equals the ns-brain regionOwnerAt rule (nearest extent centre among containing extents).',
     extent: 'Overlapping display field, symmetric about the centre and covering the whole core plus an overlap margin; use it for soft activity spread. Overlap is intentional.',
+    places: 'Where the look picks each movement inside an area (ACTION_PLACES): equal shares of the area as drawn at the start view, cut front to back across the gyrus (the lips and throats along the strip); the game fits them again to each view it shows, the area labels left out (ns-brain VIEW_PLACES). A display control rule, not a cortical location.',
     joints: 'Degrees from the BodyParts3D source pose (anatomical position); see JOINT_SEMANTICS. Left-arm actions have joints {} and use armActionId.',
     laterality: 'right hemisphere -> left body side; left hemisphere -> right body side; bodySide midline marks bilateral/axial effectors.',
     surface: 'The visible crown is largely BA6 (premotor); BA4 lies mostly in the anterior bank of the central sulcus and is not shown separately.',
@@ -2299,6 +2396,16 @@ const PART_WORDS = new Set([
 export function normalizeMuscleName(name) {
   return String(name || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
 }
+// (2 December 2026, start-up memory) the word set of each name, made once: building the body compares every catalogue
+// name with every map muscle, about a hundred thousand comparisons that each split, filtered and lower-cased both names
+// again. The sets are only read. One entry per distinct name (catalogue names and map muscles, a few thousand).
+const NAME_WORD_SETS = new Map();
+function nameWordSet(name) {
+  const key = String(name || '');
+  let words = NAME_WORD_SETS.get(key);
+  if (!words) { words = new Set(normalizeMuscleName(key)); NAME_WORD_SETS.set(key, words); }
+  return words;
+}
 
 /**
  * True when a mesh concept name and a map muscle name denote the same muscle or one is a named part of the other:
@@ -2308,7 +2415,7 @@ export function normalizeMuscleName(name) {
  * as "left extensor digitorum" and "left extensor digitorum longus" do not match.
  */
 export function muscleNameMatches(conceptName, muscleName) {
-  const a = new Set(normalizeMuscleName(conceptName)), b = new Set(normalizeMuscleName(muscleName));
+  const a = nameWordSet(conceptName), b = nameWordSet(muscleName);
   if (!a.size || !b.size) return false;
   const [small, big] = a.size <= b.size ? [a, b] : [b, a];
   for (const w of small) if (!big.has(w)) return false;
@@ -2392,6 +2499,13 @@ export function validateBodyMotorMap(map = BODY_MOTOR_MAP) {
         if (a.armActionId !== 'relax_release') fail(`${aw}: agonists empty`);
       }
       if (a.uCentre !== undefined && r.core && !(a.uCentre >= r.core[0] && a.uCentre <= r.core[1])) fail(`${aw}: uCentre outside the region core`);
+    }
+    if (r.places !== undefined) {
+      const p = r.places, c = p && Array.isArray(p.cuts) ? p.cuts : [], g = p && Array.isArray(p.range) ? p.range : [];
+      if (!p || !['y', 's'].includes(p.axis)) fail(`${where}: places.axis must be 'y' or 's'`);
+      if (c.length !== r.actions.length - 1 || !c.every(Number.isFinite)) fail(`${where}: places.cuts must be ${r.actions.length - 1} numbers (one between each two movements)`);
+      if (g.length !== 2 || !(g[0] < g[1])) fail(`${where}: places.range must be [lo, hi] with lo < hi`);
+      for (let i = 0; i < c.length; i++) if (!(c[i] > (i ? c[i - 1] : g[0]) && c[i] < g[1])) fail(`${where}: places.cuts must rise inside places.range`);
     }
   }
   return p;

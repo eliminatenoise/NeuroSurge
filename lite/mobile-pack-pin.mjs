@@ -1,2 +1,2 @@
 // Integrity pin for the lightweight geometry used by the shared game.
-export const COMPACT_PACK_INDEX_SHA256 = '26d4eb4e2eb10df798ae977425a78ff2934bc41157c1d6bebe77600786a85059';
+export const COMPACT_PACK_INDEX_SHA256 = 'd58e7a3e8d4712b3ac23edc187a50278581fad311e593cecaefb8c80a12eaeb8';
