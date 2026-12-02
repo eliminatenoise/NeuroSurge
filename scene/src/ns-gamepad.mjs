@@ -4,7 +4,7 @@ const CLAMP = value => Math.max(-1, Math.min(1, value));
 const REST = Object.freeze({x: 0, z: 0});
 const BUTTON = Object.freeze({
   activate: 0, back: 1, info: 2, view: 3, previousLimb: 4, nextLimb: 5,
-  grip: 7, pause: 9, map: 10, up: 12, down: 13, previous: 14, next: 15,
+  grip: 7, pause: 9, up: 12, down: 13, previous: 14, next: 15,
 });
 
 // Standard mapping and radial dead zone shared with the Movement Mirror controls.
@@ -90,7 +90,7 @@ export function bindGamepad({view, scope, perform, onMovement}) {
         setMovement(x || y ? {x, z:-y} : REST, now);
         if (movement !== REST) perform('intent');
         if ((lookX || lookY) && dt > 0) perform('look', [lookX * LOOK_PIXELS_PER_SECOND * dt, lookY * LOOK_PIXELS_PER_SECOND * dt]);
-        for (const name of ['previousLimb','nextLimb','previous','next','up','down','activate','view','map','info']) {
+        for (const name of ['previousLimb','nextLimb','previous','next','up','down','activate','view','info']) {
           if (began(name)) perform(name);
         }
         const held = Boolean(buttons[BUTTON.grip]);

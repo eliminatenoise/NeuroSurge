@@ -262,7 +262,11 @@ export function guideStep(state, events = [], now = 0, opts = GUIDE_OPTIONS) {
           const still = ev.kind === 'integration' || ev.moves === false;
           if (((s || state).pressStill === true) !== still) w().pressStill = still;
         }
-        if (!pressed && ev.kind !== 'integration' && ev.moves !== false && (ev.isLeftArm === true || ev.isLeftArm === false)) mark('lookStrip');
+        if (state.tutorial && goal === 'lookStrip' && ev.kind !== 'integration' && ev.moves === true && typeof ev.isLeftArm === 'boolean') {
+          mark('lookStrip');
+          break;
+        }
+        if (!pressed && ev.kind !== 'integration' && ev.moves !== false && typeof ev.isLeftArm === 'boolean') mark('lookStrip');
         if (ev.isLeftArm === true) { if (ev.moves !== false) { if (ev.awaitMove !== true) mark('leftArmArea'); if (pressed) mark('pressArea'); } }
         else if (ev.isLeftArm === false && ev.kind !== 'integration' && ev.moves !== false) { mark('otherPart'); if (pressed) mark('pressArea'); }
         if (armGlow) w().glowPending = { at: t, regionId: typeof ev.regionId === 'string' ? ev.regionId : null };

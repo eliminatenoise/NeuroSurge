@@ -35,3 +35,33 @@ body:has(#ns-device-touch:not([hidden])) .ns-keys.ns-ctl {visibility:hidden}
   :is(.preview-note,#ns-hud,#ns-shell-root,#ns-device-touch) :is(a,button,summary,label):hover { text-decoration:underline; }
   :is(.preview-note,#ns-hud,#ns-shell-root,#ns-device-touch) :is(a,button,summary,label):active { color:#ffe39c; }
 }
+
+/* Keep the reach and swing controls in two rows under the left thumb.
+   View and pause remain visually distinct from actions under the right thumb. */
+#ns-device-touch .ns-touch-motion {
+  grid-template-columns: repeat(2, minmax(44px, 1fr));
+  width: clamp(94px, 23vw, 126px);
+}
+#ns-device-touch .ns-touch-motion [data-hold] { grid-column: auto; }
+#ns-device-touch .ns-touch-motion button,
+#ns-device-touch .ns-touch-actions button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #8b7777;
+  border-radius: 6px;
+  color: #f9f2ee;
+  background: #231e22;
+  font: 600 13px/1.15 system-ui, sans-serif;
+}
+#ns-device-touch .ns-touch-motion button { background: #422c32; border-color: #b48c91; }
+#ns-device-touch :is([data-control="activate"], [data-hold="grip"]) {
+  background: #5a303b;
+  border-color: #e6a0aa;
+}
+#ns-device-touch button:focus-visible { outline: 3px solid #fff1bd; outline-offset: 2px; }
+#ns-device-touch button:active,
+#ns-device-touch button[aria-pressed="true"] { color: #1a1317; background: #ffdda6; border-color: #fff2c9; }
+#ns-device-touch [data-touch-turn] { touch-action: none; }
+
+.preview-note > :is(a,button) { margin-inline-end: .28rem; }
+.preview-note > :is(a,button):focus-visible { outline: 2px solid #fff1bd; outline-offset: 2px; }

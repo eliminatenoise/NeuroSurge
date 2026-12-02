@@ -962,13 +962,23 @@ const HAND_ACTION_IDS = Object.freeze(['grasp_close', 'open_hand', 'spread_finge
 /** 20 November 2026: the contraction notes of a state's body joints (jointId -> [the movement's end angle (degrees),
  * contraction seconds left (>= 0; 0 = on the way back), the side the end is a stop from (-1, 0 none, +1: the
  * joint may not pass the end going that way)]). A joint without a note is at, or springs to, its place (bodyGoal). */
+// A discrete game click reaches the requested pose in 180 ms and returns passively in the next 180 ms.
+export const CLICK_HALF_S = 0.18;
+function clickDisplacement(startTime, start, peak, rest, time) {
+  const t = Math.max(0, (time - startTime) / CLICK_HALF_S);
+  if (t >= 2 - 1e-9) return { value: rest, velocity: 0, done: true };
+  const x = t <= 1 ? t : t - 1, from = t <= 1 ? start : peak, to = t <= 1 ? peak : rest;
+  const phase = Math.PI * x;
+  return { value: from + (to - from) * (1 - Math.cos(phase)) / 2,
+    velocity: (to - from) * Math.PI * Math.sin(phase) / (2 * CLICK_HALF_S), done: false };
+}
 const jerkMapOk = m => m !== null && typeof m === 'object' && !Array.isArray(m)
-  && Object.values(m).every(v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) && v[1] >= 0 && (v[2] === -1 || v[2] === 0 || v[2] === 1));
-const copyJerkMap = (m, n) => { const o = {}; if (m && typeof m === 'object') for (const k of Object.keys(m)) if (Array.isArray(m[k]) && m[k].length === n && m[k].every(Number.isFinite)) o[k] = m[k].slice(); return o; };
+  && Object.values(m).every(v => Array.isArray(v) && (v.length === 3 || v.length === 5) && v.every(Number.isFinite) && v[1] >= 0 && (v[2] === -1 || v[2] === 0 || v[2] === 1));
+const copyJerkMap = (m, n) => { const o = {}; if (m && typeof m === 'object') for (const k of Object.keys(m)) if (Array.isArray(m[k]) && (m[k].length === n || m[k].length === n + 2) && m[k].every(Number.isFinite)) o[k] = m[k].slice(); return o; };
 /** 20 November 2026: the game arm's contraction notes (actionId -> [contraction seconds left (>= 0; 0 = on the way
  * back), the pose drive's speed (movements per second)]). */
 const armJerkOk = m => m !== null && typeof m === 'object' && !Array.isArray(m)
-  && Object.entries(m).every(([k, v]) => ACTION_IDS.includes(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[0] >= 0);
+  && Object.entries(m).every(([k, v]) => ACTION_IDS.includes(k) && Array.isArray(v) && (v.length === 2 || v.length === 4) && v.every(Number.isFinite) && v[0] >= 0);
 
 /**
  * One exact step of a damped spring toward `goal`: x = pos - goal obeys x'' + 2 zeta omega x' + omega^2 x = 0
@@ -1267,14 +1277,8 @@ export const DOUBLE_TAP_SECONDS = DOUBLE_TAP_MS / 1000;
  * pronationRangeDeg is a SUGGESTED rig mapping: value 0 (pronated) = this many degrees of pronation away from the
  * anatomical (supinated) rest, value 1 (supinated) = 0. The rig owner (ns-arm/ns-rig) clamps and may choose its own.
  */
-// 25 November 2026 (restDeg; a play-through of update 78, finding 5): the forearm RESTS this many degrees short of the end
-// of its turn on the side it is on: palm up is 60 of the 80 degrees of supination (value 0.875), palm down 60 of the 80 of
-// pronation (0.125). At the very end "Turn left palm up" had nowhere to go: it struck the stop and its first motion was
-// 38 degrees toward palm down. A relaxed forearm rests short of full supination (its resting position is roughly 10 to 35
-// degrees short of the end; standard clinical texts, cited from memory), and the right forearm's start posture is the
-// same 20 short (ns-body BODY_POSTURES.open r_pronation 20). The turns still go to the very ends (0 and 1) and back; the
-// limb turn (ns-dance) still turns to its full ends and holds them there (rotation.hold).
-export const ROTATION = Object.freeze({ defaultState: 'supinated', commandSeconds: 0.5, poseTau: 1 / 16, pronationRangeDeg: 150, restDeg: 20,
+// Retain active turn travel on both sides of the forearm rest; strip commands still reach their endpoints.
+export const ROTATION = Object.freeze({ defaultState: 'pronated', commandSeconds: 0.5, poseTau: 1 / 16, pronationRangeDeg: 150, restDeg: 20,
   // R5-pronation: the pose ease under prefers-reduced-motion (pass createActivity({ rotationTau:
   // ROTATION.reducedMotionPoseTau })): 95 % at about 0.15 s instead of 0.30 s; shorter, still eased (no snap). The whole
   // coupled motion (ns-arm ROTATION_COUPLING: upper arm, shoulder blade, trunk) follows the same eased value.
@@ -2021,9 +2025,7 @@ export function createActivity({
   // rule's margin). Every joint returns to its place after a contraction; the turn's joints too, to where the turn left
   // them.)
   for (const j of DANCE_BODY_JOINTS) if (!JOINT_IDS.includes(j)) fail('activity_option', `the body map binding lacks the dance joint ${j}`);
-  // 18 November 2026, late (the whole arm turns over in the limb switch, ns-dance ARM_TURN): the game arm starts with its
-  // upper arm at the end of the side its palm starts on (outward with the palm up: the underside), in the explicit
-  // mode (armHumeral a number), the pair of the right arm's start posture; Reset body returns there.
+  // The upper arm starts turned inward when the forearm is pronated. Reset uses the same pair.
   const armHumeralStart = () => DANCE_LIMBS.leftArm[1][rotValue(defaultRotation) >= 0.5 ? 'open' : 'closed'];
   const danceStart = () => createDance({ l_forearm: PRONATION_DEG_AT_VALUE(rotValue(defaultRotation)), l_shoulder_rot: armHumeralStart(), ...Object.fromEntries(DANCE_BODY_JOINTS.map(j => [j, REST[j]])) });
 
@@ -2052,6 +2054,7 @@ export function createActivity({
       anchorYaw: null,         // gaze direction at the last (re)trigger, seed or area change (deadband anchor)
       anchorPitch: null,
       pulseSeq: 0,             // count of distinct pulses started (each click is its own pulse)
+      muscleTaps: [],          // accepted named-tissue clicks still within their pulse
       lastTriggerAt: null,     // wall time (s, activity clock) of the latest pulse start; deadline = this + pulseSeconds
       lastTriggerSource: null, // 'gaze' (new area) | 'moved' (look movement on the area) | 'click'
       suppressedSeq: 0,        // count of pulse starts suppressed by the held Space grip (graspHold)
@@ -2182,7 +2185,7 @@ export function createActivity({
       && isPlainObject(s.rotation) && unit(s.rotation.value) && nonNegative(s.rotation.remaining) && rotOrNull(s.rotation.channel)
       && (s.rotation.speed === undefined || isFiniteNumber(s.rotation.speed))
       && (s.rotation.hold === undefined || s.rotation.hold === null || unit(s.rotation.hold))
-      && (s.rotation.move === undefined || s.rotation.move === null || (Array.isArray(s.rotation.move) && s.rotation.move.length === 2 && unit(s.rotation.move[0]) && nonNegative(s.rotation.move[1])))
+      && (s.rotation.move === undefined || s.rotation.move === null || (Array.isArray(s.rotation.move) && (s.rotation.move.length === 2 || (s.rotation.move.length === 4 && s.rotation.move.every(Number.isFinite))) && unit(s.rotation.move[0]) && nonNegative(s.rotation.move[1])))
       && (s.armHumeral === undefined || s.armHumeral === null || isFiniteNumber(s.armHumeral))
       && (s.armTurnSeen === undefined || s.armTurnSeen === null || (isPlainObject(s.armTurnSeen) && isFiniteNumber(s.armTurnSeen.forearmDeg) && isFiniteNumber(s.armTurnSeen.humeralDeg)))
       && (s.dance === undefined || isDanceState(s.dance))
@@ -2219,6 +2222,7 @@ export function createActivity({
       anchorYaw: s.anchorYaw,
       anchorPitch: s.anchorPitch,
       pulseSeq: s.pulseSeq,
+      muscleTaps: (s.muscleTaps || []).filter(tap => tap.until + tap.halfS > s.t),
       lastTriggerAt: s.lastTriggerAt,
       lastTriggerSource: s.lastTriggerSource,
       suppressedSeq: s.suppressedSeq,
@@ -2323,7 +2327,7 @@ export function createActivity({
    *    the label stays true at the peak; it returns to its place with the rest.
    * A joint the action wants at its start angle ("Purse the lips" wants the upper lip down) goes there and back with
    * the rest. Returns true when the action names a joint. */
-  function contractBody(s, key) {
+  function contractBody(s, key, discrete = false) {
     const ends = ENDS.get(key);
     if (!ends) return false;
     if (!s.bodyJerk) s.bodyJerk = {};
@@ -2341,10 +2345,10 @@ export function createActivity({
       const left = target - pos;
       const lim = limitsBody && hasOwn(limitsBody, j) ? limitsBody[j] : null;
       const dir = dirRest !== 0 ? dirRest : Math.abs(left) > eps ? Math.sign(left) : 0;
-      s.bodyJerk[j] = [target + 0, moveS + 0, dir];
+      s.bodyJerk[j] = discrete ? [target, CLICK_HALF_S, dir, s.t, pos] : [target + 0, moveS + 0, dir];
       // (25 November 2026: no room, no kick: thrown into an end it is already at, the part could only rebound the other way)
       const room = Math.abs(target - place);
-      if (kickShare > 0 && dir !== 0 && room > eps && Number.isFinite(s.bodyVel[j])) {
+      if (!discrete && kickShare > 0 && dir !== 0 && room > eps && Number.isFinite(s.bodyVel[j])) {
         // (a small joint is not given a swing larger than most of its own range: a lip would rattle between its ends)
         const range = lim ? Math.abs(lim[1] - lim[0]) : Infinity;
         const swing = Math.max(room, Math.min(minSwing, rangeShare * range));
@@ -2358,7 +2362,8 @@ export function createActivity({
         for (const k of JOINT_CONFLICTS[j]) {
           if (!hasOwn(s.bodyGoal, k) || hasOwn(ends, k)) continue;
           const d = REST[k] - (Number.isFinite(s.bodyPos[k]) ? s.bodyPos[k] : REST[k]);
-          s.bodyJerk[k] = [REST[k] + 0, moveS + 0, Math.abs(d) > eps ? Math.sign(d) : 0];
+          s.bodyJerk[k] = discrete ? [REST[k], CLICK_HALF_S, Math.sign(d), s.t, s.bodyPos[k]]
+            : [REST[k] + 0, moveS + 0, Math.abs(d) > eps ? Math.sign(d) : 0];
         }
       }
     }
@@ -2372,15 +2377,15 @@ export function createActivity({
    * its return (ARM_OPPOSITES). relax_release sends every hand movement under way into its return and is itself the
    * relax pulse it always was (poseTargets). Returns true
    * when something on the arm is driven. */
-  function contractArm(s, id) {
+  function contractArm(s, id, discrete = false) {
     if (!s.armJerk) s.armJerk = {};
-    if (id === 'relax_release') { for (const h of HAND_ACTION_IDS) if (s.armJerk[h]) s.armJerk[h][0] = 0; return true; }
+    if (id === 'relax_release') { for (const h of HAND_ACTION_IDS) if (s.armJerk[h]) s.armJerk[h] = [0, s.armJerk[h][1]]; return true; }
     if (DISPLAY_ONLY_ARM_IDS.includes(id) || !s.drive || !Number.isFinite(s.drive[id])) return false;
     const opp = hasOwn(ARM_OPPOSITES, id) ? ARM_OPPOSITES[id] : null;
-    if (opp && s.armJerk[opp]) s.armJerk[opp][0] = 0;
+    if (opp && s.armJerk[opp]) s.armJerk[opp] = [0, s.armJerk[opp][1]];
     const nearShare = Number.isFinite(jointSpring.nearShare) ? jointSpring.nearShare : 0, prev = s.armJerk[id];
     const speed = kickShare > 0 && 1 - s.drive[id] < nearShare ? kickShare * springOmega : prev ? prev[1] : 0;
-    s.armJerk[id] = [moveS + 0, speed + 0];
+    s.armJerk[id] = discrete ? [CLICK_HALF_S, 0, s.t, s.drive[id]] : [moveS + 0, speed + 0];
     return true;
   }
 
@@ -2450,16 +2455,19 @@ export function createActivity({
    * contractArm; a forearm-turn area turns the forearm for the contraction and it turns back, integrate). The area's
    * pulse, when it is this activation's, becomes the contraction's light: exactly contractS long, with the short fade,
    * so the area, its muscles, the beam and the display are dark when the return begins. moveSeq / lastMove count it. */
-  function commitMove(s, hit) {
+  function commitMove(s, hit, discrete = false) {
     if (!hitMoves(hit)) return;
-    if (hit.bodyKey !== null && hit.bodyKey !== undefined) contractBody(s, hit.bodyKey);
-    if (hit.armAction !== null && hit.armAction !== undefined) contractArm(s, hit.armAction);
+    if (hit.bodyKey !== null && hit.bodyKey !== undefined) contractBody(s, hit.bodyKey, discrete);
+    if (hit.armAction !== null && hit.armAction !== undefined) contractArm(s, hit.armAction, discrete);
     if (s.pulseRemaining > 0 && s.pulseRegion === hit.regionId && s.pulseBody === hit.bodyKey && s.pulseAction === hit.armAction && s.pulseRotation === hit.rotation) {
-      s.pulseRemaining = contractS;
+      s.pulseRemaining = discrete ? CLICK_HALF_S : contractS;
       s.pulseMove = true;
       // (21 November 2026, SEEMOVE: the left forearm's turn stays turned through the hold too: its own note, [the end
       // (0 palm down / 1 palm up), seconds left]; its light is the pulse's, contractS long, as for every movement)
-      if (hit.rotation !== null && hit.rotation !== undefined && isPlainObject(s.rotation)) s.rotation.move = [hit.rotation === 'supination' ? 1 : 0, moveS + 0];
+      if (hit.rotation !== null && hit.rotation !== undefined && isPlainObject(s.rotation)) {
+        const peak = hit.rotation === 'supination' ? 1 : 0;
+        s.rotation.move = discrete ? [peak, 2 * CLICK_HALF_S, s.t, s.rotation.value] : [peak, moveS + 0];
+      }
     }
     s.moveSeq = (safeCount(s.moveSeq) ? s.moveSeq : 0) + 1;
     s.lastMove = { regionId: hit.regionId, actionId: hit.actionId, armAction: hit.armAction, bodyKey: hit.bodyKey, rotation: hit.rotation };
@@ -2494,7 +2502,7 @@ export function createActivity({
     s.pulseRegion = hit.regionId;
     s.pulseBody = hit.bodyKey;
     s.pulseRotation = hit.rotation;
-    s.pulseRemaining = pulseSeconds;
+    s.pulseRemaining = source === 'click' ? CLICK_HALF_S : pulseSeconds;
     s.pulseMove = false;      // (commitMove makes it the contraction's light)
     s.pulseSeq += 1;          // each start is a distinct pulse
     s.lastTriggerAt = s.t;
@@ -2513,7 +2521,7 @@ export function createActivity({
     if (source !== 'moved') {
       s.latchPending = null;
       if (source === 'gaze' && latchS > 0 && typeof area === 'string') s.latchPending = { area, hit: { ...hit }, since: s.t };
-      else if (!(look && armOnly)) commitMove(s, hit);
+      else if (!(look && armOnly)) commitMove(s, hit, source === 'click');
       else if (source === 'gaze') tookByLook(s, hit); // no rest time asked: armed at once
     }
     // Persistent marks count deliberate activations: a click at once, a look only once the gaze has stayed on the area
@@ -2908,7 +2916,11 @@ export function createActivity({
           ? { regionId: r.id, actionId: null, armAction: null, bodyKey: null, rotation: null }
           : resolveGaze({ kind: 'region', regionId: r.id, actionId: ev.actionId === undefined ? null : ev.actionId }).hit;
         // (A progressive press, a number key held, is an ordinary press: MOVE_HOLD)
-        if (hit !== null) startPulse(s, hit, 'click', at, collect);
+        if (hit !== null && startPulse(s, hit, 'click', at, collect) && typeof ev.targetMuscleId === 'string' && ev.targetMuscleId) {
+          const target = ev.targetMuscleId;
+          s.muscleTaps = s.muscleTaps.filter(tap => tap.targetMuscleId !== target);
+          s.muscleTaps.push({ regionId: hit.regionId, actionId: hit.actionId, targetMuscleId: target, started: s.t, halfS: CLICK_HALF_S, until: s.t + CLICK_HALF_S });
+        }
         return;
       }
       case 'muscleRelease':
@@ -2985,7 +2997,8 @@ export function createActivity({
           const jk = s.bodyJerk ? s.bodyJerk[j] : undefined;
           if (jk === undefined || !(jk[1] > 0)) continue;
           const v = limitJoint(j, deg) + 0;
-          jk[0] = v; s.bodyPos[j] = v; s.bodyVel[j] = 0;
+          jk[0] = v; if (jk.length === 5) jk[4] = v;
+          s.bodyPos[j] = v; s.bodyVel[j] = 0;
         }
         return;
       }
@@ -3087,7 +3100,12 @@ export function createActivity({
         // holds those fingers the grip wins them and the contraction ends.
         let jn = s.armJerk[id];
         if (jn !== undefined && s.graspHold && (id === 'grasp_close' || SPACE_COMPETING.includes(id))) { delete s.armJerk[id]; jn = undefined; }
-        if (jn !== undefined) {
+        if (jn?.length === 4) {
+          const motion = clickDisplacement(jn[2], jn[3], 1, P[id], s.t + b1);
+          s.drive[id] = Math.max(0, Math.min(1, motion.value));
+          jn[0] = Math.max(0, jn[2] + CLICK_HALF_S - (s.t + b1)); jn[1] = motion.velocity;
+          if (motion.done) delete s.armJerk[id];
+        } else if (jn !== undefined) {
           const driving = jn[0] > 0, goal = driving ? 1 : P[id];
           if (!(s.drive[id] === goal && jn[1] === 0)) {
             // (stepped in hundredths of the movement, so the spring's snap, JOINT_LATCH.snapDeg, is 0.02 of a hundredth)
@@ -3123,6 +3141,13 @@ export function createActivity({
       // off it with `restitution` of its speed (0: it stops dead there), so nothing ever passes a limit.
       for (const j of JOINT_IDS) {
         const place = s.bodyGoal[j], jk = s.bodyJerk[j], driving = jk !== undefined && jk[1] > 0;
+        if (jk?.length === 5) {
+          const motion = clickDisplacement(jk[3], jk[4], jk[0], place, s.t + b1);
+          s.bodyPos[j] = limitJoint(j, motion.value); s.bodyVel[j] = motion.velocity;
+          jk[1] = Math.max(0, jk[3] + CLICK_HALF_S - (s.t + b1));
+          if (motion.done) delete s.bodyJerk[j];
+          continue;
+        }
         const goal = driving ? jk[0] : place;
         if (!(s.bodyPos[j] === goal && s.bodyVel[j] === 0)) {
           const was = s.bodyPos[j];
@@ -3159,9 +3184,15 @@ export function createActivity({
         : pulseOn && !armed && s.pulseMove === true && s.pulseRotation !== null ? (s.pulseRotation === 'supination' ? 1 : 0)
         : isFiniteNumber(s.rotation.hold) ? s.rotation.hold : rotValue(s.rotationState);
       // R3-arm: critically damped ease (smooth start, ~0.30 s settle with the default poseTau); see stepRotationEase.
-      const eased = stepRotationEase(s.rotation.value, s.rotation.speed, goal, seg, rotationTau);
-      s.rotation.value = eased.value;
-      s.rotation.speed = eased.speed;
+      if (s.rotation.move?.length === 4) {
+        const [peak, , t0, start] = s.rotation.move;
+        const rest = isFiniteNumber(s.rotation.hold) ? s.rotation.hold : rotValue(s.rotationState);
+        const motion = clickDisplacement(t0, start, peak, rest, s.t + b1);
+        s.rotation.value = motion.value; s.rotation.speed = motion.velocity;
+      } else {
+        const eased = stepRotationEase(s.rotation.value, s.rotation.speed, goal, seg, rotationTau);
+        s.rotation.value = eased.value; s.rotation.speed = eased.speed;
+      }
       // R558 (Space dance): history of every limb's turn, then the dance itself while Space is held.
       danceStep(s, seg);
     }
@@ -3187,7 +3218,7 @@ export function createActivity({
     s.relaxRemaining = countdown(s.relaxRemaining, h);
     s.rotation.remaining = countdown(s.rotation.remaining, h);
     if (s.rotation.remaining === 0) s.rotation.channel = null;
-    if (Array.isArray(s.rotation.move)) { const left = countdown(s.rotation.move[1], h); s.rotation.move = left > 0 ? [s.rotation.move[0], left + 0] : null; }
+    if (Array.isArray(s.rotation.move)) { const left = countdown(s.rotation.move[1], h); if (left > 0) s.rotation.move[1] = left; else s.rotation.move = null; }
     s.t += h;
   }
 
@@ -3525,7 +3556,28 @@ export function createActivity({
       }
       areas.push({ regionId: rid, level: areaLevel, links: count, why: count > 0 ? null : mapped ? 'not-now' : 'no-muscles' });
     }
-    return { label: GLOW_LINK_LABEL, links, areas };
+    const taps = (state.muscleTaps || []).filter(tap => tap.until > state.t);
+    if (!taps.length) return { label: GLOW_LINK_LABEL, links, areas };
+    const resolved = [];
+    const emitted = new Set();
+    for (const link of links) {
+      const matches = taps.filter(tap => tap.regionId === link.regionId && tap.actionId === link.actionId);
+      if (!matches.length) { resolved.push(link); continue; }
+      for (const tap of matches) {
+        if (emitted.has(tap)) continue;
+        resolved.push({ ...link, key: link.key + ':' + tap.targetMuscleId, targetMuscleId: tap.targetMuscleId });
+        emitted.add(tap);
+      }
+    }
+    for (const tap of taps) {
+      if (emitted.has(tap)) continue;
+      const region = binding.regions.get(tap.regionId), level = state.regionActivity[tap.regionId];
+      if (!region || !(level > minLevel)) continue;
+      resolved.push({ key: tap.regionId + ':tissue:' + tap.targetMuscleId, regionId: tap.regionId,
+        isLeftArm: region.isLeftArm, actionId: tap.actionId, level, source: 'click',
+        targetMuscleId: tap.targetMuscleId, muscles: [], catalog: [], meshNames: [] });
+    }
+    return { label: GLOW_LINK_LABEL, links: resolved, areas };
   }
 
   /** Forearm rotation: { state, value (pose 0 pronated..1 supinated), target, pronationDeg (suggested rig angle),

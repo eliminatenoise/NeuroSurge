@@ -192,11 +192,11 @@ test('a single finger\'s "Straighten" uncurls it to straight, and the thumb swin
 // stop (strikeTurn): its first and largest motion was 38 degrees toward palm down, and under reduced motion nothing moved.
 // The forearm now rests ROTATION.restDeg (20) short of palm up, so the turn goes up first and comes back.
 test('"Turn left palm up" turns the palm up from its rest a part-turn short of the end, never toward palm down, and back; right at the end it moves nothing', () => {
-  const rest = 1 - ROTATION.restDeg / 160;
+  const rest = ROTATION.restDeg / 160;
   for (const opts of [{}, { jointSpring: JOINT_LATCH.reducedMotion, rotationTau: ROTATION.reducedMotionPoseTau }]) {
     const { A, s } = started(opts);
     const rm = opts.jointSpring ? ' (reduced motion)' : '';
-    assert.ok(Math.abs(s.rotation.value - rest) < 1e-12 && s.rotationState === 'supinated', `the palm is up at the start, ${ROTATION.restDeg} degrees short of the end`);
+    assert.ok(Math.abs(s.rotation.value - rest) < 1e-12 && s.rotationState === 'pronated', `the palm is down at the start, ${ROTATION.restDeg} degrees short of the end`);
     assert.equal(A.rotationOutputs(s).end, null, 'not at the end: the card does not say "already up"');
     const frames = run(A, A.stepGated(s, [press('rh_forearm', 'supination')], H).state, 90);
     const first = frames.find(t => Math.abs(t.rotation.value - rest) > 1e-9);
@@ -206,7 +206,7 @@ test('"Turn left palm up" turns the palm up from its rest a part-turn short of t
     const lit = frames.filter(t => (t.regionActivity.rh_forearm || 0) > 0.5).length * H;
     assert.ok(lit > 0.3 && lit < 0.5, `lit ${lit.toFixed(2)} s${rm}`);
     const back = run(A, frames[frames.length - 1], 60);
-    assert.ok(Math.abs(back[back.length - 1].rotation.value - rest) < 1e-3 && back[back.length - 1].rotationState === 'supinated', `and back to its rest${rm}`);
+    assert.ok(Math.abs(back[back.length - 1].rotation.value - rest) < 1e-3 && back[back.length - 1].rotationState === 'pronated', `and back to its rest${rm}`);
     // "Turn left palm down" turns the whole way and back
     const down = run(A, A.stepGated(s, [press('rh_forearm', 'pronation')], H).state, 180);
     assert.ok(Math.min(...down.map(t => t.rotation.value)) < 0.02);
@@ -215,7 +215,6 @@ test('"Turn left palm up" turns the palm up from its rest a part-turn short of t
   // the limb turn leaves the palm right up (its full end): there the turn up moves nothing, and the card says so
   const { A, s } = started();
   let t = A.step(s, [{ type: 'turn', phase: 'step' }], 0.02); t = A.step(t, [], 1.0);
-  t = A.step(t, [{ type: 'turn', phase: 'step' }], 0.02); t = A.step(t, [], 1.0);
   assert.equal(t.rotation.value, 1, 'the limb turn ends with the palm right up');
   assert.equal(A.rotationOutputs(t).end, 'supinated');
   const still = run(A, A.stepGated(t, [press('rh_forearm', 'supination')], H).state, 60);
@@ -824,7 +823,7 @@ test('the card says "already up" only when the left palm rests right at the end 
   const region = DEFAULT_BODY_MAP.regions.find(r => r.id === 'rh_forearm');
   const up = region.actions.find(a => a.armActionId === 'supination'), down = region.actions.find(a => a.armActionId === 'pronation');
   const rowOf = (action, rotationState) => plainInfoCard({ region, action, leftArm: true, rotationState }).rows.map(r => r.join(': ')).join(' | ');
-  // the frame's rotationEnd wins over the posture's side: at the start the palm is up but 20 degrees short of the end
+  // the frame's rotationEnd wins over the posture's side: at the start the palm is 20 degrees short of full pronation
   assert.equal(cardRotationEnd({ rotationState: 'supinated', rotationEnd: null }), null);
   assert.equal(cardRotationEnd({ rotationState: 'supinated', rotationEnd: 'supinated' }), 'supinated');
   assert.equal(cardRotationEnd({ rotationState: 'pronated' }), 'pronated', 'without the activity\'s turn: the posture (the double-tap fallback)');
@@ -836,7 +835,6 @@ test('the card says "already up" only when the left palm rests right at the end 
   assert.doesNotMatch(rowOf(up, start), /already/);
   // after the limb turn has left the palm right up, "Turn left palm up" is already there and says so
   let t = A.step(s, [{ type: 'turn', phase: 'step' }], 0.02); t = A.step(t, [], 1.0);
-  t = A.step(t, [{ type: 'turn', phase: 'step' }], 0.02); t = A.step(t, [], 1.0);
   const after = cardRotationEnd({ rotationState: t.rotationState, rotationEnd: A.rotationOutputs(t).end });
   assert.equal(after, 'supinated');
   const moves = infoMoves(region, { leftArm: true, rotationState: after });

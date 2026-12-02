@@ -104,7 +104,7 @@ test('strict: an action of a later step does not jump the tutorial ahead; a nudg
   assert.equal(NG.currentGoal(g), 'dragBrain');
 });
 
-test('20 November 2026 (browser hunt): the first step waits for a look that really switches an area on and moves a part', () => {
+test('20 November 2026 (browser hunt): the first step accepts a click or look that activates a moving area', () => {
   let g = fresh();
   // the crosshair crossing areas while Space holds the brain (looks are silent then: no switch-on, nothing moves)
   g = NG.guideStep(g, [{ type: 'look', regionId: 'rh_shoulder' }, { type: 'look', regionId: 'rh_tongue' }], 1);
@@ -114,7 +114,9 @@ test('20 November 2026 (browser hunt): the first step waits for a look that real
   g = NG.guideStep(g, [{ type: 'activate', regionId: 'rh_elbow', isLeftArm: true, kind: 'effector', moves: false, awaitMove: true, source: 'gaze' }], 3);
   assert.equal(NG.currentGoal(g), 'lookStrip', 'a left-arm movement already held moves nothing');
   g = NG.guideStep(g, [{ type: 'activate', regionId: 'lh_knee', isLeftArm: false, kind: 'effector', moves: true, source: 'click' }], 4);
-  assert.equal(NG.currentGoal(g), 'lookStrip', 'a click is not the look');
+  assert.equal(NG.currentGoal(g), 'pressArea', 'a direct click completes the first step once');
+  assert.equal(NG.goalsDone(g), 1);
+  g = fresh();
   g = NG.guideStep(g, [{ type: 'activate', regionId: 'rh_elbow', isLeftArm: true, kind: 'effector', moves: true, awaitMove: true, source: 'dwell' }], 5);
   assert.equal(NG.currentGoal(g), 'pressArea', 'the look that rested on a left-arm area switched it on');
   assert.equal(NG.goalsDone(g), 1, 'and the same switch-on presses nothing');

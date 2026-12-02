@@ -134,20 +134,12 @@ test('H6: the fast grid is much quicker on a brain-sized mesh (8,100 points, 16,
   assert.ok(fast * 2 < slow, `fast ${fast.toFixed(2)} ms against ${slow.toFixed(2)} ms`);
 });
 
-test('H6, H7: what letting go plans again (ARROW_REPLAN) and the mirror body\'s reset (MIRROR_RESET)', () => {
-  assert.deepEqual({ ...ARROW_REPLAN }, { keepUnmoved: true, keepClearOfMotor: true, liveCrosshair: true, liveCrossPx: 32, restGrids: 4, startPlans: 8,
-    spreadFrames: 3, hudReadLag: true, stepped: true, holdFrames: 2, holdMax: 0 }); // (stepped, holdFrames, holdMax: UI3, section 200)
-  assert.ok(Object.isFrozen(ARROW_REPLAN) && Object.isFrozen(MIRROR_RESET));
+test('the active game leaves object turns to direct controls and the mirror retains its reset reference', () => {
+  assert.ok(Object.isFrozen(MIRROR_RESET));
   assert.equal(MIRROR_RESET.keepStart, true);
-  // the decisions are the pure functions below; the scene only feeds them (one line each, read from the source)
   const src = readFileSync(new URL('../scene/src/ns-scene-three.mjs', import.meta.url), 'utf8');
-  assert.match(src, /if \(!NsArrows\.keptTipsClear\(boxes, \{ grid: \{ hits: b => \(motorCoversRect\(b, 0\) \? 1 : 0\) \} \}\)\) return false;/);
-  assert.match(src, /NsArrows\.keptTipsClear\(NsArrows\.anchorBoxesPx\(M\.plan\.anchors, \{ cam: mCam, sizePx \}\), \{ grid: motorRestGrid\(mCam\), padPx: 1 \}\)/);
-  assert.match(src, /if \(mKeeps && releasing && releaseKeepsM === false\) \{ mKeeps = false; mForce = true; \}/);
-  // a frame planned again for that reason is planned afresh (the start's plan, taken back, put the tip on the area again)
-  assert.match(src, /if \(mForce \|\| !useStartPlan\(M, key\)\) \{/);
-  assert.match(src, /keptB = NsArrows\.keptTipsClear\(NsArrows\.anchorBoxesPx\(B\.plan\.anchors, \{ cam: refCam, sizePx: B\.plan\.sizes\.sizePx \}\), \{ avoid: \[mPad, mTop\] \}\);/);
-  assert.match(src, /stage = NsArrows\.releasePlanStage\(age, ARROW_REPLAN\.spreadFrames\)/);
+  assert.match(src, /function pickArrows\(\) \{ return \[\]; \}/);
+  assert.match(src, /mirror.resetPending && MIRROR_RESET.keepStart && mirror.start/);
 });
 
 test('H7 (second pass): kept tips stay only while none lies on a motor area of the brain where it is now, or on a box to avoid', () => {

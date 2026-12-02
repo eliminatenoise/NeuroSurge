@@ -23,7 +23,7 @@ const KEYS = {
  * the step's number on the tutorial's card (guide-cues.css, `data-ns-gesture` on the card): point at it, click it,
  * press and drag it, or carry it; the look step (section 216) has the drag with its arrows up and down. A step done
  * with keys has its key cards and no picture. */
-export const GESTURES = Object.freeze({ lookStrip: 'point', pressArea: 'click', aimJoint: 'drag-up-down', dragLimb: 'drag', dragBrain: 'carry', orbit: 'drag' });
+export const GESTURES = Object.freeze({ lookStrip: 'click', pressArea: 'click', aimJoint: 'drag-up-down', dragLimb: 'drag', dragBrain: 'carry', orbit: 'drag' });
 let nextId = 0;
 
 function element(parent, tag, className, text) {

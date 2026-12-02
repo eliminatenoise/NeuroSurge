@@ -68,7 +68,8 @@ test('touch, keyboard and controller sum before saturation; cancellation clears 
 });
 test('buttons act once per press, static controls map to existing game actions, menu requires neutral',()=>{
  const f=fixture();f.poll();
- const names={0:'activate',1:'pause',2:'info',3:'view',4:'previousLimb',5:'nextLimb',9:'pause',10:'map',12:'up',13:'down',14:'previous',15:'next'};
+ const names={0:'activate',1:'pause',2:'info',3:'view',4:'previousLimb',5:'nextLimb',9:'pause',12:'up',13:'down',14:'previous',15:'next'};
+ const earlier=f.actions.length;f.button(10,1);f.poll();f.button(10,0);f.poll();assert.equal(f.actions.length,earlier);
  for(const [i,name] of Object.entries(names)){
   const n=f.actions.length;f.button(+i,1);f.poll();f.poll();
   assert.deepEqual(f.actions.slice(n).map(a=>a[0]),[name]);f.button(+i,0);f.poll();

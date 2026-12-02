@@ -23,8 +23,8 @@ import { makeStandinWiring, STANDIN_CORD_LEVELS } from '../scene/src/ns-emap-sta
 import { emapShaders, EMAP_LOOK } from '../scene/src/ns-emap-three.mjs';
 import { createEmapCard } from '../scene/src/ns-emap-card.mjs';
 import { EMAP as WORDS, emapRouteLines, emapSlowLine, SHELL } from '../scene/src/ns-text.mjs';
-import { createControls, bindDom, EMAP_CODE, EMAP_KEY_LABEL, DETAIL_CODE, VIEW_CODE, CONTROL_CODES, MOVE_CODES, AREA_CODES } from '../scene/src/ns-controls.mjs';
-import { KEYBOARD_PICTURE_ROWS, EMAP_BUILD } from '../scene/src/ns-app.mjs';
+import { createControls, bindDom, DETAIL_CODE, VIEW_CODE, CONTROL_CODES, MOVE_CODES, AREA_CODES } from '../scene/src/ns-controls.mjs';
+import { KEYBOARD_PICTURE_ROWS } from '../scene/src/ns-app.mjs';
 import { CONTROLS_CARD_CHUNKS } from '../scene/src/ns-controls-card.mjs';
 import { fakeDoc, all, hasClass } from './fake-doc.mjs';
 import * as NsWiring from '../scene/src/ns-wiring-data.mjs';
@@ -423,52 +423,25 @@ class Bucket {
   }
 }
 
-test('the M key is a page command like R: one request per press, taken from the browser, never on repeat or with Alt, and it moves nothing', () => {
-  assert.equal(EMAP_CODE, 'KeyM');
-  assert.equal(EMAP_KEY_LABEL, 'M');
-  for (const code of [DETAIL_CODE, VIEW_CODE, ...CONTROL_CODES, ...MOVE_CODES, ...AREA_CODES, 'Escape', 'ShiftLeft', 'ShiftRight']) assert.notEqual(code, EMAP_CODE, 'no other control uses M');
+test('M leaves ordinary play alone and is absent from the help and keyboard picture', () => {
   const controls = createControls();
-  let state = controls.initialState(), asked = 0, gate = true;
+  let state = controls.initialState();
   const view = new Bucket(), doc = new Bucket(), canvas = new Bucket();
-  view.performance = performance; doc.defaultView = view; canvas.ownerDocument = doc; doc.pointerLockElement = null;
-  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 600, height: 400 });
-  const gated = { ...controls, toggleEmap: (s, t) => (gate ? controls.toggleEmap(s, t) : s) };
-  const unbind = bindDom(canvas, gated, () => state, next => { state = next; }, { onEmap: () => { asked++; } });
+  view.performance = performance; doc.defaultView = view; canvas.ownerDocument = doc;
+  doc.pointerLockElement = null;
+  canvas.getBoundingClientRect = () => ({left: 0, top: 0, width: 600, height: 400});
+  const unbind = bindDom(canvas, controls, () => state, next => { state = next; });
   const before = state;
-  let e = view.emit('keydown', { code: 'KeyM', target: canvas });
-  assert.ok(e.prevented, 'the page takes the key');
-  assert.equal(asked, 1);
-  assert.deepEqual(state.ui.map(u => u.type), ['emap']);
-  assert.deepEqual(state.keys, before.keys, 'no control key is held or let go');
-  assert.equal(state.events.length, before.events.length, 'nothing is queued for the game');
-  e = view.emit('keydown', { code: 'KeyM', target: canvas, repeat: true });
-  assert.ok(e.prevented);
-  assert.equal(asked, 1, 'a held key toggles once');
-  e = view.emit('keydown', { code: 'KeyM', target: canvas, altKey: true });
-  assert.ok(!e.prevented, 'Alt + M is the browser\'s');
-  assert.equal(asked, 1);
-  view.emit('keydown', { code: 'KeyM', target: canvas, ctrlKey: true });
-  assert.equal(asked, 1, 'a Ctrl chord is the browser\'s');
-  gate = false; // (the app's gate: only while playing)
-  view.emit('keydown', { code: 'KeyM', target: canvas });
-  assert.equal(asked, 1, 'refused behind a pause page');
-  assert.equal(controls.drainUiEvents(state).length, 1);
+  for (const opts of [{}, {repeat: true}, {altKey: true}]) {
+    const e = view.emit('keydown', {code: 'KeyM', target: canvas, ...opts});
+    assert.equal(e.prevented, false);
+    assert.equal(state, before);
+  }
+  assert.ok(!KEYBOARD_PICTURE_ROWS.some(row => row.keys.includes('KeyM')));
+  assert.ok(!SHELL.controls.some(row => row[0] === 'M'));
+  assert.equal(SHELL.keyboard.keys.KeyM, undefined);
+  assert.equal(typeof controls.toggleEmap, 'undefined');
   unbind();
-});
-
-test('M is on every list of keys: the Esc page\'s rows, the keyboard picture, the five-second card, the capture line', () => {
-  assert.ok(SHELL.controls.some(row => row[0] === 'M' && /electrical map/.test(row[1]) && /not a recording/.test(row[1])));
-  assert.ok(SHELL.introControls.some(row => row[0] === 'M'));
-  const view = SHELL.menu.find(g => g.id === 'view');
-  assert.ok(view.keys.includes('M') && view.rows.some(r => r[0] === 'M'));
-  assert.ok(KEYBOARD_PICTURE_ROWS.find(r => r.row === 'z').keys.includes(EMAP_CODE), 'M sits in the bottom letter row, right of N');
-  assert.equal(SHELL.keyboard.names.KeyM, 'M');
-  assert.equal(SHELL.keyboard.keys.KeyM, 'map');
-  assert.match(SHELL.keyboard.label, /\bM\b/);
-  // (22 November 2026: M is not on the five-second card, which keeps its four chunks by design; it is on the capture
-  // line and the Esc page)
-  assert.ok(!CONTROLS_CARD_CHUNKS.some(c => c.keys && c.keys.flat().includes('M')));
-  assert.match(SHELL.freeLookHint, /M: electrical map · Esc: controls$/);
 });
 
 test('the legend\'s words: a title and three short lines, the route of the area under the look, honest and plain', () => {
@@ -540,9 +513,6 @@ test('the drawer\'s shader text: built from the model\'s constants, no power of 
   assert.ok(EMAP_LOOK.orderDim > 100 && EMAP_LOOK.orderHidden > EMAP_LOOK.orderDim && EMAP_LOOK.orderFront > EMAP_LOOK.orderHidden, 'the dark ground, then the map, after the whole ordinary picture');
   assert.ok(EMAP.dim > 0.5 && EMAP.dim < 0.8, 'the bodies and the brain stay as a dim setting');
   assert.ok(EMAP.light.hidden < 1 && EMAP.light.hiddenLit < 1, 'a line behind something is drawn weaker');
-  assert.ok(EMAP_BUILD.idleMs <= 4 && EMAP_BUILD.afterFrames >= 60, 'the model is built a little at a time, after the game has started');
-  assert.equal(EMAP_BUILD.onPress, true, 'nothing of the map is fetched or built before the first M press');
-  assert.ok(EMAP_BUILD.pressMs <= 8, 'and then a few milliseconds a frame');
 });
 
 /* ---- with the real nerve data (ns-wiring-data, section 193): the game's own case ---- */

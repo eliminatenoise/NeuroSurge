@@ -9,7 +9,7 @@
  * then goes back to where it was (0, or the grip's) with nothing lit, and stays. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createActivity, GAZE_DWELL, JOINT_LATCH, composePose, ELBOW_ACTION_DEG } from '../scene/src/ns-actions.mjs';
+import { createActivity, CLICK_HALF_S, GAZE_DWELL, JOINT_LATCH, composePose, ELBOW_ACTION_DEG } from '../scene/src/ns-actions.mjs';
 
 const H = 1 / 60;
 const look = (regionId, actionId) => ({ type: 'gaze', kind: 'region', regionId, actionId, at: 0 });
@@ -69,36 +69,37 @@ test('a look that rests on a left-arm area drives the movement hard to its end, 
   assert.equal(composePose({ elbow_flexion: d.s.drive.elbow_flexion }).elbowDeltaDeg, 0);
 });
 
-test('each further press contracts it again, also while it is on its way back, and it returns again', () => {
+test('successive clicks complete equal active and passive phases; another click can interrupt a return', () => {
   const { A, s } = started();
-  const settled = run(A, s, 150, 'elbow_flexion', () => look('rh_elbow', 'elbow_flexion')).s;
-  assert.equal(settled.drive.elbow_flexion, 0);
-  // three presses in a row, each after the return: three contractions to the end, the same each time
-  let st = settled; const tops = [];
-  for (let k = 0; k < 3; k++) {
-    const r = run(A, A.stepGated(st, [press('rh_elbow', 'elbow_flexion')], H).state, contractFrames, 'elbow_flexion');
-    tops.push(Math.max(...r.d)); st = run(A, r.s, 150, 'elbow_flexion').s;
-    assert.equal(st.drive.elbow_flexion, 0, `press ${k + 1} came back`);
+  const input = press('rh_elbow', 'elbow_flexion');
+  let state = s;
+  for (let i = 0; i < 3; i++) {
+    const peak = A.stepGated(state, [input], CLICK_HALF_S).state;
+    assert.equal(peak.drive.elbow_flexion, 1);
+    assert.equal(peak.display.elbow_flexion, 0, 'the active light ends with contraction');
+    state = A.step(peak, [], CLICK_HALF_S);
+    assert.equal(state.drive.elbow_flexion, 0);
   }
-  assert.deepEqual(tops, [1, 1, 1]);
-  // a press while it returns: no jump, it is driven to its end again from where it is
-  const half = run(A, run(A, A.stepGated(st, [press('rh_elbow', 'elbow_flexion')], H).state, contractFrames + holdFrames + 8, 'elbow_flexion').s, 0, 'elbow_flexion').s;
-  assert.ok(half.drive.elbow_flexion > 0.05 && half.drive.elbow_flexion < 0.999 && half.armJerk.elbow_flexion[0] === 0, `on its way back (${half.drive.elbow_flexion})`);
-  const p = A.stepGated(half, [press('rh_elbow', 'elbow_flexion')], H).state;
-  assert.ok(p.armJerk.elbow_flexion[0] > 0, 'contracting again');
-  assert.ok(p.drive.elbow_flexion >= half.drive.elbow_flexion - 0.05, `no jump back first (${p.drive.elbow_flexion} from ${half.drive.elbow_flexion})`);
-  assert.equal(Math.max(...run(A, p, contractFrames, 'elbow_flexion').d), 1, 'in again, all the way');
+  const returning = A.step(state, [input], CLICK_HALF_S * 1.5);
+  assert.ok(Math.abs(returning.drive.elbow_flexion - 0.5) < 1e-10);
+  const reissued = A.step(returning, [input], 0);
+  assert.equal(reissued.drive.elbow_flexion, returning.drive.elbow_flexion);
+  const newPeak = A.step(reissued, [], CLICK_HALF_S);
+  assert.equal(newPeak.drive.elbow_flexion, 1);
+  assert.equal(A.step(newPeak, [], CLICK_HALF_S).drive.elbow_flexion, 0);
 });
 
-test('a press while the movement is still at its end kicks it into the end stop, and it is thrown back off it', () => {
+test('repeating a click at its peak restarts its active interval without a backwards kick', () => {
   const { A, s } = started();
-  const a = run(A, s, 14, 'elbow_flexion', () => look('rh_elbow', 'elbow_flexion')).s; // at (or near) the end, inside the contraction
-  assert.ok(a.drive.elbow_flexion > 1 - J.nearShare, `near the end (${a.drive.elbow_flexion})`);
-  const k = A.stepGated(a, [press('rh_elbow', 'elbow_flexion')], H).state;
-  assert.ok(k.armJerk.elbow_flexion[0] > J.driveS - 2 * H, 'the contraction starts again');
-  const r = run(A, k, 30, 'elbow_flexion');
-  assert.ok(r.d.includes(1) && Math.min(...r.d) < 0.9, `slammed in and thrown back (${Math.min(...r.d).toFixed(2)})`);
-  assert.ok(r.d.every(v => v >= 0 && v <= 1));
+  const input = press('rh_elbow', 'elbow_flexion');
+  const peak = A.step(s, [input], CLICK_HALF_S);
+  const renewed = A.step(peak, [input], CLICK_HALF_S / 2);
+  assert.equal(renewed.drive.elbow_flexion, 1);
+  assert(renewed.pulseRemaining > 0);
+  const passive = A.step(renewed, [], CLICK_HALF_S);
+  assert.ok(Math.abs(passive.drive.elbow_flexion - 0.5) < 1e-10);
+  assert.equal(passive.display.elbow_flexion, 0);
+  assert.equal(A.step(passive, [], CLICK_HALF_S / 2).drive.elbow_flexion, 0);
 });
 
 test('the opposite movement sends a contraction under way straight into its return, and contracts itself', () => {

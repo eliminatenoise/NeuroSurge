@@ -64,6 +64,7 @@ import { DEG, clamp, transformPoint, transformDirection, rotationTranspose } fro
 import * as WholeArmDisplay from './ns-whole-arm-display.mjs';
 import { bindGamepad } from './ns-gamepad.mjs';
 import { createControls, bindDom, bindTouchHolds, gripInputSources, CONTROL_CODES, MOVE_CODES, moveKeyNumber, AREA_CODES, areaKeyDir, LOOK_CODES } from './ns-controls.mjs';
+import { bindTouchTurn } from './ns-touch-turn.mjs';
 import { walkQuietStep, walkUiEvent, AREA_WALK_QUIET, bindFocusRing } from './ns-look-calm.mjs'; // 22 November 2026 (LOOK2)
 import {
   loadAssets, validateManifest, boneInputs, compartmentDirections, SEGMENT_OF, MUSCLE_OF, BRAIN, ATTRIBUTION,
@@ -90,7 +91,6 @@ import * as NsActions from './ns-actions.mjs';
 import * as NsBrain from './ns-brain.mjs';
 import { createGuideCues, mountGuideActions } from './ns-guide-cues.mjs';
 import { createBrainCue } from './ns-cue-place.mjs'; // 24 November 2026 (HUD74): where the tutorial's "Brain" ring goes
-import { createAmbientEmap } from './ns-emap-ambient.mjs';
 // Round 3 (R3-integrator): every visible string comes from ns-text (R3-text, the single source of plain UI text; R17/D3).
 import * as NT from './ns-text.mjs';
 import * as NG from './ns-guide.mjs';
@@ -122,9 +122,6 @@ import { seeHiddenEntry, seeTakesGhost, seeLimbOfGroup } from './ns-see.mjs'; //
 import { createFrameTimer } from './ns-perf.mjs'; // 18 November 2026 (performance): frame time by part, inspect().perf
 import { trunkShapeField } from './ns-body-shape.mjs'; // 21 November 2026: TRUNK_KEEP_OUT follows the flatter chest
 import * as FaceMove from './ns-face-move.mjs'; // 20 November 2026 (FACE): face movements you can see
-// 21 November 2026 (EMAP, section 192): the electrical map. Its modules (ns-emap-three with ns-emap and ns-emap-storm,
-// ns-emap-standin, ns-emap-card) and its nerve data are fetched at the first press of M, not with the page (22 November,
-// after a checker: every player loaded about 188 kB of map code at the start): see emapFrame.
 
 /** 19 November 2026 (design aim: speed and steady running come first, even if the game has to become much simpler
  * and smaller for it). What the plain game leaves out:
@@ -4942,6 +4939,15 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
    * `spots`: [x, y] CSS px, the middle of the largest square of pixels that all pick it: a place to look at it) }],
    * missed7 ({ key: how many of the 49 alignments of a 7 px lattice meet none of its pixels }; step 1 only), ms }, or
    * null outside region mode. */
+  function motorAreaOnRay(state, ray) {
+    if (!regionMode || !state?.view || !state.brainFrame || !ray) return null;
+    const raw = brainTransformFor(state.view, state.brainFrame, NsBrain, brainRollDeg);
+    const { transform } = referenceGraph ? ReferenceGraph.translateBrainRecord(raw, state.referenceBrain, initialBrainOrigin) : raw;
+    if (!transform) return null;
+    const src = NC.brainSourceRay(ray, transform);
+    const hit = NsBrain.classifyRegionGaze(src.origin, src.dir, segmentation, {markers:dotsNow()});
+    return hit?.kind === 'region' ? hit : null;
+  }
   function placesAudit(state, rayAt, { box = null, step = 1, dots = true, spots = false } = {}) {
     if (!regionMode || !state || !state.view || !state.brainFrame || typeof rayAt !== 'function') return null;
     const raw = brainTransformFor(state.view, state.brainFrame, NsBrain, brainRollDeg);
@@ -5297,7 +5303,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     const r = NC.brainSourceRay({ origin: ray.origin, dir: ray.dir }, transform);
     return normalizeGaze(NsBrain.classifyRegionGaze(r.origin, r.dir, segmentation, { markers: strip.markers }), map);
   }
-  return Object.freeze({ activity, initialState, stepFrame, resetBody, resetBrainView, rollBrain, brainRoll: () => brainRollDeg, setPaused, regionTargets, placesAudit, guideMotorTarget, retreatReach, setReachStartX, blendBrainStep, ...(referenceGraph ? { referenceFrameForLook, initialBrainOrigin } : {}), ...(wholeArmOption ? { planWholeArmDisplay, bindHandRayCamera } : {}), fovYDeg, fovFor, frame, handYNdc,
+  return Object.freeze({ activity, initialState, stepFrame, resetBody, resetBrainView, rollBrain, brainRoll: () => brainRollDeg, setPaused, regionTargets, placesAudit, motorAreaOnRay, guideMotorTarget, retreatReach, setReachStartX, blendBrainStep, ...(referenceGraph ? { referenceFrameForLook, initialBrainOrigin } : {}), ...(wholeArmOption ? { planWholeArmDisplay, bindHandRayCamera } : {}), fovYDeg, fovFor, frame, handYNdc,
     bodyMap: map, regionMode, anatomy, armEnvelope, areaStep, areaIds, classifyAt });
 }
 
@@ -5464,8 +5470,8 @@ export function controlTargets(layers, opts = {}) {
   const ref = lookArea === false ? null : areaEntry || (lookArea === true ? list.find(l => l.item === 'brain') || null : null);
   if (ref) {
     const area = ref.kind === 'area' ? ref : { ...ref, kind: 'area', regionId: null, viaLook: true };
-    // A body part seen in front of the area the look names: the area is the default, that body part the other item.
-    if (seen && seen.item !== 'brain' && seen.distance < ref.distance) return { front: area, behind: ghost || seen, seen, hidden, ghost };
+    // A plain click belongs to the foremost visible body part. Reach-behind can still select the motor area.
+    if (seen && seen.item !== 'brain' && seen.distance < ref.distance) return { front: seen, behind: area, seen, hidden, ghost };
     // Nothing in front of the area: the other item is what lies behind the brain there (as below).
     return { front: area, behind: seenIn(list.filter(l => l.item !== 'brain'), ref.distance), seen, hidden: null, ghost: null };
   }
@@ -5740,29 +5746,20 @@ export function instructionsState(s) {
 }
 
 /** Keep the free pointer controls visible while playing with an uncaptured mouse. */
-export function shellToastText(s, { dragLook = true, touch = false } = {}) {
+export function shellToastText(s, { dragLook = true, touch = false, cursorLook = false } = {}) {
   if (!s || s.mode !== 'playing' || s.locked) return '';
   if (touch) return dragLook ? SHELL_TEXT.touchLookHint : SHELL_TEXT.touchControlsHint;
+  if (cursorLook) return 'Move the cursor to look. Click a brain area to activate it.';
   if (s.lockFailed) return SHELL_TEXT.lockRefused;
   return dragLook ? SHELL_TEXT.freeLookHint : SHELL_TEXT.lookOff;
 }
 
-/** 21 November 2026 (EMAP, section 192): when and how fast the electrical map's model is built (ns-emap buildEmapSteps;
- * 90 to 145 ms of work in all in the browser). onPress: nothing of the map is fetched or built before the first M
- * press (the nerve data is a module of about 155 kB that only the map needs: a player who never presses M never
- * loads it); the model is then built pressMs a frame, or pressShare of the last frame's own time when that is more
- * (a computer that draws a frame in a second would otherwise need a minute; a share of a frame that is slow already
- * is not felt), and the map eases in when it is done, about a third of a second after the press at 60 frames a
- * second. The first way stays behind the switch (onPress false): the data fetched and the model built in idle time,
- * idleMs a frame (or idleShare of the frame) from afterFrames frames into play, so the first press found it ready;
- * dropped the same day because every player then loaded the data. */
-export const EMAP_BUILD = Object.freeze({ onPress: true, afterFrames: 150, idleMs: 2, pressMs: 7, idleShare: 0.04, pressShare: 0.25 });
 
 /** R558: rows of the keyboard picture, top to bottom. A KeyboardEvent code ('KeyW', 'Space',
  * 'Escape') is a key the game uses: it is drawn lit, with its name and a short word. A single lower-case letter is a
  * neighbouring key drawn faint and blank, only so the lit keys sit where they do on a real keyboard (W above S, E right
  * of W, R right of E, Shift at the left end of the row below A). Every lit key is handled by ns-controls
- * (CONTROL_CODES, VIEW_CODE, DETAIL_CODE, EMAP_CODE, UI_CODES, REACH_CODES, MOVE_CODES, AREA_CODES, LOOK_CODES); no key is shown that the game does not
+ * (CONTROL_CODES, VIEW_CODE, DETAIL_CODE, UI_CODES, REACH_CODES, MOVE_CODES, AREA_CODES, LOOK_CODES); no key is shown that the game does not
  * use. A row's `note` names a text (SHELL.keyboard) written once at the end of the row instead of a word on each key. */
 export const KEYBOARD_PICTURE_ROWS = Object.freeze([
   // The words of the number row are written beside Esc, in the free space right above that row (at the end of the
@@ -5774,8 +5771,7 @@ export const KEYBOARD_PICTURE_ROWS = Object.freeze([
   // R558: F is no longer used (Space grasps), so it is drawn as a faint blank neighbour like G.
   Object.freeze({ row: 'a', keys: Object.freeze(['KeyA', 'KeyS', 'KeyD', 'f', 'g', 'h', 'j', 'k']) }),
   // R558: Shift + a press reaches the item behind (ns-controls REACH_CODES; either Shift works).
-  // (21 November 2026, EMAP: M, the electrical map, sits right of N in this row; ns-controls EMAP_CODE)
-  Object.freeze({ row: 'z', keys: Object.freeze(['ShiftLeft', 'z', 'x', 'c', 'v', 'b', 'n', 'KeyM']) }),
+  Object.freeze({ row: 'z', keys: Object.freeze(['ShiftLeft', 'z', 'x', 'c', 'v', 'b', 'n']) }),
   // R558: the left and right arrow keys step the look along the motor strip (AREA_CODES). They
   // sit right of the space bar, as the arrow keys do on a keyboard. (25 November 2026: with the up and down arrow keys
   // between them, which turn the look, ns-controls LOOK_CODES)
@@ -5860,7 +5856,7 @@ export const QUALITY_SETTING_LABELS = NT.QUALITY_LABELS;
 // R5-integrate-core (D15): bodyWorlds true = the outer muscles lifted a little (the default, the Esc-page setting).
 // R558: crosshairCaption false = the name of what is under the crosshair is not drawn next to it; the
 // "Looking at" card (bottom left) always says it. The Esc page switches it on.
-export const SETTINGS_DEFAULTS = Object.freeze({ lookSensitivity: 1, invertY: false, faceView: 'off', quality: 'auto', bodyWorlds: true, crosshairCaption: false });
+export const SETTINGS_DEFAULTS = Object.freeze({ lookSensitivity: 1, invertY: false, cursorLook: true, faceView: 'off', quality: 'auto', bodyWorlds: true, crosshairCaption: false });
 
 /** Clamp and normalise settings from any input (unknown fields dropped; invalid values take the defaults). */
 export function sanitizeSettings(raw) {
@@ -5871,7 +5867,7 @@ export function sanitizeSettings(raw) {
   sens = Math.round(Math.round(sens / L.step) * L.step * 100) / 100;
   const faceView = 'off'; // R558: an old saved 'ghost' or 'inset' can no longer turn the floating face on
   const quality = QUALITY_SETTING_MODES.includes(src.quality) ? src.quality : SETTINGS_DEFAULTS.quality;
-  return { lookSensitivity: clamp(sens, L.min, L.max), invertY: src.invertY === true, faceView, quality, bodyWorlds: src.bodyWorlds !== false, crosshairCaption: src.crosshairCaption === true };
+  return { lookSensitivity: clamp(sens, L.min, L.max), invertY: src.invertY === true, cursorLook: src.cursorLook !== false, faceView, quality, bodyWorlds: src.bodyWorlds !== false, crosshairCaption: src.crosshairCaption === true };
 }
 
 /** Read settings from a Storage-like object; any failure (no storage, SecurityError, bad JSON) gives the defaults. */
@@ -6477,7 +6473,7 @@ export function restMuscleDrive(binding) {
  *   setSettings(settings), setInfo(model), focusPrimary(), dispose(), element, infoElement }}
  */
 export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_DEFAULTS, onPlay = null, onPlayUnlocked = null, onReload = null,
-  onSettings = null, onResetBody = null, onResetBrain = null, guideText = NT.GUIDE, onGuide = null, visualGuide = false, onAmbient = null } = {}) {
+  onSettings = null, onResetBody = null, onResetBrain = null, guideText = NT.GUIDE, onGuide = null, visualGuide = false } = {}) {
   if (!doc || typeof doc.createElement !== 'function') fail('app_shell', 'createShell needs a document');
   if (!root || typeof root.appendChild !== 'function') fail('app_shell', 'createShell needs a root element');
   const added = [];
@@ -6565,6 +6561,10 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   const inv = el('input', '', invRow);
   inv.type = 'checkbox';
   el('span', 'ns-shell-setting-label', invRow, text.invertY);
+  const cursorRow = el('label', 'ns-shell-setting ns-shell-check', grpLook);
+  const cursorLook = el('input', '', cursorRow);
+  cursorLook.type = 'checkbox';
+  el('span', 'ns-shell-setting-label', cursorRow, 'Turn the view by moving the cursor');
   const grpView = el('div', 'ns-shell-setgroup', form);
   // R558: the "Face view" choice is gone with the floating own face it controlled.
   // R4-integrator (D8): Picture quality: Auto / High / Low (ns-scene-three setQuality). Meaning never changes with it.
@@ -6588,13 +6588,6 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   bwSel.name = 'bodyWorlds';
   for (const [v, label] of [['on', NT.BODY_WORLDS.on], ['off', NT.BODY_WORLDS.off]]) { const o = el('option', '', bwSel, label); o.value = v; }
   if (typeof text.bodyWorldsHelp === 'string' && text.bodyWorldsHelp) el('p', 'ns-shell-guidehelp ns-shell-bodyworldshelp', grpView, text.bodyWorldsHelp);
-  if (onAmbient) {
-    const glowLabel = el('label', 'ns-shell-setting ns-shell-check', grpView);
-    const glowToggle = el('input', '', glowLabel);
-    glowToggle.type = 'checkbox'; glowToggle.name = 'ambientElectrical'; glowToggle.checked = true;
-    el('span', 'ns-shell-setting-label', glowLabel, 'Electrical effects in the normal view');
-    on(glowToggle, 'change', () => onAmbient(glowToggle.checked));
-  }
   // 19 November 2026 (EASE): the "also show the name next to the crosshair" setting is gone from the page: the tip
   // beside the crosshair always names what is there, so the setting only offered the same name twice. A stored
   // crosshairCaption is still read and kept (sanitizeSettings) and still applies at the full reading level.
@@ -6722,6 +6715,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     sens.setAttribute('aria-valuetext', `${current.lookSensitivity.toFixed(2)} times`);
     sensOut.textContent = `${current.lookSensitivity.toFixed(2)}×`;
     inv.checked = current.invertY;
+    cursorLook.checked = current.cursorLook;
     qualitySel.value = current.quality;
     bwSel.value = current.bodyWorlds === false ? 'off' : 'on';
   };
@@ -6763,6 +6757,11 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     e.preventDefault();
     (e.shiftKey ? last : first).focus();
   });
+  on(cursorLook, 'change', () => {
+    current = sanitizeSettings({ ...current, cursorLook: cursorLook.checked === true });
+    showSettings();
+    call(onSettings, current, true);
+  });
   on(inv, 'change', () => {
     current = sanitizeSettings({ ...current, invertY: inv.checked === true });
     showSettings();
@@ -6792,7 +6791,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     }
   }
   function renderToast(s) {
-    const t = shellToastText(s, { dragLook, touch: touchGuide });
+    const t = shellToastText(s, { dragLook, touch: touchGuide, cursorLook: current.cursorLook });
     if (t && toast.textContent !== t) toast.textContent = t;
     show(toast, t !== '');
   }
@@ -7241,6 +7240,7 @@ export function start(params = {}) {
   const limbKeysTimeline = createKeyTimeline({maxEdges:16});
   const keyedLegTiming = { frames: 0, steps: 0, last: null };
   let keyInputEpoch = 0;
+  let touchTurn = null;
   let tick = null, controlsApi = null, touchHolds = null, gamepad = null, cs = null, sim = null, simState = null;
   const frameTimer = createFrameTimer(); // 18 November 2026 (performance): frame time by part (ns-perf; inspect().perf)
   /* 19 November 2026 (performance): what is under the crosshair (targetsAt: a ray against every drawn mesh, 2 to 6 ms)
@@ -7572,6 +7572,7 @@ export function start(params = {}) {
   let limbLatch = null, latchKeys = null, latchLook = null;
   // 19 November 2026 (LIMB_KEYS): the chosen limb (1 to 4), the way a double click steps (+1 / -1), the limb to light
   // and until when, and the double click's own records (the last click's time, the press under way).
+  let limbFraming = null;
   let limbChoice = 1, limbChoiceDir = 1, limbFlash = null, limbFlashFromMs = NaN, limbFlashPending = false;
   let limbView = null; // LIMB_KEYS.view: the turn of the view to a newly chosen limb ({ limb, fromMs, last: the look it set })
   // (main's joint aim with the player camera, updateJointAim: the chosen limb's first joint, or the left hand, aimed by the
@@ -7678,7 +7679,8 @@ export function start(params = {}) {
   let selfContactReportFn = null; // 18 November 2026 (package CONTACT): inspect({ contact: true })
   let limbReportFn = null; // 19 November 2026 (LIMB_KEYS): inspect().limbs
   // R558: what the controls act on at the crosshair as last shown (plain data for inspect()).
-  let controlTargetsShown = null;
+  let controlTargetsShown = null, readPointerPick = null, contactAtPress = null;
+  const lastClickContacts = [];
   let brainCueShown = null; // HUD74: the "Brain" ring's place and the search's counts (inspect().guideCue)
   const brainCueKeep = [], brainCueBusy = [], brainCueJoint = { x0: 0, y0: 0, x1: 0, y1: 0, weight: 8 }; // (the boxes that ring keeps off and the two bodies' boxes, refilled each frame it shows)
   const orbitQueue = [];
@@ -7972,17 +7974,7 @@ export function start(params = {}) {
    * any error the hand stays rigid (as before) and handSkinNote says why (inspect().features.handSkin). */
   let bodyRigFrom = null;
   let handSkinReady = false, handSkinNote = null, skinSegmentsLast = null, skinPosedThisFrame = false;
-  // 21 November 2026 (EMAP, section 192: an electrical map view, in the manner of the live connectome maps of
   // functional neuroscience). The M key shows the nervous system as lines of light over the
-  // dimmed picture (ns-emap: the model; ns-emap-three: the drawing). emapOn: the player's choice, off at the start of
-  // every session and kept through a pause and the E view; emapView: made at the first M press, its model built a few
-  // milliseconds a frame (EMAP_BUILD), so nothing is added to the load and nothing is fetched for a player who never
-  // presses M; with the map off nothing of it runs in a frame. emapSegments: the body pose's segment matrices (the drawn nerves ride them);
-  // emapLinks: the links handed to the scene this frame; emapBrain: the loaded brain meshes (for the routes' stations).
-  let emapOn = false, emapView = null, emapNote = null, emapSegments = null, emapLinks = null, emapBrain = null, emapBodyMap = null, emapReduced = null, emapFrames = 0, emapCard = null, emapCardArea = undefined, emapLastMs = NaN, emapWiring = undefined, emapWiringNote = null;
-  const emapArgs = { nowMs: 0, links: null, sources: null, areas: null, marks: null, segments: null, headInPlace: 0, reduced: false, lookArea: null };
-  let emapMods = null; // (the map's modules, once fetched)
-  let ambientEmap = null, ambientEnabled = true;
   let skinElbowFlexLast = 0;
   function installHandSkin(sourceMeshes) {
     handSkinReady = false;
@@ -8090,6 +8082,7 @@ export function start(params = {}) {
    * stamped at the observation time take their place (ns-input-epoch EPOCH_RELEASES). Saved placements, poses, latches
    * and the simulation clock are kept. waitingRecords: the overflow count when the cause is an overfull queue. */
   function cancelPendingGameplay(reason, waitingRecords = null) {
+    const interruptedTurn = touchTurn?.cancel(false);
     touchHolds?.cancel();
     gamepad?.cancel();
     const atMs = clockMs();
@@ -8105,6 +8098,7 @@ export function start(params = {}) {
       cs = next.state;
       keyInputEpoch++;
       limbKeysTimeline.reset(atMs, controlsApi.axes(cs));
+      contactAtPress = null;
       const records = Number.isSafeInteger(waitingRecords) && waitingRecords >= 0 ? waitingRecords : next.canceled.gameEvents + canceled.carriedEvents;
       inputCancellation.last = { ...next.canceled, ...canceled, waitingRecords: records };
       inputCancellation.count++;
@@ -8113,6 +8107,7 @@ export function start(params = {}) {
     }
     // The helper above has already replaced old queues, even when there is no DOM binding.
     releaseInputs(atMs);
+    if (interruptedTurn && cs) cs = {...cs, events: [...cs.events, {type: 'turn', phase: 'stop', timeMs: atMs}]};
     // Gaze is processed before an equal-time Space-up. End its old carry anchors now, without a model step.
     simState = cancelCarryLatches(simState);
     // R558: the own-limb hold (F) and a limb dial build-up (press-drag) belong to the app; they end here too.
@@ -8351,83 +8346,6 @@ export function start(params = {}) {
     guideAsyncEvents.push({ type: 'read' }); // the tutorial's last step
     return setInfoRead(now === 'read' ? 'more' : now === 'more' ? 'off' : 'read');
   }
-  /** 21 November 2026 (EMAP, section 192): the M key. The map is a view of its own over the same game: it changes no
-   * camera, no control and no movement. Its state is on the app root as data-ns-emap ("on" | "off": the legend's CSS). */
-  function setEmap(on) {
-    const was = emapOn;
-    emapOn = Boolean(on) && !emapNote;
-    if (emapOn && !was) emapCardArea = undefined; // (the legend starts each time with what kind of picture this is)
-    const root = infoRoot();
-    if (root) root.setAttribute('data-ns-emap', emapOn ? 'on' : 'off');
-    if (emapView) emapView.setOn(emapOn);
-    renderRequested = true;
-    return emapOn;
-  }
-  function toggleEmap() { return setEmap(!emapOn); }
-  /** The map's part of a frame (called once a frame from the glow part, and only when it has something to do: the
-   * model still to build, or the map on or easing out). Any failure switches the map off for the session and is kept
-   * as a note (inspect().emap.error): the game goes on without it. */
-  function emapFrame(now, out) {
-    try {
-      if (!emapView) {
-        // made at the first M press (EMAP_BUILD.onPress; or, with that switch off, once the game has drawn for a moment)
-        if (!(emapOn || (!EMAP_BUILD.onPress && emapFrames >= EMAP_BUILD.afterFrames)) || !scene || !scene.objects || !bodyRig || !emapBrain || !emapBodyMap) return;
-        if (!(scene.objects.regions && scene.objects.regions.length && scene.objects.body && scene.objects.body.length)) return;
-        // The nerve data (ns-wiring-data, section 193: which nerve serves each muscle, the nerves' courses, the cord, the
-        // brain's links) is a large table the game needs for the map only: it is fetched here, at the map's first use,
-        // not with the page. Until it has arrived nothing is built; if it cannot be loaded, the plain stand-in is used
-        // (inspect().emap.standIn says which).
-        if (emapWiring === undefined) {
-          emapWiring = null;
-          import('./ns-wiring-data.mjs').then(m => { emapWiring = m && m.NERVE_TRUNKS && Object.keys(m.NERVE_TRUNKS).length ? m : false; if (!emapWiring) emapWiringNote = 'the wiring data module has no nerves'; },
-            err => { emapWiring = false; emapWiringNote = errorText(err); });
-          // the map's own modules, beside the data (a failure to load them switches the map off with a note)
-          Promise.all([import('./ns-emap-three.mjs'), import('./ns-emap-standin.mjs'), import('./ns-emap-card.mjs')])
-            .then(([three, standin, card]) => { emapMods = { createEmapView: three.createEmapView, emapInputsFromScene: three.emapInputsFromScene, makeStandinWiring: standin.makeStandinWiring, createEmapCard: card.createEmapCard }; },
-              err => { emapNote = errorText(err); setEmap(false); });
-        }
-        if (emapWiring === null || !emapMods) return;
-        const { createEmapView, emapInputsFromScene, makeStandinWiring, createEmapCard } = emapMods;
-        emapView = createEmapView({ THREE, objects: scene.objects, stripRef: STRIP_CUT && Number.isFinite(STRIP_CUT.ref) ? STRIP_CUT.ref : 1 }); // (the strip's stencil mark: the map is not drawn over a visible block)
-        const input = emapInputsFromScene({ objects: scene.objects, bodyRig, brainAssets: emapBrain, armSegments: SEGMENTS });
-        const armNames = input.muscles.filter(m => m.rig === 'arm').map(m => [m.id, String(m.name).toLowerCase()]);
-        emapView.prepare({ ...input, bodyMap: emapBodyMap, rig: bodyRig, wiring: emapWiring || makeStandinWiring(bodyRig),
-          // the muscles the game lights for a movement: the body's meshes as the glow links name them, the left arm's by name
-          resolveMuscles: (r, act) => {
-            const ids = Object.keys(actionBodyDrives(act.id));
-            if (r.isLeftArm) for (const n of [...(act.agonists || []), ...(act.stabilizers || []), ...(act.antagonists || [])]) { const q = String(n).toLowerCase(); for (const [id, nm] of armNames) if (nm.includes(q)) ids.push(id); }
-            return ids;
-          } });
-        try { const mq = typeof view.matchMedia === 'function' ? view.matchMedia('(prefers-reduced-motion: reduce)') : null; emapReduced = mq; } catch { emapReduced = null; }
-        try { emapCard = createEmapCard({ doc, root: hudRoot, text: NT.EMAP }); } catch { emapCard = null; } // the legend (shown by CSS while the map is on)
-        emapView.setOn(emapOn);
-        return;
-      }
-      const frameMs = Number.isFinite(emapLastMs) ? Math.max(0, Math.min(2000, now - emapLastMs)) : 0;
-      emapLastMs = now;
-      if (!emapView.built) { emapView.work(emapOn ? Math.max(EMAP_BUILD.pressMs, EMAP_BUILD.pressShare * frameMs) : Math.max(EMAP_BUILD.idleMs, EMAP_BUILD.idleShare * frameMs)); if (!emapView.built) { const e = emapView.state().error; if (e) throw new Error(e); return; } emapView.setOn(emapOn); }
-      if (!(emapOn || emapView.amount > 0)) return;
-      // (one object, refilled: nothing is allocated for the map in a frame)
-      const A = emapArgs;
-      A.nowMs = now; A.links = emapLinks; A.sources = glowData ? glowData.links : null; A.areas = glowData ? glowData.areas : null; A.marks = out ? out.marks : null; A.segments = emapSegments;
-      A.headInPlace = camPose && Number.isFinite(camPose.headInPlace) ? camPose.headInPlace : 0; A.reduced = Boolean(emapReduced && emapReduced.matches);
-      { const g = out && out.gaze; A.lookArea = g && g.target === 'region' && typeof g.regionId === 'string' ? g.regionId : null; } // (part 3: storms start there now and then)
-      emapView.frame(A);
-      // the legend's words (More detail): the route of the area under the look and, until an area has been looked at
-      // since the map was switched on, what kind of picture this is. Written only when the area changes; the last
-      // area's route stays while the look is elsewhere (no text that comes and goes as the crosshair crosses a gap).
-      if (emapCard && emapOn) {
-        const g = out && out.gaze, id = g && g.target === 'region' && typeof g.regionId === 'string' ? g.regionId : emapCardArea === undefined ? null : emapCardArea;
-        if (id !== emapCardArea) {
-          emapCardArea = id;
-          const r = id ? regionById(emapBodyMap, id) : null, m = emapView.model, T = NT.EMAP.more;
-          emapCard.setRoute(r ? NT.plainTitle(r) : '', NT.emapRouteLines(r));
-          emapCard.setNotes(r ? null : [T.bridge, T.typical, NT.emapSlowLine(m.slow.command, m.slow.report), m.standIn ? T.standIn : null]);
-          emapCard.setColour(r && mods.colors && typeof mods.colors.areaGlowCss === 'function' ? mods.colors.areaGlowCss(id) : null);
-        }
-      }
-    } catch (err) { emapNote = errorText(err); try { if (emapView) emapView.setOn(false); } catch { /* gone */ } setEmap(false); }
-  }
 
   /** R4-fix (review RP10): an opened More detail is scrolled into the panel's view (in portrait it opened below the
    * screen edge; at 16:9 only about two lines showed). The panel scrolls while More detail is open (CSS).
@@ -8450,7 +8368,6 @@ export function start(params = {}) {
     if (!sim || !simState) return false;
     cancelPendingGameplay('reset-body'); // nothing pressed before the reset acts after it (it also ends an F hold)
     simState = sim.resetBody(simState);
-    if (emapView) { try { emapView.reset(); } catch { /* the map goes on from dark */ } } // 21 November 2026 (EMAP): no route stays lit across a reset (the map itself stays as the player set it)
     limbGrasp = null; limbLatch = null; latchKeys = null; latchLook = null; leftDial = 0; contact.bodyBlocked = null; // R558: the limbs go back too (19 November: a limb taken by a click is let go as well)
     limbHold = null; leftKept = null; leftRejoin = false; rightBack = null; armRestJ = null; armRestGoal = null; trunkWasRest = true; holdWaitLook = null; armShadow = null; armHome = null; rideClear(); // (the hold takes the chosen limb up again at its start place)
     jointAim = null; jointAimStaleOut = current.out; // (24 November 2026, CAM70: nor does main's joint aim keep the limb where it had aimed it)
@@ -8459,6 +8376,7 @@ export function start(params = {}) {
     neckBowNow = 0;
     limbPush.pen.clear(); limbPush.handMove = null; limbPush.endPrev = null; limbPush.rodsPrev = null; limbPush.back.clear(); limbPush.first.clear(); limbPush.block = null; limbPush.handBack = null;
     // Reset returns W/A/S/D to the left arm, so the choice display and double-click order start there too.
+    limbFraming = null; callScene('frameLimbAtHeight', null);
     limbChoice = 1; limbChoiceDir = 1;
     limbFlash = null; limbFlashFromMs = NaN; limbFlashPending = false; limbView = null;
     try { callScene('setLimbFlash', null); } catch { /* a mark only */ }
@@ -8486,6 +8404,7 @@ export function start(params = {}) {
   function resetBrainView() {
     if (!sim || !simState) return false;
     cancelPendingGameplay('reset-brain');
+    limbFraming = null; callScene('frameLimbAtHeight', null);
     simState = sim.resetBrainView(simState);
     // 25 November 2026 (LOOK_LOST, section 209): with none of the brain in the picture the reset also turns the view back to
     // the start look (the brain went back to its first place, which the player could not see; a command of the player's
@@ -8532,7 +8451,6 @@ export function start(params = {}) {
       onResetBody: resetBody,
       onResetBrain: resetBrainView,
       visualGuide: Boolean(viewGraph),
-      onAmbient: viewGraph ? enabled => { ambientEnabled = enabled; renderRequested = true; } : null,
       onGuide: what => {
         const t = simState && Number.isFinite(simState.t) ? simState.t : 0;
         if (what === 'skip') {
@@ -8647,6 +8565,7 @@ export function start(params = {}) {
     if (raf && typeof view.cancelAnimationFrame === 'function') view.cancelAnimationFrame(raf);
     raf = 0;
     if (unbind) { unbind(); unbind = null; }
+    touchTurn?.dispose(); touchTurn = null;
     if (touchHolds) { touchHolds.dispose(); touchHolds = null; }
     if (gamepad) { gamepad.dispose(); gamepad = null; }
     if (unRing) { unRing(); unRing = null; }
@@ -8831,7 +8750,6 @@ export function start(params = {}) {
       // 19 November 2026: the two halves of the brain are drawn apart (ns-brain-part HEMI_GAP), here, once, before anything
       // is built from the brain's meshes, so what is drawn, picked, labelled and framed is one and the same brain.
       if (!isPlaceholder && inputs.assets && inputs.assets.brain instanceof Map) inputs.assets = { ...inputs.assets, brain: partedBrainAssets(inputs.assets.brain) };
-      emapBrain = !isPlaceholder && inputs.assets && inputs.assets.brain instanceof Map ? inputs.assets.brain : null; // 21 November 2026 (EMAP): the routes' stations
       setStatus('Getting the arm and brain ready…');
       loadStep('brain');
       await yieldToPaint();
@@ -8839,7 +8757,6 @@ export function start(params = {}) {
       if (stopped) return { ok: false, error: 'stopped' };
 
       const bodyMap = bodyMapOf(mods.bodyMap);
-      emapBodyMap = bodyMap; // 21 November 2026 (EMAP)
       const data = prepareSceneData({ binding: inputs.binding, assets: inputs.assets, placeholder: isPlaceholder, armTwist: wholeArmOption ? 'chain' : 'continuous' });
       armContactPivots = !isPlaceholder && data && data.rig && data.rig.pivots ? data.rig.pivots : null; // 18 November 2026 (package CONTACT)
       // Region mode only when the scene can also DRAW the brain transform (what is drawn is what is picked).
@@ -8877,7 +8794,6 @@ export function start(params = {}) {
       // R558 (strip audit round 2): region mode draws and picks the dots placed in the along-gyrus coordinate.
       if (regionPrep.segmentation && Array.isArray(regionPrep.markers)) data.strip.markers = regionPrep.markers;
       scene.setBrain({ glass: data.glass, focus: data.strip.focus, markers: data.strip.markers, bodyMap, segmentation: regionPrep.segmentation });
-      if (viewGraph && scene.objects?.brainGroup) ambientEmap = createAmbientEmap({ THREE, objects: scene.objects });
       // 18 November (package VESSELS): the cerebral arteries (their own checked packet, ns-vessels) and the hand-laid veins
       // and sinuses join the brain once the files are in; the first frame does not wait. A refusal shows the veins only.
       if (PLAIN_GAME.vessels && !isPlaceholder && sceneFn('setBrainVessels')) {
@@ -9121,14 +9037,34 @@ export function start(params = {}) {
           return { ...next, events: [...next.events.slice(0, -1), { ...event, graspPick: { picked, brainAnchor } }] };
         },
         // A press behind an overlay is not recorded either (an arrow consumer must not see it after the resume).
-        buttonDown: (s, t, o) => (shellIsPlaying(shellState) ? base.buttonDown(s, t, o) : s),
-        click: (s, t, o) => (shellIsPlaying(shellState) ? base.click(s, t, o) : s),
+        buttonDown: (s, t, o) => {
+          if (!shellIsPlaying(shellState)) return s;
+          const point = !lockedNow() && Number.isFinite(o?.x) && Number.isFinite(o?.y) ? o
+            : appliedSize && {x:appliedSize.width/2,y:appliedSize.height/2};
+          contactAtPress = point && readPointerPick ? readPointerPick(point.x,point.y) : null;
+          return base.buttonDown(s,t,o);
+        },
+        dragEnd: (s,o) => {
+          const result = base.dragEnd(s,o);
+          if (!result.click) contactAtPress = null;
+          return result;
+        },
+        click: (s,t,o) => {
+          if (!shellIsPlaying(shellState)) return s;
+          const next = base.click(s,t,o);
+          if (next.events.length === s.events.length || !readPointerPick || !appliedSize) return next;
+          const point = o?.controller || o?.touchControl || !s.pointer || lockedNow() ? {x:appliedSize.width/2,y:appliedSize.height/2} : s.pointer;
+          const contact = (!o?.controller && !o?.touchControl && contactAtPress) || readPointerPick(point.x,point.y);
+          if (!o?.controller && !o?.touchControl) contactAtPress = null;
+          const hit = o?.behind ? (contact.arrow ? contact.front : contact.behind || contact.front) : contact.front;
+          lastClickContacts.push({at:t,point:[contact.x,contact.y],hit});
+          if (lastClickContacts.length > 12) lastClickContacts.shift();
+          return {...next,events:[...next.events.slice(0,-1),{...next.events.at(-1),pressAtMs:t,pressHit:hit || {item:'empty'}}]};
+        },
         // R558: a drag on the brain or the mirror body can only begin while playing.
         dragStart: (s, target, o) => (shellIsPlaying(shellState) && typeof base.dragStart === 'function' ? base.dragStart(s, target, o) : s),
         // The information key (ns-controls DETAIL_CODE, R) only while playing.
         toggleDetail: (s, t) => (shellIsPlaying(shellState) && typeof base.toggleDetail === 'function' ? base.toggleDetail(s, t) : s),
-        // 21 November 2026 (EMAP): the map key (ns-controls EMAP_CODE, M) only while playing.
-        toggleEmap: (s, t) => (shellIsPlaying(shellState) && typeof base.toggleEmap === 'function' ? base.toggleEmap(s, t) : s),
         // R5-integrate-core (D18): the view key (E) only while playing; the camera decides in the frame loop (ns-camera).
         toggleView: (s, t) => (shellIsPlaying(shellState) && typeof base.toggleView === 'function' ? base.toggleView(s, t) : s),
         // R558: the number keys (ns-controls MOVE_CODES) only while playing; the frame loop decides.
@@ -9150,7 +9086,7 @@ export function start(params = {}) {
       // A1 wiring: lock refusals switch the toast to the drag-to-look notice; look options go to the reducer.
       // A free-mouse press on either unblocked compass is an arrow press. A mirror arrow behind the glass still
       // belongs to the brain: resolveArrowHit keeps that blocker regardless of visual transparency.
-      const bindOptions = { onDetail: () => toggleInfoDetail(), onEmap: () => toggleEmap(), onBeforeSafetyRelease: enforceInputCapacity,
+      const bindOptions = { onDetail: () => toggleInfoDetail(), onBeforeSafetyRelease: enforceInputCapacity,
         allowPointerCapture: () => false, acceptPointerLock: () => shellState.locked,
         arrowAt: (x, y) => shellIsPlaying(shellState) && !lockedNow() && usableArrowHitAt(x, y) !== null,
         // R558 (a design decision): what a new press would drag, at the pointer (free mouse) or at
@@ -9179,7 +9115,18 @@ export function start(params = {}) {
         } };
       if (lookNative) { bindOptions.sensitivity = settings.lookSensitivity; bindOptions.invertY = settings.invertY; }
       bindOptions.touchHoldActive = () => touchHolds?.active() === true;
+      bindOptions.cursorLook = () => shellIsPlaying(shellState) && settings.cursorLook;
+      bindOptions.carryingObject = () => shellIsPlaying(shellState) && Boolean(
+        simState?.activity?.brainGrab?.active || (simState?.objectCarry?.held && ['brain','mirror'].includes(simState.objectCarry.target)));
       unbind = bindDom(canvas, gated, () => cs, s => { cs = s; }, bindOptions);
+      const turnButton = doc.getElementById?.('ns-device-turn');
+      touchTurn = bindTouchTurn({button: turnButton, view, now: clockMs,
+        canPlay: () => shellIsPlaying(shellState) && !shellState.contextLost && !turnButton.closest('[hidden]'),
+        emit(phase, timeMs) {
+          if (!cs || (phase !== 'stop' && enforceInputCapacity())) return;
+          cs = {...cs, events: [...cs.events, {type: 'turn', phase, timeMs}]};
+        }
+      });
       const touchPanel = doc.getElementById?.('ns-device-touch'), touchToggle = doc.getElementById?.('ns-device-toggle');
       if (touchPanel && touchToggle) {
         touchHolds = bindTouchHolds({
@@ -9220,7 +9167,7 @@ export function start(params = {}) {
             if (!shellIsPlaying(shellState)) return;
             if (action === 'look') cs = gated.pointerMove(base.pointerLeave(cs), value[0], value[1], at);
             else if (action === 'grip') cs = gated.keyDown(cs.keys.Space ? cs : base.pointerLeave(cs), 'Space', at, {directGrip:true, gripSource:'gamepad'});
-            else if (action === 'activate') cs = gated.click(base.tap(base.pointerLeave(cs), at), at);
+            else if (action === 'activate') cs = gated.click(base.tap(base.pointerLeave(cs), at), at, {controller:true});
             else if (action === 'previous' || action === 'next') cs = gated.areaKey(base.pointerLeave(cs), action === 'next' ? 1 : -1, at);
             else if (action === 'up' || action === 'down') cs = gated.lookKey(base.pointerLeave(cs), action === 'up' ? 1 : -1, at);
             else if (action === 'previousLimb' || action === 'nextLimb') {
@@ -9230,7 +9177,6 @@ export function start(params = {}) {
               const next = (selected - 1 + (action === 'nextLimb' ? 1 : -1) + count) % count + 1;
               cs = gated.moveKey(cs, next, at);
             } else if (action === 'view') cs = gated.toggleView(cs, at);
-            else if (action === 'map') toggleEmap();
             else if (action === 'info') toggleInfoDetail();
           }
         });
@@ -9576,6 +9522,9 @@ export function start(params = {}) {
           const n = String(pick.name || '').toLowerCase();
           // R558: the little finger's own short flexor and opponens bend it; abductor pollicis brevis turns
           // the thumb across the palm, abductor pollicis longus takes it back out (no movement-map key; by name).
+          if (!actionId && (pick.armKey === 'PI' || /palmar interosse/.test(n))) actionId = 'fingers_together';
+          // A mesh containing all four lumbricals cannot identify one finger as the mover.
+          if (!actionId && (pick.armKey === 'LUM' || /lumbrical/.test(n))) return { regionId: 'rh_hand', actionId: null, regionOnly: true };
           if (!actionId) actionId = /pronator/.test(n) ? 'pronation' : /supinator/.test(n) ? 'supination' : /palmaris/.test(n) ? 'wrist_flexion'
             : /digiti minimi brevis|opponens digiti minimi/.test(n) ? 'little_flexion' : /abductor pollicis brevis/.test(n) ? 'thumb_opposition'
             : /abductor pollicis longus/.test(n) ? 'thumb_reposition'
@@ -9590,6 +9539,16 @@ export function start(params = {}) {
           return fallback ? { regionId: fallback.id, actionId: null, regionOnly: true } : null;
         }
         const hit = bodyMuscleRoutes().get(pick.id);
+        // Only use an existing represented action for these named left shoulder
+        // muscles. Other exact tissue selections can contract their own mesh alone.
+        if (!hit) {
+          const leftShoulderActions = {FJ1447M:'shoulder_flexion',FJ1464M:'shoulder_adduction',
+            FJ1446M:'shoulder_adduction',FJ1504M:'shoulder_adduction',FJ1506M:'shoulder_abduction',
+            FJ1507M:'shoulder_extension','zm-latissimus-dorsi-l':'shoulder_extension'};
+          const action = leftShoulderActions[pick.id];
+          const region = action && leftArmRegionFor(bodyMap,action);
+          if (region) return {regionId:region.id, actionId:action, regionOnly:false};
+        }
         if (hit) return { regionId: hit.regionId, actionId: hit.actionId, regionOnly: false };
         const seg = bodyRig && bodyRig.meshSegment && bodyRig.meshSegment[pick.id] ? String(bodyRig.meshSegment[pick.id].segment || '') : '';
         const base = seg.replace(/^[lr]_/, '').replace(/_(mc|pp|mp|dp)$/, '').replace(/^(thumb|index|middle|ring|little)$/, 'hand');
@@ -9793,6 +9752,26 @@ export function start(params = {}) {
        * reached behind (Shift held). Design decision (refines controlTargets' rule): a plain click on a motor area the
        * look names behind a body part is the ordinary area click (controlTargets' front is the area); Shift taps that
        * part. */
+      readPointerPick = (x,y) => {
+        const hits = targetsAt(x,y);
+        const describe = entry => {
+          if (!entry) return null;
+          const mesh = entry.rec;
+          const route = mesh?.kind === 'muscle' ? muscleRoute(mesh) : null;
+          let actionId = route?.actionId || null;
+          let regionId = route?.regionId || entry.regionId || null;
+          if (entry.item === 'brain' && entry.kind === 'area' && sceneFn('rayAt')) {
+            const area = sim.motorAreaOnRay(simState,callScene('rayAt',x,y));
+            if (area && (!regionId || regionId===area.regionId)) {
+              regionId=area.regionId; actionId=area.mapActionId || null;
+            }
+          }
+          return {item:entry.item, kind:mesh?.kind || entry.kind, regionId, actionId,
+            limb:mesh ? limbOfRec(mesh) : null, id:mesh?.id || null,
+            targetMuscleId:mesh?.kind==='muscle' ? (mesh.id || mesh.armKey || mesh.name) : null};
+        };
+        return {x,y,arrow:Boolean(hits?.arrow),front:describe(hits?.front),behind:describe(hits?.behind)};
+      };
       function muscleTap(behind = false) {
         if (!sceneFn('controlLayersAt') || !appliedSize || !simState) return null;
         const { x, y } = pressXY();
@@ -9809,7 +9788,8 @@ export function start(params = {}) {
         const route = muscleRoute(pick);
         if (!route) return null;
         const r = regionOf(route.regionId), a = r && route.actionId ? (r.actions || []).find(q => q && (q.id === route.actionId || q.armActionId === route.actionId)) || null : null;
-        return { event: { type: 'muscle', regionId: route.regionId, actionId: route.regionOnly ? null : route.actionId, regionOnly: route.regionOnly === true },
+        const targetMuscleId = pick.id || pick.armKey || pick.name;
+        return { event: { type: 'muscle', regionId: route.regionId, actionId: route.regionOnly ? null : route.actionId, regionOnly: route.regionOnly === true, targetMuscleId },
           text: NT.muscleTapLine({ muscle: pick.name, where, area: r ? r.label : route.regionId, hemisphere: r ? r.hemisphere : null, movement: a ? a.label : null }),
           pick: { id: pick.id, name: pick.name, source: pick.source, kind: pick.kind }, route };
       }
@@ -10143,7 +10123,7 @@ export function start(params = {}) {
       }
       /** LIMB_KEYS: choose limb n (1 to 4): it becomes the one the keys move, the number view marks it and the whole
        * limb lights for a moment (also when it is chosen again: the answer to the key is always seen). */
-      function chooseLimb(n, { turn = true } = {}) {
+      function chooseLimb(n, { turn = true, flash = true } = {}) {
         if (n !== limbChoice && controlsApi && cs) {
           keyInputEpoch++;
           limbKeysTimeline.reset(clockMs(), controlsApi.axes(cs));
@@ -10153,9 +10133,10 @@ export function start(params = {}) {
         limbControlPicked = true;
         const previous = limbChoice;
         limbChoice = n;
+        limbFraming = { limb: LIMB_KEYS.order[n - 1], pending: true, lookMs: cs.lookMs, offset: 0 };
         const limb = LIMB_KEYS.order[n - 1];
         setLimbLatch(limb === 'leftArm' ? null : limb);
-        limbFlash = limb; limbFlashPending = true; limbFlashFromMs = NaN; // (the frame stamps its start; until then nothing is drawn)
+        limbFlash = flash ? limb : null; limbFlashPending = flash; limbFlashFromMs = NaN; // (the frame stamps its start; until then nothing is drawn)
         // (turn false: chosen by a press-and-drag on it; the limb is under the crosshair already and the view stays)
         limbView = !playerCamera && turn && LIMB_KEYS.view.on && (limb !== 'leftArm' || HOLD.hold) ? { limb, fromMs: NaN, last: null } : null;
         // (update 66, HOLD_BODY: the left hand let go while your trunk is not at rest stays held where it is in the room
@@ -10232,7 +10213,7 @@ export function start(params = {}) {
           else if (entry.item === 'own') { const limb = limbOfPick(entry.rec); if (limb) ev.limb = limb; }
         }
         // LIMB_KEYS: a click on one of your limbs chooses it (and never lets go: one limb is always chosen)
-        if (LIMB_KEYS.on) { if (ev.limb) { const n = LIMB_KEYS.order.indexOf(ev.limb) + 1; if (n >= 1 && n !== limbChoice) chooseLimb(n); } return Boolean(ev.limb && ev.limb !== 'leftArm'); }
+        if (LIMB_KEYS.on) { if (ev.limb) { const n = LIMB_KEYS.order.indexOf(ev.limb) + 1; if (n >= 1 && (n !== limbChoice || !limbFraming)) chooseLimb(n, { turn: false }); } return Boolean(ev.limb && ev.limb !== 'leftArm'); }
         setLimbLatch(NsGrasp.limbLatchAfter(limbLatch, ev));
         return Boolean(ev.limb && ev.limb !== 'leftArm');
       }
@@ -10434,7 +10415,7 @@ export function start(params = {}) {
       }
 
       function updateJointAim(axes) {
-        if (!playerCamera || !firstPersonNow() || axes.x || axes.z || holdBusy()) { jointAim = null; return; }
+        if (!playerCamera || !firstPersonNow() || holdBusy()) { jointAim = null; return; }
         const limb = chosenLimb();
         const lookMs = cs.lookMs ?? null;
         if (jointAim?.limb !== limb || (lookMs === jointAim.lookMs && cs.pitch !== jointAim.lastPitch)) {
@@ -10446,31 +10427,71 @@ export function start(params = {}) {
           const limits = joint ? limbLimits()[joint] : null;
           const handPose = joint ? null : current.out?.fit?.handBodyM;
           if (!handPose && !(limits && Number.isFinite(neutral))) { jointAim = null; return; }
-          jointAim = { limb, joint, neutral, limits, handPose, lookMs, pitch: cs.pitch, lastPitch: cs.pitch, hand: null, bodyEvent: null };
+          const lateral = chain?.joints[1];
+          const lateralNeutral = lateral ? simState.activity.bodyGoal[lateral] : null;
+          jointAim = { limb, joint, neutral, limits, handPose, lateral, lateralNeutral,
+            lateralLimits: lateral ? limbLimits()[lateral] : null, lastLateralAim: lateralNeutral,
+            lookMs, pitch: cs.pitch, lastPitch: cs.pitch, lastAim: neutral, yaw: cs.yaw, lastYaw: cs.yaw, hand: null, bodyEvent: null };
           return;
         }
         jointAim.bodyEvent = null;
-        if (lookMs === jointAim.lookMs) return;
+        if (lookMs === jointAim.lookMs) {
+          if (axes.x || axes.z) {
+            // WASD owns this instant. Retain its place as the next cursor reference instead of pulling the
+            // hand back to its last cursor target when the keys are released.
+            jointAim.active = false;
+            if (!jointAim.joint && current.out?.fit?.handBodyM) {
+              jointAim.hand = null;
+              jointAim.handPose = current.out.fit.handBodyM;
+              jointAim.pitch = cs.pitch; jointAim.yaw = cs.yaw;
+            }
+          }
+          return;
+        }
         jointAim.lookMs = lookMs;
+        // The toolbar already selects the left arm on a fresh game. The first manual look starts that aim;
+        // the untouched opening pose and camera stay where the player found them.
+        if (!limbFraming && settings.cursorLook && (cs.pitch !== jointAim.lastPitch || cs.yaw !== jointAim.lastYaw)) {
+          limbFraming = { limb, pending: true, lookMs, offset: 0 };
+        }
         const change = cs.pitch - jointAim.pitch;
-        // Yaw-only movement leaves the shoulder or hip position alone.
-        if (cs.pitch === jointAim.lastPitch) return;
+        const pitchMoved = cs.pitch !== jointAim.lastPitch, yawMoved = cs.yaw !== jointAim.lastYaw;
         jointAim.lastPitch = cs.pitch;
+        jointAim.lastYaw = cs.yaw;
         if (jointAim.joint) {
-          const { joint, neutral, limits } = jointAim;
-          const aim = aimJointDegrees(neutral, limits[0], limits[1], change);
-          jointAim.bodyEvent = { type: 'limbPlace', joints: { [joint]: aim } };
+          const { joint, neutral, limits, lateral, lateralNeutral, lateralLimits } = jointAim;
+          const joints = {};
+          if (pitchMoved) {
+            const aim = aimJointDegrees(neutral, limits[0], limits[1], change);
+            // Add the user's angular change to the current place, retaining any keyboard trim.
+            joints[joint] = clamp(simState.activity.bodyGoal[joint] + aim - jointAim.lastAim, ...limits);
+            jointAim.lastAim = aim;
+          }
+          if (yawMoved && lateral && lateralLimits) {
+            const yawDelta = Math.atan2(Math.sin(cs.yaw - jointAim.yaw), Math.cos(cs.yaw - jointAim.yaw));
+            const side = limb === 'leftLeg' ? 1 : -1;
+            const lateralAim = aimJointDegrees(lateralNeutral, lateralLimits[0], lateralLimits[1], 0.5 * side * yawDelta);
+            joints[lateral] = clamp(simState.activity.bodyGoal[lateral] + lateralAim - jointAim.lastLateralAim, ...lateralLimits);
+            jointAim.lastLateralAim = lateralAim;
+          }
+          if (!Object.keys(joints).length) return;
+          // The cursor directly places these joints. A spring chasing the last input would move the limb after the cursor stopped.
+          jointAim.bodyEvent = { type: 'limbPose', joints };
           jointAim.active = true;
         } else {
+          if (!pitchMoved && !yawMoved) return;
           const root = limbEnds(limb)?.root, attachment = current.out?.attachment;
           if (!root || !attachment?.bodyToCamera) return;
           const [x, y, z] = jointAim.handPose;
           const sagittal = Math.atan2(-z, -y) / DEG;
           const short = Math.min(0, sagittal), high = Math.max(155, sagittal);
           const target = aimJointDegrees(sagittal, short, high, change) * DEG;
-          const reach = Math.hypot(y, z);
+          const length = Math.hypot(x, y, z);
+          const yawDelta = Math.atan2(Math.sin(cs.yaw - jointAim.yaw), Math.cos(cs.yaw - jointAim.yaw));
+          const sideAngle = clamp(Math.atan2(x, Math.hypot(y, z)) + 2 * yawDelta, -85 * DEG, 85 * DEG);
+          const reach = length * Math.cos(sideAngle);
           const offset = transformDirection(attachment.cameraToWorld,
-            transformDirection(attachment.bodyToCamera, [x, -reach * Math.cos(target), -reach * Math.sin(target)]));
+            transformDirection(attachment.bodyToCamera, [length * Math.sin(sideAngle), -reach * Math.cos(target), -reach * Math.sin(target)]));
           jointAim.hand = handKeepOut(root.map((v, i) => v + offset[i]));
         }
         return true;
@@ -10949,7 +10970,7 @@ export function start(params = {}) {
         if (!pts) { limbHold = null; return; }
         const busy = holdBusy(), c = NsGrasp.LIMB_CHAIN[limb] || null;
         const ax = !busy && axes ? Number(axes.x) || 0 : 0, az = !busy && axes ? Number(axes.z) || 0 : 0, keyed = ax !== 0 || az !== 0;
-        if (c && jointAim?.active && jointAim.limb === limb && !keyed && !busy && cs.yaw === limbHold?.lookYaw) {
+        if (c && jointAim?.active && jointAim.limb === limb && !keyed && !busy) {
           limbHold.world = pts.end.slice();
           holdReframe(holdCamPose(), pts.root);
           return;
@@ -13027,6 +13048,7 @@ export function start(params = {}) {
           if (!pts) { ends[limb] = null; continue; }
           const f = camPose ? viewFrameOf(camPose, pts.frame, holdFov(), holdAspect()) : null, rods = limbRods(limb, current.out);
           ends[limb] = { end: r3(pts.end), frame: r3(pts.frame), root: r3(pts.root), bend: rods ? r3(rods.bend) : null, reachM: Math.round(Math.hypot(pts.end[0] - pts.root[0], pts.end[1] - pts.root[1], pts.end[2] - pts.root[2]) * 1000) / 1000,
+            drawnFrame: sceneFn('projectWorld') ? callScene('projectWorld', { end: pts.end, wristOrAnkle: pts.frame }) : null,
             inPicture: f && f.depth > 0 ? { x: Math.round(f.x * 1000) / 1000, up: Math.round((f.y + 1) / 2 * 1000) / 1000 } : null };
         }
         const hd = simState && simState.hand && Array.isArray(simState.hand.rel) ? simState.hand : null, fit = current.out && current.out.fit;
@@ -13250,6 +13272,38 @@ export function start(params = {}) {
         }
         let holdingLook = Boolean(live && carriedHold && !carriedHold.off);
         let reachPick = null, dropClicks = false;
+        if (live && timing.events.some(event => event.type === 'click' && event.pressHit)) {
+          const events = [];
+          for (const event of timing.events) {
+            if (event.type !== 'click' || !event.pressHit) { events.push(event); continue; }
+            const hit = event.pressHit;
+            if (hit.item === 'empty' && Number.isFinite(event.pressAtMs)) {
+              if (event.pressAtMs - lastClickMs <= LIMB_KEYS.doubleClickMs) {
+                if (!pressStepped) stepLimbChoice();
+                pressStepped = false; lastClickMs = -1e9;
+              } else {
+                lastClickMs = event.pressAtMs; clickChoiceBefore = limbChoice;
+              }
+            } else {
+              lastClickMs = -1e9; pressStepped = false;
+            }
+            if (hit.item === 'own' && hit.limb) {
+              const n = LIMB_KEYS.order.indexOf(hit.limb) + 1;
+              if (n > 0 && (n !== limbChoice || !limbFraming)) chooseLimb(n,{turn:false,flash:hit.kind !== 'muscle'});
+              if (hit.kind === 'muscle') {
+                limbFlash = null; limbFlashPending = false;
+                if (sceneFn('setLimbFlash')) callScene('setLimbFlash',null);
+              }
+            }
+            const cortex = hit.item === 'brain' && hit.kind === 'area';
+            if (hit.regionId && (cortex || hit.kind === 'muscle')) {
+              events.push({type:'muscle', regionId:hit.regionId, actionId:hit.actionId, regionOnly:!cortex && !hit.actionId,
+                viaArea:cortex, at:event.at, ...(event.touch || event.touchControl ? {touch:true}:{}),
+                ...(hit.targetMuscleId ? {targetMuscleId:hit.targetMuscleId} : {})});
+            }
+          }
+          timing = {...timing,events};
+        }
         if (live && timing.events.some(e => e && e.type === 'click')) {
           let first = timing.events.find(e => e && e.type === 'click');
           // (hunt of update 74, finding 8: Shift held and nothing behind what is seen there, nothingBehind: a plain click)
@@ -13282,7 +13336,7 @@ export function start(params = {}) {
           if (doubled) { if (!pressStepped) { if (clickChoiceBefore >= 1) limbChoice = clickChoiceBefore; stepLimbChoice(); } pressStepped = false; lastClickMs = -1e9; clickChoiceBefore = 0; tapped = null; dropClicks = true; }
           else if (first) { lastClickMs = now; clickChoiceBefore = limbChoice; }
           if (!doubled && first && first.behind !== true && appliedSize && !(simState.objectCarry && simState.objectCarry.held) && !holdingLook) {
-            if (clickTakesLimb(pressXY().x, pressXY().y) && tapped && tapped.event) tapped = { ...tapped, event: { ...tapped.event, actionId: null, regionOnly: true } };
+            clickTakesLimb(pressXY().x, pressXY().y);
           }
           if (tapped && tapped.reachArea) { reachPick = tapped.pick; tapped = null; }
           // A reach-behind click with nothing behind acts on nothing (it never falls back to the item in front).
@@ -13800,7 +13854,7 @@ export function start(params = {}) {
         ctlFrame = ctl;
         // 24 November 2026 (FREE_AIM): the ray through the aiming pointer, as the scene's camera of this frame casts it,
         // and its look angles (stepFrame's gazeRay and gazeLook below); without a scene ray the crosshair stays the aim
-        if (aimNow.pointer) {
+        if (aimNow.pointer || (limbFraming?.offset && firstPersonNow())) {
           let r = null; try { r = sceneFn('rayAt') ? callScene('rayAt', aimNow.x, aimNow.y) : null; } catch { r = null; }
           const okRay = r && Array.isArray(r.origin) && Array.isArray(r.dir) && r.origin.length === 3 && r.dir.length === 3 && r.origin.every(Number.isFinite) && r.dir.every(Number.isFinite);
           if (okRay) { const l = NC.lookOfDirection(r.dir); aimRay = { ray: Object.freeze({ origin: r.origin.slice(), dir: r.dir.slice() }), look: Object.freeze({ yaw: l.yaw, pitch: l.pitch }) }; }
@@ -13860,6 +13914,13 @@ export function start(params = {}) {
         const leftHeld = chosenLimb() === 'leftArm' && limbHold && limbHold.limb === 'leftArm';
         if (live && HOLD_BODY.on && LIMB_KEYS.on && HOLD.hold && holdBusy() && (leftHeld || leftKept)) leftRejoin = true;
         let holdHand = !(live && LIMB_KEYS.on && HOLD.hold) || holdBusy() ? null : jointAim?.hand || (leftHeld ? holdTarget(holdCamPose(), timing.dt, holdAxes) : leftKept ? leftKept.world.slice() : null);
+        if (jointAim?.hand && holdHand && leftHeld && !holdBusy() && (holdAxes.x || holdAxes.z)) {
+          const points = limbEnds('leftArm'), right = bodyRightWorld();
+          if (points && right) {
+            const moved = limbKeyMove(points.end, points.root, right, holdAxes.x, holdAxes.z, HOLD.speedMps * Math.min(timing.dt, MAX_FRAME_DT));
+            if (moved) holdHand = holdHand.map((value, i) => value + moved[i] - points.end[i]);
+          }
+        }
         if (holdHand && leftRejoin) {
           const le = limbEnds('leftArm'), rj = le ? holdRejoinStep(le.end, holdHand, timing.dt) : null;
           if (rj && !rj.done) { if (leftHeld) holdLeftGoal = holdHand; holdHand = rj.at; } else leftRejoin = false;
@@ -13918,7 +13979,7 @@ export function start(params = {}) {
           ...(!referenceGraph && camPose.firstPerson ? {} : { gazeRay: camPose.gazeRay, gazeLook: camPose.gazeLook }),
           // (24 November 2026, FREE_AIM: with the pointer as the aim the look's CLASSIFIER is asked along the pointer's ray;
           // the look itself, which carries a held brain or mirror body, stays the camera's)
-          ...(aimNow.pointer && aimRay ? { aimRay: aimRay.ray, aimLook: aimRay.look } : {}),
+          ...(aimRay ? { aimRay: aimRay.ray, aimLook: aimRay.look } : {}),
           ...(areaFreshPending ? { gazeFresh: true } : {}),
           ...(keyboardAimId ? { keyboardAimId } : {}),
           ...(danceRange ? { danceRange } : {}), // R558 (Space dance): the touch-free hip range of the current leg posture
@@ -14346,6 +14407,10 @@ export function start(params = {}) {
         // the earlier click for the right hand): the right hand, the toes and the feet close with the Space grip, as the
         // left hand does (SPACE_GRIP). The mouse or trackpad button, left or right, closes nothing.
         const gripHeld = Boolean(live && simState.activity && simState.activity.graspHold === true);
+        if (live && sceneFn('setGraspEffect')) {
+          const graspMark = out.marks?.some(mark => ['grasp_close','lh_r_grasp','r_grasp'].includes(mark.actionId));
+          callScene('setGraspEffect',gripHeld,simState.activity?.moveSeq,graspMark);
+        }
         const headGlow = moveGlow(headActivity(headShown), timing.dt, gripHeld);
         // 18 November (the living brain): the grip of a Space grasp is not a movement switched on from the brain; while it
         // holds, the tissue round its areas only flushes faintly (no bloom, no ring).
@@ -14676,7 +14741,6 @@ export function start(params = {}) {
             const skinHand = Boolean(rest);
             if (handSkinReady) {
               const det = mods.body.poseBodyDetailed(bodyRig, T, po);
-              emapSegments = det.segments; // 21 November 2026 (EMAP): the drawn nerves ride the pose's own segment matrices
               callScene('updateBody', det.matrices, drives);
               frameTimer.mark('pose');
               try {
@@ -14699,6 +14763,29 @@ export function start(params = {}) {
             callScene('updateBody', null, drives);
           }
         }
+        // Only a fresh player command can move the limb's framing. Under a still cursor, game-driven muscle or
+        // camera-independent visual activity must never pull the image toward a moving body part.
+        if (limbFraming && live && sceneFn('frameLimbAtHeight')) {
+          const f = limbFraming, keys = controlsApi.axes(cs), isAim = playerCamera && firstPersonNow() && settings.cursorLook;
+          if (!isAim) {
+            if (f.offset !== 0) { callScene('frameLimbAtHeight', null); pickHold.frame = -2; }
+            f.offset = 0;
+            f.pending = true;
+            f.lookMs = cs.lookMs;
+          } else if (holdBusy()) {
+            // A grasp owns its existing picture and pick until released.
+            f.lookMs = cs.lookMs;
+          } else if (f.pending || f.lookMs !== cs.lookMs || keys.x || keys.z) {
+            const point = limbEnds(f.limb, out)?.frame;
+            if (point) {
+              const nextOffset = callScene('frameLimbAtHeight', point, 0.25);
+              if (nextOffset !== f.offset) pickHold.frame = -2;
+              f.offset = nextOffset;
+              f.pending = false;
+            }
+            f.lookMs = cs.lookMs;
+          }
+        }
         // 17 November 2026: the scene skins at most a budget of vertices per frame; muscles that waited are finished on
         // the following frames, also when the pose itself has stopped changing.
         if (handSkinReady && !skinPosedThisFrame && skinSegmentsLast && sceneFn('bodySkinPending')) {
@@ -14715,6 +14802,14 @@ export function start(params = {}) {
         }
         // The activity supplies the SAME current display levels used by the brain and muscle colours. The existing
         // scene adapter resolves each existing action to its catalog/mesh targets; no new motor map or signal is added.
+        if (sceneFn('setTissueMotion')) {
+          const act = simState.activity;
+          const motion = (act.muscleTaps || []).map(tap => ({
+            targetMuscleId: tap.targetMuscleId, regionId: tap.regionId, actionId: tap.actionId,
+            ageS: Math.max(0, act.t - tap.started), halfS: tap.halfS
+          })).filter(tap => tap.ageS < 2 * tap.halfS);
+          callScene('setTissueMotion', motion);
+        }
         if (sceneFn('setGlowLinks') && sim.regionMode && typeof sim.activity.glowLinks === 'function') {
           glowData = sim.activity.glowLinks(simState.activity, { movement: inputs.binding });
           let links = glowLinksForScene(glowData.links, { bodyDrives: link => actionBodyDrives(link.actionId) });
@@ -14768,14 +14863,9 @@ export function start(params = {}) {
           const rl = crossSeen && crossRoute ? reverseLink(crossSeen, crossRoute) : null;
           if (rl) mapLinks.push(rl);
           const extraLinks = danceLinks.length || headLinks.length || reachLinks.length || mapLinks.length ? [...danceLinks, ...headLinks, ...reachLinks, ...mapLinks] : null;
-          emapLinks = extraLinks ? [...links, ...extraLinks] : links;
-          callScene('setGlowLinks', emapLinks);
+          callScene('setGlowLinks', extraLinks ? [...links, ...extraLinks] : links);
           glowWired = true;
-        } else { glowWired = false; glowData = null; emapLinks = null; if (sceneFn('setGlowLinks')) callScene('setGlowLinks', headGlowLinks(headGlow)); }
-        // 21 November 2026 (EMAP, section 192): the electrical map's part of the frame. Nothing while it is off and built.
-        if (live && emapFrames++ === 0) setEmap(emapOn); // (the root carries data-ns-emap from the first frame of play)
-        if (emapOn || (emapView ? !emapView.built || emapView.amount > 0 : !EMAP_BUILD.onPress)) { if (!emapNote) emapFrame(now, out); }
-        if (ambientEmap) ambientEmap.frame({ nowMs: now, enabled: ambientEnabled && !emapOn && !(emapView?.amount > 0), reduced: prefersReducedMotion() });
+        } else { glowWired = false; glowData = null; if (sceneFn('setGlowLinks')) callScene('setGlowLinks', headGlowLinks(headGlow)); }
         frameTimer.mark('glow');
         if (aimPractice && (simState.activity?.moveSeq !== aimPractice.moveSeq || simState.t > aimPractice.until)) aimPractice = null;
         if (aimPractice) {
@@ -14995,9 +15085,6 @@ export function start(params = {}) {
             // R5-integrate-core: and off the HUD cards themselves (the legend card's credit line was covered at 1280x720).
             if (!guideCardsPx || frames - guideCardsAt >= GUIDE_COVER.rectEveryFrames) {
               try { guideCardsPx = typeof hud.cardRectsPx === 'function' ? hud.cardRectsPx() : []; } catch { guideCardsPx = []; }
-              // 21 November 2026 (EMAP): and off the electrical map's legend while the map is on (its own card, not one of
-              // the HUD's: at the "more" level in a 1366 x 768 window the chip stood on it).
-              try { const r = emapOn && emapCard && emapCard.el && typeof emapCard.el.getBoundingClientRect === 'function' ? emapCard.el.getBoundingClientRect() : null; if (r && r.width > 0 && r.height > 0) guideCardsPx.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); } catch { /* the chip keeps its place */ }
               guideCardsAt = frames;
             }
             const cardsPx = guideCardsPx || [];
@@ -15418,15 +15505,13 @@ export function start(params = {}) {
     if (raf && typeof view.cancelAnimationFrame === 'function') view.cancelAnimationFrame(raf);
     raf = 0;
     if (unbind) { unbind(); unbind = null; }
+    touchTurn?.dispose(); touchTurn = null;
     if (touchHolds) { touchHolds.dispose(); touchHolds = null; }
     if (gamepad) { gamepad.dispose(); gamepad = null; }
     if (unRing) { unRing(); unRing = null; }
     for (const [obj, type, fn, opts] of pageListeners.splice(0)) obj.removeEventListener(type, fn, opts);
     exitLock();
-    if (emapView) { try { emapView.dispose(); } catch { /* gone with the scene */ } emapView = null; }
-    ambientEmap?.dispose();
     guideCues?.dispose();
-    if (emapCard) { emapCard.dispose(); emapCard = null; }
     if (scene) scene.dispose();
     hud.dispose();
     if (shell) { shell.dispose(); shell = null; }
@@ -15486,13 +15571,13 @@ export function start(params = {}) {
       bodyBridge: { ...bodyBridgeState, current: Boolean(!stopped && !failed && bodyRig && bodyArmBridge) },
       brainModeNote,
       // R5-integrate-core: which round-5 parts are wired in this build (stage 1) and the face packet's outcome.
-      round5: { thirdPerson: Boolean(sceneFn('setCameraPose')), compassArrows: Boolean(sceneFn('pickArrows')), bodyWorlds: Boolean(bodyLayers),
+      round5: { thirdPerson: Boolean(sceneFn('setCameraPose')), compassArrows: false, bodyWorlds: Boolean(bodyLayers),
         mirror: mirrorWired && Boolean(bodyRig), mirrorOrbit: plainCopy(mirrorView.orbit), brainRoll: sim && typeof sim.brainRoll === "function" ? sim.brainRoll() : 0, glow: glowWired,
         glowLabel: glowData ? glowData.label : null, glowRendered: plainCopy(glowRendered),
         glowEndpointVisibility: 'UNVERIFIED: frozen renderer exposes ribbon counts, not per-end onScreen evidence',
         guideFeatures: { ...guideFeatures }, faceMuscles: faceLoaded, faceNote: faceNote || null, headPacket: { loaded: headLoaded, note: headNote || null, conform: headConform }, missingMuscles: { loaded: musclesLoaded, note: musclesNote || null, sheathOpened: plainCopy(sheathOpened) }, chestFlattened: plainCopy(chestFlattened), bellyClosed: plainCopy(bellyClosed), bodyBulk: plainCopy({ body: bodyBulked, arm: armBulked, swell: swellState }),
         streamCancellationErrors: plainCopy(streamCancelErrors), streamCancelErrorTotal, streamCancelErrorDropped,
-        arrowTargets: [...ARROW_INPUT_TARGETS] }
+        arrowTargets: [] }
     };
   }
   /** R558: the Body Worlds stack as the app holds it, for inspect(): counts, the eased amount, the one-off build
@@ -15608,6 +15693,7 @@ export function start(params = {}) {
       // R558: the gaps between your body, the brain and the mirror body, only on request.
       // R558: what F / click / drag act on at the crosshair (seen) and the item behind (Shift).
       controlTargets: controlTargetsShown,
+      lastClickContacts: lastClickContacts.slice(-4),
       guideCue: brainCueShown, // (HUD74: the tutorial's "Brain" ring: { placed, searching, at, counts })
       collision: options && options.collision === true ? (() => { try { return collisionReportFn ? collisionReportFn() : null; } catch (err) { return { error: errorText(err) }; } })() : undefined,
       // 18 November 2026 (package CONTACT): your own limbs against each other (counts, the last push or stop, the balls)
@@ -15678,9 +15764,6 @@ export function start(params = {}) {
       data: sceneDataSummary(current.data, { meshes: Boolean(options && options.meshes === true) }),
       scene: sceneInfo,
       bodyWorlds: (() => { try { return bodyWorldsBrief(); } catch (err) { return { error: errorText(err) }; } })(),
-      // 21 November 2026 (EMAP, section 192): the electrical map: { on, built, lines, activeRoutes, lastVolley: { area,
-      // movement, stations, arrivalS }, sparks, ... } (ns-emap-three state())
-      emap: (() => { try { return emapView ? { ...emapView.state(), on: emapOn, error: emapNote || emapView.state().error, wiringNote: emapWiringNote } : { on: emapOn, built: false, lines: 0, activeRoutes: 0, lastVolley: null, sparks: 0, error: emapNote }; } catch (err) { return { on: emapOn, built: false, error: errorText(err) }; } })(),
       features: features()
     });
   }

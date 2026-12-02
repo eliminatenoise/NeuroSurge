@@ -65,3 +65,35 @@ export function surfaceContact(points, count, centre, eye, seed, exclude = -1) {
   }
   return chosen;
 }
+
+export function digitPart(name) {
+  const match = /\b(distal|middle|proximal) phalanx of (right|left) (thumb|(?:index|middle|ring|little) finger|(?:big|second|third|fourth|little) toe)\b/i.exec(name);
+  return match && { joint: match[1].toLowerCase(), digit: (match[2]+' '+match[3]).toLowerCase() };
+}
+
+// The point furthest along the distal bone, away from its adjoining phalanx. Both source
+// positions are in the same atlas frame before applying the retained mesh's pose.
+export function digitSurface(xyz, base) {
+  let x = 0, y = 0, z = 0;
+  const n = xyz.length / 3;
+  if (n < 1) return null;
+  for (let i=0; i<xyz.length; i+=3) { x+=xyz[i]; y+=xyz[i+1]; z+=xyz[i+2]; }
+  x = x/n - base.x; y = y/n - base.y; z = z/n - base.z;
+  const len = Math.hypot(x,y,z);
+  if (len < 1e-7) return null;
+  const direction = [x/len, y/len, z/len];
+  let best = -Infinity, at = 0;
+  for (let i=0; i<xyz.length; i+=3) {
+    const dot = xyz[i]*direction[0] + xyz[i+1]*direction[1] + xyz[i+2]*direction[2];
+    if (dot > best) { best = dot; at = i; }
+  }
+  return { root: [xyz[at],xyz[at+1],xyz[at+2]], direction };
+}
+
+export function graspFlight(age, seed) {
+  const t = (age - 0.024 * ((seed >>> 0)%5) / 4) / 0.29;
+  if (!(t >= 0 && t < 1)) return null;
+  const range = 0.022 + 0.014 * ((seed >>> 0)%23) / 22;
+  return { tail: range*t**1.32, head: range*t**1.32 + (0.003 + 0.004*(1-t)),
+    drop: 0.007*t*t, opacity: (1-t)*(0.85 + 0.15*Math.sin(Math.PI*t)) };
+}

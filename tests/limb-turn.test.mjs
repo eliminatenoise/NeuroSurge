@@ -18,7 +18,7 @@ import { DANCE_AREAS, DANCE_MUSCLES, DANCE_BODY_JOINTS, createActivity, ROTATION
 import { BODY_POSTURES, BODY_JOINT_LIMITS, COMBINED_RANGE, shoulderCombinedRange } from '../scene/src/ns-body.mjs';
 const SH = ARM_TURN.shoulder;
 
-const start = { l_forearm: 80, l_shoulder_rot: 0, r_pronation: 160, r_shoulder_rot: 0, leg_turn_L: 0, hip_rot_L: 0, leg_turn_R: 0, hip_rot_R: 0 };
+const start = { l_forearm: 80, l_shoulder_rot: 0, r_pronation: 160, r_shoulder_rot: 0, leg_turn_L: -65, hip_rot_L: 0, leg_turn_R: -65, hip_rot_R: 0 };
 function run(d, angles, seconds, step = 1 / 60) {
   let a = { ...angles };
   for (let t = 0; t < seconds; t += step) { d = observeDance(d, a); const r = stepDance(d, a, step); d = r.dance; a = r.angles; }
@@ -55,8 +55,6 @@ test('one double tap: the forearms, the upper arms and the leg turns go end to e
   const r = run(startTurnStep(createDance(start)), start, 3);
   assert.equal(r.dance.mode, null, 'the step ends by itself');
   assert.ok(Math.abs(r.angles.l_forearm - -80) < 1e-6 && Math.abs(r.angles.r_pronation - 0) < 1e-6, 'both palms turned up');
-  // all four limbs go to the same side (18 November 2026): with both palms down the limbs are mostly on the overside,
-  // so the switch goes to the underside: palms up and the feet 45 degrees outward
   assert.ok(Math.abs(r.angles.leg_turn_L - 25) < 1e-6 && Math.abs(r.angles.leg_turn_R - 25) < 1e-6, 'both feet turned 45 degrees outward');
   assert.ok(Math.abs(r.angles.l_shoulder_rot - SH.open) < 1e-6 && Math.abs(r.angles.r_shoulder_rot - SH.open) < 1e-6, 'both upper arms turned outward to the underside end');
   for (const j of ['hip_rot_L', 'hip_rot_R']) assert.equal(r.angles[j], 0, `${j} is not turned by the dance (the rig turns the thigh inside the leg turn)`);
@@ -99,7 +97,7 @@ test('the slow turn of a double tap held keeps going and stops where it is', () 
   for (const j of ['l_shoulder_rot', 'r_shoulder_rot']) assert.ok(r.angles[j] <= SH.open + 1e-6 && r.angles[j] >= SH.closed - 1e-6, 'the upper arms never wind up past their ends over many strokes');
 });
 
-test('the game starts on the underside; a double tap is a quick switch of all four limbs to the overside and back', () => {
+test('from the underside, a double tap is a quick switch of all four limbs to the overside and back', () => {
   const under = { ...start, ...DANCE_UNDERSIDE };
   assert.deepEqual(DANCE_UNDERSIDE, { l_forearm: -80, l_shoulder_rot: SH.open, r_pronation: 0, r_shoulder_rot: SH.open, leg_turn_L: 25, leg_turn_R: 25 }, 'palms up, upper arms outward, feet 45 degrees outward (a V)');
   assert.deepEqual(DANCE_OVERSIDE, { l_forearm: 80, l_shoulder_rot: SH.closed, r_pronation: 160, r_shoulder_rot: SH.closed, leg_turn_L: -65, leg_turn_R: -65 }, 'palms down, upper arms inward, feet 45 degrees inward (an A)');
@@ -112,12 +110,12 @@ test('the game starts on the underside; a double tap is a quick switch of all fo
   for (const j of Object.keys(DANCE_UNDERSIDE)) assert.ok(Math.abs(back.angles[j] - DANCE_UNDERSIDE[j]) < 1e-6, `${j} is back on the underside`);
 });
 
-test('limbs on different sides are brought to one side; a second double tap during a switch turns it round', () => {
+test('a manually reversed limb turns in the opposite direction to its peers; a second double tap during a switch turns it round', () => {
   // an activation has turned the right palm down; the other three limbs are on the underside
   const mixed = { ...start, ...DANCE_UNDERSIDE, r_pronation: 160 };
   const r = run(startTurnStep(createDance(mixed)), mixed, 1);
-  assert.ok(Math.abs(r.angles.r_pronation - 160) < 1e-6, 'the limb already on the overside stays');
-  assert.ok(Math.abs(r.angles.l_forearm - 80) < 1e-6 && Math.abs(r.angles.leg_turn_L - -65) < 1e-6, 'the others join it');
+  assert.ok(Math.abs(r.angles.r_pronation) < 1e-6, 'the right palm turns back up');
+  assert.ok(Math.abs(r.angles.l_forearm - 80) < 1e-6 && Math.abs(r.angles.leg_turn_L - -65) < 1e-6, 'the other limbs turn to the overside on the same stroke');
   // a second double tap half way turns the switch round
   const under = { ...start, ...DANCE_UNDERSIDE };
   let d = startTurnStep(createDance(under)), a = { ...under };
@@ -138,10 +136,8 @@ test('a double tap held goes on slowly between the two sides', () => {
   for (let t = 0; t < 12; t += 1 / 60) { d = observeDance(d, a); const s2 = stepDance(d, a, 1 / 60); d = s2.dance; a = s2.angles; lo = Math.min(lo, a.r_pronation); hi = Math.max(hi, a.r_pronation); const dir = Math.sign(a.r_pronation - last); if (dir && lastDir && dir !== lastDir) turns++; if (dir) lastDir = dir; last = a.r_pronation; }
   assert.equal(d.mode, 'hold');
   assert.ok(lo < 1 && hi > 159, 'the right forearm reaches both sides');
-  // 19 November 2026 (the slow turn was much too slow: it is now clearly faster, though still slower than the sudden
-  // switch): a stroke is now 1.0 s (2.6 s before), still well over the 0.4 s of a plain double tap
-  assert.ok(DANCE.slowStrokeS >= 2 * DANCE.stepStrokeS && DANCE.slowStrokeS <= 1.5, 'between the sudden switch and the old slow turn');
-  const most = Math.ceil(12 / (DANCE.slowStrokeS / DANCE.tempo.rightArm)) + 2;
+  assert.equal(DANCE.slowStrokeS, 2 * DANCE.stepStrokeS);
+  const most = Math.ceil(12 / DANCE.slowStrokeS) + 2;
   assert.ok(turns >= 2 && turns <= most, `it turns round steadily (${turns} turns in 12 s, at most ${most})`);
 });
 
@@ -161,7 +157,7 @@ test('the forearm leads and the upper arm follows within each stroke; a stroke s
   // a slow turn stopped while only the upper arm is still moving: held again, the limb first finishes that turn (its
   // forearm is already at the end, so the stroke is measured on the upper arm) before it turns back
   let h = startTurnHold(createDance(under)), b = { ...under };
-  for (let q = 0; q < DANCE.slowStrokeS / DANCE.tempo.rightArm * (1 - ARM_TURN.lag * 0.5); q += 1 / 120) { h = observeDance(h, b); const r = stepDance(h, b, 1 / 120); h = r.dance; b = r.angles; }
+  for (let q = 0; q < DANCE.slowStrokeS * (1 - ARM_TURN.lag * 0.5); q += 1 / 120) { h = observeDance(h, b); const r = stepDance(h, b, 1 / 120); h = r.dance; b = r.angles; }
   assert.ok(Math.abs(b.r_pronation - 160) < 1e-6 && b.r_shoulder_rot > SH.closed + 1 && b.r_shoulder_rot < SH.open - 1, 'stopped with the right forearm over and its upper arm half way');
   h = startTurnHold(stopDance(h));
   let reached = false, foreBack = false;
@@ -181,27 +177,30 @@ test('the upper arm\'s narrowed turn range and the start posture agree with ns-b
     const body = shoulderCombinedRange(f, ab).rot, mine = shoulderTurnRange(shoulderElevationDeg(Math.max(f, shoulderCombinedRange(f, ab).flexMin), Math.min(ab, shoulderCombinedRange(f, ab).abdMax)));
     assert.ok(Math.abs(body[0] - mine[0]) < 1e-9 && Math.abs(body[1] - mine[1]) < 1e-9, `flex ${f} abd ${ab}: ${body} vs ${mine}`);
   }
-  // (25 November 2026: the forearm rests ROTATION.restDeg short of the underside end, still palm up, so "Turn right palm
-  // up" has room from the start; every other joint is at the underside end)
-  const restShort = { r_pronation: ROTATION.restDeg };
-  for (const [j, v] of Object.entries(DANCE_UNDERSIDE)) if (j in BODY_JOINT_LIMITS) assert.equal(BODY_POSTURES.open[j], v + (restShort[j] || 0), `the start posture holds ${j} at the underside end`);
+  const rest = BODY_POSTURES.open;
+  assert.equal(rest.r_shoulder_rot, -15);
+  assert.equal(rest.hip_rot_L, -15);
+  assert.equal(rest.hip_rot_R, -15);
+  assert.equal(rest.r_pronation, DANCE_OVERSIDE.r_pronation - ROTATION.restDeg);
+  assert.equal(rest.leg_turn_L, -25);
+  assert.equal(rest.leg_turn_R, -25);
 });
 
-test('the activity starts on the underside with both upper arms outward; a switch turns both over; Reset body returns there; a raised right arm turns less', () => {
+test('all four proximal joints start turned inward; the limb switch reaches both sides and Reset restores the opening pose', () => {
   const rest = { ...BODY_POSTURES.open };
   const A = createActivity({ bodyRest: rest });
   let s = A.step(A.state, [], 2.5);
   const view = () => A.danceView(s).angles;
   let v = view();
-  // (25 November 2026: both forearms start ROTATION.restDeg short of palm up, ns-actions ROTATION.restDeg)
-  const R = ROTATION.restDeg, START = { ...DANCE_UNDERSIDE, l_forearm: -80 + R, r_pronation: R };
-  assert.ok(Math.abs(v.l_shoulder_rot - SH.open) < 1e-9 && Math.abs(v.r_shoulder_rot - SH.open) < 1e-9 && Math.abs(v.l_forearm - (-80 + R)) < 1e-6 && Math.abs(v.r_pronation - R) < 1e-9, `start: ${JSON.stringify(v)}`);
+  const START = { l_forearm: 80 - ROTATION.restDeg, l_shoulder_rot: -15, r_pronation: 160 - ROTATION.restDeg,
+    r_shoulder_rot: -15, hip_rot_L: -15, hip_rot_R: -15, leg_turn_L: -25, leg_turn_R: -25 };
+  for (const [j, target] of Object.entries(START)) assert.ok(Math.abs(v[j] - target) < 1e-6, j);
   s = A.step(s, [{ type: 'turn', phase: 'step' }], 0.02); s = A.step(s, [], 1.0);
   v = view();
-  for (const [j, e] of Object.entries(DANCE_OVERSIDE)) assert.ok(Math.abs(v[j] - e) < 1e-3, `after a double tap ${j} = ${v[j]} (overside ${e})`);
+  for (const [j, e] of Object.entries(DANCE_UNDERSIDE)) assert.ok(Math.abs(v[j] - e) < 1e-3, `after a double tap ${j} = ${v[j]} (underside ${e})`);
   s = A.step(s, [{ type: 'turn', phase: 'step' }], 0.02); s = A.step(s, [], 1.0);
   v = view();
-  for (const [j, e] of Object.entries(DANCE_UNDERSIDE)) assert.ok(Math.abs(v[j] - e) < 1e-3, `after the second ${j} = ${v[j]} (underside ${e})`);
+  for (const [j, e] of Object.entries(DANCE_OVERSIDE)) assert.ok(Math.abs(v[j] - e) < 1e-3, `after the second ${j} = ${v[j]} (overside ${e})`);
   s = A.step(s, [{ type: 'turn', phase: 'step' }], 0.02); s = A.step(s, [], 1.0);
   s = A.step(s, [{ type: 'reset' }], 0.02); s = A.step(s, [], 0.1);
   v = view();
@@ -210,10 +209,9 @@ test('the activity starts on the underside with both upper arms outward; a switc
   const B = createActivity({ bodyRest: { ...rest, r_shoulder_flex: 180, r_shoulder_abd: 0 } });
   let u = B.step(B.state, [], 2.5);
   u = B.step(u, [{ type: 'turn', phase: 'step' }], 0.02); u = B.step(u, [], 1.0);
-  // (the raised arm's range is -30..30; the overside end is now -25, inside it)
-  assert.ok(Math.abs(B.danceView(u).angles.r_shoulder_rot - Math.max(-30, SH.closed)) < 1e-6, `raised arm on the overside: ${B.danceView(u).angles.r_shoulder_rot}`);
+  assert.ok(Math.abs(B.danceView(u).angles.r_shoulder_rot - 30) < 1e-6);
   u = B.step(u, [{ type: 'turn', phase: 'step' }], 0.02); u = B.step(u, [], 1.0);
-  assert.ok(Math.abs(B.danceView(u).angles.r_shoulder_rot - 30) < 1e-6, `raised arm back on the underside: ${B.danceView(u).angles.r_shoulder_rot}`);
+  assert.ok(Math.abs(B.danceView(u).angles.r_shoulder_rot - Math.max(-30, SH.closed)) < 1e-6);
 });
 
 test('the game arm\'s upper-arm turn narrows with the arm raised, as the right arm\'s does', async () => {

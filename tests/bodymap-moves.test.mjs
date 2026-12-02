@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BODY_MOTOR_MAP, LEFT_ARM_ACTION_IDS, regionById, validateBodyMotorMap, CATALOG_NAMES } from '../scene/src/ns-bodymap.mjs';
-import { createActivity, ACTION_IDS, ACTION_TARGETS, SHOULDER_ACTION_DEG, composePose, bindBodyMap } from '../scene/src/ns-actions.mjs';
+import { createActivity, CLICK_HALF_S, ACTION_IDS, ACTION_TARGETS, SHOULDER_ACTION_DEG, composePose, bindBodyMap } from '../scene/src/ns-actions.mjs';
 import { LEFT_ARM_ACTION_IDS as BRAIN_LEFT_ARM_IDS } from '../scene/src/ns-brain.mjs';
 import { jointAreaIndex, LIMB_CHAIN } from '../scene/src/ns-grasp.mjs';
 import { bodyPostureAngles, bodyPostureLimits, DEFAULT_BODY_POSTURE } from '../scene/src/ns-body.mjs';
@@ -75,10 +75,9 @@ test('the left shoulder swings the whole game arm', () => {
   for (let i = 0; i < 3; i++) assert.ok(Math.abs(w[i] - v[i]) < 1e-12);
   // a press contracts it: the arm's drive is driven all the way to the movement's end
   const { A, s } = started();
-  let t = A.step(s, [press('rh_shoulder', 'shoulder_abduction')], H);
-  let top = 0;
-  for (let i = 0; i < 120; i++) { t = A.step(t, [], H); top = Math.max(top, t.drive.shoulder_abduction); }
-  assert.equal(top, 1, 'driven all the way');
+  const peak = A.step(s, [press('rh_shoulder', 'shoulder_abduction')], CLICK_HALF_S);
+  assert.equal(peak.drive.shoulder_abduction, 1, 'full shoulder movement at peak contraction');
+  assert.equal(A.step(peak, [], CLICK_HALF_S).drive.shoulder_abduction, 0, 'back at rest after passive return');
 });
 
 test('"Swing thigh in" carries its end as a stop for the contraction (it was thrown on into the other leg)', () => {

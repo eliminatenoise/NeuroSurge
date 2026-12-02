@@ -1,90 +1,9 @@
-/**
- * NeuroSurge: the limb turn of all four limbs (R558). The module keeps its old name ('dance') so that older references
- * to it and the field names of the activity state stay valid.
- *
- * First design: a held Space turned all 4 limbs slowly and without a break between pronation and supination and between
- * outward and inward rotation, like a dance that opens and closes the body, all limbs at once but each on its own beat, and
- * each limb's present direction came from what moved it before.
- * Current design (Space is the grasp again): holding Space grasps, and so does a single tap; a double tap starts the
- * turn, and a double tap held keeps the turn going, slowly. A held Space alone thus no longer drives the turn. It has
- * two modes (ns-controls SPACE_GESTURE picks one):
- *   'step'  a DOUBLE TAP of Space: each limb strokes ONCE, on to its next end (forearms palm up <-> palm down,
- *           upper arms and hips in <-> out), every limb in its own next direction (rule 2), and then halts on its own.
- *   'hold'  a DOUBLE TAP AND HOLD: further strokes follow slowly, one after another, as long as Space is
- *           down; on release ('stop') each limb stays just where it was. The old fast dance no longer exists.
- *
- * Pure module (runs in the browser and in Node; no DOM, no imports). The state lives inside the activity state, where
- * ns-actions calls stepDance / observeDance; ns-app gets the joint angles back from the joint state that the activity
- * keeps.
- *
- * Limbs and joints, in degrees, each joint in its own convention ('open' = turned outward, 'closed' = turned inward).
- * From 17 November 2026 each limb's far end LEADS and its near joint only FOLLOWS by a little (DANCE_LIMBS lists them):
- *   leftArm   l_forearm       LEADS (ns-arm forearm_pronation): the game arm's radius turns about its ulna; open is -80,
- *                             palm up, and closed +80, palm down (80 either way from thumb-up, the display range of
- *                             the rig)
- *             l_shoulder_rot  the turn of the game arm's upper arm (ns-arm rotation.humeralDeg). From 18 November 2026
- *                             (late) it has its own two ends (ARM_TURN.shoulder: outward for the underside, inward for
- *                             the overside) and in each stroke it turns after the forearm (phase); it does not merely
- *                             follow 14 degrees from where it is any more
- *   rightArm  r_pronation     LEADS: the right forearm in ns-body; closed 160, open 0 (palm up, as in the anatomical
- *                             source pose)
- *             r_shoulder_rot  as l_shoulder_rot, with the same two ends, for the right upper arm turning about its own
- *                             long axis in ns-body
- *   leftLeg   leg_turn_L      LEADS since 18 November 2026: the leg turn in ns-body, which moves first the foot, next
- *                             the shank and last the thigh (LEG_TURN): open +70 turns the foot's line 90 degrees out,
- *                             closed -110 turns it 90 in
- *             hip_rot_L       listed, though as a follower it turns nothing (DANCE_FOLLOW.hipDeg 0), since the hip's part
- *                             of the turn lies within leg_turn
- *   rightLeg  leg_turn_R and hip_rot_R  the same
- * A leader's ends span the whole range the game models for its joint (BODY_JOINT_LIMITS in ns-body, PRONATION_RANGE_DEG
- * in ns-rig); a range passed in `ranges` may only make it narrower.
- *
- * The rules (a record of the design):
- *  1. Open and close. The leading joint of each limb goes from one end to the other: palm up / sole outward
- *     ('opening') and palm down / sole inward ('closing'); its follower turns with it by a few degrees in the same
- *     direction. A stroke brings all joints of the limb from their present angles to their targets, which they reach
- *     together, with a soft start and stop (half a cosine), after which the limb reverses.
- *  2. Direction from history. Every limb keeps the direction of its last movement, whatever its cause: the dance
- *     itself, an activation, a drag or a reset (observeDance checks the joint angles on every step). When Space is
- *     pressed the limb continues that way, and if it is already at that end it reverses at once. So a limb just turned
- *     palm down by an activation first heads back toward palm up, and a dance stopped half way continues the same way.
- *  3. Not coordinated. Each of the four limbs is its own oscillator, with its own tempo (DANCE.tempo, its values spaced
- *     so that no two limbs keep in step) and its own direction and position; the limbs therefore open and close at
- *     different times.
- *  4. Speeds. A double tap's step lasts DANCE.stepStrokeS for a whole stroke from end to end at tempo 1, after which the
- *     limb halts at that end (and is 'done'). While the double tap stays held, strokes run at DANCE.slowStrokeS: a
- *     stroke in progress keeps how far it has come, and only its remaining time is stretched (startTurnHold /
- *     stepDance), so nothing jumps or starts over; it just slows down. On release (stopDance) each limb stays exactly
- *     in place (the latch rule), and it moves again only through a drag, an opposing activation, another turn or Reset
- *     body.
- *  6. Two sides (18 November 2026): the game starts with the limbs seen from their underside; a double tap brings the
- *     overside, a double tap held switches slowly back and forth between the two, and a plain double tap is a quick
- *     switch. The 'open' ends give the UNDERSIDE view (DANCE_UNDERSIDE: palms up, soles outward; the game starts
- *     there); the 'closed' ends give the OVERSIDE view. A double tap is a quick switch of ALL FOUR limbs together to the
- *     other side: the side most of them are not on (the mean openness of the four leading joints decides; a second
- *     double tap while the switch is still under way turns it round), every limb at the same speed (DANCE.stepStrokeS),
- *     a limb already on that side stays. This replaces rule 2 for the step only; the slow turn of a double tap held
- *     still goes on limb by limb with rules 2 and 3.
- *  5. Activity: each limb's level is its current turning speed (DANCE.glowFullSpeed of its range per second = level 1),
- *     for the brain areas of the turning limbs and their rotator muscles. Simulated, unitless display values.
- * Not measured motion, EMG, force or nerve signals; a game display rule.
- */
-
-/** Tuning (display choices; see the rule above).
- *  stepStrokeS / slowStrokeS  seconds for a full end-to-end stroke: a double tap's quick switch (0.4 s for every limb;
- *                             it was 1.0 s before 18 November 2026) / the slow turn of a double tap held (1.0 s at
- *                             tempo 1; 2.6 s before 19 November 2026)
- *  tempo                      per-limb speed factors; ratios chosen so no two limbs stay in step (not coordinated)
- *  endEps                     a limb within this fraction of its range of the end it is heading for turns round
- *  moveEpsDeg                 a joint change smaller than this (degrees) is not counted as a movement (history)
- *  glowFullSpeed              turning speed (fraction of the range per second) shown as activity level 1
- *  followGlow                 a follower joint's share of that level (its turn is small and only accompanies the leader) */
+/** Simulated four-limb turn. A double tap turns each limb away from its present
+ * side on a shared clock. Holding the second tap keeps alternating at half speed.
+ * Releasing the hold leaves every joint at its current angle. */
 export const DANCE = Object.freeze({
   stepStrokeS: 0.4,
-  // 19 November 2026 (the slow turn was much too slow; it should be clearly faster, yet slower than the quick switch of a
-  // plain double tap): 2.6 s -> 1.0 s a stroke (the sudden switch is 0.4 s).
-  slowStrokeS: 1.0,
-  tempo: Object.freeze({ leftArm: 1.0, rightArm: 1.27, leftLeg: 0.86, rightLeg: 1.13 }),
+  slowStrokeS: 0.8,
   endEps: 0.004,
   moveEpsDeg: 0.05,
   glowFullSpeed: 1.2,
@@ -272,7 +191,7 @@ const easeRate = q => 0.5 * Math.PI * Math.sin(Math.PI * q); // d ease / d q
 /** A new stroke for limb l from the current angles in direction dir (null when the leading joint is already at that
  * end). The leader goes to its end; each follower turns the same way by its `follow` degrees times the share of a
  * whole stroke the leader still has to go, from where it is, inside its own range (and a narrower one in `ranges`). */
-function newStroke(l, angles, dir, ranges, strokeS, tempo = DANCE.tempo[l]) {
+function newStroke(l, angles, dir, ranges, strokeS) {
   const from = {}, to = {};
   const joints = DANCE_LIMBS[l], lead = joints[0], e0 = endsOf(lead, ranges);
   from[lead.id] = angles[lead.id];
@@ -300,23 +219,21 @@ function newStroke(l, angles, dir, ranges, strokeS, tempo = DANCE.tempo[l]) {
       to[j.id] = dir > 0 ? e.open : e.closed;
     }
   }
-  return { from, to, t: 0, T: (frac * strokeS) / tempo, frac };
+  return { from, to, t: 0, T: strokeS, frac };
 }
-
-/**
- * A DOUBLE TAP (rule 6 since 18 November 2026): a quick switch. All four limbs go to the SAME side:
- * the one most of them are not on now (the mean openness of the four leading joints at the angles last seen; at or
- * above one half counts as the underside, so the switch goes to the overside). A double tap while a switch is still
- * under way turns it round. A limb already on that side stays; a stroke under way is dropped and the limb starts
- * again from where it is. Returns a new state (`target`: 1 = to the underside / open ends, -1 = to the overside).
- */
+/** A second double tap reverses an unfinished turn. Otherwise each limb turns
+ * away from its own starting side, even after the player dragged one limb. */
 export function startTurnStep(dance) {
-  let sum = 0;
-  for (const l of DANCE_LIMB_IDS) { const j = DANCE_LIMBS[l][0]; sum += clamp(openness(j, dance.seen[j.id]), 0, 1); }
-  const running = dance.mode === 'step' && (dance.target === 1 || dance.target === -1) && DANCE_LIMB_IDS.some(l => !dance.limbs[l].done);
-  const target = running ? -dance.target : (sum / DANCE_LIMB_IDS.length >= 0.5 ? -1 : 1);
   const limbs = {};
-  for (const l of DANCE_LIMB_IDS) limbs[l] = { ...dance.limbs[l], dir: target, stroke: null, done: false };
+  for (const limb of DANCE_LIMB_IDS) {
+    const state = dance.limbs[limb];
+    const joint = DANCE_LIMBS[limb][0];
+    const opening = openness(joint, dance.seen[joint.id]) < 0.5;
+    const dir = dance.mode === 'step' && !state.done ? -state.dir : (opening ? 1 : -1);
+    limbs[limb] = { ...state, dir, stroke: null, done: false };
+  }
+  const firstDir = limbs.leftArm.dir;
+  const target = DANCE_LIMB_IDS.every(limb => limbs[limb].dir === firstDir) ? firstDir : null;
   return { ...dance, limbs, mode: 'step', active: true, target };
 }
 
@@ -365,7 +282,7 @@ export function stepDance(dance, angles, h, { ranges = null } = {}) {
         const cur = {};
         for (const j of DANCE_LIMBS[l]) cur[j.id] = out[j.id];
         // A quick switch (rule 6) moves every limb at one speed and leaves a limb that is already on the wanted side.
-        let k = newStroke(l, cur, s.dir, ranges, strokeS, mode === 'step' ? 1 : DANCE.tempo[l]);
+        let k = newStroke(l, cur, s.dir, ranges, strokeS);
         if (!k && mode === 'step') { s.done = true; break; }
         if (!k) { s.dir = -s.dir; k = newStroke(l, cur, s.dir, ranges, strokeS); }
         if (!k) { s.done = true; break; } // a limb with no room at all (both ends at its angle) stays where it is

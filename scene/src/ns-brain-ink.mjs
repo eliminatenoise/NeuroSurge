@@ -670,7 +670,7 @@ export const BRAIN_FLESH = Object.freeze({
  * colours. The atlas still supplies the fold depths and the game supplies activation. */
 export const BRAIN_FLESH_RAW = Object.freeze({
   ...BRAIN_FLESH,
-  crown: Object.freeze([0.84, 0.77, 0.685]), groove: Object.freeze([0.64, 0.51, 0.435]), grooveCurve: 0.9,
+  crown: Object.freeze([0.86, 0.80, 0.78]), groove: Object.freeze([0.59, 0.48, 0.48]), grooveCurve: 0.9,
   fill: 0.27, key: 0.68, aoMin: 0.65,
   mottle: 0, bumpMm: 0, scatter: 0, sheen: 0, glint: 0, rimGain: 0,
   raw: Object.freeze({ ao: 1, rimFrom: 0.34, rimGain: 2.4 })

@@ -308,7 +308,7 @@ export const TIP_NEAR_GAP = 2;
  * step 1: 21 of 102), where no check had looked at rings or labels.
  */
 export const TIP_KEEP_OFF = Object.freeze({
-  cards: Object.freeze(['.ns-infopanel', '.ns-limbs', '.ns-emap-card']),
+  cards: Object.freeze(['.ns-infopanel', '.ns-limbs']),
   marks: '.ns-guide-cues .ns-guide-mark, .ns-guide-cues .ns-guide-mark-name',
   labels: '.ns-region-label',
   weight: Object.freeze({ card: 4, mark: 2, label: 1 })

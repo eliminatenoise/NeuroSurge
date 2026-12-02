@@ -183,6 +183,7 @@ export function createCanvasSceneRenderer({ THREE, canvas, handheldDisplay = fal
   // A triangle cut at the near plane has at most four corners: clip space (x, y, z, w) and screen (x, y, depth).
   const cutXYZW = new Float64Array(16),
     cutScreen = new Float64Array(12);
+  const mappedRGB = new Float64Array(3);
   const flatRGB = new Float64Array(3), // the colour of the current draw
     faceRGB = new Float64Array(3), // the colour of one shaded triangle
     pointXYZW = new Float64Array(4), // a point or line vertex in clip space (not rounded, as before)
@@ -764,6 +765,19 @@ export function createCanvasSceneRenderer({ THREE, canvas, handheldDisplay = fal
         C = vertexRGB;
         ca = ia * 3;
       } else if ((lit || vertexColors) && faceColour(g, mat, color, tint, verts[ia], lit, vertexColors)) C = faceRGB;
+      const contactLight = (mesh.userData.nsShade || mat).userData?.nsMappedLight?.value;
+      if (contactLight?.w > 0 && !corticalPass) {
+        // Compact fallback blends a translucent tissue colour with a deeper,
+        // position-anchored charge. The existing mesh and triangle pass are reused.
+        const v = verts[ia], pos=g.attributes.position;
+        const stripe = Math.sin(.18*pos.getY(v)+Math.sin(.083*pos.getX(v))+.054*pos.getZ(v));
+        const core = Math.max(0,1-Math.abs(stripe)/.36);
+        const gain = Math.min(.94,contactLight.w*(.57+.19*core));
+        mappedRGB[0]=C[ca]+(255-C[ca])*gain*contactLight.x;
+        mappedRGB[1]=C[ca+1]+(255-C[ca+1])*gain*contactLight.y;
+        mappedRGB[2]=C[ca+2]+(255-C[ca+2])*gain*contactLight.z;
+        C=mappedRGB; ca=0;
+      }
       // a whole triangle of the cortical shell blends its corners' colours; everything else is flat
       const blend = corticalPass && whole;
       for (let j = 1; j + 1 < corners; j++) {

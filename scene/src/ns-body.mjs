@@ -4026,33 +4026,8 @@ export const BODY_POSTURES = deepFreezeRig({
   // (EXTENSION_SOFT_BEND). A display choice inside the joints' ranges, not a measured pose.
   // 18 November 2026 (the game opens on the underside of the limbs; elbows and knees bend very little at the
   // start, so the limbs are stretched right out and still look natural): the right palm up
-  // (r_pronation 0) and both legs at the limb turn's underside end (leg_turn 25: the feet 45 degrees outward, a V;
-  // ns-dance LEG_TURN_ENDS, DANCE_UNDERSIDE), the
-  // knees soft (6 degrees), the elbow 8. The legs 7 degrees apart each (12 in the eleventh upload, where the ankles
-  // stood a little too far apart): the feet still clear each other on the overside.
-  // 18 November 2026, late (the whole arm turns over in the limb switch, ns-dance ARM_TURN): the right upper arm starts
-  // at the underside end of its own turn (r_shoulder_rot 35 outward), with the palm up.
-  // 20 November 2026 (longer limbs; ns-body-shape BODY_SHAPE): the arms are drawn about 1.19
-  // times as long, and at 37 degrees their hands rose into the motor strip in the start picture (your fingertips over the
-  // face areas, the mirror body's hands over the leg and trunk areas, whose labels then had no place). The upper arm
-  // now starts 33 degrees forward of the trunk and 5 out (37 and 8 before): the hands lie a little lower and nearer the
-  // thighs, still stretched out along the body toward the knees, and the mirror body's hands come in beside its waist,
-  // clear of the strip (ns-arm FREE_HAND.startBodyM is turned the same way for the left arm). Tried: 27 forward (the
-  // hands clear of the strip, but the mirror body's hands then lay against its own side arrows, and turning the mirror
-  // body and back re-planned its up arrow a pixel aside: tests/browser-mirror-compass.mjs failed); 30 the same; 33 with
-  // 8 out (the mirror body's hands on the edge of the arm areas: the start check's limit exactly).
-  // 25 November 2026 (aim: every brain activation area shows a plain movement, and the kind of movement can be told
-  // for each area): two movements ended where the start posture already
-  // had the part, at the joint's own stop: "Clench the jaw" (jaw closed) and "Turn right palm up" (palm right up). They
-  // could only strike the stop, which threw the part the other way first (the jaw opened 12 degrees, the palm turned 29
-  // toward palm down) and drew nothing under reduced motion. A resting body is not at those stops: at rest the lips are
-  // closed with the teeth a few millimetres apart (the jaw's rest position), and a relaxed forearm rests a part-turn
-  // short of full supination (its resting position is roughly 10 to 35 degrees of supination short of the end; both from
-  // standard clinical texts, cited from memory, not measured). So the jaw rests 3 degrees open (about 4 mm between the
-  // incisors with the rig's forward glide, the lips still together) and the right forearm 20 degrees short of palm up
-  // (still palm up: 60 of its 80 degrees of supination; the left forearm the same, ns-actions ROTATION.restShare). Both
-  // movements now go the named way first and return, under reduced motion too.
-  open: { pelvic_tilt: 55, neck_flex: 40, trunk_flex: -5, hip_abd_L: 7, hip_abd_R: 7, knee_ext_L: -6, knee_ext_R: -6, leg_turn_L: 25, leg_turn_R: 25, r_shoulder_flex: 33, r_shoulder_abd: 5, r_elbow_flex: 8, r_pronation: 20, r_shoulder_rot: 35, jaw_open: 3 },
+  // The shoulders and hips start turned inward, with the backs of the hands facing the player.
+  open: { pelvic_tilt: 55, neck_flex: 40, trunk_flex: -5, hip_abd_L: 7, hip_abd_R: 7, knee_ext_L: -6, knee_ext_R: -6, hip_rot_L: -15, hip_rot_R: -15, leg_turn_L: -25, leg_turn_R: -25, r_shoulder_flex: 33, r_shoulder_abd: 5, r_elbow_flex: 8, r_pronation: 140, r_shoulder_rot: -15, jaw_open: 3 },
   seated: {
     hip_flex_L: 95, hip_flex_R: 95, knee_ext_L: -45, knee_ext_R: -45, ankle_dorsi_L: -15, ankle_dorsi_R: -15,
     r_shoulder_flex: 15, r_shoulder_abd: 15, r_elbow_flex: 85, r_pronation: 115, r_wrist_flex: 10, r_grasp: 20
@@ -4185,7 +4160,7 @@ export const BODY_POSTURE_LIMITS = deepFreezeRig({
 export const DEFAULT_BODY_POSTURE = 'open';
 /** Plain-language posture lines for the HUD / Esc page. */
 export const BODY_POSTURE_TEXT = Object.freeze({
-  open: 'Your body is slumped back as on a sofa (none is drawn): pelvis rolled under, upper back straight and leaning back, head bowed, legs and arms stretched out, palms up. Your chest, belly, arms and legs lie in view in front of the brain.',
+  open: 'Your body is slumped back as on a sofa (none is drawn): pelvis rolled under, upper back straight and leaning back, head bowed, legs and arms stretched out, with the backs of the hands and tops of the feet in view. Your chest, belly, arms and legs lie in view in front of the brain.',
   seated: 'Your body sits still (no chair is drawn). Your right forearm rests forward, as if on an armrest. Look down to see your chest, lap, knees and feet. Look right and a little down to see your right arm.',
   anatomical: 'Your simulated body stands still with its arms at its sides.'
 });

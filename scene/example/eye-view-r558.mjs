@@ -540,50 +540,9 @@ export async function assertConfiguredBoot() {
   // the body is shown. A tip may leave its side's midpoint (along the centre line) only to clear another tip or the box
   // kept free round the crosshair: no tip may be flagged as still overlapping, and no tip may lie on that crosshair box
   // at the start look.
-  const arrowTrace = scene.inspect({ arrowTrace: true }).arrowTrace, arrows = arrowTrace && arrowTrace.value;
-  requireCase(arrows && arrows.brain && arrows.brain.shown === true, 'the brain turn arrows must be shown at the start');
-  const shownTips = {};
-  const checkArrowFrame = (set, aspect, name) => {
-    const f = set.frame, tol = 0.15;
-    requireCase(f && f.aspect === aspect && Array.isArray(f.fittedPx) && Array.isArray(f.targetBoxPx) && f.spots, name + ' arrows must be planned on their frame');
-    const [x0, y0, x1, y1] = f.fittedPx, [bx0, by0, bx1, by1] = f.targetBoxPx;
-    requireCase(Math.abs((x1 - x0) / (y1 - y0) - aspect) < 0.002 && x0 <= bx0 + tol && y0 <= by0 + tol && x1 >= bx1 - tol && y1 >= by1 - tol, name + ' frame must have its aspect and contain the target');
-    requireCase(Math.abs(x0 + x1 - bx0 - bx1) <= 2 * tol && Math.abs(y0 + y1 - by0 - by1) <= 2 * tol && (Math.abs(x1 - x0 - bx1 + bx0) <= 2 * tol || Math.abs(y1 - y0 - by1 + by0) <= 2 * tol), name + ' frame must be the smallest rectangle of its aspect round the target, centred on it');
-    for (const d of ['forward', 'back', 'left', 'right']) {
-      const sp = f.spots[d], tip = set.dirs && set.dirs[d], b = tip && tip.boxPx, along = d === 'forward' || d === 'back' ? 0 : 1;
-      // 19 November 2026: the brain stands higher, so the side of its frame that lies off the screen has no tip drawn
-      if (sp && !b) { shownTips[name] = (shownTips[name] || 0); continue; }
-      shownTips[name] = (shownTips[name] || 0) + 1;
-      // 19 November 2026, later: restated. Since the compass rule of DESIGN-DECISIONS section 143 the brain's tips are
-      // planned in the player's own opening view, so that every one of them starts inside the picture and clear of the
-      // motor colours; a tip may then also slide ALONG its side (at 1600 by 900 the left and right tips stand 68 px above
-      // the middle of their sides). Until then a tip could only move along the centre line of its side, and this check
-      // failed from that change on. Now: on the centre line of its side, or on the side itself.
-      const across = 1 - along;
-      requireCase(sp && b && (Math.abs(sp.atPx[along] - sp.midPx[along]) <= tol || Math.abs(sp.atPx[across] - sp.midPx[across]) <= tol), name + ' ' + d + ' tip must sit on the centre line of its frame side or on that side');
-      requireCase(b.x0 >= 0 && b.y0 >= 0 && b.x1 <= window.innerWidth && b.y1 <= window.innerHeight, name + ' ' + d + ' tip must lie wholly on screen');
-      requireCase(sp.overlap === false, name + ' ' + d + ' tip must not overlap another tip or the crosshair box');
-      const ck = R5_BIGBRAIN.crosshairKeepPx, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-      requireCase(!(b.x0 < cx + ck && b.x1 > cx - ck && b.y0 < cy + ck && b.y1 > cy - ck), name + ' ' + d + ' tip must not lie on the crosshair at the start look');
-    }
-  };
-  checkArrowFrame(arrows.brain, 16 / 9, 'brain');
-  requireCase(shownTips.brain >= 3, 'at least three of the brain\'s four turn arrows must be drawn at the start');
-  // 19 November 2026: the mirror body stands under the strip and is moved as a whole (drag, or Space and carry); its
-  // arrows are no longer part of the start picture's contract, so only their presence is read here.
-  requireCase(!arrows.mirror || typeof arrows.mirror.shown === 'boolean', 'the mirror body\'s arrows must report whether they are shown');
-  // 24 November 2026 (round r32, CAM70 pass 2; DESIGN-DECISIONS section 204): but none of its tips may lie on the
-  // crosshair's box at the start look either, and the crosshair must not start on an arrow at all. With the player
-  // camera from GitHub main the mirror body's lower tip was drawn there, so the first click at the middle of the window,
-  // which the start bar asks for, tilted the mirror body by 15 degrees instead of taking the pointer; this check only
-  // looked at the brain's tips.
-  if (arrows.mirror && arrows.mirror.shown === true) {
-    const ck = R5_BIGBRAIN.crosshairKeepPx, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-    for (const d of ['forward', 'back', 'left', 'right']) {
-      const b = arrows.mirror.dirs && arrows.mirror.dirs[d] && arrows.mirror.dirs[d].boxPx;
-      if (b) requireCase(!(b.x0 < cx + ck && b.x1 > cx - ck && b.y0 < cy + ck && b.y1 > cy - ck), 'the mirror body\'s ' + d + ' tip must not lie on the crosshair at the start look');
-    }
-  }
+  const trace = scene.inspect({ arrowTrace: true }).arrowTrace?.value;
+  requireCase(trace?.brain?.shown === false && trace?.mirror?.shown === false,
+    'No arrows should cover the anatomy or take a click in either view.');
   requireCase(!s.controlTargets || s.controlTargets.arrow !== true, 'the crosshair must not start on a turn arrow (the first click would turn the brain or the mirror body instead of taking the pointer)');
   requireCase(g.referenceBp.length === 3 && g.originalEyeBp.length === 3 && g.referenceBp.every(Number.isFinite) && g.originalEyeBp.every(Number.isFinite) && g.referenceBp.every((v, i) => v === g.originalEyeBp[i]), 'eye selector must retain the exact validated source eye coordinates; this is a display reference, not measured normal eye anatomy');
   const initialPose = observations.firstReadyReadback.camera && observations.firstReadyReadback.camera.pose;
@@ -626,7 +585,7 @@ export async function assertConfiguredBoot() {
   // are drawn 12 mm further apart: ns-brain-part). The strip's box is the one the brain's arrow frame was planned on,
   // which in a landscape window is the player's own opening view.
   if (window.innerWidth >= window.innerHeight) {
-    const sb = arrows.brain.frame && arrows.brain.frame.targetBoxPx, mb = mr.onScreen && mr.onScreen.box;
+    const sb = [(bx.x0 + 1) * innerWidth / 2, (1 - bx.y1) * innerHeight / 2, (bx.x1 + 1) * innerWidth / 2, (1 - bx.y0) * innerHeight / 2], mb = mr.onScreen && mr.onScreen.box;
     requireCase(Array.isArray(sb) && sb.length === 4 && sb.every(Number.isFinite) && Array.isArray(mb) && mb.length === 4 && mb.every(Number.isFinite), 'the strip\'s and the mirror body\'s places on screen must be readable at the start');
     requireCase(Math.abs((mb[0] + mb[2]) / 2 - (sb[0] + sb[2]) / 2) <= 0.02 * window.innerWidth, 'the mirror body must stand on the middle of the strip, between its two halves');
     requireCase(mb[1] > sb[1] && mb[1] < sb[1] + 0.3 * (sb[3] - sb[1]), 'the top of the mirror body\'s head must lie within the height of the strip\'s two inner ends (the leg areas)');

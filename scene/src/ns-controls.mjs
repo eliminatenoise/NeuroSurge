@@ -22,8 +22,6 @@
  *           { type: 'resume' }, { type: 'pause' } (from uiCommand / `data-ns-ui` buttons). Each carries timeMs when known.
  *           ns-actions createActivity().step accepts every one of these events directly (instructions, pause,
  *           orbit and Reset body live in the activity state).
- *           21 November 2026 (EMAP): { type: 'emap' } (the map key, EMAP_CODE = M) asks for the electrical map on or
- *           off (ns-emap; a page command like 'detail': ns-app toggles it through bindDom's options.onEmap).
  *           R4-arm: { type: 'detail' } (the information key, DETAIL_CODE = R) asks the information panel to show or hide
  *           its More detail section. It is a page (panel) command, NOT an activity event: do not pass it to
  *           ns-actions step (which refuses unknown types); ns-app opens or closes the panel section instead (bindDom
@@ -150,9 +148,7 @@ export const DETAIL_KEY_LABEL = 'R';
  * prevented, so a browser's find-as-you-type cannot take it; Ctrl / Meta chords and Alt + M are left to the browser).
  * Not auto-repeat (holding M toggles once), not inside a text field. A UI key like the information key, not one of
  * CONTROL_CODES: it moves nothing, changes no camera and no control, and releases no held key. */
-export const EMAP_CODE = 'KeyM';
 /** The map key's label for the Esc page controls list and the key cap ("M"). */
-export const EMAP_KEY_LABEL = 'M';
 
 /** R5-input (R22, D18): the view key (KeyboardEvent.code, layout independent): E asks to switch between the first-person
  * view and the third-person view and back (the camera owner, ns-camera, does the switch). No other control uses it
@@ -487,8 +483,11 @@ export function createControls({
     if (!isControlCode(code) || !state.keys[code]) return state;
     const keys = { ...state.keys, [code]: false };
     if (code !== 'Space') return { ...state, keys };
-    const r = spaceRelease(spaceOf(state), timeMs, opts?.releaseGrip === true);
-    return { ...state, keys, space: r.space, events: r.out.length ? [...state.events, ...r.out.map(ev => stamp(ev, timeMs))] : state.events };
+    // The release may arrive before the next draw. Insert the hold at its
+    // actual threshold so its duration is independent of rendering speed.
+    const pending = spaceOf(state).role === 'turn' ? tickSpace(state, timeMs) : state;
+    const r = spaceRelease(spaceOf(pending), timeMs, opts?.releaseGrip === true);
+    return { ...pending, keys, space: r.space, events: [...pending.events, ...r.out.map(ev => stamp(ev, timeMs))] };
   }
 
   /**
@@ -621,12 +620,6 @@ export function createControls({
    * the game queue or the reach axes. */
   function toggleDetail(state, timeMs) {
     return pushUi(state, { type: 'detail' }, timeMs);
-  }
-
-  /** 21 November 2026 (EMAP): the map key (EMAP_CODE): queue { type: 'emap' } on the UI queue. Like the More detail
-   * key it never touches the keys, the game queue or the reach axes. */
-  function toggleEmap(state, timeMs) {
-    return pushUi(state, { type: 'emap' }, timeMs);
   }
 
   /** Return queued UI events in order and empty that queue in place (each event is delivered once). */
@@ -832,7 +825,6 @@ export function createControls({
     lockChange,
     uiCommand,
     toggleDetail,
-    toggleEmap,
     drainUiEvents,
     setLookOptions,
     lookOptions,
@@ -1144,7 +1136,6 @@ function uiCommandOf(el, root) {
  *   - R4-arm: the information key (DETAIL_CODE, R) without Ctrl/Meta/Alt and not auto-repeat calls
  *     controls.toggleDetail (when present) and, when that reducer accepted it (returned a new state: a gating reducer
  *     can refuse it outside play), options.onDetail({ timeMs }). Game focus owns and prevents the shortcut.
- *   - 21 November 2026 (EMAP): the map key (EMAP_CODE, M) works like the More detail key: without Ctrl/Meta/Alt and not
  *     auto-repeat it calls controls.toggleEmap (when present) and, when that reducer accepted it, options.onEmap({ timeMs }).
  *   - R5-input: the view key (VIEW_CODE, E) works like the More detail key: without Ctrl/Meta/Alt, not auto-repeat, not
  *     on a native control or text field, it calls controls.toggleView and, when that reducer
@@ -1180,7 +1171,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     if (!controls || typeof controls[name] !== 'function') fail('controls_dom', `controls.${name} must be a function`);
   }
   if (options === null || typeof options !== 'object' || Array.isArray(options)) fail('controls_dom', 'options must be an object');
-  const { onLockChange = null, onLockError = null, onDetail = null, onEmap = null, onView = null, onBeforeSafetyRelease = null, arrowAt = null, dragTargetAt = null, sensitivity, invertY, dragToLook = true, uiRoot = null, allowPointerCapture = null, acceptPointerLock = null } = options;
+  const { onLockChange = null, onLockError = null, onDetail = null, onView = null, onBeforeSafetyRelease = null, arrowAt = null, dragTargetAt = null, sensitivity, invertY, dragToLook = true, uiRoot = null, allowPointerCapture = null, acceptPointerLock = null } = options;
   if (dragTargetAt !== null && typeof dragTargetAt !== 'function') fail('controls_dom', 'dragTargetAt must be a function that returns a drag target or null');
   const canDrag = dragTargetAt !== null && typeof controls.dragStart === 'function' && typeof controls.dragMove === 'function' && typeof controls.dragEnd === 'function';
   /** R558: the item a new press would drag: asked of the game with the pointer's place, or (null, null) for the
@@ -1217,7 +1208,6 @@ export function bindDom(target, controls, getState, setState, options = {}) {
   if (uiRoot !== null && typeof controls.uiCommand !== 'function') fail('controls_dom', 'controls.uiCommand is needed for uiRoot');
   if (onLockError !== null && typeof onLockError !== 'function') fail('controls_dom', 'onLockError must be a function');
   if (onDetail !== null && typeof onDetail !== 'function') fail('controls_dom', 'onDetail must be a function');
-  if (onEmap !== null && typeof onEmap !== 'function') fail('controls_dom', 'onEmap must be a function');
   if (typeof dragToLook !== 'boolean') fail('controls_dom', 'dragToLook must be a boolean');
   const doc = target.ownerDocument;
   const view = doc ? doc.defaultView : null;
@@ -1376,17 +1366,6 @@ export function bindDom(target, controls, getState, setState, options = {}) {
       const before = getState();
       const after = controls.toggleDetail(before, at);
       if (after !== before) { setState(after); call(onDetail, { timeMs: at }); }
-      return;
-    }
-    if (code === EMAP_CODE) {
-      // 21 November 2026 (EMAP): the electrical map on or off. Leave Alt chords to the browser.
-      if (e.altKey) return;
-      e.preventDefault();
-      if (e.repeat === true || typeof controls.toggleEmap !== 'function') return;
-      const at = eventTime(e);
-      const before = getState();
-      const after = controls.toggleEmap(before, at);
-      if (after !== before) { setState(after); call(onEmap, { timeMs: at }); }
       return;
     }
     if (code === VIEW_CODE) {
@@ -1555,6 +1534,14 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     dragging = !arrowPress && !pressDrag && dragToLook;
     if (item) apply(s => controls.dragStart(s, item.target, { binding: item.binding }));
   });
+  function dragAndCarry(dx, dy, timeMs) {
+    apply(s => {
+      const next = controls.dragMove(s, dx, dy);
+      // An ordinary object drag changes its own orientation. A simultaneous, already-acquired
+      // Space grip also lets the same manual look carry the object's centre around the player.
+      return next.drag?.turning === true && options.carryingObject?.() ? controls.pointerMove(next, dx, dy, timeMs) : next;
+    });
+  }
   function moveTouch(e) {
     if (!touchMatches(e) || arrowPress) return;
     if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
@@ -1563,7 +1550,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     finger.x = e.clientX;
     finger.y = e.clientY;
     finger.moved = true;
-    if (pressDrag) apply(s => controls.dragMove(s, dx, dy));
+    if (pressDrag) dragAndCarry(dx, dy, eventTime(e));
     else if (dragging) {
       if (hasPointer) apply(s => controls.pointerLeave(s));
       apply(s => controls.pointerMove(s, dx, dy, eventTime(e)));
@@ -1672,6 +1659,9 @@ export function bindDom(target, controls, getState, setState, options = {}) {
       if (hasButtons) apply(s => controls.buttonUp(s, at));
     }
   });
+  let hoverClient = null;
+  on(target, 'mouseleave', () => { hoverClient = null; });
+  on(view, 'blur', () => { hoverClient = null; });
   on(doc, 'mousemove', e => {
     if (mouseFromTouch(e)) return;
     syncReach(e); // R558: the HUD's preview of the item behind follows Shift
@@ -1686,12 +1676,15 @@ export function bindDom(target, controls, getState, setState, options = {}) {
       if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
       // R558: while a press on the brain, the mirror body or an own limb is held, the movement turns it, not the look.
       if (pressDrag) {
-        apply(s => controls.dragMove(s, dx, dy));
+        dragAndCarry(dx, dy, at);
         return;
       }
       apply(s => controls.pointerMove(s, dx, dy, at));
       return;
     }
+    const overPicture = e.target === target && Number.isFinite(e.clientX) && Number.isFinite(e.clientY);
+    const previousHover = hoverClient;
+    hoverClient = overPicture && options.cursorLook?.() === true ? { x: e.clientX, y: e.clientY } : null;
     if (hasPointer) {
       // R5-input: the free pointer over the canvas itself (an element above it, e.g. a panel, hides it).
       const local = e && e.target === target ? localPoint(e) : null;
@@ -1706,13 +1699,20 @@ export function bindDom(target, controls, getState, setState, options = {}) {
       const c = Number.isFinite(e.clientX) && Number.isFinite(e.clientY) ? { x: e.clientX, y: e.clientY } : null;
       if (!Number.isFinite(mx) || !Number.isFinite(my)) { if (!c || !lastClient) { lastClient = c; return; } mx = c.x - lastClient.x; my = c.y - lastClient.y; }
       lastClient = c;
-      apply(s => controls.dragMove(s, mx, my));
+      dragAndCarry(mx, my, at);
       return;
     }
     // With a free pointer (no capture) a held item still follows the pointer, button or not: the pointer turns the
     // look, and the look carries what the grasp holds (19 November 2026; before, the movement went to the item alone).
     const sp = getState().space, carrying = Boolean(sp && sp.holding === true);
-    if (!dragging && !carrying) return;
+    if (!dragging && !carrying) {
+      // The first sample after entering, resuming or leaving UI establishes the new cursor position.
+      // Stationary samples and a held pointer at a screen edge never generate a view command.
+      if (!previousHover || !hoverClient) return;
+      const dx = hoverClient.x - previousHover.x, dy = hoverClient.y - previousHover.y;
+      if (dx || dy) apply(s => controls.pointerMove(s, dx, dy, at));
+      return;
+    }
     let dx = e.movementX, dy = e.movementY;
     const client = Number.isFinite(e.clientX) && Number.isFinite(e.clientY) ? { x: e.clientX, y: e.clientY } : null;
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
