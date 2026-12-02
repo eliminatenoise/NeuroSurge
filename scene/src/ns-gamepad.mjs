@@ -18,20 +18,25 @@ export function stick(horizontal, vertical) {
 }
 
 /** Poll once per visible frame. Connection, focus and menu changes require neutral controls. */
-export function bindGamepad({view, scope, perform}) {
+export function bindGamepad({view, scope, perform, onMovement}) {
   let active = null, mode = null, ready = false, priorButtons = [], lastMs = null;
   let movement = REST, gripping = false, accessible = true;
 
-  function clear() {
-    movement = REST;
+  function setMovement(value, observedMs) {
+    const changed = movement.x !== value.x || movement.z !== value.z;
+    movement = value;
+    if (changed && typeof onMovement === 'function') onMovement(observedMs);
+  }
+  function clear(observedMs) {
+    setMovement(REST, observedMs);
     gripping = false;
     ready = false;
     lastMs = null;
     priorButtons = [];
   }
-  function release() {
+  function release(observedMs) {
     const wasGripping = gripping;
-    clear();
+    clear(observedMs);
     if (wasGripping) perform('grip', false);
   }
   function matches(pad) {
@@ -40,14 +45,14 @@ export function bindGamepad({view, scope, perform}) {
   function disconnect(event) {
     if (!matches(event.gamepad)) return;
     active = null;
-    release();
+    release(event.timeStamp);
   }
   view.addEventListener('gamepaddisconnected', disconnect);
 
   function poll(now) {
     const nextMode = scope();
     if (nextMode !== mode) {
-      release();
+      release(now);
       mode = nextMode;
     }
     if (mode === 'inactive' || !accessible) return;
@@ -59,11 +64,11 @@ export function bindGamepad({view, scope, perform}) {
     } catch {
       accessible = false;
       active = null;
-      release();
+      release(now);
       return;
     }
     if (!matches(pad)) {
-      if (active || pad) release();
+      if (active || pad) release(now);
       active = pad ? {index:pad.index, id:pad.id} : null;
     }
     if (!pad) return;
@@ -82,7 +87,7 @@ export function bindGamepad({view, scope, perform}) {
       if (began('pause') || began('back')) {
         perform('pause');
       } else {
-        movement = x || y ? {x, z:-y} : REST;
+        setMovement(x || y ? {x, z:-y} : REST, now);
         if (movement !== REST) perform('intent');
         if ((lookX || lookY) && dt > 0) perform('look', [lookX * LOOK_PIXELS_PER_SECOND * dt, lookY * LOOK_PIXELS_PER_SECOND * dt]);
         for (const name of ['previousLimb','nextLimb','previous','next','up','down','activate','view','map','info']) {

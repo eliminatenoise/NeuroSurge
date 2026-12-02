@@ -12,7 +12,7 @@ Classic reads standard-mapped controllers through the browser Gamepad API. It ig
 
 In both renderers, reflected light changes across the body, mirror and brain during play. With the pointer free, its screen position sets a local surface highlight. A touch leaves the highlight briefly visible after release. The lighting changes neither the camera position nor the simulated joint angles. Pause and the device’s reduced-motion setting stop the automatic light. The examination light is a rendering effect. The separate electrical overlay shows unitless simulated activity. Neither measures tissue activity. In browsers with custom text highlights, hovering or pressing marks the individual letter in a game label, control or credit. The original link or control still receives the action.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-gamepad-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-limb-timing-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Touch tutorial
 

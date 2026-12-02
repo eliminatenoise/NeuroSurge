@@ -1777,7 +1777,7 @@ export function gripInputSources(base) {
 
 const TOUCH_DIRECTIONS = Object.freeze({forward:[0,1], back:[0,-1], left:[-1,0], right:[1,0]});
 
-export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, onInfo}) {
+export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, onInfo, onAxesChanged}) {
   const holds = new Map();
   const removers = [];
   const buttons = Array.from(panel.querySelectorAll('button[data-hold]'));
@@ -1789,7 +1789,8 @@ export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, on
     element.addEventListener(type, handler);
     removers.push(() => element.removeEventListener(type, handler));
   }
-  function update(emit = true) {
+  function update(emit = true, sourceTimeMs = null) {
+    const oldX = x, oldZ = z;
     let grip = false;
     x = z = 0;
     const pressed = new Set(holds.values());
@@ -1798,19 +1799,20 @@ export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, on
       else { x += TOUCH_DIRECTIONS[hold][0]; z += TOUCH_DIRECTIONS[hold][1]; }
     }
     for (const button of buttons) button.setAttribute('aria-pressed', String(pressed.has(button.dataset.hold)));
+    if ((x !== oldX || z !== oldZ) && typeof onAxesChanged === 'function') onAxesChanged(sourceTimeMs);
     if (grip !== gripping) {
       gripping = grip;
       if (emit) onGrip(grip);
     }
   }
-  function cancel(emit = false) { holds.clear(); update(emit); }
+  function cancel(emit = false, sourceTimeMs = null) { holds.clear(); update(emit, sourceTimeMs); }
   function visibility() {
     panel.hidden = !(shown && playable);
     toggle.setAttribute('aria-expanded', String(!panel.hidden));
   }
-  listen(toggle, 'click', () => {
+  listen(toggle, 'click', e => {
     shown = !shown;
-    if (!shown) cancel(true);
+    if (!shown) cancel(true, e.timeStamp);
     visibility();
   });
   listen(panel, 'pointerdown', e => {
@@ -1821,9 +1823,9 @@ export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, on
     e.preventDefault();
     button.setPointerCapture?.(e.pointerId);
     holds.set(e.pointerId, hold);
-    update();
+    update(true, e.timeStamp);
   });
-  const release = e => { if (holds.delete(e.pointerId)) update(); };
+  const release = e => { if (holds.delete(e.pointerId)) update(true, e.timeStamp); };
   listen(view, 'pointerup', release);
   listen(view, 'pointercancel', release);
   listen(panel, 'lostpointercapture', release);
@@ -1836,12 +1838,12 @@ export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, on
     e.preventDefault(); e.stopPropagation();
     if (e.repeat) return;
     holds.set(atKey(e.code), button.dataset.hold);
-    update();
+    update(true, e.timeStamp);
   });
   const liftKey = e => {
     if (!activationKey(e) || !holds.delete(atKey(e.code))) return;
     e.preventDefault(); e.stopPropagation();
-    update();
+    update(true, e.timeStamp);
   };
   listen(panel, 'keyup', liftKey);
   listen(view, 'keyup', liftKey);
@@ -1855,7 +1857,7 @@ export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, on
       const id = atSwitch(hold);
       if (holds.has(id)) holds.delete(id);
       else holds.set(id, hold);
-      update();
+      update(true, e.timeStamp);
       return;
     }
     const action = e.target.closest?.('button[data-control]')?.dataset.control;

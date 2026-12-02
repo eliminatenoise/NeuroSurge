@@ -58,6 +58,8 @@
  * virtual control inputs, not real stimulation or decoding. The motor map is representative; regions overlap and
  * vary between people. The rig, pivots and compartment directions are geometric approximations.
  */
+import { createKeyTimeline } from './ns-key-timeline.mjs';
+import { keyedLimbSteps, stableLimbSurroundings } from './ns-keyed-limb.mjs';
 import { DEG, clamp, transformPoint, transformDirection, rotationTranspose } from './ns-math.mjs';
 import * as WholeArmDisplay from './ns-whole-arm-display.mjs';
 import { bindGamepad } from './ns-gamepad.mjs';
@@ -7236,6 +7238,9 @@ export function start(params = {}) {
   const saveGuide = () => { try { if (storage && typeof storage.setItem === 'function') storage.setItem(NG.GUIDE_STORAGE_KEY, JSON.stringify(NG.guideToStorage(guide))); } catch { /* storage blocked */ } };
   let shellState = createShellState({ autoPlay: !useShell });
   let shell = null;
+  const limbKeysTimeline = createKeyTimeline({maxEdges:16});
+  const keyedLegTiming = { frames: 0, steps: 0, last: null };
+  let keyInputEpoch = 0;
   let tick = null, controlsApi = null, touchHolds = null, gamepad = null, cs = null, sim = null, simState = null;
   const frameTimer = createFrameTimer(); // 18 November 2026 (performance): frame time by part (ns-perf; inspect().perf)
   /* 19 November 2026 (performance): what is under the crosshair (targetsAt: a ray against every drawn mesh, 2 to 6 ms)
@@ -8098,6 +8103,8 @@ export function start(params = {}) {
     if (controlsApi && before) {
       const next = cancelControlsEpoch(controlsApi, before, { timeMs: atMs, reason });
       cs = next.state;
+      keyInputEpoch++;
+      limbKeysTimeline.reset(atMs, controlsApi.axes(cs));
       const records = Number.isSafeInteger(waitingRecords) && waitingRecords >= 0 ? waitingRecords : next.canceled.gameEvents + canceled.carriedEvents;
       inputCancellation.last = { ...next.canceled, ...canceled, waitingRecords: records };
       inputCancellation.count++;
@@ -9072,13 +9079,34 @@ export function start(params = {}) {
       // Shell gating: DOM key presses, clicks and look drive the game only while it is playing (key releases and focus
       // loss always apply, so nothing can stick); look deltas use the persisted sensitivity and invert-Y.
       const gripSources = gripInputSources(base);
+      // DOM timestamps and performance.now() may be rounded differently. An
+      // event already being handled cannot be later than its observation. Keep
+      // earlier source times, including delayed deliveries, on the original clock.
+      const observeAxes = (state, sourceTimeMs) => {
+        const now = clockMs();
+        // The touch panel passes its native pointer timestamp and keyboard controls
+        // pass their already normalized event timestamp. Both join the same axis state.
+        const timeMs = Number.isFinite(sourceTimeMs) && sourceTimeMs > 0 && sourceTimeMs <= now + 1 && now - sourceTimeMs < 60000
+          ? Math.min(sourceTimeMs, now) : now;
+        limbKeysTimeline.observe(timeMs, controlsApi.axes(state));
+      };
+      const observeKeyEdge = (s, next, timeMs) => {
+        if (next.keys === s.keys) return;
+        const before = base.axes(s), after = base.axes(next);
+        if (before.x !== after.x || before.z !== after.z) observeAxes(next, timeMs);
+      };
       const gated = Object.freeze({
         ...base,
-        keyUp: gripSources.keyUp,
+        keyUp: (s, code, timeMs, options) => {
+          const next = gripSources.keyUp(s, code, timeMs, options);
+          observeKeyEdge(s, next, timeMs);
+          return next;
+        },
         // R558: the options (o.behind: the press reached behind, Shift held; also on a Space grasp) are passed on.
         keyDown: (s, code, t, o) => {
           if (!shellIsPlaying(shellState)) return s;
           const next = gripSources.keyDown(s, code, t, o);
+          observeKeyEdge(s, next, t);
           if (code !== 'Space' || !appliedSize || next.events.length === s.events.length) return next;
           const event = next.events.at(-1);
           if (event.type !== 'grasp' || event.down !== true) return next;
@@ -9156,6 +9184,7 @@ export function start(params = {}) {
       if (touchPanel && touchToggle) {
         touchHolds = bindTouchHolds({
           view, panel:touchPanel, toggle:touchToggle,
+          onAxesChanged(timeMs) { observeAxes(cs, timeMs); },
           onGrip(down) {
             const at = clockMs();
             // Keep the canvas's original aim and let Classic's own press resolve the visible item and anchor.
@@ -9169,6 +9198,7 @@ export function start(params = {}) {
       }
       if (typeof view.navigator?.getGamepads === 'function') {
         gamepad = bindGamepad({view,
+          onMovement(timeMs) { if (cs && controlsApi) observeAxes(cs,timeMs); },
           scope() {
             if (!simState || shellState.contextLost || doc.hidden || (doc.hasFocus && !doc.hasFocus())) return 'inactive';
             const focused = doc.activeElement;
@@ -9964,7 +9994,15 @@ export function start(params = {}) {
       };
       /** The posed segments for full joint targets, with the drawn pose's options (anchor, bake, and the head look's chest
        * turn and trunk bend as last shown: the trunk bends from the pelvis since the camera rides on the head). */
-      const segmentsFor = targets => mods.body.poseBodySegments(bodyRig, targets, { anchor: bodyAnchor, baked: bodyBaked, holdChest: false, ...(headShown ? headPoseOptions(headShown) : {}) });
+      const segmentOptions = () => ({anchor:bodyAnchor, baked:bodyBaked, holdChest:false, ...(headShown?headPoseOptions(headShown):{})});
+      let keyedSampling=null;
+      const segmentsFor = targets => mods.body.poseBodySegments(bodyRig,targets,segmentOptions());
+      function heldSolverSegments(targets) {
+        const s=keyedSampling;
+        if (!s || typeof mods.body.createLimbPoseSampler!=='function') return segmentsFor(targets);
+        if (!s.get) s.get=mods.body.createLimbPoseSampler(bodyRig,targets,segmentOptions(),s.limb);
+        return s.get(targets);
+      }
       const canSolveLimbs = () => Boolean(bodyRig && bodyRig.pivots && mods.body && typeof mods.body.poseBodySegments === 'function' && camBodyToWorld && bodyPosed);
       /** 23 November 2026, round r32 (LIMBS5, ns-limb-pace TRUNK_RIDE): the right arm, while the view does not hold it (nor
        * Space, a drag or the limb turn), drawn following the place the trunk carries it to: its hand goes at most 15 mm a
@@ -10106,6 +10144,10 @@ export function start(params = {}) {
       /** LIMB_KEYS: choose limb n (1 to 4): it becomes the one the keys move, the number view marks it and the whole
        * limb lights for a moment (also when it is chosen again: the answer to the key is always seen). */
       function chooseLimb(n, { turn = true } = {}) {
+        if (n !== limbChoice && controlsApi && cs) {
+          keyInputEpoch++;
+          limbKeysTimeline.reset(clockMs(), controlsApi.axes(cs));
+        }
         if (!LIMB_KEYS.on || !(n >= 1 && n <= LIMB_KEYS.order.length)) return;
         aimPractice = null;
         limbControlPicked = true;
@@ -10698,11 +10740,202 @@ export function start(params = {}) {
       /** One frame of the hold (stepLimbHoldCore); a hold taken for one frame (the keys on an arm waiting for the trunk,
        * HOLD_BODY) is let go after it. (The right arm's way back, rightBack, goes on from where the keys put it, and undoes
        * them with the trunk's return: holdArmBack.) */
-      function stepLimbHold(dt, out, usedTarget, axes) {
-        stepLimbHoldCore(dt, out, usedTarget, axes);
+      // The primary hand uses a separate shoulder-centred fit. Step its original
+      // hand sweep and fit using the previous accepted wrist for the next query.
+      function replayPrimaryArm(spans,startMs,endMs,previous,acceptedStep,sourceInputs,axes) {
+        const oldOut=current.out;
+        if (chosenLimb()!=='leftArm' || !oldOut?.fit?.solution || !sourceInputs.hand?.free ||
+            !limbHold || limbHold.limb!=='leftArm' || leftRejoin || holdLeftGoal || holdBusy() ||
+            limbGrasp || limbLatch || limbView || jointAim?.active || wholeArmOption ||
+            rightBack || limbPush.back.size || limbPush.handBack || limbPush.handMove ||
+            !holdTrunkAtRest() || !ReferenceGraph.CARRY_THROUGH || SELF_CONTACT_ON || !LIMBS_PASS_ITEMS ||
+            !stableLimbSurroundings(previous.activity,acceptedStep.state.activity)) return null;
+        const prior=oldOut.attachment?.bodyToWorld, next=acceptedStep.out.attachment?.bodyToWorld;
+        if (prior?.length!==16 || next?.length!==16 || !prior.every((v,i)=>Math.abs(v-next[i])<=1e-8)) return null;
+        if (!Number.isFinite(startMs) || !(endMs>startMs)) return null;
+        const duration=(endMs-startMs)/1000;
+        const neutral={x:0,z:0};
+        if (!spans) {
+          // Uncertain direction history does not warrant backdating a newly observed
+          // command. Hold the previous fitted hand position and advance real time.
+          const hand=limbEnds('leftArm',oldOut)?.end;
+          if (!hand) return null;
+          const aged=Math.max(0,duration-.5), recent=duration-aged, count=Math.max(1,Math.ceil(recent/MAX_FRAME_DT-1e-8));
+          const durations=[...(aged>0?[aged]:[]),...Array(count).fill(recent/count)];
+          let state=previous, result; const marks=[]; let elapsed=0,restarts=0;
+          try {
+            for (const dt of durations) {
+              result=sim.stepFrame(state,{...sourceInputs,axes:neutral,armAxes:neutral,events:[],gazeAt:dt,
+                hand:{...sourceInputs.hand,targetWorld:hand,moveWorld:null}},dt);
+              for(const m of result.out.marks||[]) marks.push({...m,at:elapsed+m.at});
+              restarts+=result.out.restarts||0;elapsed+=dt;state=result.state;
+            }
+          } catch (error) {
+            // The legal accepted outer result was already issued with neutral axes.
+            // The optional refinement is pure and has changed no live state.
+            keyedLegTiming.last={scope:'primary-neutral-refused',steps:0,reason:String(error?.code||error?.name||'refused')};
+            return null;
+          }
+          result.out.marks=marks;result.out.restarts=restarts;
+          result.out.clock={wallDt:duration,poseDt:state.poseT-previous.poseT};
+          keyedLegTiming.last={scope:'primary-neutral-unobserved',steps:durations.length};
+          return result;
+        }
+        const plan=keyedLimbSteps(spans,startMs,endMs,axes);
+        if (!plan?.handle) return null;
+        // A single original-sized span already ran through the normal accepted fit.
+        if (!plan.agedMs && plan.steps.length===1 && duration<=MAX_FRAME_DT+1e-10 &&
+            plan.steps[0].axes.x===axes.x && plan.steps[0].axes.z===axes.z) return null;
+        const priorCurrent=current, priorBody=bodyPosed;
+        let active=previous, out=oldOut, result=null;
+        const marks=[];let restarts=0,calls=0;
+        const ticks=[];
+        if(plan.agedMs>0) ticks.push({endMs:startMs+plan.agedMs,dt:plan.agedMs/1000,axes:neutral});
+        for(const span of plan.steps) {
+          const n=Math.max(1,Math.ceil(span.dt/MAX_FRAME_DT-1e-8));
+          for(let i=1;i<=n;i++)ticks.push({endMs:span.endMs-(n-i)*span.dt*1000/n,dt:span.dt/n,axes:span.axes});
+        }
+        // All mutable records reachable by this optional path must roll back together.
+        // Keep guide delivery staged, including array entries appended by a provisional pose.
+        // Refuse optional speculative work if these exact local records cannot be cloned.
+        const acceptedState=simState;
+        let saved;
+        try {
+          saved=structuredClone({limbHold,holdMoved,holdInfo,holdLegUntilMs,holdOwn,holdLight,holdLightKeys,
+            holdWaitLook,holdLeftGoal,leftKept,leftRejoin,armShadow,armHome,holdFrameRec,holdMemo,holdDbg,
+            limbPush,contact,guideKeyFrom,guideAsyncEvents,rightBack,brainDrawn});
+        } catch {
+          keyedLegTiming.last={scope:'primary-snapshot-unavailable',steps:0};
+          return null;
+        }
+        const restore=(object,source)=>{
+          for (const k of Object.keys(object)) if (!Object.hasOwn(source,k))delete object[k];
+          Object.assign(object,source);
+        };
+        const rollback=()=>{
+          simState=acceptedState;
+          ({limbHold,holdMoved,holdInfo,holdLegUntilMs,holdOwn,holdLight,holdLightKeys,holdWaitLook,holdLeftGoal,
+            leftKept,leftRejoin,armShadow,armHome,rightBack,brainDrawn,guideKeyFrom}=saved);
+          for(const [original,snapshot] of [[holdFrameRec,saved.holdFrameRec],[holdMemo,saved.holdMemo],[holdDbg,saved.holdDbg],
+            [limbPush,saved.limbPush],[contact,saved.contact]])restore(original,snapshot);
+          guideAsyncEvents.splice(0,guideAsyncEvents.length,...saved.guideAsyncEvents);
+        };
+        try {
+          for (const tick of ticks) {
+            current={...priorCurrent,state:active,out};
+            simState=active;
+            const keyed=tick.axes.x!==0 || tick.axes.z!==0;
+            let want=holdTarget(holdCamPose(),tick.dt,tick.axes);
+            if (want) want=leftArmCut(want,keyed);
+            const input={...sourceInputs,axes:tick.axes,armAxes:tick.axes,events:[],gazeAt:tick.dt,
+              hand:{...sourceInputs.hand,targetWorld:want,moveWorld:null}};
+            result=sim.stepFrame(active,input,tick.dt);
+            simState=result.state;out=result.out;
+            guardBrain(active,out,tick.endMs);
+            stepLimbHold(tick.dt,out,want,tick.axes,tick.endMs);
+            const before=out.bodyJointTargets;
+            stepLimbPush(out,tick.dt);
+            stepPushBack(out,tick.dt);
+            if (before && before!==out.bodyJointTargets && bodyPosed) {
+              const changed=Object.keys(out.bodyJointTargets).filter(k=>before[k]!==out.bodyJointTargets[k]);
+              if (changed.length) {
+                let shown={...(bodyRestAngles||{}),...out.bodyJointTargets};
+                if (mods.body.passiveKneeAngles) shown=mods.body.passiveKneeAngles(shown);
+                if (mods.body.softExtensionAngles) shown=mods.body.softExtensionAngles(shown,undefined,softRelease);
+                let proposal={...bodyPosed};
+                for (const k of changed) proposal[k]=shown[k];
+                if (SELF_CONTACT_ON && selfContact?.model) proposal=selfContactStep(bodyPosed,proposal,out.bodyJointTargets,tick.endMs,out);
+                bodyPosed=guardBodyPose(bodyPosed,proposal,tick.endMs).targets;
+              }
+            }
+            active=simState;
+            for (const mark of out.marks||[]) marks.push({...mark,at:Math.max(0,(tick.endMs-startMs)/1000-tick.dt)+mark.at});
+            restarts+=out.restarts||0;calls++;
+          }
+        } catch (error) {
+          rollback();
+          // The existing outer attempt has already produced a legal state. Keep its
+          // clock and observer contracts after a refused optional replay.
+          keyedLegTiming.last={scope:'primary-substep-refused',steps:calls,reason:String(error?.code||error?.name||'refused')};
+          return null;
+        } finally {current=priorCurrent;bodyPosed=priorBody;}
+        if (!result) return null;
+        out.marks=marks;out.restarts=restarts;
+        out.clock={wallDt:(endMs-startMs)/1000,poseDt:active.poseT-previous.poseT};
+        keyedLegTiming.frames++;keyedLegTiming.steps+=calls;
+        keyedLegTiming.last={scope:'primary-arm-direction',limb:'leftArm',steps:calls,spanCount:spans?.length||0,durationMs:endMs-startMs,agedMs:plan.agedMs};
+        return {state:active,out};
+      }
+
+      // Replay keyboard motion for a free body-rig limb with its native joint constraints. The
+      // activity/grasp/click and camera loops still run exactly once per outer frame.
+      function stepKeyedBodyLimb(spans,startMs,endMs,out,axes) {
+        const limb = chosenLimb();
+        const chain = NsGrasp.LIMB_CHAIN[limb];
+        if (!chain || limb === 'leftArm' || !bodyPosed || !canSolveLimbs() ||
+            holdBusy() || (limbLatch && limbLatch !== limb) || limbGrasp ||
+            jointAim?.active || limbView || !axes || !Number.isFinite(startMs) || endMs <= startMs) return false;
+        if (!spans) {
+          // Without a verified keyboard history, re-anchor at this input snapshot.
+          // The observed end state cannot establish when a press began.
+          keyedLegTiming.last={ scope:'keyboard-history-unavailable',steps:0 };
+          stepLimbHold(0,out,null,{x:0,z:0});
+          stepLimbPush(out,0);
+          stepPushBack(out,0);
+          return true;
+        }
+        const plan = keyedLimbSteps(spans, startMs, endMs, axes);
+        if (!plan || !plan.handle) return false;
+        const previousBody = bodyPosed;
+        keyedSampling={limb,get:null};
+        let calls = 0;
+        try {
+          for (const step of plan.steps) {
+              const { dt, endMs:stamp } = step;
+              const before=out.bodyJointTargets;
+              stepLimbHold(dt,out,null,step.axes,stamp);
+              stepLimbPush(out,dt);
+              stepPushBack(out,dt);
+              calls++;
+              if (!before || !out.bodyJointTargets) continue;
+              const changedJoints=Object.keys(out.bodyJointTargets).filter(k=>before[k]!==out.bodyJointTargets[k]);
+              if (!changedJoints.length) continue;
+              // Map the raw commanded values once. Applying soft extension to an
+              // already-drawn knee would accumulate an extra bend on every step.
+              let mapped={...(bodyRestAngles || {}),...out.bodyJointTargets};
+              if (typeof mods.body.passiveKneeAngles==='function') mapped=mods.body.passiveKneeAngles(mapped);
+              if (typeof mods.body.softExtensionAngles==='function') mapped=mods.body.softExtensionAngles(mapped,undefined,softRelease);
+              const targetsFromCommand=new Set([...changedJoints,...chain.joints, ...(chain.spin ? [chain.spin.joint] : [])]);
+              let targets={...bodyPosed};
+              for (const k of targetsFromCommand) if (Number.isFinite(mapped[k])) targets[k]=mapped[k];
+              const proposed=targets;
+              if (SELF_CONTACT_ON && selfContact?.model) targets=selfContactStep(bodyPosed,targets,out.bodyJointTargets,stamp,out);
+              const guarded=guardBodyPose(bodyPosed,targets,stamp).targets;
+              if (guarded!==targets) {
+                const accepted={};
+                for (const k of Object.keys(proposed)) if (Number.isFinite(guarded[k]) && guarded[k]!==proposed[k]) accepted[k]=guarded[k];
+                if (Object.keys(accepted).length) applyLimbJoints(accepted,out,false);
+                limbHold=null;
+              }
+              bodyPosed=guarded;
+          }
+        } finally {
+          // The real final draw and its complete body guard still compare against the last frame shown.
+          bodyPosed=previousBody;
+          keyedSampling=null;
+        }
+        keyedLegTiming.frames++;
+        keyedLegTiming.steps+=calls;
+        keyedLegTiming.last={scope:'body-limb-direction',limb,steps:calls,spanCount:spans.length,
+          durationMs:endMs-startMs,agedMs:plan.agedMs};
+        return calls>0;
+      }
+
+      function stepLimbHold(dt, out, usedTarget, axes, atMs = clockMs()) {
+        stepLimbHoldCore(dt, out, usedTarget, axes, atMs);
         if (limbHold && limbHold.oneFrame) limbHold = null;
       }
-      function stepLimbHoldCore(dt, out, usedTarget, axes) {
+      function stepLimbHoldCore(dt, out, usedTarget, axes, atMs) {
         holdMoved = null; holdOwn = null;
         if (!LIMB_KEYS.on || !HOLD.hold || !camPose || !camBodyToWorld) { limbHold = null; return; }
         const limb = chosenLimb();
@@ -10882,7 +11115,7 @@ export function start(params = {}) {
           // even when the place is the one it could not reach last frame; night, R5: only a limb that waits beyond its
           // reach, holdRejoinDue)
           if (trunkArm) { const fg = holdTrunkForget(h, holdHeadNow); h.stuck = fg.stuck; h.probed = fg.probed; }
-          const rejoinDue = holdRejoinDue(h, T, keyed, clockMs(), HOLD);
+          const rejoinDue = holdRejoinDue(h, T, keyed, atMs, HOLD);
           // (23 November 2026, round r32, LIMBS5 pass 3, HOLD_BODY pinSkipMm: an arm held at the end of its joints while the
           // trunk carries it, its place out of reach, is not solved again while the trunk has carried its end less than
           // pinSkipMm from where the last solve drew it and its place has not moved; it rides with the trunk meanwhile)
@@ -10909,7 +11142,7 @@ export function start(params = {}) {
             // (25 November 2026, FIX76, ns-limb-pace HOLD_DRAWN: the knee as drawn. After a drag had lifted the thigh, the
             // solve started 15 to 19 cm from the foot on screen and S, A and D moved nothing; finding 7 of the hunt of update 74)
             if (c.bend) start[c.bend] = NsPace.holdBendAsDrawn(start, c.bend, mods.body.passiveKneeAngles);
-            const asDrawn = q => { let t = q; if (typeof mods.body.passiveKneeAngles === 'function') t = mods.body.passiveKneeAngles(t); if (typeof mods.body.softExtensionAngles === 'function') t = mods.body.softExtensionAngles(t); return segmentsFor(t); };
+            const asDrawn = q => { let t = q; if (typeof mods.body.passiveKneeAngles === 'function') t = mods.body.passiveKneeAngles(t); if (typeof mods.body.softExtensionAngles === 'function') t = mods.body.softExtensionAngles(t); return heldSolverSegments(t); };
             // (one step a frame while the limb is following closely; the drawn pose's own segments serve as the start
             // when the activity's angles are the drawn ones)
             const close = Number.isFinite(h.lastErrMm) && h.lastErrMm < 12 && gap < 0.06;
@@ -11066,10 +11299,10 @@ export function start(params = {}) {
               if (beyond) {
                 const progress = gap * 1000 - r.errorMm;
                 if (h.chase && progress > 1) beyond = false;
-                else if (!h.chase && aa < 1e-6 && holdProbeDue(h, T, clockMs(), HOLD)) {
+                else if (!h.chase && aa < 1e-6 && holdProbeDue(h, T, atMs, HOLD)) {
                   // (at most one such solve every rejoinEveryMs: a look that drifts slowly beyond the limb's reach does not pay
                   // for one every frame)
-                  h.probed = T.slice(); h.probeMs = clockMs(); h.probedHead = holdHeadNow; // (LIMBS5 pass 2: and the trunk it was tried with)
+                  h.probed = T.slice(); h.probeMs = atMs; h.probedHead = holdHeadNow; // (LIMBS5 pass 2: and the trunk it was tried with)
                   const pr = NsGrasp.solveLimb({ rig: bodyRig, segmentsFor: asDrawn, targets: start, limb, targetMm: wantMm, limits: NsGrasp.holdLimits(limbLimits(), limb, bodyPosed), opts: NsGrasp.LIMB_HOLD_REACH, project, memo: null });
                   holdDbg.probeErr = Math.round(pr.errorMm); holdDbg.probes = (holdDbg.probes || 0) + 1; holdDbg.probeIn = { want: wantMm.map(Math.round), from: c.joints.map(id => Math.round(start[id])), to: c.joints.map(id => Math.round(pr.joints[id])), it: pr.iterations, end: pr.endMm.map(Math.round) };
                   if (pr.errorMm < HOLD.waitMm) { h.chase = true; beyond = !(progress > 1); }
@@ -11130,7 +11363,7 @@ export function start(params = {}) {
               }
             }
             h.waitFrames = changed ? 0 : (h.waitFrames || 0) + 1; // (frames in a row on which the limb could not follow)
-            if (changed) { holdMoved = limb; if (limb !== 'rightArm') holdLegUntilMs = clockMs() + 250; }
+            if (changed) { holdMoved = limb; if (limb !== 'rightArm') holdLegUntilMs = atMs + 250; }
             // (the tutorial's W A S D step counts a leg or the right arm moved by the keys as it counts the left hand)
             // (25 November 2026, section 211, GUIDE_KEY_MOVE: only once the end is minM from where it was when the key
             // of that axis went down. Every limb starts reached out, and a second of W there moved the foot 0 to 6 mm in
@@ -12803,7 +13036,7 @@ export function start(params = {}) {
           aim: jointAim ? { limb: jointAim.limb, joint: jointAim.joint, yNdc: LIMB_AIM_Y_NDC, limits: jointAim.limits, active: jointAim.active === true } : null,
           hold: limbHold ? { limb: limbHold.limb, world: r3(limbHold.world), x: limbHold.x, y: limbHold.y, dist: limbHold.dist, ok: limbHold.ok, stuck: Boolean(limbHold.stuck),
             keyU: r3(limbHold.keyU || null), keyLen: Math.round((limbHold.keyLen || 0) * 1000) / 1000, waitFrames: limbHold.waitFrames || 0 } : null,
-          lastSolve: holdInfo, holdFrames: { frames: holdDbg.frames || 0, near: holdDbg.near || 0, solves: holdDbg.solves || 0 }, blocked: contact.bodyBlocked ? (contact.last || true) : null,
+          lastSolve: holdInfo, keyTiming: { ...keyedLegTiming }, holdFrames: { frames: holdDbg.frames || 0, near: holdDbg.near || 0, solves: holdDbg.solves || 0 }, blocked: contact.bodyBlocked ? (contact.last || true) : null,
           // (FIX76, ROWS_OUTSIDE, for checks: your head's and trunk's box in the outside view and the strip the two rows took)
           rows: { body: rowsOutBody ? [rowsOutBody.x0, rowsOutBody.y0, rowsOutBody.x1, rowsOutBody.y1].map(Math.round) : null, strip: rowsOutNow ? { side: rowsOutNow.side, x0: Math.round(rowsOutNow.x0), x1: Math.round(rowsOutNow.x1), tight: rowsOutNow.tight } : null },
           push: { pushes: limbPush.pushes, last: limbPush.last, offPush: limbPush.offPush, pairs: [...limbPush.pen].map(([k, v]) => [k, Math.round(v * 1000)]),
@@ -12820,6 +13053,8 @@ export function start(params = {}) {
 
       /** One frame at `now` (ms). fixed: the QA fixed clock (always live). Returns true when a frame was rendered. */
       tick = (now, fixed) => {
+        const keyEpochAtEntry = keyInputEpoch;
+        const limbAtEntry = chosenLimb();
         frameTimer.begin(); // 18 November 2026 (performance): frame time by part
         pickHold.n++;
         // R34 GAME saturation policy (public main): count before any UI/GAME drain, timestamp mapping, E change or plan
@@ -12877,6 +13112,7 @@ export function start(params = {}) {
         renderRequested = false;
         const aspect = size.width / size.height;
         let timing, rawFrameEvents = [], lastMsBeforeFrame = lastMs;
+        const timelineAxes = controlsApi.axes(cs);
         const dragTurns = [];
         if (!live) { viewRequests = 0; moveRequests.length = 0; areaRequests.length = 0; } // E, a number or an arrow pressed while an overlay shows does nothing (bindDom refuses it there anyway)
         if (live) {
@@ -13357,7 +13593,16 @@ export function start(params = {}) {
         // Snapshot axes and already-drained events for a virtual copied preview; the actual step keeps its original events.
         // Later arrow filtering removes clicks only. Space objects/offsets stay identical, checked by the plan stamp.
         const pressedAxes = live ? controlsApi.axes(cs) : { x: 0, z: 0 };
-        const frameAxes = { x: override && override.zeroX ? 0 : pressedAxes.x, z: override && override.zeroZ ? 0 : pressedAxes.z };
+        // An uncertain direction has no known prior duration. Keep timestamped
+        // clicks, grasps, releases and camera gestures, and neutralize only translation
+        // for this interval. A rejected attempt leaves the same ledger for its retry.
+        const noPriorDirection = live && Number.isFinite(lastMsBeforeFrame) &&
+          (limbAtEntry!==chosenLimb() || keyEpochAtEntry!==keyInputEpoch || togglesThisFrame!==0 ||
+           limbKeysTimeline.preview(lastMsBeforeFrame,now,timelineAxes)===null);
+        const frameAxes = {
+          x: noPriorDirection || (override && override.zeroX) ? 0 : pressedAxes.x,
+          z: noPriorDirection || (override && override.zeroZ) ? 0 : pressedAxes.z
+        };
         const wholeArmCommandAxes = wholeArmOption ? Object.freeze({ ...frameAxes }) : null;
         const wholeArmCommandEvents = wholeArmOption ? copyJson(timing.events) : null;
         const committedBackM = wholeArmOption && wholeArmLastCommitted ? wholeArmLastCommitted.backM : 0;
@@ -13879,6 +14124,23 @@ export function start(params = {}) {
         carryArrival = attempted.carryKeep || null; // (CARRY_ARRIVAL: kept only by a frame that was applied)
         areaWalkQuiet = attempted.walkKeep || null; areaWalkHeldStep = false; areaWalkReleased = false; // (LOOK2, AREA_WALK_QUIET: the same)
         simState = step.state;
+        // Accepted simulation time is the ledger's commit boundary. A refused frame
+        // returned before this point and still owns its unfired keyboard history.
+        const sameInputFrame = keyEpochAtEntry === keyInputEpoch && limbAtEntry === chosenLimb() && togglesThisFrame === 0;
+        let keyedSpans = null;
+        if (live && sameInputFrame && Number.isFinite(lastMsBeforeFrame)) {
+          keyedSpans = limbKeysTimeline.consume(lastMsBeforeFrame, now, timelineAxes);
+        } else {
+          limbKeysTimeline.reset(now, controlsApi.axes(cs));
+        }
+        const replayedPrimary = live && sameInputFrame && !usedOverride && !dragTurns.length &&
+          !timing.events.length && !step.out.reframed && !(Number.isFinite(cs.lookMs) && cs.lookMs>lastMsBeforeFrame) ?
+          replayPrimaryArm(keyedSpans,lastMsBeforeFrame,now,prevSim,step,stepInputs,attempted.holdAxes) : null;
+        if (replayedPrimary) {
+          step.state=replayedPrimary.state;
+          step.out=replayedPrimary.out;
+          simState=step.state;
+        }
         const out = step.out;
         // (hunt of update 74, finding 8: a click made while Space carries something took the aim at the pointer for this
         // frame only, aimStep pressOnly: the tip, the mark and the line stay with the mark in the middle)
@@ -13904,10 +14166,23 @@ export function start(params = {}) {
           stepLimbGrasp(timing.dt, out);
           stepLimbLatch(timing.dt, out);
           stepArmBack(out, timing.dt); // (HOLD_BODY: the right arm let go during a trunk movement)
-          stepLimbHold(timing.dt, out, stepInputs.hand && stepInputs.hand.targetWorld ? stepInputs.hand.targetWorld : null, attempted.holdAxes);
-          if (stepInputs.hand && stepInputs.hand.moveWorld) limbPush.handMove = null; // (the step took the hand's push)
-          stepLimbPush(out, timing.dt);
-          stepPushBack(out, timing.dt); // (LIMBS2, PUSH_BACK: limbs pushed during a trunk movement go back with it)
+          const selectedBodyLimb = chosenLimb();
+          const checkingLeg = live && selectedBodyLimb !== 'leftArm' && NsGrasp.LIMB_CHAIN[selectedBodyLimb] && !dragTurns.length && !timing.events.length;
+          const priorFrame = current.out?.attachment?.bodyToWorld, nextFrame = out.attachment?.bodyToWorld;
+          const quietBody = checkingLeg && !rightBack && !limbPush.back.size && !limbPush.handBack && !limbPush.handMove &&
+            priorFrame?.length === 16 && nextFrame?.length === 16 &&
+            priorFrame.every((value,i)=>Math.abs(value-nextFrame[i])<=1e-8) &&
+            stableLimbSurroundings(prevSim.activity, step.state.activity);
+          if (checkingLeg && !quietBody) keyedLegTiming.last = {scope:'moving-surroundings',steps:0};
+          const independentLegKeys = quietBody &&
+            !(Number.isFinite(cs.lookMs) && cs.lookMs > lastMsBeforeFrame) &&
+            stepKeyedBodyLimb(keyedSpans,lastMsBeforeFrame,now,out,attempted.holdAxes);
+          if (!independentLegKeys && !replayedPrimary) {
+            stepLimbHold(timing.dt, out, stepInputs.hand && stepInputs.hand.targetWorld ? stepInputs.hand.targetWorld : null, attempted.holdAxes);
+            if (stepInputs.hand && stepInputs.hand.moveWorld) limbPush.handMove = null;
+            stepLimbPush(out, timing.dt);
+            stepPushBack(out, timing.dt);
+          }
           stepLimbFlash(now);
           // TURN_SIDES: which side the limb turn is bringing up, and when it ended
           if (TURN_SIDES.on && out.dance && out.dance.limbs) {

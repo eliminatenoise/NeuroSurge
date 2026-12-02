@@ -2248,6 +2248,80 @@ function legTurnGeometry(rig) {
   LEG_GEO.set(rig, g);
   return g;
 }
+function applyRightGirdleRoll(out, roll, scR) {
+  if (roll && scR && scR.point) out.r_girdle = m4Mul(shoulderRollMatrix(roll, scR, -1), out.r_girdle);
+}
+
+function rightArmLocal(A, J, rot, out) {
+  const gh = J.r_glenohumeral;
+  if (gh && gh.axes.flex && gh.axes.abd) {
+    // R558 (start posture with the arms straight forward): the arm is first lifted sideways (abd) and then swung about
+    // the side-to-side axis (flex). With the arm straight forward (flexion 90) abduction therefore swings it out to the
+    // side in the horizontal plane (horizontal abduction), not a twist about its own length.
+    const total = m4Mul(m4RotAbout(gh.axes.flex, A.r_shoulder_flex, [0, 0, 0]), m4RotAbout(gh.axes.abd, A.r_shoulder_abd, [0, 0, 0]));
+    const { axis, angle } = axisAngleOf(total);
+    const d0 = norm(gh.restHumerusDir || DOWN);
+    const elev = Math.acos(clamp(dot(norm(m4Dir(total, d0)), d0), -1, 1)) / DEG;
+    const g = elev > SCAPULOHUMERAL.thresholdDeg && angle > 1e-9 ? SCAPULOHUMERAL.ratio * (elev - SCAPULOHUMERAL.thresholdDeg) * (angle / elev) : 0;
+    const bed = J.r_sternoclavicular && J.r_sternoclavicular.rollSphere;
+    if (bed && bed.spinAxis && elev > SCAPULOHUMERAL.thresholdDeg && angle > 1e-9) {
+      // 18 November 2026, third pass (the range-of-motion sweep: "Swing right arm out to the side" lifted the shoulder
+      // blade 44 mm off the ribs; a check: "the blade stays on the ribs when the arm itself moves"): the girdle's share
+      // of the lift is now an UPWARD ROTATION of the shoulder blade in its own plane, about the line from the centre of
+      // the sphere fitted to the ribs under it out through the middle of those ribs. The blade turns where it lies, on
+      // the ribs, as a shoulder blade does when the arm goes up; the collar bone follows as the strut it is. (Before:
+      // the whole girdle swung about the sternoclavicular joint, about the arm's own axis, which carried the blade up
+      // and away from the rib cage.) The upper arm takes the rest, so the arm points exactly where it did.
+      const n = norm(bed.spinAxis), up = SCAPULOHUMERAL.ratio * (elev - SCAPULOHUMERAL.thresholdDeg);
+      out.r_girdle = m4RotAbout(n, up, bed.center);
+      out.r_upperarm = m4Mul(m4RotAbout(n, -up, gh.point), m4RotAbout(axis, angle, gh.point));
+    } else {
+      out.r_girdle = J.r_sternoclavicular && g ? m4RotAbout(axis, g, J.r_sternoclavicular.point) : m4I();
+      out.r_upperarm = angle > 1e-9 ? m4RotAbout(axis, angle - (J.r_sternoclavicular ? g : 0), gh.point) : m4I();
+    }
+    // R558 (Space dance): internal / external rotation about the humerus' own long axis (the shoulder centre to
+    // the elbow centre in the rest frame), turned first, so the swing above carries it and the arm keeps its direction.
+    // About that downward axis a positive angle turns the front of the arm toward the subject's right: outward
+    // (external rotation) for this right arm. Its elevation, and so the shoulder-blade share above, do not change.
+    if (A.r_shoulder_rot) out.r_upperarm = m4Mul(out.r_upperarm, m4RotAbout(norm(gh.restHumerusDir || DOWN), A.r_shoulder_rot, gh.point));
+    // 18 November 2026 (ARM_WRAP): the half-way frame, half of the upper arm's turn about the shoulder's centre
+    { const h = axisAngleOf(out.r_upperarm); out[ARM_WRAP.segment] = h.angle > 1e-9 ? m4RotAbout(h.axis, h.angle / 2, gh.point) : m4I(); }
+  } else {
+    out.r_girdle = m4I();
+    out.r_upperarm = m4I();
+    out[ARM_WRAP.segment] = m4I();
+  }
+  out.r_forearm = rot('r_elbow', 'flex', A.r_elbow_flex);
+  out.r_radius = rot('r_radioulnar', 'pron', A.r_pronation);
+  // R558: radial / ulnar deviation first (rest frame), then flexion / extension, both about the capitate head.
+  // 18 November 2026 (JOINT_COUPLINGS): the wrist drifts to the little-finger side as it bends and to the thumb side
+  // as it bends back, inside the side bend's own range at that bend (combinedRange).
+  {
+    const cp = JOINT_COUPLINGS, r = combinedRange('r_wrist_dev', A);
+    out.r_hand = m4Mul(rot('r_wrist', 'flex', A.r_wrist_flex - A.r_wrist_ext), rot('r_wrist', 'dev', clamp(A.r_wrist_dev - cp.wristUlnarPerFlex * A.r_wrist_flex + cp.wristRadialPerExt * A.r_wrist_ext, Math.min(r[0], A.r_wrist_dev), Math.max(r[1], A.r_wrist_dev))));
+  }
+  // R558: every digit has its own net angle: the whole-hand ids (r_grasp - r_open) plus the digit's
+  // own id, so the right hand bends each finger and the thumb on its own, like the left game hand.
+}
+
+function legRodLocal(A, rot, out, s, S, lt, kneeFlex, limbTurn) {
+  const abd = A[`hip_abd_${S}`] + lt.abdExtra;
+  const hipSwing = abd ? m4Mul(rot(`${s}_hip`, 'flex', A[`hip_flex_${S}`]), rot(`${s}_hip`, 'abd', abd)) : rot(`${s}_hip`, 'flex', A[`hip_flex_${S}`]);
+  // R558 (Space dance): hip_rot_L / hip_rot_R are anatomical (positive = external, the toes turn outward). About the
+  // thigh's downward long axis a positive angle turns the toes toward the subject's right, so the left side is negated.
+  // The older limbTurn option (same axis, signed toward the subject's right) adds to it.
+  const sg = S === 'R' ? 1 : -1;
+  const hipTurn = sg * lt.hipRot + (limbTurn && limbTurn[S] ? limbTurn[S] : 0);
+  out[`${s}_thigh`] = hipTurn ? m4Mul(hipSwing, rot(`${s}_hip`, 'rot', hipTurn)) : hipSwing;
+  out[`${s}_shank`] = rot(`${s}_knee`, 'flex', kneeFlex);
+  if (lt.shank) out[`${s}_shank`] = m4Mul(out[`${s}_shank`], rot(`${s}_knee`, 'rot', sg * lt.shank));
+  if (lt.kneeSide) out[`${s}_shank`] = m4Mul(out[`${s}_shank`], rot(`${s}_knee`, 'side', lt.kneeSide));
+  // R558: inversion / eversion first (rest frame), then dorsi / plantarflexion about the talocrural axis.
+  // 18 November 2026: the foot's own turn (LEG_TURN) comes between them: the foot turns under the ankle bone, and the
+  // ankle's hinge stays with the shank. The sole tips a little with the turn and with pointing / pulling up the foot.
+  return sg;
+}
+
 function localMatrices(rig, A, limbTurn = null) {
   const J = rig.pivots, out = {};
   const rot = (jid, axis, deg) => (J[jid] && J[jid].axes[axis] && deg ? m4RotAbout(J[jid].axes[axis], deg, J[jid].point) : m4I());
@@ -2309,55 +2383,7 @@ function localMatrices(rig, A, limbTurn = null) {
   out.hyoid = A.hyoid_elev ? m4Trans(scl(norm(HYOID_LIFT.dir), (HYOID_LIFT.mm * A.hyoid_elev) / FACE_FULL_DEG)) : m4I();
 
   // Right shoulder with the mild scapulohumeral rhythm.
-  const gh = J.r_glenohumeral;
-  if (gh && gh.axes.flex && gh.axes.abd) {
-    // R558 (start posture with the arms straight forward): the arm is first lifted sideways (abd) and then swung about
-    // the side-to-side axis (flex). With the arm straight forward (flexion 90) abduction therefore swings it out to the
-    // side in the horizontal plane (horizontal abduction), not a twist about its own length.
-    const total = m4Mul(m4RotAbout(gh.axes.flex, A.r_shoulder_flex, [0, 0, 0]), m4RotAbout(gh.axes.abd, A.r_shoulder_abd, [0, 0, 0]));
-    const { axis, angle } = axisAngleOf(total);
-    const d0 = norm(gh.restHumerusDir || DOWN);
-    const elev = Math.acos(clamp(dot(norm(m4Dir(total, d0)), d0), -1, 1)) / DEG;
-    const g = elev > SCAPULOHUMERAL.thresholdDeg && angle > 1e-9 ? SCAPULOHUMERAL.ratio * (elev - SCAPULOHUMERAL.thresholdDeg) * (angle / elev) : 0;
-    const bed = J.r_sternoclavicular && J.r_sternoclavicular.rollSphere;
-    if (bed && bed.spinAxis && elev > SCAPULOHUMERAL.thresholdDeg && angle > 1e-9) {
-      // 18 November 2026, third pass (the range-of-motion sweep: "Swing right arm out to the side" lifted the shoulder
-      // blade 44 mm off the ribs; a check: "the blade stays on the ribs when the arm itself moves"): the girdle's share
-      // of the lift is now an UPWARD ROTATION of the shoulder blade in its own plane, about the line from the centre of
-      // the sphere fitted to the ribs under it out through the middle of those ribs. The blade turns where it lies, on
-      // the ribs, as a shoulder blade does when the arm goes up; the collar bone follows as the strut it is. (Before:
-      // the whole girdle swung about the sternoclavicular joint, about the arm's own axis, which carried the blade up
-      // and away from the rib cage.) The upper arm takes the rest, so the arm points exactly where it did.
-      const n = norm(bed.spinAxis), up = SCAPULOHUMERAL.ratio * (elev - SCAPULOHUMERAL.thresholdDeg);
-      out.r_girdle = m4RotAbout(n, up, bed.center);
-      out.r_upperarm = m4Mul(m4RotAbout(n, -up, gh.point), m4RotAbout(axis, angle, gh.point));
-    } else {
-      out.r_girdle = J.r_sternoclavicular && g ? m4RotAbout(axis, g, J.r_sternoclavicular.point) : m4I();
-      out.r_upperarm = angle > 1e-9 ? m4RotAbout(axis, angle - (J.r_sternoclavicular ? g : 0), gh.point) : m4I();
-    }
-    // R558 (Space dance): internal / external rotation about the humerus' own long axis (the shoulder centre to
-    // the elbow centre in the rest frame), turned first, so the swing above carries it and the arm keeps its direction.
-    // About that downward axis a positive angle turns the front of the arm toward the subject's right: outward
-    // (external rotation) for this right arm. Its elevation, and so the shoulder-blade share above, do not change.
-    if (A.r_shoulder_rot) out.r_upperarm = m4Mul(out.r_upperarm, m4RotAbout(norm(gh.restHumerusDir || DOWN), A.r_shoulder_rot, gh.point));
-    // 18 November 2026 (ARM_WRAP): the half-way frame, half of the upper arm's turn about the shoulder's centre
-    { const h = axisAngleOf(out.r_upperarm); out[ARM_WRAP.segment] = h.angle > 1e-9 ? m4RotAbout(h.axis, h.angle / 2, gh.point) : m4I(); }
-  } else {
-    out.r_girdle = m4I();
-    out.r_upperarm = m4I();
-    out[ARM_WRAP.segment] = m4I();
-  }
-  out.r_forearm = rot('r_elbow', 'flex', A.r_elbow_flex);
-  out.r_radius = rot('r_radioulnar', 'pron', A.r_pronation);
-  // R558: radial / ulnar deviation first (rest frame), then flexion / extension, both about the capitate head.
-  // 18 November 2026 (JOINT_COUPLINGS): the wrist drifts to the little-finger side as it bends and to the thumb side
-  // as it bends back, inside the side bend's own range at that bend (combinedRange).
-  {
-    const cp = JOINT_COUPLINGS, r = combinedRange('r_wrist_dev', A);
-    out.r_hand = m4Mul(rot('r_wrist', 'flex', A.r_wrist_flex - A.r_wrist_ext), rot('r_wrist', 'dev', clamp(A.r_wrist_dev - cp.wristUlnarPerFlex * A.r_wrist_flex + cp.wristRadialPerExt * A.r_wrist_ext, Math.min(r[0], A.r_wrist_dev), Math.max(r[1], A.r_wrist_dev))));
-  }
-  // R558: every digit has its own net angle: the whole-hand ids (r_grasp - r_open) plus the digit's
-  // own id, so the right hand bends each finger and the thumb on its own, like the left game hand.
+  rightArmLocal(A, J, rot, out);
   const whole = A.r_grasp - A.r_open;
   const share = digitJointDeg;
   const T = sh.thumb;
@@ -2378,7 +2404,7 @@ function localMatrices(rig, A, limbTurn = null) {
   // sternoclavicular joints (after the right girdle's own share of the arm's lift).
   {
     const roll = shoulderRollDeg(A.trunk_flex, SHOULDER_ROLL, A.pelvic_tilt || 0), scR = J.r_sternoclavicular, scL = J.l_sternoclavicular_mirror;
-    if (roll && scR && scR.point) out.r_girdle = m4Mul(shoulderRollMatrix(roll, scR, -1), out.r_girdle);
+    applyRightGirdleRoll(out, roll, scR);
     if (roll && scL && scL.point) out.l_girdle = shoulderRollMatrix(roll, scL, 1);
   }
   // 18 November 2026 (LEG_TURN, JOINT_COUPLINGS): each leg's turn in its three parts, the thigh's total turn inside the
@@ -2387,23 +2413,10 @@ function localMatrices(rig, A, limbTurn = null) {
   for (const [s, S] of [['r', 'R'], ['l', 'L']]) {
     const kneeFlex = -A[`knee_ext_${S}`], lt = leg[S], cp = JOINT_COUPLINGS;
     // R558: hip rotation about the thigh's long axis first (in the rest frame), then hip abduction, then hip flexion.
-    const abd = A[`hip_abd_${S}`] + lt.abdExtra;
-    const hipSwing = abd ? m4Mul(rot(`${s}_hip`, 'flex', A[`hip_flex_${S}`]), rot(`${s}_hip`, 'abd', abd)) : rot(`${s}_hip`, 'flex', A[`hip_flex_${S}`]);
-    // R558 (Space dance): hip_rot_L / hip_rot_R are anatomical (positive = external, the toes turn outward). About the
-    // thigh's downward long axis a positive angle turns the toes toward the subject's right, so the left side is negated.
-    // The older limbTurn option (same axis, signed toward the subject's right) adds to it.
-    const sg = S === 'R' ? 1 : -1;
-    const hipTurn = sg * lt.hipRot + (limbTurn && limbTurn[S] ? limbTurn[S] : 0);
-    out[`${s}_thigh`] = hipTurn ? m4Mul(hipSwing, rot(`${s}_hip`, 'rot', hipTurn)) : hipSwing;
+    const sg = legRodLocal(A, rot, out, s, S, lt, kneeFlex, limbTurn);
     out[`${s}_patella`] = patellaMatrix(J[`${s}_patellofemoral`], kneeFlex);
     QUAD_SEGMENTS[s === 'r' ? 0 : 1].forEach((q, k) => { out[q] = quadWrapMatrix(J[`${s}_patellofemoral`], kneeFlex, QUAD_WRAP.heightsMm[k]); });
     // the shank: its own turn and its small sideways lean first (rest frame), then the knee's bend
-    out[`${s}_shank`] = rot(`${s}_knee`, 'flex', kneeFlex);
-    if (lt.shank) out[`${s}_shank`] = m4Mul(out[`${s}_shank`], rot(`${s}_knee`, 'rot', sg * lt.shank));
-    if (lt.kneeSide) out[`${s}_shank`] = m4Mul(out[`${s}_shank`], rot(`${s}_knee`, 'side', lt.kneeSide));
-    // R558: inversion / eversion first (rest frame), then dorsi / plantarflexion about the talocrural axis.
-    // 18 November 2026: the foot's own turn (LEG_TURN) comes between them: the foot turns under the ankle bone, and the
-    // ankle's hinge stays with the shank. The sole tips a little with the turn and with pointing / pulling up the foot.
     const L = BODY_JOINT_LIMITS[`ankle_inv_${S}`], inv0 = A[`ankle_inv_${S}`], dorsi = A[`ankle_dorsi_${S}`];
     const inv = clamp(inv0 - LEG_TURN.solePerFootTurn * lt.foot + (dorsi < 0 ? -cp.ankleInvPerPlantar * dorsi : -cp.ankleEvPerDorsi * dorsi), Math.min(L[0], inv0), Math.max(L[1], inv0));
     out[`${s}_foot`] = m4Mul(rot(`${s}_ankle`, 'dorsi', dorsi), lt.foot ? m4Mul(rot(`${s}_ankle`, 'turn', sg * lt.foot), rot(`${s}_ankle`, 'inv', inv)) : rot(`${s}_ankle`, 'inv', inv));
@@ -2851,6 +2864,66 @@ export function poseBodySegments(rig, jointTargetsDeg = {}, options = {}) {
   const baked = options.baked === undefined || options.baked === null ? null : checkBaked(rig, options.baked);
   if (baked) for (const s of BODY_SEGMENTS) world[s] = m4Mul(baked._internal.keepM, world[s]);
   return world;
+}
+
+
+/** A bounded sampler for IK queries within one stationary draw. It uses the same clamp,
+ * local rotations, anchor and baked transforms as poseBodySegments. A request for any
+ * other segment or a change outside the selected chain delegates to the full pose.
+ */
+export function createLimbPoseSampler(rig, referenceTargets, options, limb) {
+  const arm = limb === 'rightArm';
+  const side = limb === 'rightLeg' ? 'r' : limb === 'leftLeg' ? 'l' : null;
+  const fallback = targets => poseBodySegments(rig, targets, options);
+  if ((!arm && !side) || !['pelvis','skull'].includes(options.anchor) || options.holdChest ||
+      options.external || options.armFollow || options.limbTurn) return fallback;
+  const allowed = new Set(arm ? ['r_shoulder_flex','r_shoulder_abd','r_shoulder_rot','r_elbow_flex'] :
+    ['hip_flex_','hip_abd_','knee_ext_'].map(k=>k+side.toUpperCase()));
+  const reference = clampBodyJointTargets(referenceTargets).applied;
+  const fixed = BODY_JOINT_IDS.filter(k => !allowed.has(k));
+  const raw = worldSegments(rig, reference, {...options,anchor:'pelvis'}).world;
+  const inv = options.anchor === 'pelvis' ? null : m4RigidInv(raw[options.anchor]);
+  const baked = options.baked ? checkBaked(rig,options.baked)._internal.keepM : null;
+  const display = m => {
+    const anchored = inv ? m4Mul(inv,m) : m;
+    return baked ? m4Mul(baked,anchored) : anchored;
+  };
+  const fixedSternum = display(raw.sternum);
+  const order = arm ? ['r_girdle','r_upperarm','r_forearm','r_radius','r_hand'] : [side+'_thigh',side+'_shank'];
+  // Some other rigs can fit a chain bone from multiple moving carriers.
+  // Such a custom linkage must use the general evaluator.
+  if (order.some(s => rig._links?.[s] && !rig._links[s].late)) return fallback;
+  const J = rig.pivots;
+  const rot = (id,axis,angle) => (J[id] && J[id].axes[axis] && angle ? m4RotAbout(J[id].axes[axis],angle,J[id].point) : m4I());
+  return targets => {
+    const A=clampBodyJointTargets(targets).applied;
+    if (fixed.some(k=>A[k]!==reference[k])) return fallback(targets);
+    const local={};
+    if (arm) {
+      rightArmLocal(A,J,rot,local);
+      applyRightGirdleRoll(local,shoulderRollDeg(A.trunk_flex,SHOULDER_ROLL,A.pelvic_tilt||0),J.r_sternoclavicular);
+    } else {
+      const S=side.toUpperCase();
+      legRodLocal(A,rot,local,side,S,legTurnState(rig,A)[S],-A['knee_ext_'+S],null);
+    }
+    const computed={}, selected={sternum:fixedSternum};
+    for (const seg of order) {
+      const parent=BODY_SEGMENT_PARENT[seg];
+      computed[seg]=m4Mul(computed[parent] || raw[parent],local[seg]);
+      selected[seg]=display(computed[seg]);
+    }
+    // Inputs supplied by the solver can be mutated before a later read. Capture
+    // the clamped scalar values, then defer any nonlocal request to the full model.
+    const savedTargets = targets instanceof Map ? new Map(targets) : {...targets};
+    let full;
+    const rest = () => full || (full=fallback(savedTargets));
+    return new Proxy(selected,{
+      get(obj,k){ return Object.hasOwn(obj,k)?obj[k]:rest()[k]; },
+      has(obj,k){ return Object.hasOwn(obj,k)|| k in rest(); },
+      ownKeys(){ return Reflect.ownKeys(rest()); },
+      getOwnPropertyDescriptor(obj,k){ return Reflect.getOwnPropertyDescriptor(obj,k)||Reflect.getOwnPropertyDescriptor(rest(),k); }
+    });
+  };
 }
 
 /** Shared interface 3: Map(meshId -> 4x4 column-major Float32Array) in the shared BodyParts3D frame (mm). */

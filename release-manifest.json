@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-03-classic-gamepad",
+  "version": "experimental-2026-12-03-classic-limb-timing",
   "experimental": true,
   "source": "The shared Classic Full and Lite game accepts standard-mapped browser gamepads alongside keyboard, mouse and touch.",
   "incomplete_acceptance": true,
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 9693,
-      "sha256": "1a0d51ad63ad34653bbe15c156b04bc868ca027b98d39672e7e546f503fa93d8"
+      "bytes": 9697,
+      "sha256": "d8d50999c154805769ec7f4726feb6e60da7532901070d6f07173242e38b294f"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 11400,
-      "sha256": "2e69d16ce5edb4b16099658d7de67b8ec2ca0aa17df00c24494bf8eab25a8d87"
+      "bytes": 11404,
+      "sha256": "37c22b6d17baad8b946ac2b8f1284cfe1a89c80aace3580b04d2204bc61c0f1d"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -62,18 +62,18 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 75299,
-      "sha256": "e42480bdc4d0a7720df574a3445af37105f526bf2055aebc7c251f3d295c0954"
+      "bytes": 75303,
+      "sha256": "b07fb0ac4190053f9395daea3a716cdc661222f6814ff113e02b2c4d9ed7f64b"
     },
     {
       "path": "README.md",
-      "bytes": 5086,
-      "sha256": "0dd25beb819df16cba4237dad8a4f775d36fda230add51984882a0727083b516"
+      "bytes": 5090,
+      "sha256": "575bfcb38b9f6bdb573c5c466a7e880eb929494852da02de012b7fb8e9380f87"
     },
     {
       "path": "START.html",
-      "bytes": 4719,
-      "sha256": "a35f6c69fe7a772a816ecd8ff76bcb0f3f1692913a89f83e4937e62f947f616c"
+      "bytes": 4727,
+      "sha256": "4864d6ef6b64df92da350e1626614345ee8851773584abaa3177eaa62866997e"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4853,
-      "sha256": "d8e887dff7da6d00a7333b69aa1f9b96fe8b2fa9a47b3cf3b15aa456bc0ba5ef"
+      "bytes": 4857,
+      "sha256": "8e6f5c718bf903e1c648d207271da0866355939cfece8261fc98d940e02d7c09"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2067,
-      "sha256": "f08b21886f052e9b88d80220470115ef15bcb4b5bda7475435ad5cb04ed38692"
+      "bytes": 2071,
+      "sha256": "d6228607746c7e5d00d5621429e17d4f6d177f5a14b899638bc0e7f1b82a939e"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 7069,
-      "sha256": "0994da43a8bccc7d59b745dbbb138b707dbb0e5aa6532d338a40cb1fd48bbe46"
+      "bytes": 7073,
+      "sha256": "053b7c8e877e95df891510c48967e801a269c0de5fc01fca3e6c907047a9c805"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 6700,
-      "sha256": "c96ac4679f89f7432a834949ae89e2d0e1d00ccb642f8ab160475413a85ca672"
+      "bytes": 6704,
+      "sha256": "6bd2f682d319671d7a7d6250036e35009843a0df7794f73fcf4cac7ff99d7533"
     },
     {
       "path": "media/game-view.webp",
@@ -4046,9 +4046,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-0dc16800a2909812a931ddce47d64389a6ef0ba2f3d885010571329953190393.mjs",
-      "bytes": 3495917,
-      "sha256": "0dc16800a2909812a931ddce47d64389a6ef0ba2f3d885010571329953190393"
+      "path": "scene/example/play-6c82b6d0f3db64e75728e48562b92f9649465abc18977bc8bcb648a3a0950948.mjs",
+      "bytes": 3507619,
+      "sha256": "6c82b6d0f3db64e75728e48562b92f9649465abc18977bc8bcb648a3a0950948"
     },
     {
       "path": "scene/example/preview.css",
@@ -4058,7 +4058,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 83694,
-      "sha256": "e852383a4f3528f83ba6a5154e8b1c5f1d99134f4dd4353c55feeb7339d9813f"
+      "sha256": "bc3a5b662c65d4293758fea729d9e8920df2b53615d0b6031d8814b2d4052747"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4077,8 +4077,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1285127,
-      "sha256": "0808401735c58f5bfdbcf0f3eeb9b36c2558f8886b6a1e20edee0fa9e809bd75"
+      "bytes": 1301799,
+      "sha256": "5718dff2efcf00625628545a6fa9281c90afd19b000c4c0f4bd2a44c3c690ad4"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4137,8 +4137,8 @@
     },
     {
       "path": "scene/src/ns-body.mjs",
-      "bytes": 659654,
-      "sha256": "a0030b50f12d6fe8e3ad34783417f617cb9cb31663b20ad176d09f8813806f9d"
+      "bytes": 663266,
+      "sha256": "57d7279e27a66e9b743e1db4b5b890394dff5d042453e96e9007a22afa53ca05"
     },
     {
       "path": "scene/src/ns-bodymap.mjs",
@@ -4207,8 +4207,8 @@
     },
     {
       "path": "scene/src/ns-controls.mjs",
-      "bytes": 118292,
-      "sha256": "afccf20e3a10540573c3bbead484660993ff4b240f95ffd06a40a48ca08ed3a5"
+      "bytes": 118594,
+      "sha256": "88e6fcd03bd76b1de696837271dc5d9e697e328774af933b0577c746eca01d08"
     },
     {
       "path": "scene/src/ns-cue-place.mjs",
@@ -4272,8 +4272,8 @@
     },
     {
       "path": "scene/src/ns-gamepad.mjs",
-      "bytes": 4125,
-      "sha256": "093cfe0f41eec6534f0daf13cc4dca206ca20130da3fe08af64b9b228dcb775e"
+      "bytes": 4429,
+      "sha256": "ea9f0d19330e327d2734916b6eb6095a4dc2dcb51c6990fc3bb072a22a215015"
     },
     {
       "path": "scene/src/ns-grasp.mjs",
@@ -4294,6 +4294,16 @@
       "path": "scene/src/ns-input-epoch.mjs",
       "bytes": 5549,
       "sha256": "5340918738f2130bf9876930b6b104c9e57b45286b06cc61fa4d721535d29b4c"
+    },
+    {
+      "path": "scene/src/ns-key-timeline.mjs",
+      "bytes": 4578,
+      "sha256": "973b3d0dd9b86f3c15bca9797ab93cecb0345ec3c8258e078b6b8b2f2f96063c"
+    },
+    {
+      "path": "scene/src/ns-keyed-limb.mjs",
+      "bytes": 2239,
+      "sha256": "430a518fa711f8abf5abff54d32625548f85f648a86f5a5aecaf387214f28638"
     },
     {
       "path": "scene/src/ns-limb-pace.mjs",
@@ -5302,8 +5312,8 @@
     },
     {
       "path": "tools/browser-startup/sources.json",
-      "bytes": 9009,
-      "sha256": "b66d6e7c3015626e07ec48331af9e74cb1275e0a0abf23ce4e1261c5d74c48f2"
+      "bytes": 9217,
+      "sha256": "a9820a05f460f2d6cec909ac84c01ff9adb416fae4d0c640cc89a4b6749c7074"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5403,6 +5413,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-03-classic-gamepad",
-  "documentation_version": "experimental-2026-12-03-classic-gamepad"
+  "runtime_version": "experimental-2026-12-03-classic-limb-timing",
+  "documentation_version": "experimental-2026-12-03-classic-limb-timing"
 }
