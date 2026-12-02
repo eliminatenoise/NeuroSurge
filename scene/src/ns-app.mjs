@@ -2729,7 +2729,7 @@ export function stepActivityGated(activity, actState, events, dt) {
     }
     if (started !== null && s.pulseAction === started && s.pulseRemaining > 0) {
       if (source === 'moved') restarts++;
-      else marks.push({ actionId: started, source, at });
+      else marks.push({ actionId: started, source, at, ...(ev.type === 'click' && ev.touch === true ? { touch: true } : {}) });
     }
   }
   s = activity.step(s, reach, wall - cursor);
@@ -8540,12 +8540,17 @@ export function start(params = {}) {
   }
   setStatus('Starting…');
 
+  let touchTutorial = view.matchMedia?.('(pointer: coarse)')?.matches === true;
   const pageListeners = [];
   const listen = (obj, type, fn, opts) => {
     if (!obj || typeof obj.addEventListener !== 'function') return;
     obj.addEventListener(type, fn, opts);
     pageListeners.push([obj, type, fn, opts]);
   };
+  const tutorialPointer = event => { touchTutorial = event.pointerType === 'touch'; };
+  listen(view, 'pointerdown', tutorialPointer, { capture: true, passive: true });
+  listen(view, 'pointermove', tutorialPointer, { capture: true, passive: true });
+  listen(view, 'keydown', () => { touchTutorial = false; }, { capture: true, passive: true });
   // 19 November 2026 (found with random input). THE WHEEL NEVER LEAVES THE GAME. The game has no use for the wheel, and
   // a wheel turn the page does not use goes to the browser: in Chromium on Linux a turn with Shift held goes BACK in
   // the browser's history (measured: Shift, a pointer move, one wheel turn, and the game was gone to the page before
@@ -13852,7 +13857,7 @@ export function start(params = {}) {
           for (const e of guideEvs) if (e && e.type === 'activate' && e.source === 'click') pressed++;
           if (pressed) { tipPresses += pressed; try { if (storage && typeof storage.setItem === 'function') storage.setItem(TIP_PRESSES_KEY, String(tipPresses)); } catch { /* storage blocked */ } }
         }
-        const nextGuide = NG.guideStep(guide, guideEvs, simState.t);
+        const nextGuide = NG.guideStep(guide, guideEvs, simState.t, { touch: touchTutorial });
         if (nextGuide !== guide) { const saveNow = NG.goalsDone(nextGuide) !== NG.goalsDone(guide); guide = nextGuide; if (saveNow) saveGuide(); }
         // R5-integrate-core (D18): setView turns the EYE (the arm hangs on it); in third person the render camera takes the
         // ns-camera pose (handed over only when it changes; null = first person, the round-4 camera bit for bit).
@@ -14566,7 +14571,7 @@ export function start(params = {}) {
         // guideFloatSpot: off the brain and the drawn arrows; the usable view already excludes the information column /
         // band); with no clear spot it is not drawn. It goes back into the card GUIDE_COVER.clearFrames frames after
         // the brain has left its place (no flicker at the edge).
-        const guideNow = shellIsPlaying(shellState) ? NG.guideView(guide, simState.t) : null;
+        const guideNow = shellIsPlaying(shellState) ? NG.guideView(guide, simState.t, { touch: touchTutorial }) : null;
         const guidePoint = (world, label, color) => {
           const point = world && callScene('projectWorld', { cue: world })?.cue;
           return point?.visible ? { ...point, label, color } : null;
@@ -15351,7 +15356,7 @@ export function start(params = {}) {
       headPacket: { loaded: headLoaded, note: headNote || null, packet: HEAD_PACKET_ID, conform: headConform },
       missingMuscles: { loaded: musclesLoaded, note: musclesNote || null, packet: MISSING_MUSCLES_PACKET_ID, sheathOpened: plainCopy(sheathOpened) }, chestFlattened: plainCopy(chestFlattened), bellyClosed: plainCopy(bellyClosed), bodyBulk: plainCopy({ body: bodyBulked, arm: armBulked, swell: swellState }),
       arrowInput: { ...plainCopy(arrowInput), events: plainCopy(arrowEvents), targets: [...ARROW_INPUT_TARGETS] },
-      guide: (() => { try { const t = simState && Number.isFinite(simState.t) ? simState.t : 0; return { ...NG.guideView(guide, t), done: NG.goalsDone(guide), hidden: guide.hidden === true, current: NG.currentGoal(guide) }; } catch { return null; } })(),
+      guide: (() => { try { const t = simState && Number.isFinite(simState.t) ? simState.t : 0; return { ...NG.guideView(guide, t, { touch: touchTutorial }), done: NG.goalsDone(guide), hidden: guide.hidden === true, current: NG.currentGoal(guide) }; } catch { return null; } })(),
       reducedMotion: (() => { try { return typeof view.matchMedia === 'function' ? view.matchMedia('(prefers-reduced-motion: reduce)').matches : null; } catch { return null; } })(),
       brainFrame: (() => {
         const f = out && out.brainFrame;

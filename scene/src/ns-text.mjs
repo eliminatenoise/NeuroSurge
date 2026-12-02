@@ -1727,6 +1727,12 @@ export const GUIDE = deepFreeze({
     chooseLimb: "Press 2, 3 or 4 to select another limb, or double click to cycle through the limbs.",
     readInfo: "Press R to change how much information is shown."
   },
+  touchGoals: {
+    lookStrip: 'Tap a coloured area on the brain. Lift your finger to move its body part.',
+    lookStripStill: 'Nothing moved. Tap and release a different coloured area.',
+    pressArea: 'Use View for another angle. Tap the same area again.',
+    pressAreaStill: 'Tap a different coloured area to move its body part.'
+  },
   tutorialGoals: {
     // (25 November 2026, ns-controls LOOK_KEY: the up and down arrow keys turn the look too. This long line has no key
     // caps, and the arrow signs alone were thin and small in it: the keys are named in words, in the three lines the

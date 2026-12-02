@@ -8,7 +8,7 @@ Point at the shoulder area of the brain and let the pointer rest there for a ten
 
 Press **E** for an outside view of the body and its mirror. Leave the camera still and watch the light move across their surfaces and the brain. Point at a surface to brighten that spot, or tap it for a brief highlight. The light changes how the model looks. It shows no recorded muscle or brain activity. Pause the game or turn on reduced motion in your device settings to stop the automatic light. With the pointer free, hover over a letter in a game label, control or credit, then press it to see the second highlight.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-native-density-downloads-20261202/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-first-touch-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Move a body part from the brain
 
@@ -25,7 +25,7 @@ A game link can still open when the app that shared it adds tracking information
 
 Drag on an empty part of the picture to turn your view. Finish the drag before aiming at a coloured area to start a movement. When the tutorial asks you to drag a limb, start at the centre of the ring and move the pointer while holding the button. If you hid the information cards, press **R** to show them again. The ring appears at a spot you can press to select the limb. If it stays hidden, turn the view until the limb is clear. If you turn away from the whole scene, the game shows how to look back, even with the information cards hidden.
 
-You can turn the view with a finger in either edition. Touch an empty part of the game picture and slide your finger. Lift it to stop turning and leave the view where you put it. To start a movement, tap a coloured area of the brain and lift your finger without dragging. If the browser cancels the touch, the tap starts no movement. On a touchscreen, aim at the object, hold **Grip** with one finger, and hold a movement arrow with another to carry it. Lift the finger on the arrow to stop moving. Lift the finger on **Grip** to let go. If the controls are hidden, choose **Touch controls**. A keyboard also works for key commands.
+You can turn the view with a finger in either edition. Touch an empty part of the game picture and slide your finger. Lift it to stop turning and leave the view where you put it. To start a movement, tap a coloured area of the brain and lift your finger without dragging. For each of the first two tutorial cards, tap a coloured area that moves a body part. Lift your finger to finish each tap. If the browser cancels the touch, the tap starts no movement. On a touchscreen, aim at the object, hold **Grip** with one finger, and hold a movement arrow with another to carry it. Lift the finger on the arrow to stop moving. Lift the finger on **Grip** to let go. If the controls are hidden, choose **Touch controls**. A keyboard also works for key commands.
 
 ## Move one limb yourself
 

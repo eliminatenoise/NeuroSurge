@@ -223,6 +223,16 @@ export function guideStep(state, events = [], now = 0, opts = GUIDE_OPTIONS) {
     const t = isNum(ev.t) ? ev.t : nowOf(now);
     switch (ev.type) {
       case 'activate': {
+        const goal = cur();
+        if (state.tutorial && (o.touch === true || ev.touch === true) && (goal === 'lookStrip' || goal === 'pressArea')) {
+          // A drag can move the gaze onto a working area. Only a released brain tap answers these touch prompts.
+          if (ev.source !== 'click' || ev.touch !== true || typeof ev.isLeftArm !== 'boolean') break;
+          const still = ev.kind === 'integration' || ev.moves !== true;
+          const feedback = goal === 'lookStrip' ? 'lookStill' : 'pressStill';
+          if ((s || state)[feedback] !== still) w()[feedback] = still;
+          if (!still) mark(goal);
+          break;
+        }
         // R5-text: a switch-on while the glow goal is current arms it (any area that drives muscles; the glow event
         // that follows proves the glow was really drawn). Checked BEFORE this event's own goal marks, so the switch-on
         // that completes otherPart never arms the next goal by itself.
@@ -398,7 +408,13 @@ export function guideView(state, now = 0, opts = GUIDE_OPTIONS) {
   if (id === 'mirror' && s.mirrorBlocked === true) text = GUIDE.partial.mirrorBlocked;
   else if (id === 'mirror' && s.mirrorMoved === true) text = GUIDE.partial.mirrorNowArrows;
   const nice = isNum(s.flashUntil) && nowOf(now) < s.flashUntil;
-  return { ...base, visible: true, text, line: guideLine(base.step, total, text, nice), nice };
+  let touchPrompt = '';
+  if (s.tutorial && o.touch === true) {
+    if (id === 'lookStrip') touchPrompt = s.lookStill ? GUIDE.touchGoals.lookStripStill : GUIDE.touchGoals.lookStrip;
+    if (id === 'pressArea') touchPrompt = s.pressStill ? GUIDE.touchGoals.pressAreaStill : GUIDE.touchGoals.pressArea;
+    if (touchPrompt) text = touchPrompt;
+  }
+  return { ...base, visible: true, text, line: guideLine(base.step, total, text, nice), nice, ...(touchPrompt ? { touchPrompt } : {}) };
 }
 
 /** Hide the guide (Esc page "Hide the guide"). Progress is kept, and events still count while hidden. */
@@ -592,7 +608,7 @@ export function guideEventsFromFrame({ prev = null, next = null, out = null, inp
   const ctx = pa ? { handHeld: handLatched(pa), rotationState: typeof pa.rotationState === 'string' ? pa.rotationState : prev.rotation && prev.rotation.rotation,
     arm: Boolean(pa.armJerk && typeof pa.armJerk === 'object'), elbowRad: num(prev.elbowRad),
     armJerk: pa.armJerk && typeof pa.armJerk === 'object' ? pa.armJerk : null } : null;
-  for (const m of out && Array.isArray(out.marks) ? out.marks : []) { const e = activationEvent(m, bodyMap, ctx); if (e) add(e); }
+  for (const m of out && Array.isArray(out.marks) ? out.marks : []) { const e = activationEvent(m, bodyMap, ctx); if (e) add(m.touch === true && e.source === 'click' ? { ...e, touch: true } : e); }
   const ax = inputs && inputs.axes && typeof inputs.axes === 'object' ? inputs.axes : null;
   // R4-fix (review RP3): a held W/A/S/D counts only when the hand really moved this frame (the shown hand: the fit's
   // x and depth before and after); a key at the edge of the reach moves nothing and no longer completes the goal.

@@ -126,7 +126,7 @@ export function quietPromptText(guide, short) {
   if (!guide || guide.visible !== true || !short || typeof short !== 'object') return '';
   if (guide.finished) return str(short.finished);
   const partial = guide.text && short.byText && typeof short.byText === 'object' ? str(short.byText[guide.text]) : '';
-  const words = partial || str(short[guide.goalId]);
+  const words = str(guide.touchPrompt) || partial || str(short[guide.goalId]);
   if (!words) return '';
   return guide.nice ? `${str(short.nice)} ${words}`.trim() : words;
 }

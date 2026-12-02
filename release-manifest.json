@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-02-classic-mobile-density",
+  "version": "experimental-2026-12-03-classic-first-touch",
   "experimental": true,
-  "source": "On phones, Classic Full and Lite draw at the screen’s native pixel density. Auto and Low use simpler anatomical surfaces. High adds surface detail at the same resolution. The camera download links open the native-density Movement mirror release.",
+  "source": "On a touchscreen, tap a coloured brain area and lift your finger to move its body part. Each of the first two tutorial cards advances after a separate tap on an area that can move a body part. Dragging still turns the view.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 7725,
-      "sha256": "1a105c902b057e5637104fda59e95c338f21bb453c4908e8413951313154585e"
+      "sha256": "e1b653274dbe9b104fd0de638aa98df27560138726f1de7fed3002d6af07db39",
+      "bytes": 7877
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 9762,
-      "sha256": "2640f9e6e0171ca005240209db5d87df0b0b069d7654c8dd1fe2906faf020a1e"
+      "sha256": "7bcb1f7185f59e5635b26c6cafa0207b81432424a7ce041118d13666bb952834",
+      "bytes": 9872
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -67,13 +67,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 5135,
-      "sha256": "23edec9916157a06132510017ae965bfcb5f2a2e76bb61344efdcac442ff8b3c"
+      "sha256": "c5df36584bbfb1ea4fc87ba2ea64118714d1c967dc2ac128d1109a9e0895456e",
+      "bytes": 5122
     },
     {
       "path": "START.html",
-      "bytes": 4713,
-      "sha256": "430a1d8bc8fae8546a70be2eed0d9f72e27a0e93323b2b57b3e80116f84f58b5"
+      "sha256": "7f8a6bc1aa371a65d67c5d51a80fb36598d22ec1eec7a3d70393599f4079619e",
+      "bytes": 4700
     },
     {
       "path": "agent-resources.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2084,
-      "sha256": "c7159909277fe31de3d06edddbbdfb17899a6bffd3abb29c198e229e726747a0"
+      "sha256": "8b3825363dc63590fd14deff8c9e8f3e08d03fa87d7a45c43853df7938dcbddd",
+      "bytes": 2071
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 5915,
-      "sha256": "977eba265147d05eef1e180568edd775e043c6ba18e8b424b37a235b3517c731"
+      "sha256": "4fb93c7f73ec1d7b57d2c0049c46ce7d90db67ec9c46c918212fe6f3709a6567",
+      "bytes": 5902
     },
     {
       "path": "lite/technical.html",
-      "bytes": 5266,
-      "sha256": "71d63964c370498b6d21eb14c7ac664c800b428ca43041c9e0f4d8aeda7af44f"
+      "sha256": "f7eb527fcecfa5e934aa260575c31c45ffea23e6f6005cbb4675f5458001f07d",
+      "bytes": 5253
     },
     {
       "path": "media/game-view.webp",
@@ -4041,9 +4041,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-a1256eec65583e4c157713d9ac9490a68ad2ef0f5b6d0d0a9a85104970c98aba.mjs",
-      "bytes": 3482484,
-      "sha256": "a1256eec65583e4c157713d9ac9490a68ad2ef0f5b6d0d0a9a85104970c98aba"
+      "path": "scene/example/play-34b5bc6f58bc58caaeec447461cebae7f0e36013db137e45f94ae47b31da0819.mjs",
+      "sha256": "34b5bc6f58bc58caaeec447461cebae7f0e36013db137e45f94ae47b31da0819",
+      "bytes": 3483789
     },
     {
       "path": "scene/example/preview.css",
@@ -4052,8 +4052,8 @@
     },
     {
       "path": "scene/example/preview.html",
-      "bytes": 83632,
-      "sha256": "1a37d7fd0c517ca01693a0ae8cf86464af5a48c14c51f321e48ce331614d50af"
+      "sha256": "de0d75680a90876bd63a7d1a0a4fb88c30d9f20598adbd96335ff196fc816f57",
+      "bytes": 83632
     },
     {
       "path": "scene/example/quiet.css",
@@ -4062,8 +4062,8 @@
     },
     {
       "path": "scene/src/ns-actions.mjs",
-      "bytes": 249411,
-      "sha256": "1e1dc01c0f2c4ebc0d417dfbc7751634acaa21882d329f3964611ff134743ac1"
+      "sha256": "77c089b4bd5eca1f5784d01a7d35a6b8596c466c0a9bac3d2ebdbcb9f1e62242",
+      "bytes": 249614
     },
     {
       "path": "scene/src/ns-activation-strand.mjs",
@@ -4072,8 +4072,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1279125,
-      "sha256": "8534e6aa8a3e67cc6d366629e9f29b9ff379af077314f8c78038d95d8dfd704d"
+      "sha256": "e1c844094a3061b9ec946068ac0bc3b3ec756955cca04819467d264caf213898",
+      "bytes": 1279699
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4277,8 +4277,8 @@
     },
     {
       "path": "scene/src/ns-guide.mjs",
-      "bytes": 51865,
-      "sha256": "d6fc18fde04e6713078e8d82bf496359be64e4052f2e6cab13a24585507ec99b"
+      "sha256": "9c3c02849325e8ec44c3c000cb22e59b9326995221c3aaa2d9b797575b989125",
+      "bytes": 52968
     },
     {
       "path": "scene/src/ns-input-epoch.mjs",
@@ -4372,8 +4372,8 @@
     },
     {
       "path": "scene/src/ns-quiet.mjs",
-      "bytes": 40682,
-      "sha256": "d03faadf9164fd571df9ee04a2f78aaaafa0752099c950c1e7c760d40e6b8fe2"
+      "sha256": "5b4c1daf03d10743041501ed225cddc79fb6a67a90166b1b45d3b05263b285d1",
+      "bytes": 40708
     },
     {
       "path": "scene/src/ns-raw-look.mjs",
@@ -4427,8 +4427,8 @@
     },
     {
       "path": "scene/src/ns-text.mjs",
-      "bytes": 160333,
-      "sha256": "d54290ca730bdf053bae61c6257704029a9a30dae0f647872767c4719f3decae"
+      "sha256": "66de3a463d306ad69fb38a6676886da5c94e478d8a1ef950b11fd18fb11cf9e8",
+      "bytes": 160673
     },
     {
       "path": "scene/src/ns-vessels.mjs",
@@ -5282,8 +5282,8 @@
     },
     {
       "path": "tools/browser-startup/sources.json",
-      "bytes": 8909,
-      "sha256": "159bcf1ed3427eb230cc5efc7fe6b349c61cc77d7d430a6ff74dce2ce327a509"
+      "sha256": "03f22bf193342154bca0b829d8ced743c3fec0b6adb19574bcb6abbe1379944f",
+      "bytes": 8909
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5383,6 +5383,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-02-classic-mobile-density",
-  "documentation_version": "experimental-2026-12-02-classic-native-density-downloads"
+  "runtime_version": "experimental-2026-12-03-classic-first-touch",
+  "documentation_version": "experimental-2026-12-03-classic-first-touch"
 }
