@@ -198,12 +198,10 @@ export function envelopeRadius(E, dx, dy, dz) {
 // ---------------------------------------------------------------------------------------------------------------------
 // The hand-laid veins and sinuses
 
-/** Look of the vessels (sRGB 0..1 and millimetres; display choices). Arteries: a clean bright red (not the dark red of
- * blood), glossy; they swell by pulseMm along their normals at the top of a beat and brighten by pulseGlow. Veins: dark
- * blue-violet, wet; the sinus a little greyer (it is seen through the dura in life). */
-// 19 November 2026 (eye comfort): a muted red (0.78, 0.13, 0.13 before), less shine and a third of the pulse.
-export const ARTERY_LOOK = Object.freeze({ colour: Object.freeze([0.56, 0.24, 0.24]), roughness: 0.5, pulseMm: 0.07, pulseGlow: 0.07 });
-export const VEIN_LOOK = Object.freeze({ colour: Object.freeze([0.29, 0.23, 0.45]), sinus: Object.freeze([0.33, 0.3, 0.45]), roughness: 0.22, sides: 8,
+/** Resting vessel walls use warm clay, muted plum and a lighter dural sinus (sRGB).
+ * Pulse displacement in millimetres and the light pulse remain game cues. */
+export const ARTERY_LOOK = Object.freeze({ colour: Object.freeze([0.62, 0.405, 0.34]), roughness: 0.5, pulseMm: 0.07, pulseGlow: 0.07 });
+export const VEIN_LOOK = Object.freeze({ colour: Object.freeze([0.37, 0.295, 0.315]), sinus: Object.freeze([0.47, 0.395, 0.39]), roughness: 0.4, sides: 8,
   flat: 0.5, liftMm: 0.15, stepMm: 1.2, smooth: 2, drapeWinMm: 4, meanderMm: Object.freeze([1.6, 0.6]), meanderWaveMm: Object.freeze([23, 8.5]) });
 /** Over the motor strip (distance to the nearest strip vertex under nearMm, full at fullMm): a vein keeps widthKeep of
  * its width and lies flush; an artery sinks tuckMm toward the brain's centre (under the key's surface). */

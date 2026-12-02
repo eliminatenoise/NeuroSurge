@@ -666,22 +666,14 @@ export const BRAIN_FLESH = Object.freeze({
   // lines below drew vessels that followed no anatomy and would now stand beside the real ones.
   vessel: null
 });
-/** 20 November 2026 (the new look covers everything, not the body alone): the cortex in the RAW look
- * (ns-raw-look): the same fleshy pink of its own (the crown and groove colours above are kept, so the folds
- * still read by their colour), lit by the raw look's one light (ambient + direct x |N.L|, nothing else), with no wet
- * sheen or glint (the earlier gloss and slime give way to this later look), no fold darkening laid over the light
- * (raw.ao 0), no tissue scatter, no mottling and no bump (a clean surface like the reference pictures). The pale rim is
- * drawn only as the held-brain cue (the rim's opacity above its resting MATERIAL.glassRimOpacity, `raw.rimFrom`, times
- * raw.rimGain): a control's feedback, not a look. The beat's flush, the blooms round a lit key and the faint tint of the
- * picked area's colour stay (signals). */
+/** Resting colours of the prepared specimen. Crown and groove are sRGB display
+ * colours. The atlas still supplies the fold depths and the game supplies activation. */
 export const BRAIN_FLESH_RAW = Object.freeze({
   ...BRAIN_FLESH,
-  // the crown and the grooves a little lighter and pinker than BRAIN_FLESH's (0.93, 0.74, 0.73 and 0.6, 0.33, 0.36): the
-  // raw light gives a surface facing the viewer 0.76 of its colour (the old key and fill about 1.0), and the brain read
-  // as a dull mauve; this keeps it a fleshy pink, still paler and pinker than the muscles' reds
-  crown: Object.freeze([0.98, 0.79, 0.78]), groove: Object.freeze([0.7, 0.42, 0.45]),
+  crown: Object.freeze([0.84, 0.77, 0.685]), groove: Object.freeze([0.64, 0.51, 0.435]), grooveCurve: 0.9,
+  fill: 0.27, key: 0.68, aoMin: 0.65,
   mottle: 0, bumpMm: 0, scatter: 0, sheen: 0, glint: 0, rimGain: 0,
-  raw: Object.freeze({ ao: 0, rimFrom: 0.34, rimGain: 2.4 })
+  raw: Object.freeze({ ao: 1, rimFrom: 0.34, rimGain: 2.4 })
 });
 /** The cortex look in force: BRAIN_FLESH_RAW under the raw look's switch (RAW_LOOK.on), else BRAIN_FLESH. */
 export const BRAIN_FLESH_LOOK = RAW_LOOK.on ? BRAIN_FLESH_RAW : BRAIN_FLESH;
@@ -695,7 +687,8 @@ export const BRAIN_FLESH_LOOK = RAW_LOOK.on ? BRAIN_FLESH_RAW : BRAIN_FLESH;
  * (a faint cast of that colour), its chroma never under `keepChroma` of the cortex's own (a cool colour on the pink does
  * not grey it). The change of the crown colour is about 0.02 in OKLab (lift and cast together): seen side by side,
  * never a different colour. Display choices. */
-export const BRAIN_PICK_LOOK = Object.freeze({ lift: 0.014, chroma: 0.012, keepChroma: 0.85 });
+// A low-chroma specimen needs a smaller colour cast to keep its hue legible on selection.
+export const BRAIN_PICK_LOOK = Object.freeze({ lift: 0.014, chroma: 0.007, keepChroma: 0.85 });
 const okOfLinear = (c, o) => {
   const l = Math.cbrt(Math.max(0, 0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2]));
   const m = Math.cbrt(Math.max(0, 0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2]));

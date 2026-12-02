@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-02-body-update-83",
+  "version": "experimental-2026-12-02-body-update-83-specimen-cortex",
   "experimental": true,
-  "source": "Body update 83. No behaviour changes: the public source's comments, test titles and records state their reasons in their own words, without referring to the private working notes behind them; a script compared the syntax trees before and after. Body update 82's game: an opened hand ends straight and fans, movements go the named way and can be seen and pointed at, a pushed limb goes back, and iPhones and iPads load the game with less memory. Full and Lite share the game.",
+  "source": "In Classic Full and Lite, the exposed cerebral cortex has tan ridges and darker grooves. Arteries, veins and dural sinuses each have a distinct muted colour.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -4041,9 +4041,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-61f89cac7827e3689e7db4ca23f7d81aca5b57e1509ce0e763d8fe39821da99f.mjs",
-      "bytes": 3478321,
-      "sha256": "61f89cac7827e3689e7db4ca23f7d81aca5b57e1509ce0e763d8fe39821da99f"
+      "path": "scene/example/play-e0428e0a561a3a9967ce03741f7103e1105d0e8e33892cbd02c687bf172df351.mjs",
+      "bytes": 3478370,
+      "sha256": "e0428e0a561a3a9967ce03741f7103e1105d0e8e33892cbd02c687bf172df351"
     },
     {
       "path": "scene/example/preview.css",
@@ -4053,7 +4053,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 83555,
-      "sha256": "9d1cc78c4fb53019224b2cec72bef941a607e3969fe31e967868e18f06594667"
+      "sha256": "73cbcf81d16c3c6d7b49cfac07595c196330af286a2691f3b50d1743a2c1c755"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4147,8 +4147,8 @@
     },
     {
       "path": "scene/src/ns-brain-ink.mjs",
-      "bytes": 71068,
-      "sha256": "67eb2ba9ba4332879fca34d20ab9d018b1f031b245188141e0804aba242ab4be"
+      "bytes": 70198,
+      "sha256": "95ad2549ed6f0ae0a6dcca71e432c396970c8186e13893d40304b79fed34bdc8"
     },
     {
       "path": "scene/src/ns-brain-live.mjs",
@@ -4427,8 +4427,8 @@
     },
     {
       "path": "scene/src/ns-vessels.mjs",
-      "bytes": 48946,
-      "sha256": "77afa03df129ed2e276fd6fb473135966c1eec34cf7af1e7e42dd479f4377b8f"
+      "bytes": 48672,
+      "sha256": "6f646e6d9ebb45c0bdf6dacba3633ac020a4eb901980d3cf2f25f9d7757b9ff6"
     },
     {
       "path": "scene/src/ns-whole-arm-display.mjs",
@@ -5273,7 +5273,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 8799,
-      "sha256": "b2f7d721207aca1dbdf2d7f49b330b9ef2106612e24ca9ff376d49f385706905"
+      "sha256": "20ede6336d22081fb2d9dee15537a02340e7b7da6cb0c4424570407c19d6ede4"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5373,6 +5373,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-02-body-update-83",
+  "runtime_version": "experimental-2026-12-02-body-update-83-specimen-cortex",
   "documentation_version": "repository-method-guides-20261202"
 }
