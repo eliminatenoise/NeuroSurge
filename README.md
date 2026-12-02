@@ -16,7 +16,7 @@ Choose Lite for a smaller anatomy download. Both editions use the same movements
 
 ### [Learn the controls](#player-guides)
 
-Use the guide for keyboard, mouse and touch controls.
+Use the guide for gamepad, keyboard, mouse and touch controls.
 
 ## Player guides
 
@@ -37,7 +37,7 @@ Phones use the lighter graphics for either Play link. The five Lite anatomy pack
 
 ## Play a local copy
 
-[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261203/NeuroSurge-Lite.zip)
+[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-gamepad-20261203/NeuroSurge-Lite.zip)
 
 [Desktop launchers](https://eliminatenoise.github.io/NeuroSurge/START.html)
 

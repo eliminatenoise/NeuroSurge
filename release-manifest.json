@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-03-classic-touch-tutorial",
+  "version": "experimental-2026-12-03-classic-gamepad",
   "experimental": true,
-  "source": "The Classic tutorial accepts direct touch controls in Full and Lite. The limb-drag cue checks where a touch can select the limb. Both editions retain the existing anatomical material, physics and keyboard controls.",
+  "source": "The shared Classic Full and Lite game accepts standard-mapped browser gamepads alongside keyboard, mouse and touch.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -37,8 +37,8 @@
     },
     {
       "path": "LAUNCHERS.md",
-      "bytes": 3028,
-      "sha256": "923efe24e651153c81c3881d3858fa1cf22e4562792e1869518f7af91288b2da"
+      "bytes": 3048,
+      "sha256": "22c04c8f888a68072c7acb4b7127682288b6af51e5617c2592894f178b7df6a8"
     },
     {
       "path": "LICENSE",
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 8706,
-      "sha256": "cbc317d27f313785993a00380a9476d92346e25b4290ea70b1b97466422358a6"
+      "bytes": 9693,
+      "sha256": "1a0d51ad63ad34653bbe15c156b04bc868ca027b98d39672e7e546f503fa93d8"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 10692,
-      "sha256": "bfd7f292e9b3343d6c8a6fde293c63bab90734979d095d07e2d7243c5245a900"
+      "bytes": 11400,
+      "sha256": "2e69d16ce5edb4b16099658d7de67b8ec2ca0aa17df00c24494bf8eab25a8d87"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -62,18 +62,18 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 75298,
-      "sha256": "8e3d99d1afa44e3ec14e3bb92ca2bc48d9169a12e0cd484f44613da96f20ec10"
+      "bytes": 75299,
+      "sha256": "e42480bdc4d0a7720df574a3445af37105f526bf2055aebc7c251f3d295c0954"
     },
     {
       "path": "README.md",
-      "bytes": 5084,
-      "sha256": "9059cd182f166889deff4dfa1b6892ba69af4157d8397a8abeac2ccc8148a575"
+      "bytes": 5086,
+      "sha256": "0dd25beb819df16cba4237dad8a4f775d36fda230add51984882a0727083b516"
     },
     {
       "path": "START.html",
-      "bytes": 4703,
-      "sha256": "8377f72f9ae01e17472c09ced265e10f074e37db52eeabd410aad5d3c0142cbb"
+      "bytes": 4719,
+      "sha256": "a35f6c69fe7a772a816ecd8ff76bcb0f3f1692913a89f83e4937e62f947f616c"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4833,
-      "sha256": "8ca5d636268e39079a1326ab083884e1674067780a72c229da44a5e34f7038a4"
+      "bytes": 4853,
+      "sha256": "d8e887dff7da6d00a7333b69aa1f9b96fe8b2fa9a47b3cf3b15aa456bc0ba5ef"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2074,
-      "sha256": "2e43e207a31647060dc213d7687b7127b5ba30b214c52a437ef2c4400c22e2a1"
+      "bytes": 2067,
+      "sha256": "f08b21886f052e9b88d80220470115ef15bcb4b5bda7475435ad5cb04ed38692"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 6350,
-      "sha256": "bab651551bc77316fdd76297e3efba29218f4d1af11d7f08c0751b9489a62a6e"
+      "bytes": 7069,
+      "sha256": "0994da43a8bccc7d59b745dbbb138b707dbb0e5aa6532d338a40cb1fd48bbe46"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 5702,
-      "sha256": "f376794bad861174897dc886f29305d78c7599d8326a5a1ed0f41295440f6e14"
+      "bytes": 6700,
+      "sha256": "c96ac4679f89f7432a834949ae89e2d0e1d00ccb642f8ab160475413a85ca672"
     },
     {
       "path": "media/game-view.webp",
@@ -4046,9 +4046,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-0597545d381bdd3b98519b534e8d9cf61bf997c9d31394f4e6f91facbdf1780c.mjs",
-      "bytes": 3492343,
-      "sha256": "0597545d381bdd3b98519b534e8d9cf61bf997c9d31394f4e6f91facbdf1780c"
+      "path": "scene/example/play-0dc16800a2909812a931ddce47d64389a6ef0ba2f3d885010571329953190393.mjs",
+      "bytes": 3495917,
+      "sha256": "0dc16800a2909812a931ddce47d64389a6ef0ba2f3d885010571329953190393"
     },
     {
       "path": "scene/example/preview.css",
@@ -4058,7 +4058,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 83694,
-      "sha256": "6b72d5368c2a9444d0fe9634e5874156604b6edcb431220f951e8ae44316e480"
+      "sha256": "e852383a4f3528f83ba6a5154e8b1c5f1d99134f4dd4353c55feeb7339d9813f"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4077,8 +4077,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1282160,
-      "sha256": "c5c4732e10086f027c255d5dbdbc590cae8b35a0541623ec6eec321021e3cd1c"
+      "bytes": 1285127,
+      "sha256": "0808401735c58f5bfdbcf0f3eeb9b36c2558f8886b6a1e20edee0fa9e809bd75"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4207,8 +4207,8 @@
     },
     {
       "path": "scene/src/ns-controls.mjs",
-      "bytes": 118104,
-      "sha256": "0b742c846294589163d73ee7c26ad1d60ee1af88abaae34932cbd701aa69cc1b"
+      "bytes": 118292,
+      "sha256": "afccf20e3a10540573c3bbead484660993ff4b240f95ffd06a40a48ca08ed3a5"
     },
     {
       "path": "scene/src/ns-cue-place.mjs",
@@ -4269,6 +4269,11 @@
       "path": "scene/src/ns-flesh.mjs",
       "bytes": 52586,
       "sha256": "c361a8c14be65a949233a8a12696be1fc306ad4f7664c3d4f5bc82f07a9f61b7"
+    },
+    {
+      "path": "scene/src/ns-gamepad.mjs",
+      "bytes": 4125,
+      "sha256": "093cfe0f41eec6534f0daf13cc4dca206ca20130da3fe08af64b9b228dcb775e"
     },
     {
       "path": "scene/src/ns-grasp.mjs",
@@ -4856,6 +4861,11 @@
       "sha256": "b32f7410e244187af32f6223b4da35852016ef90389db6c5ba1aa5bd63bc0469"
     },
     {
+      "path": "tests/gamepad.test.mjs",
+      "bytes": 5840,
+      "sha256": "0cce403b53a02ab9d6884f9ac8b9fdda482cbbc7c701a6093046b33be0f2fd4c"
+    },
+    {
       "path": "tests/guide-order.test.mjs",
       "bytes": 8328,
       "sha256": "bfa031acf9d60c37620f09a7be8c026f5e35c5e514edc12bb75cac0328ebf5be"
@@ -5292,8 +5302,8 @@
     },
     {
       "path": "tools/browser-startup/sources.json",
-      "bytes": 8909,
-      "sha256": "894e3aae10be433e9bfba3bd1ced3a8dfee38298d30cad5dfbff5a1f710fbb58"
+      "bytes": 9009,
+      "sha256": "b66d6e7c3015626e07ec48331af9e74cb1275e0a0abf23ce4e1261c5d74c48f2"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5393,6 +5403,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-03-classic-touch-tutorial",
-  "documentation_version": "experimental-2026-12-03-classic-touch-tutorial"
+  "runtime_version": "experimental-2026-12-03-classic-gamepad",
+  "documentation_version": "experimental-2026-12-03-classic-gamepad"
 }

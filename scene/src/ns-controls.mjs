@@ -1750,24 +1750,25 @@ export function bindDom(target, controls, getState, setState, options = {}) {
 // The last owner of the physical action determines when the shared reducer sees the release.
 export function gripInputSources(base) {
   const owners = new Set();
-  let beganOnPanel = false;
+  let releaseOnFinalLift = false;
   return {
     keyDown(state, code, time, options) {
       if (code === 'Space') {
         const touch = options?.directGrip === true;
         if (!state.keys.Space) {
           owners.clear();
-          beganOnPanel = touch;
+          releaseOnFinalLift = touch;
         }
-        owners.add(touch ? 'touch' : 'keyboard');
+        if (options?.gripSource === 'gamepad') releaseOnFinalLift = true;
+        owners.add(options?.gripSource === 'gamepad' ? 'gamepad' : touch ? 'touch' : 'keyboard');
       }
       return base.keyDown(state, code, time, options);
     },
     keyUp(state, code, time, options) {
       if (code === 'Space' && state.keys.Space) {
-        owners.delete(options?.releaseGrip ? 'touch' : 'keyboard');
+        owners.delete(options?.gripSource === 'gamepad' ? 'gamepad' : options?.releaseGrip ? 'touch' : 'keyboard');
         if (owners.size) return state;
-        return base.keyUp(state, code, time, beganOnPanel ? {...options, releaseGrip:true} : options);
+        return base.keyUp(state, code, time, releaseOnFinalLift ? {...options, releaseGrip:true} : options);
       }
       return base.keyUp(state, code, time, options);
     }

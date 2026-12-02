@@ -2,7 +2,7 @@
 
 [Play the browser preview](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html) or use the [start page and downloads](START.html). The shortcuts below open the hosted game. Replace any older bookmark that points to the former address. [Project source on GitHub](https://github.com/eliminatenoise/NeuroSurge).
 
-For online play, open the game in a browser with JavaScript and an internet connection. Your computer runs the game on its CPU and GPU. Use a touchscreen or a keyboard and mouse. Saving a bookmark installs no software, background job or paid service. The bookmark package contains neither game files nor trained models or neural recordings.
+For online play, open the game in a browser with JavaScript and an internet connection. Your computer runs the game on its CPU and GPU. Use a standard gamepad, a touchscreen or a keyboard and mouse. Saving a bookmark installs no software, background job or paid service. The bookmark package contains neither game files nor trained models or neural recordings.
 
 | System | File and use |
 | --- | --- |

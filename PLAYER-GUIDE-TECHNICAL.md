@@ -4,11 +4,15 @@ The motor strip doubles as an input device. Selecting a mapped area triggers a s
 
 [Play Full](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html) · [Play Lite](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=lite) · [Simple](PLAYER-GUIDE.md)
 
+## Gamepad controls
+
+Classic reads standard-mapped controllers through the browser Gamepad API. It ignores the inner 20% of each stick’s range and scales the remaining travel. The left stick moves the selected limb or carried object. The right stick turns the view. D-pad left and right select a motor area; up and down change the viewing angle. A activates the aimed area, Y switches views, X changes the information display, either bumper selects a limb, and pressing the left stick toggles the electrical map. The right trigger controls grip. Keyboard Space, touch Grip and the trigger can each hold the same grasp. A grasp that involved the trigger releases when its last owner lifts. A short keyboard-only Space tap keeps its normal tap-to-hold action. Menu or B pauses and resumes. After connecting or returning to the game, centre the sticks and release all buttons and the trigger. If the browser has not detected the controller, press and release a button and return it to neutral.
+
 ## Inspect the anatomy
 
 In both renderers, reflected light changes across the body, mirror and brain during play. With the pointer free, its screen position sets a local surface highlight. A touch leaves the highlight briefly visible after release. The lighting changes neither the camera position nor the simulated joint angles. Pause and the device’s reduced-motion setting stop the automatic light. The examination light is a rendering effect. The separate electrical overlay shows unitless simulated activity. Neither measures tissue activity. In browsers with custom text highlights, hovering or pressing marks the individual letter in a game label, control or credit. The original link or control still receives the action.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-gamepad-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Touch tutorial
 

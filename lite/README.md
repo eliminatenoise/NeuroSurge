@@ -6,6 +6,6 @@ Full and Lite use the same gameplay code for aiming, joint movements, object car
 
 ## Offline play
 
-[Download the Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261203/NeuroSurge-Lite.zip) and extract the ZIP. With Node.js 18 or later installed, open the Windows or macOS launcher in the `lite` folder. On Linux, run `sh "Play NeuroSurge Lite on Linux.sh"` from that folder. You can also run `node lite/launch.mjs` from the extracted game's root folder. Choose **Play NeuroSurge Lite** in the browser. The terminal prints the local address and stays open while you play. Press **Ctrl+C** there when you finish.
+[Download the Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-gamepad-20261203/NeuroSurge-Lite.zip) and extract the ZIP. With Node.js 18 or later installed, open the Windows or macOS launcher in the `lite` folder. On Linux, run `sh "Play NeuroSurge Lite on Linux.sh"` from that folder. You can also run `node lite/launch.mjs` from the extracted game's root folder. Choose **Play NeuroSurge Lite** in the browser. The terminal prints the local address and stays open while you play. Press **Ctrl+C** there when you finish.
 
 The [credits](../CREDITS-AND-LICENCES.md) and [original asset terms](../ASSET-ATTRIBUTION-INDEX.md) apply to the lower-detail meshes. The [Movement mirror preview](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/) also has an edition with camera tracking, forecasts and recorded movements.

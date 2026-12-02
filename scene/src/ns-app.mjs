@@ -60,6 +60,7 @@
  */
 import { DEG, clamp, transformPoint, transformDirection, rotationTranspose } from './ns-math.mjs';
 import * as WholeArmDisplay from './ns-whole-arm-display.mjs';
+import { bindGamepad } from './ns-gamepad.mjs';
 import { createControls, bindDom, bindTouchHolds, gripInputSources, CONTROL_CODES, MOVE_CODES, moveKeyNumber, AREA_CODES, areaKeyDir, LOOK_CODES } from './ns-controls.mjs';
 import { walkQuietStep, walkUiEvent, AREA_WALK_QUIET, bindFocusRing } from './ns-look-calm.mjs'; // 22 November 2026 (LOOK2)
 import {
@@ -7235,7 +7236,7 @@ export function start(params = {}) {
   const saveGuide = () => { try { if (storage && typeof storage.setItem === 'function') storage.setItem(NG.GUIDE_STORAGE_KEY, JSON.stringify(NG.guideToStorage(guide))); } catch { /* storage blocked */ } };
   let shellState = createShellState({ autoPlay: !useShell });
   let shell = null;
-  let tick = null, controlsApi = null, touchHolds = null, cs = null, sim = null, simState = null;
+  let tick = null, controlsApi = null, touchHolds = null, gamepad = null, cs = null, sim = null, simState = null;
   const frameTimer = createFrameTimer(); // 18 November 2026 (performance): frame time by part (ns-perf; inspect().perf)
   /* 19 November 2026 (performance): what is under the crosshair (targetsAt: a ray against every drawn mesh, 2 to 6 ms)
    * was asked on every frame. While nothing is pressed, held, carried or reached for and no input event arrived, the
@@ -8085,6 +8086,7 @@ export function start(params = {}) {
    * and the simulation clock are kept. waitingRecords: the overflow count when the cause is an overfull queue. */
   function cancelPendingGameplay(reason, waitingRecords = null) {
     touchHolds?.cancel();
+    gamepad?.cancel();
     const atMs = clockMs();
     const before = cs;
     const canceled = {
@@ -8639,6 +8641,7 @@ export function start(params = {}) {
     raf = 0;
     if (unbind) { unbind(); unbind = null; }
     if (touchHolds) { touchHolds.dispose(); touchHolds = null; }
+    if (gamepad) { gamepad.dispose(); gamepad = null; }
     if (unRing) { unRing(); unRing = null; }
     if (!stopped) {
       exitLock();
@@ -8682,7 +8685,9 @@ export function start(params = {}) {
     raf = 0;
     if (stopped || failed || !tick || holds.size > 0) return;
     try {
-      tick(perf ? perf.now() : ts, false);
+      const now = perf ? perf.now() : ts;
+      gamepad?.poll(now);
+      tick(now, false);
     } catch (err) {
       fatal(err);
       return;
@@ -9082,7 +9087,7 @@ export function start(params = {}) {
           // (25 November 2026: at the AIM, pressPoint, section 206. The free pointer the press carries, event.aim, won
           // also after an arrow key had made the mark the aim: with the mouse left resting on the picture, Space took
           // nothing while the mark and its tip were on the mirror body. pressPoint gives that same pointer while it aims.)
-          const aim = pressPoint();
+          const aim = pressPoint(s);
           const picked = itemAt(aim.x, aim.y, event.behind === true);
           const brainAnchor = picked?.target === 'brain' ? brainPointLocal(picked.pick.pointWorldM) : null;
           return { ...next, events: [...next.events.slice(0, -1), { ...event, graspPick: { picked, brainAnchor } }] };
@@ -9161,8 +9166,50 @@ export function start(params = {}) {
           onPause() { dispatch({type:'pause'}); exitLock(); }
         });
         touchHolds.setPlayable(shellIsPlaying(shellState) && !shellState.contextLost);
-        controlsApi = Object.freeze({...base, axes:state => touchHolds ? touchHolds.axes(base.axes(state)) : base.axes(state)});
       }
+      if (typeof view.navigator?.getGamepads === 'function') {
+        gamepad = bindGamepad({view,
+          scope() {
+            if (!simState || shellState.contextLost || doc.hidden || (doc.hasFocus && !doc.hasFocus())) return 'inactive';
+            const focused = doc.activeElement;
+            if (focused?.isContentEditable || focused?.matches?.('input,textarea,select,[role="textbox"]')) return 'inactive';
+            return shellIsPlaying(shellState) ? 'game' : shellState.mode === 'intro' || shellState.mode === 'paused' ? 'menu' : 'inactive';
+          },
+          perform(action, value) {
+            const at = clockMs();
+            if (action === 'grip' && !value) {
+              cs = gated.keyUp(cs, 'Space', at, {releaseGrip:true, gripSource:'gamepad'});
+              return;
+            }
+            setGuideTouch(false);
+            if (action === 'pause') {
+              if (shellIsPlaying(shellState)) { dispatch({type:'pause'}); exitLock(); }
+              else dispatch({type:'playUnlocked'});
+              return;
+            }
+            if (!shellIsPlaying(shellState)) return;
+            if (action === 'look') cs = gated.pointerMove(base.pointerLeave(cs), value[0], value[1], at);
+            else if (action === 'grip') cs = gated.keyDown(cs.keys.Space ? cs : base.pointerLeave(cs), 'Space', at, {directGrip:true, gripSource:'gamepad'});
+            else if (action === 'activate') cs = gated.click(base.tap(base.pointerLeave(cs), at), at);
+            else if (action === 'previous' || action === 'next') cs = gated.areaKey(base.pointerLeave(cs), action === 'next' ? 1 : -1, at);
+            else if (action === 'up' || action === 'down') cs = gated.lookKey(base.pointerLeave(cs), action === 'up' ? 1 : -1, at);
+            else if (action === 'previousLimb' || action === 'nextLimb') {
+              const lastPick = [...cs.ui].reverse().find(event => event.type === 'move');
+              const selected = lastPick?.n || moveRequests.at(-1) || limbChoice;
+              const count = LIMB_KEYS.order.length;
+              const next = (selected - 1 + (action === 'nextLimb' ? 1 : -1) + count) % count + 1;
+              cs = gated.moveKey(cs, next, at);
+            } else if (action === 'view') cs = gated.toggleView(cs, at);
+            else if (action === 'map') toggleEmap();
+            else if (action === 'info') toggleInfoDetail();
+          }
+        });
+      }
+      if (touchHolds || gamepad) controlsApi = Object.freeze({...base, axes(state) {
+        const keys = base.axes(state);
+        if (gamepad) return gamepad.axes(keys, touchHolds?.axes({x:0, z:0}));
+        return touchHolds ? touchHolds.axes(keys) : keys;
+      }});
       // 22 November 2026 (LOOK2, ns-look-calm FOCUS_RING): the canvas's focus ring only for keyboard players
       if (unRing) unRing();
       unRing = bindFocusRing(view);
@@ -9902,10 +9949,10 @@ export function start(params = {}) {
       // area and the pointer lay where the mouse was last left.)
       // (25 November 2026: and a look of the player's since the last frame, an up or down arrow key's step, makes the mark
       // the aim at once, unless the pointer moved after it)
-      const pressPoint = () => {
-        const lookSince = FREE_AIM.on && Boolean(aimSeen && cs) && Number.isFinite(cs.lookMs) && cs.lookMs !== aimSeen.lookMs && !(cs.pointer && cs.pointer.timeMs > cs.lookMs);
-        const locked = lockedNow() || !cs || !cs.pointer || lookSince || (FREE_AIM.on && Number.isFinite(aimNow.x) && aimNow.pointer !== true);
-        return locked ? { x: appliedSize.width / 2, y: appliedSize.height / 2 } : { x: cs.pointer.x, y: cs.pointer.y };
+      const pressPoint = (controlState = cs) => {
+        const lookSince = FREE_AIM.on && Boolean(aimSeen && controlState) && Number.isFinite(controlState.lookMs) && controlState.lookMs !== aimSeen.lookMs && !(controlState.pointer && controlState.pointer.timeMs > controlState.lookMs);
+        const locked = lockedNow() || !controlState || !controlState.pointer || lookSince || (FREE_AIM.on && Number.isFinite(aimNow.x) && aimNow.pointer !== true);
+        return locked ? { x: appliedSize.width / 2, y: appliedSize.height / 2 } : { x: controlState.pointer.x, y: controlState.pointer.y };
       };
       /** Joint limits of the drawn body (the posture's caps inside BODY_JOINT_LIMITS, the activity's own limits). */
       // R558 (performance, hunt 2 code #5): the posture's limits are fixed once the posture is baked, so they are built once.
@@ -15097,6 +15144,7 @@ export function start(params = {}) {
     raf = 0;
     if (unbind) { unbind(); unbind = null; }
     if (touchHolds) { touchHolds.dispose(); touchHolds = null; }
+    if (gamepad) { gamepad.dispose(); gamepad = null; }
     if (unRing) { unRing(); unRing = null; }
     for (const [obj, type, fn, opts] of pageListeners.splice(0)) obj.removeEventListener(type, fn, opts);
     exitLock();
@@ -15260,6 +15308,7 @@ export function start(params = {}) {
       state: current.state, controls: current.controls,
       // Input epochs: how often pending input was cancelled at a boundary, why, and what the last one dropped.
       inputCancellation: plainCopy(inputCancellation),
+      gamepad: gamepad?.readback() || null,
       areaStep: areaStepLast ? plainCopy(areaStepLast) : null,
       // 20 November 2026: what is contracting and what is on its way back (ns-actions motionView). (It was
       // `latch`: what the activity held and the opposite-action hints.)

@@ -4,11 +4,15 @@ Point at the shoulder area of the brain and let the pointer rest there for a ten
 
 [Play Full](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html) · [Play Lite](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=lite) · [Technical](PLAYER-GUIDE-TECHNICAL.md)
 
+## Gamepad controls
+
+Connect a standard gamepad. Press and release a button so the browser can see it, then leave both sticks centred and the buttons and trigger released. Move with the left stick and look with the right. Use the bumpers to choose a limb. Press left or right on the D-pad to find a brain area, then press A to activate it. D-pad up and down tilt the view. Hold the right trigger to grip. If you also hold Space, you can release the trigger and keep holding the object until you lift Space. A quick tap of Space by itself keeps its usual tap-to-hold action. Y changes the view, X changes the information display and pressing the left stick toggles the electrical map. Menu or B pauses and resumes.
+
 ## Inspect the anatomy
 
 Press **E** for an outside view of the body and its mirror. Leave the camera still and watch the light move across their surfaces and the brain. Point at a surface to brighten that spot, or tap it for a brief highlight. The light changes how the model looks. It shows no recorded muscle or brain activity. Pause the game or turn on reduced motion in your device settings to stop the automatic light. With the pointer free, hover over a letter in a game label, control or credit, then press it to see the second highlight.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-gamepad-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Move a body part from the brain
 
