@@ -2,7 +2,7 @@
   "schema_version": 1,
   "version": "experimental-2026-12-02-classic-mobile-density",
   "experimental": true,
-  "source": "On phones, Classic Full and Lite draw at the screen’s native pixel density. Auto and Low use simpler anatomical surfaces. High adds surface detail at the same resolution.",
+  "source": "On phones, Classic Full and Lite draw at the screen’s native pixel density. Auto and Low use simpler anatomical surfaces. High adds surface detail at the same resolution. The camera download links open the native-density Movement mirror release.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 7714,
-      "sha256": "6296b429143f75d4a6caebb843082e89654fbcfa3d46c94d3755549a91f6c3a4"
+      "bytes": 7725,
+      "sha256": "1a105c902b057e5637104fda59e95c338f21bb453c4908e8413951313154585e"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 9751,
-      "sha256": "b2d71d51f91fcba9c831270d79d5fc9f0e4447fa154c0c38acaa4f424a6700b8"
+      "bytes": 9762,
+      "sha256": "2640f9e6e0171ca005240209db5d87df0b0b069d7654c8dd1fe2906faf020a1e"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -67,13 +67,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 5114,
-      "sha256": "4fed2cc4436985e53951574aa9f39008871106ca53f476568e206bd38daacb1e"
+      "bytes": 5135,
+      "sha256": "23edec9916157a06132510017ae965bfcb5f2a2e76bb61344efdcac442ff8b3c"
     },
     {
       "path": "START.html",
-      "bytes": 4702,
-      "sha256": "924d9fb7fdb53e502296018e76afde30294e173342fc1c50aa095953ab372588"
+      "bytes": 4713,
+      "sha256": "430a1d8bc8fae8546a70be2eed0d9f72e27a0e93323b2b57b3e80116f84f58b5"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4864,
-      "sha256": "881b7008814aea3c7c4c0c7915ce6db86739822850b4aecd545299ddfaf756a6"
+      "bytes": 4874,
+      "sha256": "d87fc6186300b93110e6b9e7476bc42e833f5742220649935def95a0b831e44f"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2073,
-      "sha256": "033b360505827f313b01df7b12ba914b26a95566fb4562278452b1bc1329672f"
+      "bytes": 2084,
+      "sha256": "c7159909277fe31de3d06edddbbdfb17899a6bffd3abb29c198e229e726747a0"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 5894,
-      "sha256": "d239d76ce9e65b96f5d36495ca2728f1cfdbdea9da197408628c6691eda7f8fe"
+      "bytes": 5915,
+      "sha256": "977eba265147d05eef1e180568edd775e043c6ba18e8b424b37a235b3517c731"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 5245,
-      "sha256": "7c20061e46f5533aa39e227b189fd8840768b3a71dc97fc74184d2e7eee969fe"
+      "bytes": 5266,
+      "sha256": "71d63964c370498b6d21eb14c7ac664c800b428ca43041c9e0f4d8aeda7af44f"
     },
     {
       "path": "media/game-view.webp",
@@ -5384,5 +5384,5 @@
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
   "runtime_version": "experimental-2026-12-02-classic-mobile-density",
-  "documentation_version": "experimental-2026-12-02-classic-mobile-density"
+  "documentation_version": "experimental-2026-12-02-classic-native-density-downloads"
 }
