@@ -4,10 +4,10 @@
 </head>
 <body><main>
 <h1>Open NeuroSurge</h1>
-<p>Move a simulated body and explore its brain–muscle links in your browser. Your computer runs the 3D scene and simulation. Use a browser with JavaScript and a touchscreen, or a keyboard and mouse.</p>
+<p>Hold your aim over a movement area on the virtual brain to move the corresponding part of the body. Choose Full for the standard desktop anatomy or Lite for a smaller download. Both run in a browser with JavaScript and take touch, mouse and keyboard input.</p>
 <p><a class="open" href="scene/example/preview.html">Play Full</a> <a class="open" href="scene/example/preview.html?edition=lite">Play Lite</a> <a href="./">Game menu</a></p>
 <p><a class="open" href="https://github.com/eliminatenoise/NeuroSurge/releases/download/repository-method-guides-20261202/NeuroSurge-Lite.zip">Download Lite offline</a></p>
-<p>Extract the ZIP and open the launcher for your computer in the <code>lite</code> folder with Node.js 18 or later installed. It starts a local copy of the game. Follow the <a href="lite/simple.html#local">launcher steps for Windows, macOS and Linux</a>.</p>
+<p>Install Node.js 18 or later, extract the whole ZIP, then open the launcher for your computer in the <code>lite</code> folder. The game opens in your browser. Follow the <a href="lite/simple.html#local">launcher steps for Windows, macOS and Linux</a>.</p>
 <p>Online game build <strong>experimental-2026-12-02-body-update-83</strong>. With reduced motion enabled, the loading display stays still as it reports progress. The game draws bones and muscles from human atlases and reports simulated activity in unitless values. <a href="PREVIEW-NOTES.html">Read the controls and current limits</a>.</p>
 <h2>Save a shortcut to the online game</h2>
 <p>Download the file for your system and open the saved bookmark. Windows and macOS bookmarks open the browser without a terminal. If a download appears as text, extract the ZIP instead. Keep filename extensions and follow normal operating-system opening prompts.</p>
@@ -19,7 +19,7 @@
 <li><a download="NeuroSurge-Launchers.zip" href="launchers/NeuroSurge-Launchers.zip">All launchers ZIP</a></li>
 </ul>
 <p>For a Linux application-menu entry, extract the ZIP, open a terminal in that folder and run <code>sh Install-NeuroSurge-Linux.sh</code>. It writes one per-user entry and opens no browser during installation. Known older project launchers are backed up and updated; custom files are preserved. Read the <a href="LAUNCHERS.md">launcher guide</a>, <a href="launchers/README.txt">package instructions</a>, <a href="launchers/SHA256SUMS">checksums</a> and <a href="launchers/MANIFEST.json">package details</a>.</p>
-<p>These files open the online preview; they do not include an offline game, trained model or neural recordings. Older saved shortcuts may use an earlier host, so download this package's launcher when updating. Windows/macOS formats have been checked, but native opening is unverified. Earlier Linux installation and launch evidence does not establish execution with this updated target.</p>
+<p>The shortcuts open the online preview. They contain only bookmarks and launcher instructions. The game, trained models and neural recordings are absent from this shortcut package. Older saved shortcuts may use an earlier host, so download this package's launcher when updating. Windows/macOS formats have been checked, but native opening is unverified. An earlier Linux shortcut opened successfully. The updated shortcut still needs a native launch test.</p>
 <h2>Use a local copy</h2>
 <p><a href="https://github.com/eliminatenoise/NeuroSurge/archive/refs/heads/main.zip">Download the repository source ZIP</a> and extract it. Open a terminal in the extracted folder containing <code>serve-local.mjs</code>, then run <code>node serve-local.mjs</code> with Node.js 18 or later. Open the address it prints and choose Full or Lite. The launcher ZIP contains bookmarks for the online game. The <a href="lite/simple.html#local">Lite local launchers</a> are in the repository ZIP. Opening the HTML directly from disk does not load the modules correctly.</p>
 <p><a href="https://github.com/eliminatenoise/NeuroSurge">Canonical source on GitHub</a> · <a href="PLAYER-GUIDE.md">Player guide</a> · <a href="CREDITS-AND-LICENCES.md">Credits and licences</a></p>

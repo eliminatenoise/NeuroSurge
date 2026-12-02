@@ -37,8 +37,8 @@
     },
     {
       "path": "LAUNCHERS.md",
-      "bytes": 3222,
-      "sha256": "b8e2e6f1ef382f5c98772b231a0f8db51e4c8cbe0a1185b92612dc8b43985915"
+      "bytes": 3028,
+      "sha256": "923efe24e651153c81c3881d3858fa1cf22e4562792e1869518f7af91288b2da"
     },
     {
       "path": "LICENSE",
@@ -67,13 +67,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 5036,
-      "sha256": "30a0e61696754612bbd27e38f94824f21a35d3984ff507b1b2237f29f7b654ab"
+      "bytes": 5117,
+      "sha256": "3b81b49f8dfe0f22264a1c6d2964d8a35685a489619c1ce17d812c05d7004414"
     },
     {
       "path": "START.html",
-      "bytes": 4578,
-      "sha256": "de5df7199826e437aa25348efb9ed270535813e49530cc9e16587cfcd2b3621b"
+      "bytes": 4705,
+      "sha256": "8f803833a269094b5faad194859869b7c79a4adca4d6f9f11a9133eaf08e7bf3"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4763,
-      "sha256": "135b9685223cf1802941617f9243252408c2c47f7e71edbb65e7e7ad6df0b013"
+      "bytes": 4864,
+      "sha256": "881b7008814aea3c7c4c0c7915ce6db86739822850b4aecd545299ddfaf756a6"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 5721,
-      "sha256": "eb411247e88e30e9f957e812651079c5685fe8d94f2359d9f7395f8e937eeadc"
+      "bytes": 5729,
+      "sha256": "4e0441f2f409d150e07975043385f06e26b17e864c57816ae460588b90193c0b"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 4899,
-      "sha256": "b141a510c3092aada9af7c12078b71fd65c6ce4bf086ce77cc169b65b396449f"
+      "bytes": 4907,
+      "sha256": "2bcd3dae793649e8df23ecb9be88072dc65cf74c83254ac2aecd149d1afd1097"
     },
     {
       "path": "media/game-view.webp",
