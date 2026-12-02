@@ -5,28 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="lite.css">
-<title>NeuroSurge Lite · Simple guide</title>
+<title>NeuroSurge Lite · Simple</title>
 </head>
 <body>
 <main>
-<nav aria-label="Game and guides"><a href="./">NeuroSurge Lite</a> <a href="https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html">Open Full online</a> <a href="technical.html">Technical guide</a></nav>
-<h1>NeuroSurge Lite · Simple guide</h1>
+<nav aria-label="Game and guides"><a href="./">NeuroSurge Lite</a> <a href="https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html">Open Full online</a> <a href="technical.html">Technical</a></nav>
+<h1>NeuroSurge Lite · Simple</h1>
 <p><a class="play" href="../scene/example/preview.html?edition=lite">Play NeuroSurge Lite</a></p>
 <p>You play the same game in Lite and Full. The same keys and mouse actions move the body, turn the view and select parts of the brain. The <a href="../PLAYER-GUIDE.md">player guide</a> lists those actions. The body and its brain activity are part of a computer simulation.</p>
 <p>On a touchscreen, aim at the object, hold <strong>Grip</strong> with one finger, and hold a movement arrow with another to carry it. Lift the finger on the arrow to stop moving. Lift the finger on <strong>Grip</strong> to let go. If the controls are hidden, choose <strong>Touch controls</strong>.</p>
 <h2>Inspect the anatomy</h2>
 <p>Press <strong>E</strong> for an outside view of the body and its mirror. Leave the camera still and watch the light move across their surfaces and the brain. Point at a surface to brighten that spot, or tap it for a brief highlight. The light changes how the model looks. It shows no recorded muscle or brain activity. Pause the game or turn on reduced motion in your device settings to stop the automatic light. With the pointer free, hover over a letter in a game label, control or credit, then press it to see the second highlight.</p>
 <h2>Play with lighter graphics</h2>
-<p>Both editions use the same controls. Aim at a region of the motor strip to move the corresponding part of your body. Follow the same tutorial and use the same controls to pick up and move objects. In Lite, the browser draws some curved surfaces with fewer small triangles and uses a smaller drawing buffer. This limits the memory used by the drawing buffers. The menus and touch controls keep their normal screen size. On iPhones and iPads the game starts with software drawing, which simplifies lighting and textures. Choose Lightweight WebGL in the game to try the more detailed lighting.</p>
+<p>Lite uses the same controls, tutorial and object handling as Full. Both editions label the same 611 body structures and use the same rig, the joints and links that move the body. The surfaces are made of small triangles. The five Lite packs have 349,454 triangles, and the five Full packs have 1,048,620. The packs, index and rig together use 4,205,636 bytes in Lite and 5,995,969 bytes in Full. Those numbers cover the anatomy files. Lite also uses a smaller area of memory for drawing the scene. The menus and touch controls stay the same size. On iPhones, iPads and devices that tell the browser they have 4 GB of memory or less, the game starts with software drawing. That mode uses simpler lighting and textures. Choose Lightweight WebGL in the graphics menu to try the more detailed lighting.</p><p>The game checks the anatomy files against its index. The same labels point to the same regions of the brain and body in both editions. Lite also uses smaller extra images to draw outlines and glow.</p>
 <p>On a phone, either Play link opens the game with the lighter graphics. On a desktop, choose Play Lite for lower detail or Play Full for the standard picture.</p>
 <p>We tested the phone settings in Linux browsers. Performance on physical iPhones, iPads and Android phones still needs testing.</p>
 <h2 id="local">Play a copy on your computer</h2>
-<ol><li><a href="https://github.com/eliminatenoise/NeuroSurge/releases/download/lite-browser-resume-20261202/NeuroSurge-Lite.zip">Download NeuroSurge Lite</a> if you have not already. Extract the ZIP and keep all its files and folders together.</li>
+<ol><li><a href="https://github.com/eliminatenoise/NeuroSurge/releases/download/repository-method-guides-20261202/NeuroSurge-Lite.zip">Download NeuroSurge Lite</a> if you have not already. Extract the ZIP and keep all its files and folders together.</li>
 <li>Install Node.js 18 or newer if you need it. In the extracted <code>lite</code> folder, open <code>Play NeuroSurge Lite on Windows.cmd</code> on Windows or <code>Play NeuroSurge Lite on macOS.command</code> on a Mac. On Linux, open a terminal in that folder and enter <code>sh "Play NeuroSurge Lite on Linux.sh"</code>.</li>
 <li>To start from the terminal, open it in the main folder you extracted and run <code>node lite/launch.mjs</code>. The launcher serves the game on your own computer. If the browser stays closed, copy the address the launcher prints and paste it into your browser. Choose <strong>Play NeuroSurge Lite</strong>.</li>
 <li>Keep the terminal open while playing. When you finish, press <strong>Ctrl+C</strong> there to stop the server.</li></ol>
 <p>The <a href="../CREDITS-AND-LICENCES.md">credits and licences</a> explain where the body and brain shapes came from. The <a href="../ASSET-ATTRIBUTION-INDEX.md">asset attribution index</a> maps individual parts to their sources. The <a href="PAKO-THIRD-PARTY.txt">decoder credits</a> cover the local gzip helper used by browsers that need it.</p>
-<p>The Movement mirror preview forecasts a tracked point in your browser. <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite">Play Lite preview</a>.</p>
+<p>The separate Movement mirror preview follows a point estimated from camera images and forecasts where it will be 120 milliseconds later. That horizon is about one eighth of a second. <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite">Play Lite preview</a>.</p>
 </main>
 </body>
 </html>

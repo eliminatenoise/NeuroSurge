@@ -1,6 +1,8 @@
 # NeuroSurge
 
-NeuroSurge is a 3D browser game. Aim at a coloured area of the motor strip, the part of the brain that helps control movement. A body part moves, and a mirror body repeats the movement so you can see it from another angle.
+In NeuroSurge, the control for a shoulder is a patch on a virtual brain. Rest the pointer on that patch to move the arm. Switch to the outside view and watch the player and mirror bodies show the same movement from different angles. Full and Lite use the same controls.
+
+Penfield and Boldrey mapped movements evoked by stimulating the surface of the human brain. The Z-Anatomy atlas provides some of the muscle shapes used here. NeuroSurge makes a simplified motor map playable. Its electrical effects show which virtual parts the game activated. [Original motor-mapping study](https://doi.org/10.1093/brain/60.4.389) · [Z-Anatomy source models](https://github.com/LluisV/Z-Anatomy/tree/6c7f9016bd5899ac8edafd31b9900c151df42ed6/Resources/Models/FBX) · [Anatomy sources and credits](ASSET-ATTRIBUTION-INDEX.md)
 
 ## Start here
 
@@ -35,7 +37,7 @@ Phones use the lighter graphics for either Play link. The five Lite anatomy pack
 
 ## Play a local copy
 
-[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/lite-browser-resume-20261202/NeuroSurge-Lite.zip)
+[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/repository-method-guides-20261202/NeuroSurge-Lite.zip)
 
 [Desktop launchers](https://eliminatenoise.github.io/NeuroSurge/START.html)
 
@@ -55,7 +57,9 @@ Project code is CC0. The BodyParts3D anatomy is CC BY 4.0, Z-Anatomy derivatives
 
 ## More ways to play
 
-The Movement mirror preview can track a point on the body from a camera or video. Open [Movement mirror Full](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html) or [Movement mirror Lite](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite).
+The classic game starts with the brain map and moves the body. The separate Movement mirror preview can also start with a visible point on your body and use its tracked position as an input. A camera pose tool estimates the positions of visible body landmarks from images. This preview lets you use a tracked point in the game and replay a saved take. [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
+
+[Open Movement mirror Full](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html) · [Open Movement mirror Lite](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite)
 
 [Movement mirror menu](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/)
 

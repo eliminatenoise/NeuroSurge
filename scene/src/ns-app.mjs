@@ -2128,8 +2128,8 @@ export const OPTIONAL_MODULES = Object.freeze({ colors: './ns-colors.mjs', bodyM
 /** Pinned sha256 of the Root-ACCEPTED current inputs (NEUROSURGE-SOURCE-INTEGRATION-APPLIED-R1): the R6 overlay
  * movement map and the 142-entry combined mesh manifest in neurosurge-integration-r1 (tests/paths.mjs). */
 export const PINNED_SHA256 = Object.freeze({
-  movementMap: '55205e4fd9468850d2b5e694cb4a7462892efa4f58513d9956ea66a036bef258',
-  meshManifest: '0275d915148e8af4da678cd828cb577aa5e7293ffa5ef48e3786247e4ba11448',
+  movementMap: 'b818be266096220b1d46cce05990c14353ee60e48889755398e524dd5f6ede65',
+  meshManifest: 'e4146ec92f10c52b84ff07ac461bcfc00be5896709f01557321908dc7ab0a270',
   // inputs/FULLBODY-MESH-MANIFEST.json (U0 acquisition record, round 2): the full-body manifest is pinned like the arm's.
   fullbodyManifest: '979c313c1813d559aa455f5f9844079a298d1c14df55d6198a2e2ed13344029d',
   // R5-integrate-core (D20): packets/face-muscles-r1/FACE-MESH-MANIFEST.json (R5-face ACQUISITION-RECORD, the 54 Z-Anatomy

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "lite-browser-resume-20261202",
+  "version": "repository-method-guides-20261202",
   "experimental": true,
   "source": "Full and Lite share the game. Examination lighting follows the anatomy, and each launcher and visible game label responds to pointing or pressing.",
   "incomplete_acceptance": true,
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 6739,
-      "sha256": "57f3106131d376c42a6bd768657069d0e472ce25c9d74e4965d6f99ae7bdfd19"
+      "bytes": 7284,
+      "sha256": "2a5958614a12df63cfa035591fbc8c2420be81223ced6389e66d7f1b20a3441a"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 8111,
-      "sha256": "7e594c9e55d84145b6e6c87da6e90ccd06b66ff3c7b9fcc4351375a038c1a0a3"
+      "bytes": 9586,
+      "sha256": "4d427aad758158e17e3a48fc1f94c487a5f4c6f68d878ace2c696531d7874fc1"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -67,18 +67,18 @@
     },
     {
       "path": "README.md",
-      "bytes": 3541,
-      "sha256": "48d1a444149b3961c06bab0400b263e7c0f1faafa4a21f6a2a5a1447be7856e9"
+      "bytes": 4509,
+      "sha256": "9370e5d653e8e5c46ec89f77d07fc160a1f4d5ac9b6c501c33fb1a12ca7a8385"
     },
     {
       "path": "START.html",
-      "bytes": 4573,
-      "sha256": "e68dc246840e5e8eaba75fdfe3e250227b9137c55fa4be87fc442c1c6f3a2aab"
+      "bytes": 4578,
+      "sha256": "50004b8187b523de985f87e891c966ff3be7ae072f7f9e4e7ae86b033e920faa"
     },
     {
       "path": "index.html",
-      "bytes": 3971,
-      "sha256": "f487287ff2d54ad0ebbef42f3dd0adf24f1b9c0cdae59b7b4e89678a8024738f"
+      "bytes": 3970,
+      "sha256": "3f41898666ed0ae3f9d56460f9962c357fb25ce8b230e26dead275926cca14dd"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -87,13 +87,13 @@
     },
     {
       "path": "inputs/MESH-MANIFEST.json",
-      "bytes": 228127,
-      "sha256": "0275d915148e8af4da678cd828cb577aa5e7293ffa5ef48e3786247e4ba11448"
+      "bytes": 228064,
+      "sha256": "e4146ec92f10c52b84ff07ac461bcfc00be5896709f01557321908dc7ab0a270"
     },
     {
       "path": "inputs/MOVEMENT-MAP.json",
-      "bytes": 41223,
-      "sha256": "55205e4fd9468850d2b5e694cb4a7462892efa4f58513d9956ea66a036bef258"
+      "bytes": 41100,
+      "sha256": "b818be266096220b1d46cce05990c14353ee60e48889755398e524dd5f6ede65"
     },
     {
       "path": "launch.css",
@@ -172,8 +172,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 1638,
-      "sha256": "213932f2e97a1bd9b06d66a7305fc75e3d818242c1bee8b18cb06fdea4674ee0"
+      "bytes": 1643,
+      "sha256": "1533eee7634d1a0412d781498c486efa1c83a1051c8b865d651afb0b732f73d4"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -187,8 +187,8 @@
     },
     {
       "path": "lite/index.html",
-      "bytes": 788,
-      "sha256": "21728994722d93f36600fc51db0ada8816c27b9ee2f71029f603c2982eec60fb"
+      "bytes": 776,
+      "sha256": "c925e58b67cd1c7022c6bf58ace30eb08572d7fc5960fed771c6696a43c05886"
     },
     {
       "path": "lite/launch-surface.js",
@@ -287,13 +287,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 4382,
-      "sha256": "96484c61ed0419b78b5ddf9f3c837e1cdc930b1f46f4d3d498d8e4fb0dd76366"
+      "bytes": 4893,
+      "sha256": "a7d0c75e52c39dbb303d8496253e2f2bf172159819c433f9013effba9aaa42fd"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 4099,
-      "sha256": "d00b0aff8a0bf1063fdf10dc69bfaaaa3fe96663ee96546cc7a473525f27db96"
+      "bytes": 4086,
+      "sha256": "20b94eb6685db9fe6d0f577f096f1f8d3bc23cb18fc755bb39e5cfdae24575c2"
     },
     {
       "path": "media/game-view.webp",
@@ -4041,6 +4041,11 @@
       "sha256": "b92d346fcfaa9a529ae0a04c84fa54b904e529d50c008017736b678ea236fa3a"
     },
     {
+      "path": "scene/example/play-e68ea12fb3f3e8b2eaa1e854b118826fc01f7d751ba30845f34f83805d15664b.mjs",
+      "bytes": 3426247,
+      "sha256": "e68ea12fb3f3e8b2eaa1e854b118826fc01f7d751ba30845f34f83805d15664b"
+    },
+    {
       "path": "scene/example/preview.css",
       "bytes": 3359,
       "sha256": "cc32011d2686dfd5c9ecdeac071ba4e0aba55867787d007fa45179f88569808a"
@@ -4048,7 +4053,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 83555,
-      "sha256": "9ccd0c82a8d70c63dc494e880e55a1156b78d00e73ef849dd6c058a52ba9163f"
+      "sha256": "4959aaac73439842c9ecde48e812557b293380c03a415dae495adcaab82b71fa"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4063,7 +4068,7 @@
     {
       "path": "scene/src/ns-app.mjs",
       "bytes": 1258867,
-      "sha256": "e43551504507ba21c6d3f96f1399607186746830a2ea95be3cea73fd7639b5d5"
+      "sha256": "a3190c305b45ade19c03ffdbbf33fc7f21e7f4db48eead4694e7f5c1ad5d7305"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -5208,7 +5213,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 8799,
-      "sha256": "008f02e90e16625156dafc5cb40ae1be179e399091e27478916870a6a20d7430"
+      "sha256": "650114a90e5dbe00b734bd89b9f70380cf5b0e4937ae9d9729ed58576a42e599"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5268,7 +5273,7 @@
     {
       "path": "tools/mobile-mesh/sources.json",
       "bytes": 875,
-      "sha256": "25b1e15062f34c34adeecadd20fff4194164de3ea0a7bffd246c6c9ed1e5a0af"
+      "sha256": "3060d4d81897a77b8e43e0c536483d7f3c3608976706c54462b49eaa3ecf86d5"
     },
     {
       "path": "tools/mobile-mesh/surface-check.mjs",
@@ -5307,5 +5312,7 @@
     }
   ],
   "self_and_root_checksum_excluded": true,
-  "root_checksum_includes_this_manifest": true
+  "root_checksum_includes_this_manifest": true,
+  "runtime_version": "lite-browser-resume-20261202",
+  "documentation_version": "repository-method-guides-20261202"
 }
