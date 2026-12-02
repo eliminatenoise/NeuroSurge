@@ -6,11 +6,11 @@ Penfield and Boldrey mapped movements evoked by stimulating the surface of the h
 
 ## Start here
 
-### [Play Full](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html)
+### [Play Classic Full](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html)
 
 Open the game in your browser with the standard 3D files.
 
-### [Play Lite](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=lite)
+### [Play Classic Lite](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=lite)
 
 Play the same game with smaller downloads.
 
@@ -45,7 +45,7 @@ Phones use the lighter graphics for either Play link. The five Lite anatomy pack
 
 1. [Download the repository ZIP](https://github.com/eliminatenoise/NeuroSurge/archive/refs/heads/main.zip) and extract it.
 2. Open a terminal in the extracted folder. With Node.js 18 or later installed, run `node serve-local.mjs`.
-3. Open the printed address in your browser. Select **Play Full** or **Play Lite**. Leave the terminal open while you play.
+3. Open the printed address in your browser. Select **Play Classic Full** or **Play Classic Lite**. Leave the terminal open while you play.
 
 [Windows, macOS and Linux Lite launchers](lite/README.md) · [Desktop bookmarks for the hosted game](START.html)
 
@@ -59,7 +59,11 @@ Project code is CC0. The BodyParts3D anatomy is CC BY 4.0, Z-Anatomy derivatives
 
 The classic game starts with the brain map and moves the body. The separate Movement mirror preview can also start with a visible point on your body and use its tracked position as an input. A camera pose tool estimates the positions of visible body landmarks from images. This preview lets you use a tracked point in the game and replay a saved take. [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
 
-[Open Movement mirror Full](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html) · [Open Movement mirror Lite](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite)
+[Play Full with camera](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html) · [Play Lite with camera](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite)
+
+[Download Full with camera](https://github.com/eliminatenoise/NeuroTranslation/releases/download/neurosurge-camera-touch-20261202/NeuroSurge-Full.zip) · [Download Lite with camera](https://github.com/eliminatenoise/NeuroTranslation/releases/download/neurosurge-camera-touch-20261202/NeuroSurge-Lite.zip)
+
+Each Movement mirror ZIP includes desktop launchers and the camera tracker for offline play.
 
 [Movement mirror menu](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/)
 

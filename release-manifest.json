@@ -67,8 +67,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 4509,
-      "sha256": "9370e5d653e8e5c46ec89f77d07fc160a1f4d5ac9b6c501c33fb1a12ca7a8385"
+      "bytes": 4933,
+      "sha256": "32e371682c8752ec98ca2b631cfde2967917ac957cf7876faca2ba3db48681dc"
     },
     {
       "path": "START.html",
@@ -77,8 +77,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 3970,
-      "sha256": "3204497029b6022320682da5daa1499752d6e0fd3049c9ab042967848cc34aa9"
+      "bytes": 4600,
+      "sha256": "1255a38af96d5d812ebe93a014bb5fa1b7dc64ffad61646a26042675209cd106"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -287,13 +287,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 4893,
-      "sha256": "a7d0c75e52c39dbb303d8496253e2f2bf172159819c433f9013effba9aaa42fd"
+      "bytes": 5721,
+      "sha256": "eb411247e88e30e9f957e812651079c5685fe8d94f2359d9f7395f8e937eeadc"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 4086,
-      "sha256": "20b94eb6685db9fe6d0f577f096f1f8d3bc23cb18fc755bb39e5cfdae24575c2"
+      "bytes": 4899,
+      "sha256": "b141a510c3092aada9af7c12078b71fd65c6ce4bf086ce77cc169b65b396449f"
     },
     {
       "path": "media/game-view.webp",
