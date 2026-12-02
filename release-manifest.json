@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 7881,
-      "sha256": "587b32093c89d121c032aed2b05a7dc2f5da5082fccae2d66fae23247804e720"
+      "bytes": 7882,
+      "sha256": "ee9246be636105ae3965f77d45df6ebaa092dd93980af0eaca5b83163fb800ec"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 9876,
-      "sha256": "b567da14e8048ce5d9663e1a8a27126f226537ad0c1e8de3706b76c8399798dc"
+      "bytes": 9877,
+      "sha256": "2a7e503f02c906dc8a09dfbf1844a0f2fbd7e875416963c021f247d7a513a9be"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -67,13 +67,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 5126,
-      "sha256": "b9f61324b9ce930a11ff3c0427204cb6c4ab48593f4c6536a383a11d9e2cf52d"
+      "bytes": 5086,
+      "sha256": "d123d78b09be0abaea62d28832b241728f9b0f21ab96747a394fc7d8ca3681d1"
     },
     {
       "path": "START.html",
-      "bytes": 4704,
-      "sha256": "605672bc3642046c562372b491e5fcb69f6e7c21f601d7dfaacbaa19e4f0bcb0"
+      "bytes": 4705,
+      "sha256": "dcbb94b1c89ab2b621d73ca0cadea83151e042c1912052b84c8006dd74a1d652"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4874,
-      "sha256": "d87fc6186300b93110e6b9e7476bc42e833f5742220649935def95a0b831e44f"
+      "bytes": 4833,
+      "sha256": "8ca5d636268e39079a1326ab083884e1674067780a72c229da44a5e34f7038a4"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2075,
-      "sha256": "f439b9c1a9a45a8abf694bdf48c59218817bd649b9e7ae9c6241dcc41cb689bb"
+      "bytes": 2076,
+      "sha256": "2343649144e43f57db85cf5c02d8d02b2ea9fcf300add46a2a1706fc0b1908ae"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 5906,
-      "sha256": "229aed5bdb1b843e5202f0ef2d261c271a0ba7df746faa57979544ef4452875f"
+      "bytes": 5991,
+      "sha256": "af49013973485fa33b1823611e2321b47b17c3c89a65a6a05ed749aec6ec88f0"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 5257,
-      "sha256": "8229d8a036b4f02cd85028f244cb5329fbac6b909ae349077fac1ceb72b53993"
+      "bytes": 5342,
+      "sha256": "cff2a035ea0237d98e731b63c8722e8e49c75f086dce32596197f36e7ee517c1"
     },
     {
       "path": "media/game-view.webp",
@@ -5394,5 +5394,5 @@
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
   "runtime_version": "experimental-2026-12-03-classic-native-density-tissue",
-  "documentation_version": "experimental-2026-12-03-classic-native-density-tissue"
+  "documentation_version": "experimental-2026-12-03-classic-camera-downloads"
 }
