@@ -960,7 +960,7 @@ export function muscleToneDistance(i, j) {
 export const MUSCLE_LOOK = freeze({
   deepShade: 0.84, intermediateShade: 0.93,
   roughness: 0.36,
-  tendon: freeze(hexToLinear(0xe1e4e7)), tendonMix: 0.9, tendonRoughnessDrop: 0.1,
+  tendonCut: freeze([0.55, 0.9]), tendon: freeze(hexToLinear(0xdad2bb)), tendonMix: 0.9, tendonRoughnessDrop: 0.1,
   scatterTint: freeze([1.0, 0.62, 0.52]), scatterStrength: 0.16,
   sheenTint: freeze([1.0, 0.95, 0.92]), sheenGain: 0.85,
   creaseStrength: 0.42, creasePower: 2.6, glowCreaseRelief: 1,
@@ -1172,23 +1172,7 @@ export function muscleBaseInto(toneIndex, level, out = [0, 0, 0], look = MUSCLE_
   return out;
 }
 
-/** 20 November 2026 (the look of the latest pictures is taken over, with stronger contrast between the muscle groups,
- * so that they are easier to tell apart). In the raw look (ns-raw-look)
- * the muscles are coloured by GROUP, the groups a student learns, each group one TONE of ONE rose red: the reference
- * pictures' muscle colour (RGB 196, 92, 88 = OKLCH 0.602 0.134 24) at eight steps of lightness, the hue held at 22 to
- * 24 degrees and the chroma at 0.115 to 0.135 (a judge panel on the first version: its hue steps toward pink, mauve and
- * peach read as a candy colour code, not as one rose red; under one light the lightness step is what parts the groups
- * anyway). 'rose' is the reference colour itself. The tones are given out so that groups that lie side by side are at
- * least 0.15 apart in lightness wherever the views show their meeting: the upper arm's flexors (pale) against its
- * extensors (dark) with the shoulder between them in the reference rose; the forearm's flexors (darkest) against its
- * extensors (rose); the chest (darkest) against the shoulder and the pale abdominal wall; the thigh's front (rose)
- * against its pale inner side and its darkest back, the hip and buttock a step down from the front; the shin's front
- * (pale), its outer side (darkest) and the calf (deep). The upper arm's flexors are not the thigh's front tone (they lie
- * side by side in the start picture), nor is the abdominal wall. The back is two steps lighter than the upper arm's
- * extensors. Groups that never touch may share a tone. Within a group each muscle varies only slightly
- * (MUSCLE_GROUP_LOOK.vary), and the deep storeys are a little darker as before (muscleBaseInto). No line is drawn
- * between groups: the tone alone tells them apart. A display rule for teaching, not a property of the tissue; signals
- * stay simulated. OKLCH [lightness, chroma, hue in degrees]; linear RGB and sRGB hex are derived. */
+/** The group's separation coordinates. The specimen palette below supplies the displayed tissue hue. */
 export const MUSCLE_GROUP_TONES = freeze({
   pale: muscleTone('pale', 0.76, 0.12, 22),
   light: muscleTone('light', 0.71, 0.125, 23),
@@ -1199,6 +1183,18 @@ export const MUSCLE_GROUP_TONES = freeze({
   dark: muscleTone('dark', 0.46, 0.125, 22),
   darkest: muscleTone('darkest', 0.41, 0.115, 22),
   reference: muscleTone('reference', 0.602, 0.134, 24)
+});
+/** Prepared muscle colours from the Movement Mirror specimen, in OKLCH. */
+export const SPECIMEN_GROUP_TONES = freeze({
+  pale: muscleTone('pale', 0.76, 0.060, 47),
+  light: muscleTone('light', 0.71, 0.065, 42),
+  soft: muscleTone('soft', 0.69, 0.066, 35),
+  rose: muscleTone('rose', 0.63, 0.079, 38),
+  deep: muscleTone('deep', 0.58, 0.079, 36),
+  dusk: muscleTone('dusk', 0.53, 0.074, 39),
+  dark: muscleTone('dark', 0.46, 0.073, 32),
+  darkest: muscleTone('darkest', 0.41, 0.064, 34),
+  reference: muscleTone('reference', 0.63, 0.079, 38)
 });
 /** The muscle groups (first match wins; tested on the catalogue name in lower case with the side words taken out) and
  * the tone each draws. A muscle no rule names draws the reference tone. */
@@ -1568,6 +1564,20 @@ export function muscleGroupBaseInto(group, key, level, out = [0, 0, 0], o = MUSC
   const k = (level === 'deep' ? look.deepShade : level === 'intermediate' ? look.intermediateShade : 1) * v;
   for (let i = 0; i < 3; i++) out[i] = t[i] * k;
   return out;
+}
+
+/** Move a group's colour to the prepared specimen palette while preserving the computed
+ * lightness and within-group spacing of adjacent muscles. Called when the rest colour is set.
+ * The model's activation colour is applied later, independently in both renderers. */
+export function specimenMuscleColorInto(group, rgb) {
+  const source = muscleGroupTone(group);
+  const specimen = SPECIMEN_GROUP_TONES[source.name];
+  const [lightness, a, b] = linearOkLab(rgb);
+  const newA = a + specimen.lab[1] - source.lab[1];
+  const newB = b + specimen.lab[2] - source.lab[2];
+  const colour = okLchToLinear(lightness, Math.hypot(newA, newB), Math.atan2(newB, newA) * 180 / Math.PI);
+  for (let i = 0; i < 3; i++) rgb[i] = colour[i];
+  return rgb;
 }
 
 /** 19 November 2026 (each muscle is to differ in shade from all the others). A muscle's

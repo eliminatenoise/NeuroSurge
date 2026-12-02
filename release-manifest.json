@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-03-classic-first-touch",
+  "version": "experimental-2026-12-03-classic-native-density-tissue",
   "experimental": true,
-  "source": "On a touchscreen, tap a coloured brain area and lift your finger to move its body part. Each of the first two tutorial cards advances after a separate tap on an area that can move a body part. Dragging still turns the view.",
+  "source": "On a touchscreen, tap a coloured brain area and lift your finger to move its body part. Each of the first two tutorial cards advances after a separate tap on an area that can move a body part. Dragging still turns the view. The player and reflected body show pale muscle and ivory tendons. Detailed desktop graphics add fine muscle grain. The compact view uses the same colours without the fibre texture.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -22,13 +22,13 @@
     },
     {
       "path": "ASSET-ATTRIBUTION-INDEX.md",
-      "bytes": 72996,
-      "sha256": "93f45e01b6d0fde1ac7e875155316010207cf76663cf7f915a996383f89821a7"
+      "bytes": 73205,
+      "sha256": "510b101b8288d52f5dea888c796bfa2ba73e01a20257e9420bffaca1ce105bb9"
     },
     {
       "path": "CREDITS-AND-LICENCES.md",
-      "bytes": 39315,
-      "sha256": "a39e5e2f21d240fae82a94beb475a4dc73418dd71e49e5c0fdfc357cc4599325"
+      "bytes": 39671,
+      "sha256": "0a3342ea858ff9bcbda195bf041f8580c25fb720012c8b826bc34c05c4c68e20"
     },
     {
       "path": "DESIGN-DECISIONS.md",
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "sha256": "e1b653274dbe9b104fd0de638aa98df27560138726f1de7fed3002d6af07db39",
-      "bytes": 7877
+      "bytes": 7881,
+      "sha256": "587b32093c89d121c032aed2b05a7dc2f5da5082fccae2d66fae23247804e720"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "sha256": "7bcb1f7185f59e5635b26c6cafa0207b81432424a7ce041118d13666bb952834",
-      "bytes": 9872
+      "bytes": 9876,
+      "sha256": "b567da14e8048ce5d9663e1a8a27126f226537ad0c1e8de3706b76c8399798dc"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -67,13 +67,13 @@
     },
     {
       "path": "README.md",
-      "sha256": "c5df36584bbfb1ea4fc87ba2ea64118714d1c967dc2ac128d1109a9e0895456e",
-      "bytes": 5122
+      "bytes": 5126,
+      "sha256": "b9f61324b9ce930a11ff3c0427204cb6c4ab48593f4c6536a383a11d9e2cf52d"
     },
     {
       "path": "START.html",
-      "sha256": "7f8a6bc1aa371a65d67c5d51a80fb36598d22ec1eec7a3d70393599f4079619e",
-      "bytes": 4700
+      "bytes": 4704,
+      "sha256": "605672bc3642046c562372b491e5fcb69f6e7c21f601d7dfaacbaa19e4f0bcb0"
     },
     {
       "path": "agent-resources.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "sha256": "8b3825363dc63590fd14deff8c9e8f3e08d03fa87d7a45c43853df7938dcbddd",
-      "bytes": 2071
+      "bytes": 2075,
+      "sha256": "f439b9c1a9a45a8abf694bdf48c59218817bd649b9e7ae9c6241dcc41cb689bb"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "sha256": "4fb93c7f73ec1d7b57d2c0049c46ce7d90db67ec9c46c918212fe6f3709a6567",
-      "bytes": 5902
+      "bytes": 5906,
+      "sha256": "229aed5bdb1b843e5202f0ef2d261c271a0ba7df746faa57979544ef4452875f"
     },
     {
       "path": "lite/technical.html",
-      "sha256": "f7eb527fcecfa5e934aa260575c31c45ffea23e6f6005cbb4675f5458001f07d",
-      "bytes": 5253
+      "bytes": 5257,
+      "sha256": "8229d8a036b4f02cd85028f244cb5329fbac6b909ae349077fac1ceb72b53993"
     },
     {
       "path": "media/game-view.webp",
@@ -3986,6 +3986,11 @@
       "sha256": "2e89e505ad85e316f38b5e6dea9ffd4526f7a078aea5c2b0e54db6184897f55f"
     },
     {
+      "path": "scene/assets/specimen-fibres.webp",
+      "bytes": 44430,
+      "sha256": "8651cf3f79ec8352e431e3fde20c80f1df91b62e78247b0d71e74904c2513702"
+    },
+    {
       "path": "scene/example/assembly.css",
       "bytes": 11801,
       "sha256": "01ef2a6f808da16f19e518f057d21d1ae0ec374c26ee41533d8569b50a382586"
@@ -4041,9 +4046,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-34b5bc6f58bc58caaeec447461cebae7f0e36013db137e45f94ae47b31da0819.mjs",
-      "sha256": "34b5bc6f58bc58caaeec447461cebae7f0e36013db137e45f94ae47b31da0819",
-      "bytes": 3483789
+      "path": "scene/example/play-e07cf0d20d435ef1e0a2a8152a78ab72549a876a9445f10269c54d77ca78d88c.mjs",
+      "bytes": 3488455,
+      "sha256": "e07cf0d20d435ef1e0a2a8152a78ab72549a876a9445f10269c54d77ca78d88c"
     },
     {
       "path": "scene/example/preview.css",
@@ -4052,8 +4057,8 @@
     },
     {
       "path": "scene/example/preview.html",
-      "sha256": "de0d75680a90876bd63a7d1a0a4fb88c30d9f20598adbd96335ff196fc816f57",
-      "bytes": 83632
+      "bytes": 83632,
+      "sha256": "668b4d14c73a0f93d938d26a10cdbae8415fbd36497daa7094c545a28a7b4090"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4182,8 +4187,8 @@
     },
     {
       "path": "scene/src/ns-colors.mjs",
-      "bytes": 143338,
-      "sha256": "352e6bc3fcf15100db44fd3e12559bbe9bffd1d29ca26061f6ce5360861021fe"
+      "bytes": 142832,
+      "sha256": "001b6ecf24d59ee9cb19d31f25868b3b75cba81d87e73fab061b24364e1e9565"
     },
     {
       "path": "scene/src/ns-contact-fx.mjs",
@@ -4412,13 +4417,13 @@
     },
     {
       "path": "scene/src/ns-scene-canvas.mjs",
-      "bytes": 39462,
-      "sha256": "b65db1f288f25161285f258844e0945240f52fd05ad4c7f4e1f1d8f97db12876"
+      "bytes": 40735,
+      "sha256": "43e2a3f3f5e695d6643ab7f5de8e17684f6a9b335b45f341ed76d1fec262bd1d"
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1432727,
-      "sha256": "b6cf4fec21bc2fc205d437ea504bb86570e3c328a3835329af1aa16a3a7da426"
+      "bytes": 1437370,
+      "sha256": "c2a7b43b58b906360700da51b887fe331a3486ceaa96ab470f88f78be4ecc054"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -5181,6 +5186,11 @@
       "sha256": "52d574572ee61ddcd9f24c11a5bc248f6d245262c5944e97e3699707014a06b2"
     },
     {
+      "path": "tests/specimen-muscles.test.mjs",
+      "bytes": 2422,
+      "sha256": "b0e12e5a74c974da619501dc8aa0beb3330fa8c6d020287c8cb7ac4efe2d6fa1"
+    },
+    {
       "path": "tests/spine.test.mjs",
       "bytes": 16050,
       "sha256": "b181a69267b1595e8dd1ee295a18c8cf6f9eae1e83bcc3ab51a539a2daa51220"
@@ -5282,8 +5292,8 @@
     },
     {
       "path": "tools/browser-startup/sources.json",
-      "sha256": "03f22bf193342154bca0b829d8ced743c3fec0b6adb19574bcb6abbe1379944f",
-      "bytes": 8909
+      "bytes": 8909,
+      "sha256": "72ddc7ba6ccbfb3c884ee5a6d78e00a6111cdd72809c5d284590bdbc4f947ae3"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5383,6 +5393,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-03-classic-first-touch",
-  "documentation_version": "experimental-2026-12-03-classic-first-touch"
+  "runtime_version": "experimental-2026-12-03-classic-native-density-tissue",
+  "documentation_version": "experimental-2026-12-03-classic-native-density-tissue"
 }

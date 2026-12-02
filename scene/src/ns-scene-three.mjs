@@ -766,7 +766,7 @@ export const RAW_OUTLINE = Object.freeze({ alpha: Object.freeze([RAW_INK.alpha, 
 export const FACE_EDGE_INK = Object.freeze({ on: true, muscles: Object.freeze(['orbicularis-oculi-palpebral', 'orbicularis-oris']) });
 const faceEdgeOutline = id => { if (!FACE_EDGE_INK.on) return false; const m = faceMuscleOf(id); return Boolean(m && FACE_EDGE_INK.muscles.includes(m.name)); };
 /** 20 November 2026 (the raw look): the tendon white's weight cut (patchMuscleLookShaders tendonCut). */
-export const RAW_TENDON_CUT = Object.freeze([0.55, 0.9]);
+export const RAW_TENDON_CUT = MUSCLE_LOOK.tendonCut;
 /** The bones' colour: the raw look's ivory (the reference pictures' RGB 232, 224, 205), else MATERIAL.bone. */
 export const BONE_COLOUR = BODY_STYLE === 'raw' ? RAW_LOOK.bone : MATERIAL.bone;
 // 19 November 2026 (the body and the mirror body were drawn at much too low a resolution; they have to be much
@@ -4682,19 +4682,65 @@ export const MUSCLE_LOOK_HOOKS = Object.freeze({
 // smoothstep(lo, hi): the faint, wide part of the estimate (a sheet's thin aponeurotic border, weights well under hi)
 // stays muscle-coloured, the true ends on bone, the finger and toe tendons (DIGIT_TENDONS, weight 1) and the digit
 // sleeves (0.85) stay white.
-export function patchMuscleLookShaders(vertexShader, fragmentShader, tendonCut = null) {
+export function patchMuscleLookShaders(vertexShader, fragmentShader, tendonCut = null, compact = false) {
   if (typeof vertexShader !== 'string' || typeof fragmentShader !== 'string') return null;
   const H = MUSCLE_LOOK_HOOKS;
   if (!vertexShader.includes(H.vertex) || !fragmentShader.includes(H.color) || !fragmentShader.includes(H.roughness) || !fragmentShader.includes(H.normal) || !fragmentShader.includes(H.light)
     || !fragmentShader.includes('uniform vec3 emissive') || !fragmentShader.includes('vViewPosition') || !fragmentShader.includes('reflectedLight')) return null;
   const vs = 'attribute float nsTendon;\nvarying float vNsTendon;\nvarying vec3 vNsFib;\n#ifdef NS_FIBRE_REST\nattribute vec3 nsRest;\n#endif\n' +
     vertexShader.replace(H.vertex, `${H.vertex}\n\tvNsTendon = nsTendon;\n#ifdef NS_FIBRE_REST\n\tvNsFib = nsRest;\n#else\n\tvNsFib = position;\n#endif`);
+  const specimen = Array.isArray(tendonCut);
+  const compactSpecimen = specimen && compact;
   const color = `${H.color}
 	float nsMGlow = smoothstep( 0.02, 0.2, max( emissive.r, max( emissive.g, emissive.b ) ) );
 	float nsMTd = ${Array.isArray(tendonCut) ? `smoothstep( ${glslFloat(tendonCut[0])}, ${glslFloat(tendonCut[1])}, vNsTendon )` : 'clamp( vNsTendon, 0.0, 1.0 )'} * nsMuscleTendon.a * ( 1.0 - 0.5 * nsMGlow );
 	nsMTd *= 1.0 - smoothstep( ${glslFloat(MUSCLE_TENDON_FADE.fullM)}, ${glslFloat(MUSCLE_TENDON_FADE.noneM)}, length( fwidth( vViewPosition ) ) );
 	float nsFh = 0.0;
-	if ( nsFibre.w > 0.0 && nsMuscleFibre.x > 0.0 ) {
+	${compactSpecimen ? `
+    #ifdef NS_SPECIMEN_PAD
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.57, 0.435, 0.25), 0.92 * (1.0 - nsMGlow));
+      nsMTd = 0.0;
+    #endif
+    ` : specimen ? `
+    float nsFascia = 0.0;
+    // Atlas millimetres at rest stay attached to the posed muscle. The display
+    // grain follows its estimated long axis. It is not a measured fibre map.
+    if (nsFibre.w > 0.0) {
+      vec3 axis = nsFibre.xyz;
+      vec3 u = normalize(cross(axis, abs(axis.y) < 0.9 ? vec3(0,1,0) : vec3(1,0,0)));
+      vec3 v = cross(axis, u);
+      vec2 crossMm = vec2(dot(vNsFib,u), dot(vNsFib,v));
+      float alongMm = dot(vNsFib,axis);
+      float veil = nsVNoise(vec3(crossMm * 0.063, alongMm * 0.024));
+      float bundles = nsVNoise(vec3(crossMm * 0.43 + veil, alongMm * 0.041));
+      float footprint = length(fwidth(crossMm));
+      float visible = 1.0 - smoothstep(1.2, 5.4, footprint);
+      float quiet = 1.0 - nsMGlow;
+      float fibre = bundles - 0.5;
+      if (nsSpecimenMapReady > 0.5) {
+        // Two cylindrical projections cover a round belly without a UV seam.
+        // Surface derivatives choose the projection with more resolved width.
+        vec2 widths = abs(dFdx(crossMm)) + abs(dFdy(crossMm));
+        vec2 projected = clamp(widths, vec2(0.001), vec2(4.0));
+        float share = projected.x / (projected.x + projected.y);
+        vec2 q = vec2(crossMm.x / 30.0 + veil * 0.032, alongMm / 61.0);
+        vec2 r = vec2(crossMm.y / 30.0 - veil * 0.028, alongMm / 61.0 + 0.31);
+        float fine = mix(texture2D(nsSpecimenMap, r).r, texture2D(nsSpecimenMap, q).r, share);
+        fibre += (fine - 0.5) * 0.82;
+      }
+      nsFascia = smoothstep(0.52, 0.88, veil + 0.14 * fibre * visible) * quiet;
+      float marbling = 1.0 + quiet * (0.18 * (veil - 0.5) + 0.29 * fibre * visible);
+      diffuseColor.rgb *= marbling;
+      diffuseColor.rgb = mix(diffuseColor.rgb, nsMuscleTendon.rgb, nsFascia * (0.075 + 0.12 * vNsTendon));
+      nsFh = 0.00019 * fibre * visible * quiet * (1.0 - 0.72 * nsMTd);
+    }
+    #ifdef NS_SPECIMEN_PAD
+      float lobe = nsVNoise(vNsFib * 0.32);
+      vec3 pad = mix(vec3(0.46,0.32,0.16), vec3(0.68,0.55,0.34), lobe);
+      diffuseColor.rgb = mix(diffuseColor.rgb, pad, 0.92 * (1.0 - nsMGlow));
+      nsMTd = 0.0; nsFh = 0.0; nsFascia = 0.0;
+    #endif
+    ` : `if ( nsFibre.w > 0.0 && nsMuscleFibre.x > 0.0 ) {
 		vec3 nsFa = nsFibre.xyz;
 		vec3 nsFu = normalize( cross( nsFa, abs( nsFa.y ) < 0.9 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ) ) );
 		vec3 nsFv = cross( nsFa, nsFu );
@@ -4704,16 +4750,17 @@ export function patchMuscleLookShaders(vertexShader, fragmentShader, tendonCut =
 		float nsFfade = ( 1.0 - smoothstep( nsMuscleFibre.z, 2.5 * nsMuscleFibre.z, length( fwidth( nsFc ) ) ) ) * ( 1.0 - nsMTd ) * ( 1.0 - nsMGlow );
 		diffuseColor.rgb *= 1.0 + nsMuscleFibre.x * ( nsFn * 2.0 - 1.0 ) * nsFfade;
 		nsFh = nsMuscleFibre.w * nsFn * nsFfade;
-	}
+	}`}
 	diffuseColor.rgb = mix( diffuseColor.rgb, nsMuscleTendon.rgb, nsMTd );`;
   const rough = `${H.roughness}
 	roughnessFactor = max( 0.2, roughnessFactor - nsMuscleShade.w * nsMTd );`;
-  const bump = `if ( nsFibre.w > 0.0 && nsMuscleFibre.w > 0.0 ) {
+  const bump = `if ( nsFibre.w > 0.0 ${specimen ? '' : '&& nsMuscleFibre.w > 0.0'} ) {
 		vec3 nsSx = dFdx( - vViewPosition ), nsSy = dFdy( - vViewPosition );
 		vec3 nsR1 = cross( nsSy, normal ), nsR2 = cross( normal, nsSx );
 		float nsDet = dot( nsSx, nsR1 );
 		vec3 nsGrad = sign( nsDet ) * ( dFdx( nsFh ) * nsR1 + dFdy( nsFh ) * nsR2 );
-		normal = normalize( abs( nsDet ) * normal - nsGrad );
+		vec3 nsTilt = nsGrad / max(abs(nsDet), 1e-15);
+		normal = normalize(normal - nsTilt * min(1.0, 0.28 / max(length(nsTilt), 1e-6)));
 	}
 	${H.normal}`;
   const light = `{
@@ -4725,9 +4772,9 @@ export function patchMuscleLookShaders(vertexShader, fragmentShader, tendonCut =
 		reflectedLight.directSpecular *= nsMSh; reflectedLight.indirectSpecular *= nsMSh;
 	}
 	${H.light}`;
-  const fs = 'uniform vec4 nsMuscleTendon;\nuniform vec4 nsMuscleShade;\nuniform vec4 nsMuscleScatter;\nuniform vec4 nsMuscleSheen;\nuniform vec4 nsMuscleFibre;\nuniform vec4 nsFibre;\n' +
-    'varying float vNsTendon;\nvarying vec3 vNsFib;\n' + MUSCLE_FIBRE_NOISE_GLSL +
-    fragmentShader.replace(H.color, color).replace(H.roughness, rough).replace(H.normal, bump).replace(H.light, light);
+  const fs = (specimen && !compactSpecimen ? 'uniform sampler2D nsSpecimenMap;\nuniform float nsSpecimenMapReady;\n' : '') + 'uniform vec4 nsMuscleTendon;\nuniform vec4 nsMuscleShade;\nuniform vec4 nsMuscleScatter;\nuniform vec4 nsMuscleSheen;\nuniform vec4 nsMuscleFibre;\nuniform vec4 nsFibre;\n' +
+    'varying float vNsTendon;\nvarying vec3 vNsFib;\n' + (compactSpecimen ? '' : MUSCLE_FIBRE_NOISE_GLSL) +
+    fragmentShader.replace(H.color, color).replace(H.roughness, rough).replace(H.normal, compactSpecimen ? H.normal : bump).replace(H.light, light);
   return { vertexShader: vs, fragmentShader: fs };
 }
 
@@ -7119,6 +7166,17 @@ export function createScene({
   // Every muscle material (your body, its in-place head twin, the mirror body, the left game arm and its mirror twin)
   // takes this patch, so all three items show the same tissue light, tendon ends and outline creases.
   const muscleLook = { applied: null, materials: 0 };
+  const fibreMap = { value: null }, fibreMapReady = { value: 0 };
+  const compactMuscle = compactGraphics || handheldDisplay;
+  const detailedMuscle = BODY_STYLE === 'raw' && !compactMuscle && !renderer.isCanvasSceneRenderer;
+  if (detailedMuscle && typeof THREE.TextureLoader === 'function') {
+    const url = new URL('../assets/specimen-fibres.webp', import.meta.url);
+    const image = new THREE.TextureLoader().load(url.href, () => { fibreMapReady.value = 1; }, undefined, () => { fibreMapReady.value = 0; });
+    image.wrapS = image.wrapT = THREE.RepeatWrapping;
+    image.minFilter = THREE.LinearMipmapLinearFilter;
+    image.anisotropy = Math.min(4, renderer.capabilities?.getMaxAnisotropy?.() || 1);
+    fibreMap.value = keep(image); // A single mipmapped linear-data texture for every muscle.
+  }
   const muscleLookUniforms = {
     nsMuscleTendon: { value: new THREE.Vector4(MUSCLE_LOOK.tendon[0], MUSCLE_LOOK.tendon[1], MUSCLE_LOOK.tendon[2], MUSCLE_LOOK.tendonMix) },
     nsMuscleShade: { value: new THREE.Vector4(MUSCLE_LOOK.creaseStrength, MUSCLE_LOOK.creasePower, MUSCLE_LOOK.scatterStrength, MUSCLE_LOOK.tendonRoughnessDrop) },
@@ -7161,10 +7219,11 @@ export function createScene({
     });
   };
   const muscleLookPatch = m => {
+    if (detailedMuscle) m.defines = { ...(m.defines || {}), NS_FIBRE_REST: '' };
     if (SIMPLE_LOOK) return plainPatch(m, 'muscle');
     muscleLook.materials++;
     return composePatch(m, 'ns-muscle-look-r558', shader => {
-      const p = patchMuscleLookShaders(shader.vertexShader, shader.fragmentShader, BODY_STYLE === 'raw' ? RAW_TENDON_CUT : null);
+      const p = patchMuscleLookShaders(shader.vertexShader, shader.fragmentShader, BODY_STYLE === 'raw' ? RAW_TENDON_CUT : null, compactMuscle);
       muscleLook.applied = p !== null && muscleLook.applied !== false;
       if (!p) return;
       shader.vertexShader = p.vertexShader; shader.fragmentShader = p.fragmentShader;
@@ -7173,6 +7232,8 @@ export function createScene({
       shader.uniforms.nsMuscleScatter = muscleLookUniforms.nsMuscleScatter;
       shader.uniforms.nsMuscleSheen = muscleLookUniforms.nsMuscleSheen;
       shader.uniforms.nsMuscleFibre = muscleLookUniforms.nsMuscleFibre;
+      shader.uniforms.nsSpecimenMap = fibreMap;
+      shader.uniforms.nsSpecimenMapReady = fibreMapReady;
       shader.uniforms.nsFibre = (m.userData && m.userData.nsFibre) || noFibre;
     });
   };
@@ -7338,6 +7399,10 @@ export function createScene({
   };
   // 18 November 2026 (package BULK, ns-body DIGIT_PADS): the soft-tissue sleeves round the phalanges are drawn in the
   // white tendon tone all over (a sheath, pads and pulp, not a muscle belly); the stack's tendon estimate leaves them so.
+  // The soft digit pads are separate from the tendons that pass them.
+  const markPad = (material, pad) => {
+    if (BODY_STYLE === 'raw' && pad) material.defines = { ...material.defines, NS_SPECIMEN_PAD: '' };
+  };
   const SOFT_TISSUE_TONE = 0.85, softTissueGeos = new WeakSet();
   const softTissueTone = geo => { const a = tendonAttr(geo); if (!a) return; a.array.fill(SOFT_TISSUE_TONE); a.needsUpdate = true; softTissueGeos.add(geo); };
   const writeTendon = (geo, rest, full, id = null) => {
@@ -7388,9 +7453,14 @@ export function createScene({
     // muscle draws its GROUP's tone (ns-colors MUSCLE_GROUPS / MUSCLE_GROUP_TONES) with a small step of its own.
     // (and its own lightness step among the muscles it touches, muscleTones.steps)
     // (section 188: and its warm step, muscleTones.steps.warm)
-    if (BODY_STYLE === 'raw') return NsColors.muscleGroupBaseInto(NsColors.muscleGroupOf(muscleSourceNameOf(id)), key, typeof bodyMuscleLayer === 'function' ? bodyMuscleLayer(id) : bodyStackLevel(id), out,
-      undefined, undefined, muscleTones.steps && muscleTones.steps.has(key) ? muscleTones.steps.get(key) : null, undefined,
-      muscleTones.steps && muscleTones.steps.warm && muscleTones.steps.warm.has(key) ? muscleTones.steps.warm.get(key) : 0);
+    if (BODY_STYLE === 'raw') {
+      const group = NsColors.muscleGroupOf(muscleSourceNameOf(id));
+      const layer = typeof bodyMuscleLayer === 'function' ? bodyMuscleLayer(id) : bodyStackLevel(id);
+      const steps = muscleTones.steps;
+      NsColors.muscleGroupBaseInto(group, key, layer, out, undefined, undefined,
+        steps?.get(key) ?? null, undefined, steps?.warm?.get(key) ?? 0);
+      return NsColors.specimenMuscleColorInto(group, out);
+    }
     const t = muscleTones.byKey && muscleTones.byKey.has(key) ? muscleTones.byKey.get(key) : muscleToneFallback(key);
     // R558: the storey shade follows the full 226-muscle classification (ns-body bodyMuscleLayer: catalogue + the merged
     // supplement tables), not only the muscles the stack lifts, so every deeper muscle reads a little darker.
@@ -7511,7 +7581,7 @@ export function createScene({
    * attributes ('o' your own body and arm, 'm' the mirror twins, 'p' the in-place head twins), because a muscle and
    * its twins share one geometry and each needs a row of its own there. Call it once the mesh's material has all its
    * render state (transparent, defines, patches) and the mesh its userData. Returns whether the mesh is shared. */
-  function shareMuscle(mesh, set) {
+  function shareMuscle(mesh, set, skinFamily) {
     if (!muscleShare.ok || !mesh || !mesh.material || Array.isArray(mesh.material) || !mesh.geometry) return false;
     if (!mesh.userData) mesh.userData = {};
     if (mesh.userData.nsShade) return false;
@@ -7519,7 +7589,9 @@ export function createScene({
     const A = `nsS${set}A`, B = `nsS${set}B`, C = `nsS${set}C`;
     // Two meshes of one set on one geometry would need the same attribute names: the second keeps its own material.
     if (!full.attributes || full.attributes[A] || !holder.color || !holder.emissive) { muscleShare.skipped++; return false; }
-    const key = `${set}|${typeof holder.customProgramCacheKey === 'function' ? holder.customProgramCacheKey() : ''}|${shareSignature(holder)}`;
+    // The arm and body have different GPU skinning attributes. Their holders must remain separate
+    // even when the same resting fibre map, draw pass and transparency are used for both.
+    const key = `${skinFamily}|${set}|${typeof holder.customProgramCacheKey === 'function' ? holder.customProgramCacheKey() : ''}|${shareSignature(holder)}`;
     let cls = muscleShare.classes.get(key);
     if (!cls) {
       const made = { set, material: holder, members: [], on: true, failed: null, pendingOff: null, compiled: 0 };
@@ -7840,6 +7912,7 @@ export function createScene({
       depthTwin(mesh, armDepthMaterial, BODY_ORDER.arm - 0.5, armTwins);
       // R5-scene (D19): the mirror twin shares the CPU-skinned buffers (skinned once for both bodies).
       const tw = haloHost(new THREE.Mesh(geo, mirrorMuscleMaterial()), true);
+      markPad(mat, m.softTissue); markPad(tw.material, m.softTissue);
       setMuscleBase(mat, m.id); setMuscleBase(tw.material, m.id); // R558: its own tone and storey shade
       tw.material.defines = { ...(tw.material.defines || {}), NS_FIBRE_REST: '' };
       tw.material.userData.nsFibre = armFibre;
@@ -7877,7 +7950,7 @@ export function createScene({
         id: typeof m.id === 'string' ? m.id : null, restBase: m.positions, indices: m.indices, lifted: null
       });
       mesh.userData.elementId = typeof m.id === 'string' ? m.id : null;
-      shareMuscle(mesh, 'o'); shareMuscle(tw, 'm'); // R558 (performance): one material per class of muscle
+      shareMuscle(mesh, 'o', 'arm'); shareMuscle(tw, 'm', 'arm'); // R558 (performance): one material per class of muscle
       armSkinPrepare(muscles[muscles.length - 1]); // 18 November 2026 (performance): skinned on the graphics card (last patch)
     }
   }
@@ -11085,8 +11158,10 @@ export function createScene({
       const trunk = !face && (part === 'torso' || part === 'neck');
       if (kind === 'muscle') {
         material = keep(new THREE.MeshStandardMaterial({ color: MATERIAL.muscleBase, roughness: MUSCLE_LOOK.roughness, metalness: 0 }));
+        if (detailedMuscle) geo.setAttribute('nsRest', new THREE.BufferAttribute(geo.attributes.position.array, 3));
         tendonAttr(geo); // R558: tendon ends, written by setBodyLift
         if (entry.soft_tissue === true) softTissueTone(geo); // package BULK: a digit pad
+        markPad(material, entry.soft_tissue);
         setMuscleBase(material, id);
         depthLift(geo, material, id); // 18 November: the depth preference round rectus abdominis (ns-flesh BODY_DEPTH_PREFERENCE)
         material.userData.nsFibre = fibreUniform(geo.attributes.position.array, id);
@@ -11126,6 +11201,7 @@ export function createScene({
       // R5-scene (D19): the mirror twin (same geometry and pose matrix, opaque, head and face in place).
       {
         const tm = kind === 'muscle' ? setMuscleBase(mirrorMuscleMaterial(), id) : eyePart ? eyeMaterial(eyePart, true) : mirrorBoneMaterial;
+        if (kind === 'muscle') markPad(tm, entry.soft_tissue);
         if (kind === 'muscle' && geo.attributes.nsLift) tm.defines = { ...(tm.defines || {}), NS_DEPTH_LIFT: 1 };
         if (kind === 'muscle') { tm.userData.nsFibre = material.userData.nsFibre; tm.userData.nsSweep = material.userData.nsSweep; }
         if (kind === 'muscle') shadeMuscle(tm, MUSCLE_REST_DRIVE);
@@ -11167,7 +11243,7 @@ export function createScene({
         if (rec.inPlace) outline.register(rec.inPlace, { group: gFace });
       }
       // R558 (performance): one material per class of muscle (after every material above has its final state)
-      if (kind === 'muscle') { shareMuscle(rec.mesh, 'o'); if (rec.mirror) shareMuscle(rec.mirror, 'm'); if (rec.inPlace) shareMuscle(rec.inPlace, 'p'); }
+      if (kind === 'muscle') { shareMuscle(rec.mesh, 'o', 'body'); if (rec.mirror) shareMuscle(rec.mirror, 'm', 'body'); if (rec.inPlace) shareMuscle(rec.inPlace, 'p', 'body'); }
       body.push(rec);
       bodyById.set(id, rec);
       fastPick(rec.mesh); if (rec.mirror) fastPick(rec.mirror); if (rec.inPlace) fastPick(rec.inPlace); // R558: rigid body meshes
@@ -11543,6 +11619,10 @@ export function createScene({
     for (const [id, fr] of faceMove.recs) {
       const m = rig.meshes.get(id);
       if (!m) { faceMove.recs.delete(id); continue; }
+      if (fr.baseP && fr.geo.attributes.nsRest) {
+        fr.geo.attributes.nsRest.array = fr.baseP;
+        fr.geo.attributes.nsRest.needsUpdate = true;
+      }
       // the bounding sphere (shared by every twin) grows once to hold the largest movement, so culling stays right
       let max = 0;
       for (const sh of m.shapes.values()) { faceMove.entries += sh.idx.length; for (let j = 0; j < sh.d.length; j += 3) max = Math.max(max, Math.hypot(sh.d[j], sh.d[j + 1], sh.d[j + 2])); }

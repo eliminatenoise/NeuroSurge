@@ -441,10 +441,14 @@ are typical and simplified, laid by rule over this atlas. They are not traced fr
 
 ## 6. Not included
 
-- No fonts (the game uses the system font), no images, no audio, no analytics, no trackers and no remote resources.
+- The game uses the system font. It has no audio, analytics or trackers.
 - The reference images used by independent reviewers (section 1.1) are not included.
 - Files rejected during acquisition (section 1.3) are not included and are never loaded.
 - Development tests, test harnesses and acquisition evidence are not part of the player distribution.
+
+## Muscle surface texture
+
+The detailed desktop WebGL view uses an original, AI-generated fibre texture from the NeuroSurge Movement Mirror edition. It illustrates surface grain along the estimated muscle axis. On phones, tablets and the compact desktop view, the game draws the tissue colours without this texture. The anatomical mesh credits and licences above apply to their respective sources.
 
 ## Lite mesh decoder and game image
 

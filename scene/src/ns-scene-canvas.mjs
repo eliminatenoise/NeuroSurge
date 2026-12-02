@@ -1,3 +1,4 @@
+import { MUSCLE_LOOK } from './ns-colors.mjs';
 import { BRAIN_FLESH_LOOK } from './ns-brain-ink.mjs';
 import { brainGapCut } from './ns-brain-gap.mjs';
 // Software projection of the game's own Three.js geometry. The app keeps its camera,
@@ -88,6 +89,7 @@ function meshTopology(geometry, start, count, cells) {
 }
 
 const NO_UNIFORMS = Object.freeze({});
+const padTint = Object.freeze([0.57, 0.435, 0.25]);
 const FALLBACK_COLOR = Object.freeze({ r: 0.34, g: 0.4, b: 0.44 });
 // Stable draw order: opaque first, then by renderOrder, opaque near to far and transparent far to near.
 // (the original comparison, unchanged, now made once instead of on every frame)
@@ -796,6 +798,19 @@ export function createCanvasSceneRenderer({ THREE, canvas, handheldDisplay = fal
       const lambert = v3.dot(lightDirection);
       shade = 0.42 + 0.58 * Math.max(0, mat.side === THREE.DoubleSide ? Math.abs(lambert) : lambert);
     }
+    if (g.attributes.nsTendon && mat.userData?.nsMuscleBase) {
+      // These weights locate the game's atlas tendon ends. Suppress ivory on an activated
+      // surface so the selected muscle keeps its visible control colour.
+      const active = clamp(Math.max(mat.emissive?.r || 0, mat.emissive?.g || 0, mat.emissive?.b || 0) / 0.2, 0, 1);
+      const pad = mat.defines?.NS_SPECIMEN_PAD !== undefined;
+      const threshold = clamp((g.attributes.nsTendon.getX(v) - MUSCLE_LOOK.tendonCut[0]) / (MUSCLE_LOOK.tendonCut[1] - MUSCLE_LOOK.tendonCut[0]), 0, 1);
+      const mask = (pad ? 0.92 : threshold * threshold * (3 - 2 * threshold) * MUSCLE_LOOK.tendonMix) * (1 - active);
+      const tissue = pad ? padTint : MUSCLE_LOOK.tendon;
+      tmpTint.setRGB(color.r + (tissue[0] - color.r) * mask, color.g + (tissue[1] - color.g) * mask,
+        color.b + (tissue[2] - color.b) * mask);
+      tinted(faceRGB, 0, mat, tmpTint, tint, shade);
+      return true;
+    }
     if (vertexColors) {
       tmpTint.setRGB(vertexColors.getX(v) * tint.r, vertexColors.getY(v) * tint.g, vertexColors.getZ(v) * tint.b);
       tinted(faceRGB, 0, mat, color, tmpTint, shade);
@@ -862,7 +877,11 @@ export function createCanvasSceneRenderer({ THREE, canvas, handheldDisplay = fal
           hi = Math.min(end, group.start + group.count);
         pushJob(o, g, o.material[group.materialIndex], lo, hi - lo, matrix, tint, projectedSize, dist);
       }
-    } else pushJob(o, g, o.material, start, end - start, matrix, tint, projectedSize, dist);
+    } else {
+      // On WebGL loss, each muscle still owns its current tissue colour and activation
+      // even if its former GPU draw used a material shared across the skinning family.
+      pushJob(o, g, o.userData.nsShade || o.material, start, end - start, matrix, tint, projectedSize, dist);
+    }
   }
   function collect(o) {
     if (o.isDirectionalLight && o.intensity > lightPower) {
