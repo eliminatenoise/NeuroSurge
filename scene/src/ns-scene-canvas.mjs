@@ -503,6 +503,10 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
     drawOpacity = opacity;
     drawDepthTest = mat.depthTest !== false;
     drawDepthWrite = mat.depthWrite !== false;
+    if (mesh.userData.nsStrand) {
+      drawStrandCores(mesh, g, start, count);
+      return;
+    }
     if (mesh.isLine || mesh.isPoints) {
       drawPointsOrLines(mesh, g, start, count, deformed);
       return;
@@ -570,6 +574,38 @@ export function createCanvasSceneRenderer({ THREE, canvas }) {
         endA = endPrior;
         endPrior = a;
         prior = true;
+      }
+    }
+  }
+  // Compact drawing follows the same posed centre vertices as WebGL. The animated
+  // strips change shape each frame and cannot use the static surface simplifier.
+  function drawStrandCores(mesh, geometry, start, count) {
+    const { across, segments, indices } = mesh.userData.nsStrand;
+    const tint = geometry.attributes.color;
+    const first = start / indices, last = (start + count) / indices;
+    for (let strand = first; strand < last; strand++) {
+      const base = strand * (segments + 1) * across + (across - 1) / 2;
+      let previousVisible = false;
+      for (let row = 0; row <= segments; row++) {
+        const vertex = base + row * across;
+        position(mesh, geometry, vertex, false, pointXYZW, 0);
+        const visible = pointXYZW[3] > 0 && pointXYZW[2] >= -pointXYZW[3];
+        if (visible) {
+          toScreen(pointXYZW, 0, endB, 0);
+          if (previousVisible) {
+            const intensity = Math.max(tint.getX(vertex), tint.getY(vertex), tint.getZ(vertex));
+            if (intensity > 0.001) {
+              // Source colours contain the envelope; separate hue and coverage for the 2D blend.
+              drawOpacity = Math.min(1, intensity);
+              flatRGB[0] = byte(tint.getX(vertex) / intensity);
+              flatRGB[1] = byte(tint.getY(vertex) / intensity);
+              flatRGB[2] = byte(tint.getZ(vertex) / intensity);
+              segment(endA, endB);
+            }
+          }
+          endA.set(endB);
+        }
+        previousVisible = visible;
       }
     }
   }

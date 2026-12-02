@@ -179,8 +179,9 @@ import {
   shudderGlsl, powerUpEnvelope, powerUpBlink
 } from './ns-colors.mjs';
 // 18 November (MAP): the links between an area and its body part (looked at, switched on, named from a muscle).
-import { LINKS, linkPulsePhase, midlineCrossing, crossKnotWeight, LIGHT_BEAM, beamAcross, beamAlong, beamHalfWidth, extentAlong, beamShare, beamShareAt, beamKeySeen, beamHalfCapM } from './ns-links.mjs';
+import { LINKS, linkPulsePhase, midlineCrossing, crossKnotWeight, LIGHT_BEAM, beamAlong, beamShare, beamShareAt, beamKeySeen } from './ns-links.mjs';
 
+import { STRAND, strandPath, strandSeed, surfaceContact } from './ns-activation-strand.mjs';
 import * as NsText from './ns-text.mjs';
 // R5-scene: the fluorescent glow variant of the shared ramp (R5-access; feature-detected: glowColor / glowIntensity / GLOW).
 import * as NsColors from './ns-colors.mjs';
@@ -7657,20 +7658,17 @@ export function createScene({
   // the glass and the areas covered them and the line from a key to the mirror body could not be seen at all.
   const glowMirror = makeRibbonMesh('ns-glow links (brain area -> the mirror body)', BODY_ORDER.arm + 2.5);
 
-  // 19 November 2026 (ns-links LIGHT_BEAM): the light beams, one buffer for your body and one for the mirror body, in
-  // the ribbons' places in the drawing order. A beam is a camera-facing strip of LIGHT_BEAM.segments by the samples of
-  // LIGHT_BEAM.across; its points and colours are written by emitBeam each frame a link shows.
-  const beamVerts = (LIGHT_BEAM.segments + 1) * LIGHT_BEAM.across.length;
-  const beamIdxPer = LIGHT_BEAM.segments * (LIGHT_BEAM.across.length - 1) * 6;
-  function makeBeamMesh(name, order) {
-    const cap = LIGHT_BEAM.maxBeams * beamVerts;
-    const pos = new Float32Array(3 * cap), col = new Float32Array(4 * cap);
-    const idx = new Uint32Array(LIGHT_BEAM.maxBeams * beamIdxPer);
-    const A = LIGHT_BEAM.across.length;
+  // Active connections and the limb-selection flash have different cross sections.
+  // Reuse one indexed strip per body and effect and upload only the occupied rows.
+  function makeBeamMesh(name, order, layout, capacity) {
+    const A = layout.across.length, segments = layout.segments;
+    const verts = (segments + 1) * A, idxPer = segments * (A - 1) * 6;
+    const pos = new Float32Array(3 * capacity * verts), col = new Float32Array(4 * capacity * verts);
+    const idx = new Uint32Array(capacity * idxPer);
     let k = 0;
-    for (let r = 0; r < LIGHT_BEAM.maxBeams; r++) {
-      const o = r * beamVerts;
-      for (let i = 0; i < LIGHT_BEAM.segments; i++) for (let j = 0; j + 1 < A; j++) {
+    for (let r = 0; r < capacity; r++) {
+      const o = r * verts;
+      for (let i = 0; i < segments; i++) for (let j = 0; j + 1 < A; j++) {
         const a = o + i * A + j, b = a + 1, c = a + A, d = c + 1;
         idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
       }
@@ -7697,11 +7695,14 @@ export function createScene({
     mesh.matrixAutoUpdate = false;
     mesh.visible = false;
     mesh.userData.nsGlow = { target: order > BODY_ORDER.arm + 2.2 ? 'mirror' : 'player', regionId: null, regionIds: [], muscles: [], intensity: 0, beam: true };
+    if (layout === STRAND) mesh.userData.nsStrand = { across: A, segments, indices: idxPer };
     scene.add(mesh);
-    return { mesh, pos, col, pa, ca, n: 0, verts: beamVerts, idxPer: beamIdxPer };
+    return { mesh, pos, col, pa, ca, n: 0, verts, idxPer, capacity };
   }
-  const beamOwn = makeBeamMesh('ns-light beams (motor area -> your muscles; a picture of the simulation, not a nerve)', BODY_ORDER.arm + 2);
-  const beamMirror = makeBeamMesh('ns-light beams (motor area -> the mirror body)', BODY_ORDER.arm + 2.5);
+  const beamOwn = makeBeamMesh('ns-activation strands (player)', BODY_ORDER.arm + 2, STRAND, LIGHT_BEAM.maxBeams);
+  const beamMirror = makeBeamMesh('ns-activation strands (mirror)', BODY_ORDER.arm + 2.5, STRAND, LIGHT_BEAM.maxBeams);
+  const flashOwn = makeBeamMesh('ns-limb selection (player)', BODY_ORDER.arm + 2, LIGHT_BEAM, 2);
+  const flashMirror = makeBeamMesh('ns-limb selection (mirror)', BODY_ORDER.arm + 2.5, LIGHT_BEAM, 2);
 
   const onLost = e => {
     e.preventDefault();
@@ -9730,6 +9731,7 @@ export function createScene({
         for (const mesh of region.fillMeshes || []) tag(mesh, 'brain-region-fill', null, false, null, region.id);
       }
       tag(glowOwn.mesh, 'own-glow-link'); tag(glowMirror.mesh, 'mirror-glow-link'); tag(beamOwn.mesh, 'own-glow-link'); tag(beamMirror.mesh, 'mirror-glow-link');
+      tag(flashOwn.mesh, 'own-glow-link'); tag(flashMirror.mesh, 'mirror-glow-link');
       for (const target of ['brain', 'mirror']) {
         const rig = arrowSets[target] && arrowSets[target].rig;
         if (rig && rig.arrows) for (const dir of ARROW_DIRS) if (rig.arrows[dir]) tag(rig.arrows[dir].mesh, `${target}-orbit-arrow-${dir}`);
@@ -16044,9 +16046,10 @@ export function createScene({
   /* ---- 19 November 2026: the light beam (ns-links LIGHT_BEAM) --------------------------------------------------- */
   // Scratch (made once): the world points of the key and of one muscle, the beam's axes, a matrix.
   const beamKeyW = new Float64Array(3 * BEAM_KEY_POINTS), beamMusW = new Float64Array(3 * (BEAM_MUSCLE_POINTS + 2));
-  const beamA = [0, 0, 0], beamB = [0, 0, 0], beamDir = [0, 0, 0], beamSide = [0, 0, 0], beamExt = { lo: 0, hi: 0 };
+  const beamA = [0, 0, 0], beamB = [0, 0, 0];
+  const strandRoot = [0, 0, 0], strandTip = [0, 0, 0];
+  const strandPoints = new Float64Array(3 * (STRAND.segments + 1));
   const beamM = new THREE.Matrix4();
-  const beamS = new Float64Array(LIGHT_BEAM.segments + 1);
   /** Up to BEAM_MUSCLE_POINTS of a body muscle's own vertices, in its mesh's coordinates (made once per muscle). */
   function beamBodyPts(b) {
     if (b.beamPts !== undefined) return b.beamPts;
@@ -16099,78 +16102,68 @@ export function createScene({
     if (k) { beamA[0] = x / k; beamA[1] = y / k; beamA[2] = z / k; }
     return k;
   }
-  /** One cone of light from the key (beamKeyW, nk points, mean beamA) to the muscle (beamMusW, nm points, mean B) into
-   * buf: straight, facing the eye, as wide at each end as the key and the muscle are seen across it, and lying over
-   * both. level: the link's level; phase: the running band (NaN: none); tS: the rays' clock (NaN: still). */
-  function emitBeam(buf, nk, nm, B, level, phase, alphaMul, regionId, tS, share = 1) {
-    if (buf.n >= LIGHT_BEAM.maxBeams || nk < 1 || nm < 1) return false;
-    const rc = regionId ? areaRecord(regionId) : null;
-    const st = glowStyle(level), hue = rc ? rc.glowLinear : st.halo, k = st.intensity * alphaMul;
-    if (!(k > 0)) return false;
-    const A = beamA, cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-    let dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
-    const L = Math.hypot(dx, dy, dz);
-    if (!(L > 1e-4)) return false;
-    dx /= L; dy /= L; dz /= L;
-    beamDir[0] = dx; beamDir[1] = dy; beamDir[2] = dz;
-    // sideways: across the beam as seen from the eye (at the beam's middle)
-    const vx = (A[0] + B[0]) / 2 - cx, vy = (A[1] + B[1]) / 2 - cy, vz = (A[2] + B[2]) / 2 - cz;
-    let sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx;
-    const sL = Math.hypot(sx, sy, sz);
-    if (!(sL > 1e-9)) return false; // the beam points straight at the eye
-    sx /= sL; sy /= sL; sz /= sL;
-    beamSide[0] = sx; beamSide[1] = sy; beamSide[2] = sz;
-    // the key and the muscle, measured along the beam and across it
-    let e = extentAlong(beamKeyW, nk, A, beamDir, beamExt); const aHi = e.hi;
-    e = extentAlong(beamKeyW, nk, A, beamSide, beamExt); const aMid = (e.lo + e.hi) / 2, hwA = Math.min(LIGHT_BEAM.maxHalfM || Infinity, Math.max(LIGHT_BEAM.minHalfM, LIGHT_BEAM.tight * (e.hi - e.lo) / 2));
-    e = extentAlong(beamMusW, nm, B, beamDir, beamExt); const bLo = e.lo, bHi = e.hi;
-    e = extentAlong(beamMusW, nm, B, beamSide, beamExt); const bMid = (e.lo + e.hi) / 2, hwB = Math.min(LIGHT_BEAM.maxHalfM || Infinity, Math.max(LIGHT_BEAM.minHalfM, LIGHT_BEAM.tight * (e.hi - e.lo) / 2));
-    // along the beam from the key (t0) to the far edge of the muscle (t1), measured from A
-    // (from the MIDDLE of the key: light laid over the whole key spilled onto the areas beside it, and the lit key is
-    // bright by itself)
-    const t0 = 0, tA = Math.max(L * 0.02, Math.min(aHi, L * 0.4)), tB = Math.max(L + bLo, L * 0.6), t1 = L + bHi, Lt = t1 - t0;
-    if (!(Lt > 1e-4)) return false;
-    const sA = (tA - t0) / Lt, sB = (tB - t0) / Lt;
-    // samples: three steps over the key, three over the muscle, the rest between them
-    const nS = LIGHT_BEAM.segments, capN = 3;
-    for (let i = 0; i <= nS; i++) beamS[i] = i <= capN ? sA * i / capN : i >= nS - capN ? sB + (1 - sB) * (i - (nS - capN)) / capN : sA + (sB - sA) * (i - capN) / (nS - 2 * capN);
-    const AC = LIGHT_BEAM.across, nA = AC.length, o = buf.n * beamVerts;
-    const hull = glowHull, vi = camera.matrixWorldInverse, pm = camera.projectionMatrix;
-    // 22 November 2026 (LOOK2, LIGHT_BEAM.maxHalfPx): metres per CSS pixel at 1 m, and the view's forward axis
-    const cw = camera.matrixWorld.elements, fx = -cw[8], fy = -cw[9], fz = -cw[10];
-    const mPerPx1 = cssH > 0 && camera.isPerspectiveCamera ? 2 * Math.tan(camera.fov * Math.PI / 360) / cssH : NaN;
-    for (let i = 0; i <= nS; i++) {
-      const s = beamS[i], t = t0 + s * Lt;
-      const f = s <= sA ? 0 : s >= sB ? 1 : (s - sA) / Math.max(1e-9, sB - sA);
-      const off = aMid + (bMid - aMid) * f;
-      const px0 = A[0] + dx * t + sx * off, py0 = A[1] + dy * t + sy * off, pz0 = A[2] + dz * t + sz * off;
-      const hw = beamHalfCapM(beamHalfWidth(s, sA, sB, hwA, hwB), (px0 - cx) * fx + (py0 - cy) * fy + (pz0 - cz) * fz, mPerPx1);
-      const d = Math.hypot(px0 - cx, py0 - cy, pz0 - cz);
-      let along = d < GLOW_LINK.nearClipM ? 0 : beamAlong(s, sA, sB, phase) * k * beamShareAt(share, f);
-      if (along > 0 && hull) {
-        pv.set(px0, py0, pz0).applyMatrix4(vi);
-        if (pv.z < -camera.near) { pv.applyMatrix4(pm); if (hullSignedDistance(hull, (pv.x + 1) * 0.5 * cssW, (1 - pv.y) * 0.5 * cssH) <= 0) { along *= LIGHT_BEAM.overBrain; glowState.overSamples++; } }
+  function samplePoint(cloud, index, point) {
+    for (let k = 0; k < 3; k++) point[k] = cloud[3 * index + k];
+  }
+
+  // Draw one connected core between two sampled surfaces, with a soft edge on the same strip.
+  function emitStrand(buf, nk, nm, seed, age, hue, strength, phase, share) {
+    if (buf.n >= buf.capacity || !(strength > 0)) return false;
+    const eye = camera.position, cw = camera.matrixWorld.elements;
+    samplePoint(beamMusW, surfaceContact(beamMusW, nm, beamB, eye, seed), strandTip);
+    const pixel = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, cssH);
+    const midDepth = ((eye.x - (strandRoot[0] + strandTip[0])/2) * cw[8] +
+      (eye.y - (strandRoot[1] + strandTip[1])/2) * cw[9] +
+      (eye.z - (strandRoot[2] + strandTip[2])/2) * cw[10]);
+    const excursion = Math.min(0.115, Math.max(0.055, 7 * midDepth * pixel));
+    if (!strandPath(strandPoints, strandRoot, strandTip, seed, age, excursion)) return false;
+    const n = STRAND.segments, cols = STRAND.across.length, start = buf.n * buf.verts;
+    let halfAtKeyM = 0, halfAtMuscleM = 0;
+    for (let i = 0; i <= n; i++) {
+      const k = 3 * i, prev = 3 * Math.max(0, i - 1), next = 3 * Math.min(n, i + 1);
+      const x = strandPoints[k], y = strandPoints[k + 1], z = strandPoints[k + 2];
+      const vx = x - eye.x, vy = y - eye.y, vz = z - eye.z;
+      const tx = strandPoints[next] - strandPoints[prev], ty = strandPoints[next + 1] - strandPoints[prev + 1], tz = strandPoints[next + 2] - strandPoints[prev + 2];
+      let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx;
+      const length = Math.hypot(sx, sy, sz);
+      if (length < 1e-10) { sx = cw[0]; sy = cw[1]; sz = cw[2]; }
+      else { sx /= length; sy /= length; sz /= length; }
+      const depth = -(vx * cw[8] + vy * cw[9] + vz * cw[10]), u = i / n;
+      const halfWidth = Math.max(camera.near, depth) * pixel * LIGHT_BEAM.maxHalfPx;
+      if (i === 0) halfAtKeyM = halfWidth;
+      if (i === n) halfAtMuscleM = halfWidth;
+      let light = depth > camera.near ? strength * beamShareAt(share, u) * beamAlong(u, 0.02, 0.98, phase) : 0;
+      if (light > 0 && glowHull) {
+        pv.set(x, y, z).project(camera);
+        if (hullSignedDistance(glowHull, (pv.x + 1) * cssW / 2, (1 - pv.y) * cssH / 2) <= 0) { light *= LIGHT_BEAM.overBrain; glowState.overSamples++; }
       }
-      for (let j = 0; j < nA; j++) {
-        const r = AC[j], v = o + i * nA + j, ac = beamAcross(r, tS);
-        buf.pos[3 * v] = px0 + sx * r * hw; buf.pos[3 * v + 1] = py0 + sy * r * hw; buf.pos[3 * v + 2] = pz0 + sz * r * hw;
-        const w = ac.white, li = Math.max(0, Math.min(1, ac.light * along));
-        buf.col[4 * v] = (hue[0] + (1 - hue[0]) * w) * li; buf.col[4 * v + 1] = (hue[1] + (1 - hue[1]) * w) * li; buf.col[4 * v + 2] = (hue[2] + (1 - hue[2]) * w) * li;
-        buf.col[4 * v + 3] = LIGHT_BEAM.veil * li;
+      for (let j = 0; j < cols; j++) {
+        const v = start + i * cols + j, r = STRAND.across[j] * halfWidth, gain = light * STRAND.profile[j];
+        buf.pos[3 * v] = x + sx * r;
+        buf.pos[3 * v + 1] = y + sy * r;
+        buf.pos[3 * v + 2] = z + sz * r;
+        const white = STRAND.white[j];
+        for (let c = 0; c < 3; c++) buf.col[4 * v + c] = gain * (hue[c] + white * (1 - hue[c]));
+        buf.col[4 * v + 3] = Math.min(1, 0.53 * gain);
       }
     }
     buf.n++;
-    glowState.beamLast = { halfAtKeyM: hwA, halfAtMuscleM: hwB, lengthM: L, keyPoints: nk, musclePoints: nm }; // QA: the last cone's measures
+    glowState.beamLast = {
+      halfAtKeyM, halfAtMuscleM,
+      lengthM: Math.hypot(strandTip[0] - strandRoot[0], strandTip[1] - strandRoot[1], strandTip[2] - strandRoot[2]),
+      keyPoints: nk, musclePoints: nm, segments: n
+    };
     return true;
   }
   /** The beams of one lit (or looked-at) area: for each of its links, from the key of the link's movement to each
    * muscle that link drives, on the mirror body and (where the muscle is in the picture) on your own. Returns the
    * number of muscles reached. */
   const beamTargets = [];
-  function emitAreaBeams(regionId, e, env, phase, mirrorOn, tS) {
+  function emitAreaBeams(regionId, e, env, phase, mirrorOn, age) {
     const rec = e.rec;
     let reached = 0;
     brainGroup.updateMatrixWorld(true);
+    const ownPairs = new Map(), mirrorPairs = new Map();
     for (const link of e.links) {
       const key = (link.actionId && rec.keys && rec.keys.get(link.actionId)) || rec.wholeKey;
       if (!key) continue;
@@ -16181,6 +16174,13 @@ export function createScene({
       const keyBehind = !(pv.z < -camera.near);
       if (!keyBehind) pv.applyMatrix4(camera.projectionMatrix);
       if (!beamKeySeen(pv.x, pv.y, keyBehind)) { glowState.keyHidden = (glowState.keyHidden || 0) + 1; continue; }
+      const keyId = key === rec.wholeKey ? regionId : regionId + '|' + link.actionId;
+      const rootSeed = strandSeed(keyId);
+      samplePoint(beamKeyW, surfaceContact(beamKeyW, nk, beamA, camera.position, rootSeed), strandRoot);
+      const motionAge = !reducedMotion && !link.hover && Number.isFinite(age) ? age : 0;
+      const hue = areaRecord(regionId)?.glowLinear || glowStyle(link.level).halo;
+      if (!ownPairs.has(key)) { ownPairs.set(key, new Set()); mirrorPairs.set(key, new Set()); }
+      const own = ownPairs.get(key), mirror = mirrorPairs.get(key);
       // the muscles of this link, heaviest drive first
       beamTargets.length = 0;
       for (const bid in link.body) { const b = bodyById.get(bid); if (b && b.kind === 'muscle') beamTargets.push({ w: link.body[bid], b, m: null }); }
@@ -16196,25 +16196,30 @@ export function createScene({
       if (!beamTargets.length) continue;
       beamTargets.sort((p, q) => q.w - p.w);
       if (beamTargets.length > LIGHT_BEAM.maxPerArea) beamTargets.length = LIGHT_BEAM.maxPerArea;
-      const share = beamShare(beamTargets.length), lv = link.level;
+      const share = beamShare(beamTargets.length), intensity = glowStyle(link.level).intensity;
       const aBase = env * (link.hover ? LIGHT_BEAM.hoverAlpha / Math.max(1e-6, LINKS.hoverAlpha) : 1);
       let ownN = 0; // 22 November 2026 (LOOK2, LIGHT_BEAM.ownPerLink): cones to your own body for this link
       const ownMax = LIGHT_BEAM.ownPerLink > 0 ? LIGHT_BEAM.ownPerLink : Infinity;
       for (const tg of beamTargets) {
         reached++;
+        const target = tg.b || tg.m, targetId = tg.b ? tg.b.id : tg.m.id || tg.m.mesh.name;
+        const seed = rootSeed ^ strandSeed(String(targetId));
         // the mirror body
-        if (mirrorOn && (tg.m || tg.b.mirror)) {
+        if (mirrorOn && !mirror.has(target) && (tg.m || tg.b.mirror)) {
           const n = tg.m ? beamArmWorld(tg.m, true, beamB) : beamBodyWorld(tg.b, mirrorBodyGroup, beamB);
-          if (n) emitBeam(beamMirror, nk, n, beamB, lv, phase, aBase * GLOW_LINK.mirrorAlpha, regionId, tS, share);
+          if (n && emitStrand(beamMirror, nk, n, seed, motionAge, hue, intensity * aBase * GLOW_LINK.mirrorAlpha, phase, share)) mirror.add(target);
         }
         // your own body: only a muscle the view draws, in the picture and not right at the eye
         if ((GLOW_LINK.own === true || (GLOW_LINK.own === 'no-mirror' && !mirrorOn)) && ownN < ownMax) {
+          if (own.has(target)) { ownN++; continue; }
           const n = tg.m ? beamArmWorld(tg.m, false, beamB) : beamBodyWorld(tg.b, bodyGroup, beamB);
           if (!n) continue;
           if (tg.b && (!tg.b.mesh.visible || !(tg.b.face ? camState.headInPlace : firstPersonShareAt(beamB[0], beamB[1], beamB[2], tg.b.anatomicalPart === 'legs') >= FIRST_PERSON_BODY.pickFrom))) continue; // (20 November 2026: a mesh the eye view does not draw, EYE_COLLAR.hide, gets no beam)
           if (Math.hypot(beamB[0] - camera.position.x, beamB[1] - camera.position.y, beamB[2] - camera.position.z) < GLOW_LINK.minTargetM || !inPicture(beamB)) continue;
           // (one cone carries one cone's light: the share is for cones that leave the key together)
-          if (emitBeam(beamOwn, nk, n, beamB, lv, phase, aBase * LIGHT_BEAM.ownAlpha, regionId, tS, ownMax === 1 ? 1 : share)) ownN++;
+          if (emitStrand(beamOwn, nk, n, seed, motionAge, hue, intensity * aBase * LIGHT_BEAM.ownAlpha, phase, ownMax === 1 ? 1 : share)) {
+            own.add(target); ownN++;
+          }
         }
       }
     }
@@ -16272,7 +16277,7 @@ export function createScene({
   }
   /** One band of light from P0 to P1 (world), half widths w0 and w1 (m), into buf. */
   function emitFlashBand(buf, P0, P1, w0, w1, alpha) {
-    if (buf.n >= LIGHT_BEAM.maxBeams) return false;
+    if (buf.n >= buf.capacity) return false;
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
     let dx = P1[0] - P0[0], dy = P1[1] - P0[1], dz = P1[2] - P0[2];
     const L = Math.hypot(dx, dy, dz);
@@ -16283,7 +16288,7 @@ export function createScene({
     const sL = Math.hypot(sx, sy, sz);
     if (!(sL > 1e-9)) return false;
     sx /= sL; sy /= sL; sz /= sL;
-    const nS = LIGHT_BEAM.segments, AC = LIGHT_BEAM.across, nA = AC.length, o = buf.n * beamVerts, C = LIMB_FLASH.colour;
+    const nS = LIGHT_BEAM.segments, AC = LIGHT_BEAM.across, nA = AC.length, o = buf.n * buf.verts, C = LIMB_FLASH.colour;
     for (let i = 0; i <= nS; i++) {
       const s = i / nS, t = -0.08 + 1.16 * s; // a little past both ends, so two bands join over the joint
       const hw = w0 + (w1 - w0) * Math.min(1, Math.max(0, t));
@@ -16319,14 +16324,14 @@ export function createScene({
       if (recs.some(r => !r || !r.mesh.geometry.boundingSphere)) return;
       armGroup.updateMatrixWorld(true);
       // (the upper arm's band starts at the bone's upper end: its middle pushed back by its own radius toward the shoulder)
-      put(i => pv.copy(recs[i].mesh.geometry.boundingSphere.center).applyMatrix4(recs[i].mesh.matrix).applyMatrix4(armGroup.matrixWorld), beamOwn);
-      if (mirrorOn) put(i => pv.copy(recs[i].mesh.geometry.boundingSphere.center).applyMatrix4(recs[i].mesh.matrix).applyMatrix4(armGroup.matrix).applyMatrix4(mirrorArmGroup.matrixWorld), beamMirror);
+      put(i => pv.copy(recs[i].mesh.geometry.boundingSphere.center).applyMatrix4(recs[i].mesh.matrix).applyMatrix4(armGroup.matrixWorld), flashOwn);
+      if (mirrorOn) put(i => pv.copy(recs[i].mesh.geometry.boundingSphere.center).applyMatrix4(recs[i].mesh.matrix).applyMatrix4(armGroup.matrix).applyMatrix4(mirrorArmGroup.matrixWorld), flashMirror);
       return;
     }
     if (!F.ptsMm) return;
     const P = F.ptsMm;
-    put(i => pv.set(P[i][0], P[i][1], P[i][2]).applyMatrix4(bodyGroup.matrixWorld), beamOwn);
-    if (mirrorOn) put(i => pv.set(P[i][0], P[i][1], P[i][2]).applyMatrix4(mirrorBodyGroup.matrixWorld), beamMirror);
+    put(i => pv.set(P[i][0], P[i][1], P[i][2]).applyMatrix4(bodyGroup.matrixWorld), flashOwn);
+    if (mirrorOn) put(i => pv.set(P[i][0], P[i][1], P[i][2]).applyMatrix4(mirrorBodyGroup.matrixWorld), flashMirror);
   }
   // R558: the rims of active areas and driven muscles are set with their colours (applyRegionStyle, shadeMuscle).
   /** Per frame: eased link levels (ns-colors stepGlow), the rims of the linked areas and muscles, and the ribbons. */
@@ -16352,7 +16357,7 @@ export function createScene({
     // live play and QA step frames). A link that leaves the list is gone at once (it is below GLOW_LINK.minLevel then).
     glowState.eased.clear();
     glowOwn.n = 0; glowMirror.n = 0; beamOwn.n = 0; beamMirror.n = 0;
-    const beamT = reducedMotion ? NaN : nowMs() / 1000; // the rays' clock (still under reduced motion)
+    flashOwn.n = 0; flashMirror.n = 0;
     let rimMuscles = 0, rimAreas = 0, topLevel = 0, topRegion = null;
     const regionIds = [], targets = [];
     const phase = reducedMotion ? NaN : ((nowMs() / 1000) / GLOW_LINK.pulseS) % 1; // no travelling pulse under reduced motion
@@ -16396,9 +16401,8 @@ export function createScene({
       const puAge = powerUpNow() - powerUpArea(regionId).t0;
       const areaPhase = reducedMotion ? NaN : linkPulsePhase(puAge, { hover: e.hover, pulseS: GLOW_LINK.pulseS });
       env *= e.hover ? LINKS.hoverAlpha : powerUpBlink(puAge, { reduced: reducedMotion });
-      // 19 November 2026 (ns-links LIGHT_BEAM): cones of light, one from the movement's key to each muscle it drives,
-      // in place of the one curved line to the middle of a muscle group.
-      if (LIGHT_BEAM.on) { rimMuscles += emitAreaBeams(regionId, e, env, areaPhase, mirrorOn, beamT); continue; }
+      // The strand shares the area’s blink and pulse clock, and stays steady under reduced motion.
+      if (LIGHT_BEAM.on) { rimMuscles += emitAreaBeams(regionId, e, env, areaPhase, mirrorOn, puAge); continue; }
       pv.set(rec.markCentre[0], rec.markCentre[1], rec.markCentre[2]).applyMatrix4(brainGroup.matrixWorld);
       const a = [pv.x, pv.y, pv.z];
       // targets -> groups (part + side), weighted centres in the player's world. R558 (FIRST_PERSON_BODY): only muscles of
@@ -16466,10 +16470,12 @@ export function createScene({
     finishRibbons(glowMirror);
     finishRibbons(beamOwn);
     finishRibbons(beamMirror);
+    finishRibbons(flashOwn);
+    finishRibbons(flashMirror);
     for (const b of LIGHT_BEAM.on ? [beamOwn, beamMirror] : [glowOwn, glowMirror]) { const g = b.mesh.userData.nsGlow; g.regionId = b.n ? topRegion : null; g.regionIds = b.n ? regionIds.slice() : []; g.muscles = b.n ? [...new Set(targets)] : []; g.intensity = b.n ? Math.round(glowStyle(topLevel).intensity * 1000) / 1000 : 0; }
-    glowState.ribbons = glowOwn.n + beamOwn.n; glowState.mirrorRibbons = glowMirror.n + beamMirror.n; glowState.rimMuscles = rimMuscles; glowState.rimAreas = rimAreas;
+    glowState.ribbons = glowOwn.n + beamOwn.n + flashOwn.n; glowState.mirrorRibbons = glowMirror.n + beamMirror.n + flashMirror.n; glowState.rimMuscles = rimMuscles; glowState.rimAreas = rimAreas;
     // R5-access A7: a page flag while any link shows (the HUD text gets its darker backdrop, proposed-glow-text.css).
-    const flag = glowOwn.n + glowMirror.n + beamOwn.n + beamMirror.n > 0 ? 'on' : 'off';
+    const flag = glowOwn.n + glowMirror.n + beamOwn.n + beamMirror.n + flashOwn.n + flashMirror.n > 0 ? 'on' : 'off';
     if (flag !== glowFlag) { glowFlag = flag; try { if (doc && doc.documentElement && doc.documentElement.dataset) doc.documentElement.dataset.nsGlow = flag; } catch { /* a flag only */ } }
     // 19 November 2026 (BRAIN_PICK_TINT): the whole brain takes a faint light of the picked area's colour, eased.
     // 21 November 2026: the tint follows the LOOK: the area the look rests on gives it for as long as the look stays
@@ -16496,7 +16502,7 @@ export function createScene({
       halos: { built: haloState.built, shown: haloState.shown },
       // 21 November 2026 (ns-area-halo): the areas' halos now, the patch's state, the pick tint as written (one kept record)
       areaHalo: haloStats,
-      lineMode: GLOW_LINK.mode, beams: LIGHT_BEAM.on ? { own: beamOwn.n, mirror: beamMirror.n, last: glowState.beamLast || null, keyHidden: glowState.keyHidden || 0 } : null,
+      lineMode: GLOW_LINK.mode, beams: LIGHT_BEAM.on ? { own: beamOwn.n + flashOwn.n, mirror: beamMirror.n + flashMirror.n, strands: { player: beamOwn.n, mirror: beamMirror.n }, last: glowState.beamLast || null, segments: STRAND.segments, keyHidden: glowState.keyHidden || 0 } : null,
       // (20 November 2026, evening) the control marks asked for now (PART_GLOW: { 'limb:part': level }), for checks
       partGlows: { ...partGlow.want },
       // R558: the power-up charge (patch state, materials, starts taken, clock).

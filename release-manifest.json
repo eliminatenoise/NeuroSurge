@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-02-body-update-83-specimen-cortex",
+  "version": "experimental-2026-12-02-body-update-83-specimen-strand",
   "experimental": true,
-  "source": "In Classic Full and Lite, the exposed cerebral cortex has tan ridges and darker grooves. Arteries, veins and dural sinuses each have a distinct muted colour.",
+  "source": "In Classic Full and Lite, each visible connection from an active motor area to a muscle on the player or mirror body appears as one jagged line. With reduced motion enabled, the line follows the moving muscle without flickering.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -4041,9 +4041,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-e0428e0a561a3a9967ce03741f7103e1105d0e8e33892cbd02c687bf172df351.mjs",
-      "bytes": 3478370,
-      "sha256": "e0428e0a561a3a9967ce03741f7103e1105d0e8e33892cbd02c687bf172df351"
+      "path": "scene/example/play-5fd86c993adf7de73e2ea4fa63f185fdf6c3a2ac75aab493114de3a96295e17a.mjs",
+      "bytes": 3479463,
+      "sha256": "5fd86c993adf7de73e2ea4fa63f185fdf6c3a2ac75aab493114de3a96295e17a"
     },
     {
       "path": "scene/example/preview.css",
@@ -4053,7 +4053,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 83555,
-      "sha256": "73cbcf81d16c3c6d7b49cfac07595c196330af286a2691f3b50d1743a2c1c755"
+      "sha256": "52ff61f6aa1848599e845297aa891b06fa3f1cd1c4f7eff2a79e46b2c0db43c8"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4064,6 +4064,11 @@
       "path": "scene/src/ns-actions.mjs",
       "bytes": 249411,
       "sha256": "1e1dc01c0f2c4ebc0d417dfbc7751634acaa21882d329f3964611ff134743ac1"
+    },
+    {
+      "path": "scene/src/ns-activation-strand.mjs",
+      "bytes": 3134,
+      "sha256": "ffb2068c8453efecc035b80cc95cf08d99023bb5e4b406af08e9e2dda1693955"
     },
     {
       "path": "scene/src/ns-app.mjs",
@@ -4407,13 +4412,13 @@
     },
     {
       "path": "scene/src/ns-scene-canvas.mjs",
-      "bytes": 34216,
-      "sha256": "724061d1160ed86194c6dca3cd53a4a840270f3db0daf66b513b72fc1fc8566d"
+      "bytes": 35839,
+      "sha256": "04954a1120e65a398633c85db8a7b60d6889774e204938f22ae4ce98810c8b7f"
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1431347,
-      "sha256": "01b08be93cb9e461df1810ea1a900911a9ed4eac9ba4cda73dad75f1781a5219"
+      "bytes": 1430639,
+      "sha256": "8bce7f542fdc808528e39429ff6a3e610f9e143b800e885dceb9a60348e9934d"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4449,6 +4454,11 @@
       "path": "tests/abyss.test.mjs",
       "bytes": 18366,
       "sha256": "729a57dd2a20f477728da8223f4d8f08575126102ab9ee111e1448d0303d04e6"
+    },
+    {
+      "path": "tests/activation-strand.test.mjs",
+      "bytes": 1376,
+      "sha256": "c99016a4385ef5f9cf33062dc512f3cb6059531324d2607fbd587ad498565a5a"
     },
     {
       "path": "tests/activity-effect.test.mjs",
@@ -5272,8 +5282,8 @@
     },
     {
       "path": "tools/browser-startup/sources.json",
-      "bytes": 8799,
-      "sha256": "20ede6336d22081fb2d9dee15537a02340e7b7da6cb0c4424570407c19d6ede4"
+      "bytes": 8909,
+      "sha256": "01c0549ced956d6c432827ee9b3b743289509a4a750cd2acfeb4be7d59bd67ba"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5373,6 +5383,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-02-body-update-83-specimen-cortex",
+  "runtime_version": "experimental-2026-12-02-body-update-83-specimen-strand",
   "documentation_version": "repository-method-guides-20261202"
 }
