@@ -1,0 +1,71 @@
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json",
+  "version": "1.0",
+  "name": "NeuroSurge",
+  "description": "Open the Full or Lite game in a browser. A separate Movement mirror preview can use a camera. The release manifest lists the files in the classic game.",
+  "url": "https://eliminatenoise.github.io/NeuroSurge/",
+  "isPartOf": {
+    "@id": "https://eliminatenoise.github.io/NeuroTranslation/projects/catalog.json"
+  },
+  "isBasedOn": "https://github.com/eliminatenoise/NeuroSurge",
+  "isAccessibleForFree": true,
+  "conditionsOfAccess": "Use HTTP GET without signing in. Check the linked credits before reusing a resource. The project dedicates its own material under CC0. Outside material retains its source terms.",
+  "license": "https://raw.githubusercontent.com/eliminatenoise/NeuroSurge/main/LICENSE",
+  "usageInfo": "https://raw.githubusercontent.com/eliminatenoise/NeuroSurge/main/CREDITS-AND-LICENCES.md",
+  "potentialAction": [
+    {
+      "@type": "ReadAction",
+      "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#full",
+      "identifier": "full",
+      "name": "Open Classic Full",
+      "description": "A browser runs the game from this page.",
+      "target": {
+        "@type": "EntryPoint",
+        "httpMethod": "GET",
+        "urlTemplate": "https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html",
+        "contentType": "text/html"
+      }
+    },
+    {
+      "@type": "ReadAction",
+      "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#lite",
+      "identifier": "lite",
+      "name": "Open Classic Lite",
+      "description": "This edition uses the same controls with smaller anatomy downloads.",
+      "target": {
+        "@type": "EntryPoint",
+        "httpMethod": "GET",
+        "urlTemplate": "https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=lite",
+        "contentType": "text/html"
+      }
+    },
+    {
+      "@type": "ReadAction",
+      "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#camera",
+      "identifier": "camera",
+      "name": "Open Movement mirror",
+      "description": "The separate camera preview lets a player select a tracked body landmark or replay a saved take. Opening the menu retrieves a page. The player chooses whether to use a camera.",
+      "target": {
+        "@type": "EntryPoint",
+        "httpMethod": "GET",
+        "urlTemplate": "https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/",
+        "contentType": "text/html"
+      }
+    },
+    {
+      "@type": "ReadAction",
+      "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#release-files",
+      "identifier": "release-files",
+      "name": "Check the files in the game release",
+      "description": "Read version and experimental, then find a file by path in files. Compare its bytes and sha256 with the downloaded file.",
+      "target": {
+        "@type": "EntryPoint",
+        "httpMethod": "GET",
+        "urlTemplate": "https://eliminatenoise.github.io/NeuroSurge/release-manifest.json",
+        "contentType": "application/json"
+      }
+    }
+  ]
+}

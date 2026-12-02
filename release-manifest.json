@@ -67,8 +67,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 4933,
-      "sha256": "32e371682c8752ec98ca2b631cfde2967917ac957cf7876faca2ba3db48681dc"
+      "bytes": 5036,
+      "sha256": "30a0e61696754612bbd27e38f94824f21a35d3984ff507b1b2237f29f7b654ab"
     },
     {
       "path": "START.html",
@@ -76,9 +76,14 @@
       "sha256": "de5df7199826e437aa25348efb9ed270535813e49530cc9e16587cfcd2b3621b"
     },
     {
+      "path": "agent-resources.json",
+      "bytes": 3241,
+      "sha256": "bd32ed81f03665b113f165f82bcae7edd90e0239348e027c9398c12730f59194"
+    },
+    {
       "path": "index.html",
-      "bytes": 4600,
-      "sha256": "b17764d44fbf1083e2bc50b20b0be3633b14898499243d08bcfbf7a4511b11da"
+      "bytes": 4763,
+      "sha256": "135b9685223cf1802941617f9243252408c2c47f7e71edbb65e7e7ad6df0b013"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",

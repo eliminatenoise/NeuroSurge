@@ -74,3 +74,5 @@ Each Movement mirror ZIP includes desktop launchers and the camera tracker for o
 [Camera forecast study](https://eliminatenoise.github.io/NeuroTranslation/previews/camera-forecast-study/)
 
 [![Open the NeuroSurge dashboard. The motor strip sits above the player and mirror bodies.](media/game-view.webp)](https://eliminatenoise.github.io/NeuroTranslation/projects/?project=neurosurge)
+
+[Machine-readable resources (JSON)](https://eliminatenoise.github.io/NeuroSurge/agent-resources.json)
