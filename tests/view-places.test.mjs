@@ -1,6 +1,6 @@
-// 27 November 2026 (READMOVE; a check of the places of 26 November, ns-bodymap ACTION_PLACES: cut once on the start
-// view's picture, after one press of the brain's "back" arrow 22 movements had no pixel left in the picture and 30 less
-// than a tenth of their area; after two, three could not be reached from any look; at the start view the area labels hid
+// 27 November 2026 (section 219; a check of the places of 26 November, ns-bodymap ACTION_PLACES: cut once on the start
+// view's picture, one press of the brain's "back" arrow left 22 movements without a pixel inside the picture and 30
+// below one tenth of their area; two presses put three out of reach of every look; at the start view the area labels hid
 // three places wholly). The places are fitted to the view in the game (ns-brain VIEW_PLACES, fitViewPlaces), each time
 // the brain's view settles after a change, the area labels' boxes left out; the left-arm dots move onto their places.
 // These are the rules, on the atlas brain with the game's own view matrices (source mm to clip space, read in the game
@@ -97,9 +97,9 @@ for (const [name, clip, labels] of [['the start view, the labels left out', STAR
   });
 }
 
-// 28 November 2026 (READMOVE; a check: after one press of "back" the toe areas lay mostly above the picture's top edge,
+// 28 November 2026 (section 219; a check: after one press of "back" the toe areas lay mostly above the picture's top edge,
 // and "Lift right toes" and "Lift left toes" showed 71 and 72 square px in the picture, the rest of each place past the
-// edge; the brief: no place under about 150 square px at 1600x900). Every place has VIEW_PLACES.seenPxMin in the
+// edge; the rule: no place under about 150 square px at 1600x900). Every place has VIEW_PLACES.seenPxMin in the
 // picture wherever its area has room for it there (0.8 of an equal share of its part in the picture), and the toes'
 // places can each be pointed at there.
 test('fitted to one press of "back": every place shows about 150 square px in the picture where its area has room, the toes\' among them', () => {
@@ -115,7 +115,7 @@ test('fitted to one press of "back": every place shows about 150 square px in th
   for (const id of ['rh_toes', 'lh_toes']) assert.ok(r.places.has(id), id);
 });
 
-// 28 November 2026 (READMOVE; a check: labels that stay moved after a movement fitted the places and the left-arm dots
+// 28 November 2026 (section 219; a check: labels that stay moved after a movement fitted the places and the left-arm dots
 // again with no input aimed at them, and the spots of some movements then named a neighbour). In the same view, a fit
 // for labels that moved keeps every area's places that still give each place its least share, a spot to point at and
 // about 150 square px in the picture, and the dots on them (ns-scene-three passes the places as fitted, `keep`).

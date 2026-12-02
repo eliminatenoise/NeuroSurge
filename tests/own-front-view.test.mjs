@@ -14,7 +14,7 @@ const DEG = Math.PI / 180;
 const back = (yawDeg, pitchDeg) => NC.eyeDollyBackM({ yaw: yawDeg * DEG, pitch: pitchDeg * DEG });
 
 test('the camera rides above and behind the eyes on the head, by the same amount at every look, without a jump anywhere', () => {
-  // 19 November 2026 (the owner: "whenever you look to the far side of any screen, everything gets super magnified"):
+  // 19 November 2026 (a look to the far side of the screen magnified everything in the picture):
   // this test asked for the camera to ease back to the eye for upward and far-side looks and to follow a table below
   // the start look. That is withdrawn: the stand-off is one length everywhere (tests/flat-view.test.mjs has the rule).
   const E = NC.EYE_DOLLY, at = (yawDeg, pitchDeg) => NC.eyeDolly({ yaw: yawDeg * DEG, pitch: pitchDeg * DEG });

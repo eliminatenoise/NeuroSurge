@@ -1,15 +1,15 @@
-/** The limb turn of a Space double tap (ns-dance) after the owner's note of 17 November 2026: the wrist end of each
- * arm (the forearm) and the far end of each leg lead and make the whole turn; the shoulder only follows a few degrees,
- * from wherever it is. 18 November 2026 (the owner: "the ankles and the feet should be traveling the full 90 degrees
- * either way"): each leg's leader is the leg's own turn (ns-body leg_turn, LEG_TURN), which the rig shares between
- * the foot, the shank and the thigh; the dance's own hip follower turns nothing now (these cases were changed for
- * that: they used to expect the ankle's sole tip as the leader and a hip that followed 10 degrees).
- * 18 November 2026, late (the owner: "with the upper limbs, there should be quite a dramatic change in which muscles
- * are visible between the overside and underside ... That's the whole point of limb rotation."): the whole arm turns
- * over. The upper arm has ends of its own (ns-dance ARM_TURN.shoulder) and turns after the forearm in each stroke; it
- * no longer follows 14 degrees from wherever it is. The cases that expected that follower (at most 15 degrees, from
- * where it is, never winding up past 14) were changed to the new rule, and cases were added for the lag, the
- * narrowed range of a raised arm, the start posture and Reset body.
+/** The limb turn of a Space double tap (ns-dance) as set on 17 November 2026: the wrist end of each arm (the forearm)
+ * and the far end of each leg lead and make the whole turn; the shoulder only follows a few degrees, from wherever it
+ * is. 18 November 2026 (the ankles and feet turn through the full 90 degrees each way): each leg's leader is the leg's
+ * own turn (ns-body leg_turn, LEG_TURN), which the rig shares between the foot, the shank and the thigh; the dance's
+ * own hip follower turns nothing now (these cases were changed for that: they used to expect the ankle's sole tip as
+ * the leader and a hip that followed 10 degrees).
+ * 18 November 2026, late (turning an arm should bring a clearly different set of muscles into view between its upper
+ * and under sides, which is what the limb turn is for): the whole arm turns over. The upper arm has ends of its own
+ * (ns-dance ARM_TURN.shoulder) and, in each stroke, turns after the forearm; it no longer follows 14 degrees from
+ * wherever it is. The cases that expected that follower (at most 15 degrees, from where it is, never winding up past
+ * 14) were changed to the new rule, and cases were added for the lag, the narrowed range of a raised arm, the start
+ * posture and Reset body.
  * Pure software state on supplied times; no browser, no anatomy validation. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,8 +37,8 @@ test('each limb is led by its forearm or its leg turn; the upper arm turns over 
       assert.ok(up.open > 0 && up.closed < 0, 'outward on the underside (with the palm up), inward on the overside');
       assert.ok(up.open <= SHOULDER_TURN_RANGE.hi && up.closed >= SHOULDER_TURN_RANGE.lo, 'inside the shoulder\'s own turn range');
       const upTurn = up.open - up.closed, foreTurn = Math.abs(fore.open - fore.closed);
-      // 19 November 2026 (the owner: "You probably overdid it with the internal or medial rotation with the arms"): 60
-      // degrees in all (35 outward to 25 inward; 100 before), still enough to show the other side of the upper arm
+      // 19 November 2026 (the arms turned too far inward, in internal or medial rotation): 60 degrees in all
+      // (35 outward to 25 inward; 100 before), still enough to show the other side of the upper arm
       assert.ok(upTurn >= 50 && upTurn <= 70, `a turn of the upper arm large enough to show other muscles, without winding the arm in (${upTurn} degrees)`);
       assert.ok(upTurn < foreTurn, 'graded: the forearm turns more than the upper arm');
       assert.ok(fore.phase[0] === 0 && up.phase[0] > 0 && fore.phase[1] < 1 && up.phase[1] === 1, 'the forearm starts first, the upper arm finishes last');
@@ -138,7 +138,7 @@ test('a double tap held goes on slowly between the two sides', () => {
   for (let t = 0; t < 12; t += 1 / 60) { d = observeDance(d, a); const s2 = stepDance(d, a, 1 / 60); d = s2.dance; a = s2.angles; lo = Math.min(lo, a.r_pronation); hi = Math.max(hi, a.r_pronation); const dir = Math.sign(a.r_pronation - last); if (dir && lastDir && dir !== lastDir) turns++; if (dir) lastDir = dir; last = a.r_pronation; }
   assert.equal(d.mode, 'hold');
   assert.ok(lo < 1 && hi > 159, 'the right forearm reaches both sides');
-  // 19 November 2026 (the owner: the slow turn was "far too slow ... quite a bit faster ... but not as fast as" the sudden
+  // 19 November 2026 (the slow turn was much too slow: it is now clearly faster, though still slower than the sudden
   // switch): a stroke is now 1.0 s (2.6 s before), still well over the 0.4 s of a plain double tap
   assert.ok(DANCE.slowStrokeS >= 2 * DANCE.stepStrokeS && DANCE.slowStrokeS <= 1.5, 'between the sudden switch and the old slow turn');
   const most = Math.ceil(12 / (DANCE.slowStrokeS / DANCE.tempo.rightArm)) + 2;

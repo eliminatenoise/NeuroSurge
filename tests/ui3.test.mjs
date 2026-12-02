@@ -1,5 +1,5 @@
 /** The last small faults of the picture, the tips, the cards and the map (22 November 2026, round r30, package UI3;
- * DESIGN-DECISIONS 200). The owner's rules these cases pin: performance first, nothing that makes the game stutter
+ * DESIGN-DECISIONS 200). The design rules these cases pin: performance first, nothing that makes the game stutter
  * (a release's work is spread one piece per frame); a hint must be true (no "behind you" while the brain fills the
  * picture's edges); words whole or not at all (no sentence cut in the middle of a word); labels never cover a card. */
 import test from 'node:test';

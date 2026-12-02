@@ -1,13 +1,12 @@
 /** A clear movement for every brain area, both ways (20 November 2026, package BODYMAP; DESIGN-DECISIONS section 175).
- * The owner, Message 204: "make sure there's clear movement for each brain activation area. And you can clearly identify
- * what type of movement it is for each area. And make sure that the movement is as precise as possible with as many
- * activation spots and encoded movements as possible without game destabilisation." Message 205: "That goes both ways
- * for when you're moving the body and the brain area is activating."
+ * The aims: each brain area gives a clear movement whose kind can be told for every area; each movement is as exact
+ * as it can be, with the most activation spots and coded movements the game can carry while it stays stable; and this
+ * holds both ways, when you move the body and when the brain area switches on.
  * Checked here on the pure parts, with the start posture's own angles and limits (ns-body 'open'): the new movements of
  * the map (the thigh's and the right upper arm's turn, the left shoulder's four swings of the game arm, each judged by
  * its contraction), that "Swing thigh in" carries its end as a stop for the contraction, and the reverse rule (every
  * joint and direction the player can move has its own area AND movement). How an activation runs (the latch, the way
- * back) is not checked here: the owner's Message 206 replaces it (package MOTION). Game rules, nothing measured. */
+ * back) is not checked here: a later rule replaces it (package MOTION). Game rules, nothing measured. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BODY_MOTOR_MAP, LEFT_ARM_ACTION_IDS, regionById, validateBodyMotorMap, CATALOG_NAMES } from '../scene/src/ns-bodymap.mjs';
@@ -110,7 +109,7 @@ test('both ways: every joint and direction the player can move lights its own ar
   // November 2026 these three have room from the start posture, so they are found by their direction anyway)
   assert.equal(idx.r_pronation['-1'].actionId, 'lh_r_supinate');
   assert.equal(idx.r_finger_spread['-1'].actionId, 'lh_r_together');
-  // (25 November 2026, READMOVE: "Open right hand" also spreads the fingers; the spread moved alone is still "Spread right
+  // (25 November 2026, section 219: "Open right hand" also spreads the fingers; the spread moved alone is still "Spread right
   // fingers", the single-joint movement, which the index looks at first)
   assert.equal(idx.r_finger_spread['1'].actionId, 'lh_r_spread');
   assert.equal(idx.jaw_open['-1'].actionId.endsWith('_jaw_clench'), true);
@@ -124,7 +123,7 @@ test('both ways: every joint and direction the player can move lights its own ar
   assert.equal(jointAreaIndex(BODY_MOTOR_MAP, { ...REST, r_pronation: 0 }, LIMITS).r_pronation['-1'].actionId, 'lh_r_supinate');
 });
 
-// 25 November 2026 (READMOVE, fault 1): the open hand ends straight, the fingers fanned and the thumb out, on both hands, so
+// 25 November 2026 (section 219, point 1): the open hand ends straight, the fingers fanned and the thumb out, on both hands, so
 // its card names the spreading muscles (the right card also the long thumb abductor, which the left arm's catalog has
 // not), and the left hand lights them (ns-actions ROLE_JOINS)
 test('"Open left hand" and "Open right hand" fan the fingers and their cards and lights name the muscles that do it', async () => {

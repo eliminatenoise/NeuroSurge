@@ -1,7 +1,7 @@
-/** NeuroSurge loading picture, page side, and the five-second picture of the main controls (user note of
- * 17 November 2026: no start page and no loading page; "have a visual of all the parts and components coming
- * together" while they load; "for the first 5 seconds ... an overlay of the main controls. WASD, ER, space, and
- * trackpad with click").
+/** NeuroSurge loading picture, page side, and the five-second picture of the main controls (a design decision of
+ * 17 November 2026: no start page and no loading page; the parts of the game are seen coming together while they
+ * load; for its first five seconds the page shows the main controls over the game: WASD, E and R, Space, and the
+ * trackpad with its click).
  *
  * startAssembly() puts a canvas over the game's canvas and gives it to a worker (ns-assembly-worker.mjs), which draws
  * the parts as their files arrive. The launcher calls noteManifest() / noteBytes() from its ordinary fetch functions:
@@ -12,13 +12,13 @@
  *
  * A loading picture only: it verifies nothing and the game reads nothing from it.
  *
- * 18 November 2026 (owner: "for the loading animation, if possible, we want to go inside out always"): each file's
+ * 18 November 2026 (the loading animation always builds from the inside out, where that is possible): each file's
  * place in the inside-out order (ns-assembly-order assemblyDepth: its track, tier and place in the tier) is read here
  * from the manifests the game fetches, with the game's own layer of each muscle (ns-body bodyMuscleLayer), and sent
  * with the bytes; the worker holds each part back until its tier comes up.
  *
- * 20 November 2026 (the owner, 19 November: "Currently, I can't see the models being built on the loading page, which
- * they should be there"; measured: on a slow line the picture started only once the launcher's own scripts were in,
+ * 20 November 2026 (found on 19 November: the models could not be seen being built while the page loaded, as they
+ * should be; measured: on a slow line the picture started only once the launcher's own scripts were in,
  * about 4 MB, and drew its first part a second or two before the game was ready). The picture is now started by the
  * page's first small script (early-load.mjs, through a dynamic import, so its first work is not held up) and fed from
  * the packs as they arrive (notePack), before the game has fetched a manifest: the place of every mesh the game waits

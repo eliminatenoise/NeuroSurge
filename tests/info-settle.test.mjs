@@ -1,4 +1,4 @@
-/** When the look takes over the information card (user Messages 55 and 56: easier to use; a learning tool). The motor
+/** When the look takes over the information card (the aims: easier to use; a learning tool). The motor
  * areas are small and lie side by side, so a look that leaves a chosen area for the body crosses others on its way.
  * The rule checked here (ns-app infoSettleStep and the `settled` / `ignore` inputs of infoOverlayModel): the card, and
  * with it the area the number keys act on, changes to an area only when the look has rested on it (or a click, a tap on

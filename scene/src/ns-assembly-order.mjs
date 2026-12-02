@@ -1,7 +1,6 @@
-/** NeuroSurge loading picture: the ORDER in which the parts appear (owner, 18 November 2026: "for the loading
- * animation, if possible, we want to go inside out always. So whatever's the deepest structure, such as the bones and
- * then the deepest muscles, and then include that for the brain's anatomy as well, where you load the inside of the
- * brain as well to show the innermost structures").
+/** NeuroSurge loading picture: the ORDER in which the parts appear (18 November 2026: where it can, the loading
+ * picture always builds from the inside out, starting with the deepest structures, the bones first and the deepest
+ * muscles next; the brain's anatomy does the same, its inside loading too so that its innermost structures show).
  *
  * Two tracks build side by side, each from the inside out, and neither waits for the other:
  *   body:  the bones from the core outward (spine and skull; ribcage, pelvis, face and eyes; the shoulder girdle; upper

@@ -1,5 +1,5 @@
-/** The playable tutorial (19 November 2026; the owner: "there should be a playable tutorial to learn how to use the
- * game ... and to master the controls quickly"): ns-guide's nine strict steps (eight until the owner's limb keys of the
+/** The playable tutorial (19 November 2026: a tutorial you play, which teaches how the game works and gets you
+ * fluent with the controls fast): ns-guide's nine strict steps (eight until the limb keys of the
  * same day, which added the step that chooses a limb and moved W A S D up beside it), each one action, the skip, the count,
  * what is saved, and the prompt that shows it. Pure software checks on supplied events and times; no browser, and
  * nothing here says anything about learning outcomes. */
@@ -40,7 +40,7 @@ test('the tutorial is ten steps in the order a newcomer needs them, each with on
     const full = (GUIDE.tutorialGoals && GUIDE.tutorialGoals[id]) || GUIDE.goals[id];
     assert.ok(typeof full === 'string' && full.length > 10, `full line for ${id}`);
   }
-  // later on 19 November the owner took the numbered lists of an area's movements away and a look switches an area on
+  // later on 19 November the numbered lists of an area's movements were taken away and a look switches an area on
   // again: no line of the tutorial asks for "a number" of such a list. (Later still the keys 1 to 4 got their new
   // meaning, the choice of the limb: the one step that teaches it names those keys themselves.)
   for (const id of NG.TUTORIAL_GOAL_IDS) assert.doesNotMatch(GUIDE.short[id] + ' ' + ((GUIDE.tutorialGoals && GUIDE.tutorialGoals[id]) || GUIDE.goals[id]), /\b1 or 2\b|number/i, `${id} names no numbered movement`);

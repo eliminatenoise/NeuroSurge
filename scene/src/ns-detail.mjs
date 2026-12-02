@@ -1,9 +1,8 @@
 /**
- * NeuroSurge — finer detail of the body at load (18 November 2026; the owner: "everything should be in as much detail as
- * possible without destabilizing the game, which of course is browser based. So we should have far more detail on
- * everything"). Pure functions, no THREE, no DOM.
+ * NeuroSurge — finer detail of the body at load (18 November 2026). The aim: much more detail on every part, as much
+ * as a browser game can carry and still run steadily. Pure functions, no THREE, no DOM.
  *
- * Tried and left out (numbers in the package notes): refining the meshes near the eye with curved midpoints. Where
+ * Tried and left out: refining the meshes near the eye with curved midpoints. Where
  * the curved surface leaves a straight edge by more than a fraction of a pixel of the start view, the 99 %-reduced
  * atlas meshes are already fine enough for their outlines (an 8 mm edge on a 20 mm belly sags 0.4 mm, about 0.3 px at
  * half a metre): at 0.12 px it added 58 k muscle and 31 k bone vertices and 350 k drawn triangles, seconds of load time
@@ -14,7 +13,7 @@
 const keyOf = (f32, u32, x, y, z) => { f32[0] = x; f32[1] = y; f32[2] = z; return (Math.imul(u32[0], 73856093) ^ Math.imul(u32[1], 19349663) ^ Math.imul(u32[2], 83492791)) >>> 0; };
 
 /**
- * 18 November 2026 (the owner: "far more detail on everything"; the brief: "smooth normals at load"). The decimated
+ * 18 November 2026 (the aim: much finer detail on every part; here, normals smoothed at load). The decimated
  * atlas meshes are full of uneven triangles (long slivers beside small ones), and an area-weighted vertex normal leans
  * toward whichever big sliver touches the vertex: lit, every such vertex turns its own way and a smooth muscle reads as
  * flat facets close up, with highlights that break at the triangle edges. smoothNormalField evens the SHADING normals
@@ -93,8 +92,8 @@ export function smoothNormalField(positions, indices, normals, { passes = NORMAL
 }
 
 /**
- * 18 November 2026 (the brief: "bone with its smooth shafts, rougher ends ..., cartilage caps on the joint surfaces in
- * a bluish white"). Two numbers per bone vertex, for the bone's shading (ns-flesh fleshLightGlsl, attribute nsBoneEnd):
+ * 18 November 2026 (the aim: a smooth shaft and rougher ends on each bone, and a bluish-white cap of cartilage on each
+ * joint surface). Two numbers per bone vertex, for the bone's shading (ns-flesh fleshLightGlsl, attribute nsBoneEnd):
  *   x  CARTILAGE: 1 on a joint surface, where another bone's surface comes within capNearMm (articular cartilage
  *      covers exactly the surfaces that meet another bone: the head of the femur in its socket, the condyles, the
  *      kneecap's back, the carpals and the small joints of the hand and foot), falling to 0 at capFarMm; the costal

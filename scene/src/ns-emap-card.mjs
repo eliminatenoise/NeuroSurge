@@ -3,7 +3,7 @@
  * One small chunk, away from the other cards (top right), shown while the map is on (the app root's
  * data-ns-emap="on") and following the reading levels of the R key (data-ns-read): the short card at the start (a
  * title and three short lines: the command going down, the report coming up, one line of honesty), More detail under
- * it at "more" (the route of the area under the look in plain words, then what kind of picture this is), nothing at
+ * it at "more" (the looked-at area's route in plain words, then what kind of picture this is), nothing at
  * "off" (scene/example/quiet.css, .ns-emap-*). Little text; every word comes from ns-text (EMAP, emapRouteLines,
  * emapSlowLine) and is written with textContent.
  *

@@ -1,9 +1,7 @@
 /** Every movement from the brain returns, and returns unlit; a limb that rejoins its place glides (20 November 2026,
  * night: the review of Body updates 60 and 61, findings R1 to R5 and R10).
- * The owner, Message 206: "I think it's better actually if there are no permanent movements ... when you tap any area of
- * the brain, you activate any area, it will contract, then return to its previous place. But in returning to its
- * previous place, you won't see corresponding activity and muscle activation. It will just return." Message 207: "The
- * limb should never get stuck."
+ * The rules: no movement is permanent. An area of the brain that is switched on makes its part contract and then go
+ * back to where it was; on the way back no activity and no muscle light is shown. And no limb is ever left stuck.
  * Pure rules of ns-app (lookShareOf, trunkContactStop, freeHandKeptPlace, rejoinShare, holdRejoinDue) and the activity
  * (ns-actions createActivity, the 'contractStop' event), with the game's own start posture and joint limits (ns-body),
  * the placeholder arm rig and the body loaded from disk (tools/load-body.mjs) where a solve is needed. Angles, places and

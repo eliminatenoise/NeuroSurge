@@ -1,5 +1,5 @@
-/** Longer limbs, a flatter chest and a lower torso that comes forward (ns-body-shape, 20 November 2026; the owner: "Let's
- * make the limbs longer" and "a smaller and much flatter chest essentially, and a more observable bottom torso"). The
+/** Longer limbs, a flatter chest and a lower torso that comes forward (ns-body-shape, 20 November 2026: longer
+ * limbs, a smaller and far flatter chest, and a lower torso that shows more). The
  * fields on their own, then the game's body as the page prepares it (tools/load-body.mjs): the rig's joints follow, a
  * muscle from the trunk onto a limb moves only on the limb, the entries' own numbers follow. Display choices on one
  * reference body; nothing here is measured anatomy. */

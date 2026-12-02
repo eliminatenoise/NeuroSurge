@@ -188,8 +188,8 @@ test('the loading picture\'s brain beat is a quick rise and a slower fall, once 
   assert.ok(BRAIN_BEAT.swell <= 0.02 && BRAIN_BEAT.breathSwell <= 0.02, 'a small swell, not a wobble');
 });
 
-// 18 November 2026 (owner: "for the loading animation, if possible, we want to go inside out always ... the bones and
-// then the deepest muscles ... the inside of the brain as well to show the innermost structures").
+// 18 November 2026 (the loading animation builds from the inside out wherever it can: first the bones, then the
+// deepest muscles, and in the brain too, from its core, so its innermost structures show).
 test('inside out: every part the game loads has a place, bones before muscles, deep before outer, the brain from its core', () => {
   assert.equal(PARTS.size, ASSEMBLY_EXPECTED_FILES + 80);
   for (const [id, p] of PARTS) assert.ok(p.track && Number.isInteger(p.tier) && p.frac >= 0 && p.frac < 1, `${id} is placed`);

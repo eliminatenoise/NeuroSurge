@@ -1,6 +1,6 @@
 /** Seeing into the brain through the gap between its halves (20 November 2026).
  *
- * The owner: "Through the gap, you should be able to peak into the brain's inner structures."
+ * The design aim: the gap gives a look at the structures inside the brain.
  *
  * WHAT THIS IS. Since section 151 the two cerebral halves are drawn apart (ns-brain-part HEMI_GAP). Looking down into the
  * parting one saw each half's inner wall of cortex and, at the bottom, the parts of the middle. Now each half's CORTEX

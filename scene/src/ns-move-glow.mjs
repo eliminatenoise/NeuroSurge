@@ -1,6 +1,6 @@
-/** NeuroSurge scene: the glow of the player's own movements (owner, 17 November: "you've got to get the small details
- * right, such as when you're moving the cursor around. That's naturally going to activate muscles of the shoulder,
- * etc., muscles of the neck, etc.").
+/** NeuroSurge scene: the glow of the player's own movements (the aim, 17 November: small details count. Moving the
+ * cursor round is itself a movement of the body, so the shoulder muscles, the neck muscles and the like light up
+ * with it).
  *
  * Pure, no DOM. Every joint the player moves (the neck and trunk that turn the head with the pointer, the left shoulder
  * that keeps the arm in the view, a limb held with Space or turned by a press-and-drag) feeds a CHANNEL with its speed.

@@ -1,13 +1,13 @@
 /** The organs in the opened chest and the neck's end in the eye view (20 November 2026).
  *
- * The owner, 19 November: "Yes, it's nice to have a view within the body and the rib cage. Perhaps put some organs in
- * there for fun, but make sure the occluding muscles, neck muscles are gone, and the transition between is smooth. So
- * you don't just have, part of a muscle ripped off and detached."
+ * The aim, 19 November: a view into the body and its rib cage, with a few organs placed there for fun; the muscles
+ * that would block the view, the neck muscles among them, are left out, and the edge where they stop is smooth, so no
+ * muscle looks torn off or detached.
  *
  * Pure numbers: the organ meshes (ns-organs: illustrations placed by proportion, not traced anatomy and not part of the
  * game's signal) against the rib cage of the body as the page prepares it (tools/page-body.mjs), and the rule that
  * leaves the neck's muscles out of the eye view (ns-scene-three EYE_COLLAR.hide) against the same body in its baked
- * start posture. No browser, no pixels (the pictures are in the package notes). Nothing here is measured anatomy.
+ * start posture. No browser, no pixels. Nothing here is measured anatomy.
  * Run: node --test tests/organs.test.mjs
  */
 import test from 'node:test';
@@ -45,7 +45,7 @@ test('two meshes of a few thousand triangles, every number finite, every part cl
     assert.ok([...m.positions, ...m.normals, ...m.colors].every(Number.isFinite));
     assert.ok(Math.max(...m.indices) < m.positions.length / 3);
   }
-  // (20 November 2026, the owner: "a smaller and much flatter chest": the organs go through the trunk rule with the rib
+  // (20 November 2026, a smaller, flatter chest: the organs go through the trunk rule with the rib
   // cage, ns-body-shape, and the heart, the most forward of them, is drawn about 0.3 thinner front to back: 0.42 l in
   // the numbers of ORGANS, 0.3 drawn; the lungs 2.4 and 2.1)
   assert.ok(volume(built.heart) > 250e3 && volume(built.heart) < 700e3, 'a heart of 0.25 to 0.7 litres');
@@ -128,11 +128,11 @@ test('every organ is inside the rib cage of the page body, under the eye view\'s
   assert.ok(out / checked < 0.03 && worst < 12, `${out} of ${checked} vertices beyond the inner wall, at most ${worst.toFixed(1)} mm`);
 });
 
-// 20 November 2026, evening (the owner: "ensure, especially with the right arm, that muscles do not become transparent
-// under certain angles, because in previous versions, if you hold the arm up in certain angles, muscles will disappear
-// and turn transparent"): the box no longer cuts anything (EYE_COLLAR.cut false). It cut whatever came into it, your
-// raised right arm and the trunk muscles that go with it included; the few back muscles and the vertebra measured here
-// as lying partly in it are drawn whole. This test used to say the box "cuts only the tops of a few back muscles".
+// 20 November 2026, evening (no muscle, above all around the right arm, may turn see-through or vanish at some
+// angles, as muscles did in earlier versions when the arm was held up): the box no longer cuts anything
+// (EYE_COLLAR.cut false). It cut whatever came into it, your raised right arm and the trunk muscles that go with it
+// included; the few back muscles and the vertebra measured here as lying partly in it are drawn whole. This test used
+// to say that the box cut only the upper ends of some back muscles.
 test('the eye view leaves out what the collar box would cut to a torn stub, and the box cuts nothing: the tops of a few back muscles in it are drawn whole', async () => {
   assert.equal(EYE_COLLAR.cut, false, 'the collar box cuts nothing (a raised arm in it was cut away)');
   const src = await loadPageBody(root);

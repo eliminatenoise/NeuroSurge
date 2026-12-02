@@ -1,13 +1,13 @@
 /** Seeing into the brain through the gap between its halves (20 November 2026).
  *
- * The owner: "Through the gap, you should be able to peak into the brain's inner structures."
+ * The aim: a look through the gap shows the brain's inner structures.
  *
  * Pure checks of ns-brain-gap on the atlas brain as the game parts it (ns-brain-part): which meshes are cut open next
  * to the gap and which are drawn whole in their atlas colours; that the motor strip and the parts of the middle are
  * never cut; that the cut stays next to the gap (the outer look elsewhere is the same); that looking straight down into
  * the opening one now meets the ventricles and the white matter where one met cortex before; that the colours are the
- * loading picture's; and the shader text (the shell and its depth pre-pass leave out the same fragments). No browser:
- * the pictures are in the package notes. A display choice, not anatomy.
+ * loading picture's; and the shader text (the shell and its depth pre-pass leave out the same fragments). No browser,
+ * no pixels. A display choice, not anatomy.
  * Run: node --test tests/brain-gap.test.mjs
  */
 import test from 'node:test';

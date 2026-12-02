@@ -224,9 +224,9 @@ try {
     await page.waitForTimeout(400);
     const wide = lookStats(await stopRec());
     one.wide = wide;
-    // Limits (pass 3, 24 November 2026). Update 70 on the check's probe (work/ui5/p3/before), at 1600x900 / 800x600: the
+    // Limits (pass 3, 24 November 2026). Update 70 on the check's probe (before pass 3), at 1600x900 / 800x600: the
     // standard look 6 / 6 moves, all of them jumps, at most 66 px, side changes 6 / 6, no quick return; the wide look
-    // 14 / 18 moves and jumps, at most 80 / 77 px. Pass 3 on the same probe (work/ui5/p3/after3): jumps 6 / 8 and
+    // 14 / 18 moves and jumps, at most 80 / 77 px. Pass 3 on the same probe (after pass 3): jumps 6 / 8 and
     // 12 / 10, at most 28 / 60 and 102 / 82 px, moves 7 / 19 and 13 / 27 (a move that is no jump: the words held still
     // on the screen against the card or the edge). The limits are those numbers with a little room, not update 70's
     // everywhere: at 800x600 the standard look jumps 8 times, and in the wide look one jump is larger (the ring going

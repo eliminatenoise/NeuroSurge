@@ -1,7 +1,7 @@
 /** NeuroSurge: the muscles SEEN side by side (21 November 2026; DESIGN-DECISIONS section 188).
  *
- * The owner, Message 202: "each muscle group ... should have its own sort of shading system, such that muscles next to
- * each other can be obviously told apart". The lightness and warm steps of the muscles (ns-colors assignMuscleSteps) are
+ * The design aim: every muscle group is shaded in its own way, so that two neighbouring muscles are plainly
+ * distinct. The lightness and warm steps of the muscles (ns-colors assignMuscleSteps) are
  * given out from the muscles that TOUCH in the drawn start posture (ns-scene-three assignBodyMuscleTones: shared cells of
  * the meshes). Many muscles that lie side by side on the screen do not share a cell there: one lies over another at a
  * depth step (the calf over the thigh in the start view, a forearm over the hip), a limb rests on the trunk (the arm on

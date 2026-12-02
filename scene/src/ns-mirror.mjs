@@ -1,18 +1,16 @@
 /**
- * NeuroSurge mirror body (R5-mirror, lead decision D19; user requirement R23, 2026-11-08T21:54Z).
+ * NeuroSurge mirror body (R5-mirror, design decision D19; requirement R23, 2026-11-08).
  *
- * Historical (R23, the placement half of it overturned by R558 below): "a mirror body that initially, when you start the game, is behind the brain. And given the brain's translucent ...
- * you can see it behind the brain. And it will also have its own arrows, but of course those arrows will be closer to
- * the body and within and behind the brain. So to move the body around, you have to move the brain that's in front of
- * it away, and then you have to manipulate the body from then. And whatever activity is happening on your own body
- * will also be happening on the mirror body. But the mirror body will be facing you, essentially, and looking at you
- * ... you'll be able to turn that body around to look at the posterior. You'll be able to shift the orbit of that body
- * in any which direction."
+ * Historical (R23, the placement half of it overturned by R558 below): at the start of the game a mirror body stands
+ * behind the brain and is seen through the brain's translucent glass. It has its own arrows, nearer to the body, inside
+ * and behind the brain, so the brain in front is moved aside first and the body is handled after that. Whatever
+ * activity shows on your own body shows on the mirror body too. The mirror body faces you and looks at you; it can be
+ * turned round to show its back, and its orbit can be shifted in any direction.
  *
- * R558 (user, newest: "The mirror body should literally be a 1:1 perpendicular perfect reflection and it needs to be
- * coming from the exact same reflection angle at the beginning until manipulated"; "If we imagine an invisible ground,
- * the mirror body should be touching the same ground. The ground is flat and has no incline or decline whatsoever."):
- * the earlier placement (a scaled, turned copy fitted into a free box inside the brain) is overturned. At the start and
+ * R558 (newest): the mirror body is an exact 1:1 reflection of your body, at the very angle
+ * a mirror gives, from the start until the player handles it; it stands on the same ground as
+ * your body, and that ground is flat, with no slope up or down. So the earlier placement (a
+ * scaled, turned copy fitted into a free box inside the brain) is overturned. At the start and
  * after a reset the mirror body is EXACTLY your body reflected in one vertical plane: scale 1, no tilt, no turn, no
  * offset; the image is as far behind the plane as you are in front of it, at the same height, on the same ground.
  *
@@ -64,8 +62,8 @@ export const MIRROR_VERSION = 'ns-mirror-r558 (literal plane reflection on a lev
 export const MIRROR_VIEW = Object.freeze({ arrowGapFrac: 0.06, arrowSizeFrac: 0.16 });
 
 /**
- * R558 (user Message 52: "if when you press E to go into third person, that your body gets further away, then the
- * mirror body should also get further away equally. Otherwise, then it's just getting far too close"): in the outside
+ * R558 (when E takes the view outside and your body moves away, the mirror body moves
+ * away by the same amount; without that it comes far too close): in the outside
  * view the camera backs away from your body by the boom length (ns-camera THIRD_PERSON.distanceM); the mirror body then
  * backs away from your body by the same distance, eased with the same blend (state.viewAwayM, set by the scene from
  * the camera pose). It is a view slide only: it is not part of the orbit, is not saved, does not count towards the
@@ -78,10 +76,10 @@ export const MIRROR_VIEW = Object.freeze({ arrowGapFrac: 0.06, arrowSizeFrac: 0.
  * reflection's own size) and dropM lower, between the strip and your feet, eased with the camera's own blend
  * (state.viewOutside 0 to 1). A view change only, like the slide: not saved, not part of the orbit. A mirror body that
  * has been carried keeps the place it was put (no drop), and only its size changes with the view. */
-/* 19 November 2026, later (the owner: "let's have the mirror body so close that the toes are almost touching and they're
- * level, of course."): in the eye view the mirror body is the literal reflection again, at your own size (MIRROR_NEAR),
+/* 19 November 2026, later (the mirror body comes so near that its toes all but touch yours, on one level with you):
+ * in the eye view the mirror body is the literal reflection again, at your own size (MIRROR_NEAR),
  * so from outside it is no longer drawn larger or lower: magnifyBy 1.8 -> 1 and dropM 0.6 -> 0 (1.8 times your size
- * would stand across your own legs). The slide away with the camera (awayM, the owner's note of 12 November) stays. */
+ * would stand across your own legs). The slide away with the camera (awayM, 12 November) stays. */
 export const MIRROR_OUTSIDE = Object.freeze({ awayM: THIRD_PERSON.distanceM, maxM: 4, magnifyBy: 1, dropM: 0 });
 
 /**
@@ -95,9 +93,9 @@ export const MIRROR_OUTSIDE = Object.freeze({ awayM: THIRD_PERSON.distanceM, max
 export const MIRROR_REFLECTION = Object.freeze({ clearanceM: 0.05, matrixTolerance: 1e-9 });
 
 /**
- * 18 November 2026, late (package FLAT; the owner: "We want the body to be much closer. I mean the mirror body to be
- * much closer to our own"; "maybe because the mirror body is so far away, we have to introduce a magnification
- * factor"). The eye view is now a long lens looking 52 degrees down, so the literal reflection beyond your feet is
+ * 18 November 2026, late (package FLAT: the mirror body has to stand much nearer to your
+ * own, and since it stands so far off it may have to be drawn magnified). The eye view is
+ * now a long lens looking 52 degrees down, so the literal reflection beyond your feet is
  * drawn large (about 600 px tall at 1600x900) but almost all of it ABOVE the picture: its head is at your eye level
  * while you look down your own body. The mirror body is therefore placed as a NEAR VIEW of the reflection
  * (mirrorReflectionPlacement view): the same mirror image (the same pose, left and right as in a mirror, det < 0),
@@ -107,12 +105,12 @@ export const MIRROR_REFLECTION = Object.freeze({ clearanceM: 0.05, matrixToleran
  * (picking, its arrows and their frame, contact, carrying and turning it, the view from outside) uses this placement:
  * it is the mirror body's place. Display choices, judged on pictures; not a measurement.
  */
-/* 19 November 2026 (the owner: "Both the brain and mirror body are far too low."; package VIEW): with the look starting
+/* 19 November 2026 (the brain and the mirror body both stood far too low; package VIEW): with the look starting
  * 24 degrees down and the brain above your feet, the mirror body stands directly under the motor strip, between your
  * hands: magnifyBy 0.68 -> 0.95 (almost the reflection's own size: about 290 px tall at 1600x900, where 0.68 would be
  * 200) and dropM 1.0 -> 0.9. It is not higher than that because the strip's leg areas are directly above its head and
  * your knees directly below its feet; in the picture it is now in the middle, where the look starts. */
-/* 19 November 2026, after a check (the owner said BOTH were far too low and only the brain had gone up; the mirror body
+/* 19 November 2026, after a check (BOTH had been far too low and only the brain had gone up; the mirror body
  * stood between your own thighs with the crosshair on its neck, and it was out of the picture when the crosshair was
  * on the strip's outermost areas): the mirror body now stands IN THE HOLLOW of the motor strip's U, in front of the
  * brain's midline: dropM 0.9 -> -0.3 (0.3 m ABOVE the reflection's own height), magnifyBy 0.95 -> 0.48 (about 235 px
@@ -120,15 +118,15 @@ export const MIRROR_REFLECTION = Object.freeze({ clearanceM: 0.05, matrixToleran
  * so it stands tilted, its top toward you, as the top arrow tilts it, and is seen from the front as it was when it
  * stood low. The tilt arrows start from there (ns-mirror mirrorTransform). It is in the picture with every strip
  * area, clear of your own limbs, and nothing covers it. */
-/* 19 November 2026, later (the owner: "let's have the mirror body so close that the toes are almost touching and they're
- * level, of course."; and earlier that day: "make the two bodies more level, your body and the mirror body"). The mirror
+/* 19 November 2026, later (the mirror body comes so near that its toes all but touch yours, on one level with you;
+ * and earlier that day: the two bodies, yours and the mirror's, are to sit more nearly level). The mirror
  * body is the LITERAL REFLECTION again: your own size (magnifyBy 0.46 -> 1), on your own level (dropM -0.33 -> 0), not
  * tilted (tiltDeg 22 -> 0). The mirror plane stands MIRROR_REFLECTION.clearanceM (5 cm) beyond your toes, so its toes
  * are 10 cm from yours. It sits facing you as your own image, about 345 px tall at 1600x900 from its head to its toes.
  * Since the same day the brain is turned half a turn (ns-brain BRAIN_VIEW.spinDeg): its motor strip is an n, an arch,
  * and the mirror body sits INSIDE that arch in the picture, its head just under the leg areas at the top of the n and
  * its toes on yours, in front of the brain's bare front half; it covers no arm or face area. (The hollow placement of
- * the morning, small and raised, is withdrawn by the owner's note.) */
+ * the morning, small and raised, is withdrawn.) */
 export const MIRROR_NEAR = Object.freeze({ magnifyBy: 1, dropM: 0, nearerM: 0, tiltDeg: 0 });
 
 /** The rest-pose fallback body box (world m, seated BodyParts3D body at the default eye) used only when the integrator
@@ -142,13 +140,13 @@ export const MIRROR_FALLBACK_BODY = Object.freeze({
  *  stepDeg: one click on a mirror arrow (= ns-brain BRAIN_VIEW.orbitStepDeg, 15).
  *  hold: holding an arrow keeps turning gently (= ns-scene-three ORBIT_HOLD: after 300 ms, 1.2 deg every 100 ms =
  *    12 deg/s, at most 5 steps banked per frame).
- *  pitchLimitDeg: 90. R558 (user Message 45: "The body arrows for the body should also be for orbit not back and
- *    forth"; Message 46: pressing on an item and moving the pointer orbits it): the top and bottom arrows and an up /
+ *  pitchLimitDeg: 90. R558 (the mirror body's arrows orbit it as well, instead of sliding it away and back;
+ *    pressing on an item and moving the pointer orbits it): the top and bottom arrows and an up /
  *    down drag tilt the body about the screen's horizontal axis through its centre, as far as a view from straight
  *    above (+90) or straight below (-90). Going further would only show it upside down; the back is reached by the
- *    side arrows, since yaw has no limit (it wraps to (-180, 180]). At the start and after a reset the tilt is 0 (user
- *    Message 10: "the mirror body should be touching the same ground. The ground is flat and has no incline or decline
- *    whatsoever"); a turn about the vertical axis and a carry keep every point at its height, so only a tilt lifts
+ *    side arrows, since yaw has no limit (it wraps to (-180, 180]). At the start and after a reset the tilt is 0 (the
+ *    mirror body stands on the same ground as your body, and that ground is flat, with no slope up or down);
+ *    a turn about the vertical axis and a carry keep every point at its height, so only a tilt lifts
  *    the feet off that ground, until it is tilted back or reset.
  *  tiltClear: a tilted body's box reaches farther toward you than the upright one (the head, or the forward legs,
  *    swing toward you, and the plane is only a few centimetres beyond your toes and fingertips). The body therefore
@@ -177,8 +175,8 @@ export const MIRROR_ORBIT = Object.freeze({
 
 /** The four mirror orbit directions, named like the brain's (ns-app ORBIT_DIRS) so one arrow module serves both. */
 export const MIRROR_DIRS = Object.freeze(['forward', 'back', 'left', 'right']);
-/** Fixed compass position of each arrow on screen (R20: "a top arrow, a bottom arrow, a left arrow, and a right
- * arrow"). For the mirror body 'forward' (top) tilts its top toward you (your viewpoint goes up over it: you see it
+/** Fixed compass position of each arrow on screen (R20: one arrow at each of the top, the bottom, the left and the
+ * right). For the mirror body 'forward' (top) tilts its top toward you (your viewpoint goes up over it: you see it
  * from above), 'back' (bottom) tilts its top away (you see it from below), 'left' / 'right' turn it about its vertical
  * axis (your viewpoint goes round its side, the body turns the other way). */
 export const MIRROR_COMPASS = Object.freeze({ forward: 'top', back: 'bottom', left: 'left', right: 'right' });
@@ -412,7 +410,7 @@ export function mirrorOrbitStep(orbit, dir, { stepDeg = MIRROR_ORBIT.stepDeg, pi
   return freeze({ yaw: wrapDeg(yaw + s.yaw * stepDeg), pitch: clamp(pitch + s.pitch * stepDeg, -pitchLimitDeg, pitchLimitDeg) + 0,
     push: clamp(p0 + s.push * stepDeg * push.perDegM, 0, push.maxM) + 0, ...(orbit && Number.isFinite(orbit.roll) && orbit.roll !== 0 ? { roll: orbit.roll } : {}) });
 }
-/** 20 November 2026 (the owner's circling gesture): the orbit with its roll turned by deltaDeg (positive clockwise as the
+/** 20 November 2026 (the circling gesture): the orbit with its roll turned by deltaDeg (positive clockwise as the
  * player sees the mirror body; kept in -180 .. 180). The roll turns the body about the line toward the eye, after the
  * yaw and the tilt (mirrorTransform). Pure. */
 export function mirrorOrbitRoll(orbit, deltaDeg) {
@@ -717,8 +715,7 @@ export function mirrorInfoCard({ part = 'other', activity = null, turned = false
 /* ------------------------------------------------------------------ state-sync contract */
 
 /**
- * What the mirror copies from your body every frame (the contract the scene integrator implements; the harness
- * prototype run-R5-mirror-* does exactly this):
+ * What the mirror copies from your body every frame (the contract the scene integrator implements):
  *  group: one THREE.Group `mirrorGroup` (matrixAutoUpdate false) with matrix = mirrorTransform(state).matrix, added to
  *    the main scene; its children are the twins.
  *  geometry: each twin SHARES its primary mesh's BufferGeometry (no copy): the CPU-skinned left-arm muscles update

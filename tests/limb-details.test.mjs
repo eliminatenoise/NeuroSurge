@@ -1,8 +1,8 @@
-/** The small details of 19 November 2026 (the owner's Messages 172 to 174): the limb turn's side lights the flexors or
- * the extensors, the fingers and toes close as the look goes down and open as it goes up, and the limb you are moving
- * pushes the other limbs out of its way, gently. Pure checks of the rules' arithmetic and of the muscle lists taken
- * from the shipped body map. They do not establish how any of it looks (tried in the browser) or anything about real
- * muscles: the lights show which muscles lie on a side of a limb, by the game's own map. */
+/** The small details of 19 November 2026: the limb turn's side lights the flexors or the extensors, the fingers and
+ * toes close as the look goes down and open as it goes up, and the limb you are moving pushes the other limbs out of
+ * its way, gently. Pure checks of the rules' arithmetic and of the muscle lists taken from the shipped body map. They
+ * do not establish how any of it looks (tried in the browser) or anything about real muscles: the lights show which
+ * muscles lie on a side of a limb, by the game's own map. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TURN_SIDES, turnSideMuscles, turnSideLevel, digitsForLook, LIMB_PUSH, rodsNearest } from '../scene/src/ns-app.mjs';

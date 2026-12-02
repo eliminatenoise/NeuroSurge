@@ -1,7 +1,6 @@
 /**
- * ns-camera.mjs: the NeuroSurge camera rig (round 5, R5-camera; lead decision D18; the user's R22: "a third person view
- * so we can view the posterior of the body using the E control key. When you press E, it switches from first person to
- * third person, and if you press E again, it switches vice versa").
+ * ns-camera.mjs: the NeuroSurge camera rig (round 5, R5-camera; design decision D18; R22: the E key changes from the view
+ * out of your own eyes to a view from outside that shows the back of the body, and E again changes back).
  *
  * PURE MATH: no DOM, no THREE, no imports. Everything here runs in plain Node (tests/unit/R5-camera-*.test.mjs).
  *
@@ -31,15 +30,15 @@
  * this module only eases between the two (syncView, drive A); with a controls state that has one look only, toggleView
  * stores the first-person look and hands it back (drive B). See createCameraState.
  *
- * Legacy bodyLook contract in third person (decision, see round5/R5-camera-NOTES.md):
+ * Legacy bodyLook contract in third person (a design decision):
  * R425 retains the physical body frame but re-solves the attached arm in actual C to honor the displayed anchor.
  * Reach feasibility/normal joints/full-body and view qualification remain open; this is not a fixed-pose waiver.
  *  - They keep the FIRST-PERSON frame they had when E was pressed ("body look", pose.bodyLook): the trunk yaw, the neck
  *    flex, the shoulder and the hand's screen-locked aim do not change when the camera leaves the head.
  *  - W / A / S / D keep moving the hand in that first-person frame (A / D across, W / S away / toward), and Space (hold
- *    or tap: grasp; double tap: the limbs turn once; double tap and hold: they keep turning slowly; R558, Message 40)
+ *    or tap: grasp; double tap: the limbs turn once; double tap and hold: they keep turning slowly; R558)
  *    works exactly as in first person.
- *  - The genuine NDC y +0.5 hand lock applies to the actual displayed view too. The optional R425 App/display path
+ *  - The NDC y +0.5 hand lock applies to the actual displayed view too. The optional R425 App/display path
  *    refits anatomy in this actual camera; the legacy bodyLook alone does not establish that screen rule.
  *  - Why not let the arm follow the third-person camera: the boom turns all the way round the body; a hand locked to
  *    that screen would have to reach behind the back (outside the shoulder's range) and the body would spin with the
@@ -56,7 +55,7 @@
  *    clear of the head (fades in while the camera is THIRD_PERSON.headClear.startM..fullM outside the head's keep-out
  *    sphere, DEFAULT_BODY_PROXY 'head'), so the ease never flashes a close-up of the inside of the skull;
  *  - faceGhost: the first-person face ghost / inset (looking up) is a first-person-only view: 1 - blend;
- *  - overBrainSeeThrough: the first-person "body see-through where it covers the brain" (BODY_OVER_BRAIN) is off in
+ *  - overBrainSeeThrough: in first person the body is drawn see-through in front of the brain (BODY_OVER_BRAIN); off in
  *    third person, which exists to show the back of the body: 1 - blend;
  *  - farExtraM: the camera's distance from the eye, to add to the far plane (ns-scene-three farPlaneFor is measured from
  *    the eye).
@@ -80,8 +79,8 @@ export const VIEW_TEXT = Object.freeze({
 export const FIRST_PERSON = Object.freeze({ position: Object.freeze([0, 0, 0]), nearM: 0.02 });
 
 /**
- * 18 November 2026 (the owner: "they can see everything at the front of their body from the chin down all at once,
- * shoulders, chest and everything"; "You should be able to see your own shoulders and stomach/abs"): the game's view
+ * 18 November 2026 (the aim: the whole front of your own body below the chin in one picture, with the shoulders,
+ * the chest and the belly): the game's view
  * point is no longer bound to the anatomical eye. The first-person camera is pulled BACK along its own viewing
  * direction (a dolly), as if you looked from the back of your head through your eyes:
  *  - the line through the crosshair is the same line as before, so aiming is unchanged;
@@ -102,7 +101,7 @@ export const FIRST_PERSON = Object.freeze({ position: Object.freeze([0, 0, 0]), 
  * picture of your own chest and collar stays the same however far down you look. The crosshair's line is no longer
  * the eye's own line but one parallel to it; aiming uses the camera, as the picture does. backM (along the line of
  * sight) is kept as a second knob and is 0.
- * (What follows, down to the note of 19 November, is how it was until then: the eases toward the eye and the byPitch
+ * (What follows, down to the comment of 19 November, is how it was until then: the eases toward the eye and the byPitch
  * table are gone; EYE_DOLLY below has the rule that replaced them.)
  * While the look rises from upFromDeg to upFullDeg both ease to 0 (the camera would otherwise sink into your own neck
  * and back when you look up), and while it turns from sideFromDeg to sideFullDeg to either side they ease to sideShare
@@ -129,15 +128,14 @@ export const FIRST_PERSON = Object.freeze({ position: Object.freeze([0, 0, 0]), 
  * the eye, as before the camera was moved at all. Seen on pictures at 0 / 30 / 60 / 75 / 95 degrees to a side and
  * 45 to 72 down: no opening, flap or stump.
  */
-/* 18 November 2026, late (the owner: "a very wide field of view, but a very narrow depth of field. So things that are
- * far away look extremely close to us ... a very wide view, but a very flat view as well"; "a much larger set of four
- * limbs, and perhaps that involves dialing down the field of view to some extent"; "all of the torso has to be
- * visible at once"): the eye view is now a LONGER LENS FROM FURTHER BACK. The camera stands backM behind the eye on
+/* 18 November 2026, late (the aim: a wide picture with little depth, in which far things look near; the four limbs
+ * drawn much larger, with a narrower angle of view if that is what it takes; and the whole torso in the picture at
+ * once): the eye view is now a LONGER LENS FROM FURTHER BACK. The camera stands backM behind the eye on
  * the line of sight (and upM above it along the head's up) and the lens is narrower (the launcher's field of view,
  * 100 -> 54 degrees), so what is near (chest, shoulders) is drawn smaller for its place and what is far (shins, feet,
  * the mirror body, the brain) larger: depth is flattened. Why not further back with a still longer lens: in the
  * slumped posture the front of the trunk faces 49 degrees above level, so a look 41 degrees down runs PARALLEL to it;
- * from far back every ray runs along it and the chest hides the belly and pelvis (see the notes of this package). The
+ * from far back every ray runs along it and the chest hides the belly and pelvis. The
  * start look is therefore steeper (52 degrees down: the line of sight crosses the trunk's front at about 17 degrees),
  * which lets the camera stand back and the lens narrow while the whole torso stays in the picture.
  *  - zRefM: how the lens follows the camera when the camera comes back to the eye (looking up, far to a side, far
@@ -146,8 +144,8 @@ export const FIRST_PERSON = Object.freeze({ position: Object.freeze([0, 0, 0]), 
  *  - nearBehindEyeM: the near plane stands this far behind the eye's own plane (never nearer the camera than
  *    FIRST_PERSON.nearM), so nothing between the camera and the back of your own head is drawn.
  * Display choices, judged on pictures. */
-/* 19 November 2026 (the owner: "there's a problem whenever you look to the far side of any screen, everything gets
- * super magnified and is unusable"; "The camera view should be free to move wherever it wants"). Until now the camera
+/* 19 November 2026 (a look far to either side of the screen magnified everything until the picture could not be
+ * used; the look must be free to go anywhere). Until now the camera
  * came back to the eye when the look turned past 50 degrees to a side or rose toward level, and nearer the eye for
  * steep downward looks (the byPitch table, upFromDeg / upFullDeg, sideFromDeg / sideFullDeg). At the eye the same long
  * lens draws your own arm and shoulder, which lie a hand's breadth away, across the whole picture. Now the stand-off
@@ -165,13 +163,13 @@ export const FIRST_PERSON = Object.freeze({ position: Object.freeze([0, 0, 0]), 
  * the eye's plane the part of the neck above it is not drawn at all, and what remains is its root between the collar
  * bones. (Further forward, 8 cm in front of the eye, the plane cut the chest and the shoulder open instead: seen.)
  * Display choices, judged on pictures. */
-/* 19 November 2026, after a check ("the whole torso visible at the start" was not met: the shoulders were cut by the
+/* 19 November 2026, after a check (the whole torso was not in view at the start: the shoulders were cut by the
  * lower edge; and at far side looks the near plane, which stood at the eye's own plane, cut your neck and shoulder
  * open): backM 0.3 -> 0.5 and upM 0.1 -> 0.14: from further back your whole front, both shoulders included, is inside
  * the lower part of the start picture under the strip (the launcher has the layout). nearBehindEyeM 0 -> null: the
  * near plane is the scene's own again and cuts nothing; your head and neck are left out above the collar by the
  * scene (ns-scene-three EYE_COLLAR: a box that is not drawn and a plain cap), the same from every look. */
-/* 19 November 2026, later (the owner: "a proper first person view"; a check: with the chosen limb's hand or foot held
+/* 19 November 2026, later (the aim: a true view out of your own eyes; a check: with the chosen limb's hand or foot held
  * three quarters up the picture the look is 50 to 60 degrees down, and from half a metre behind and above the head
  * that was a view of your own shoulders and collar from above, not out of your eyes). The stand-off now closes as the
  * look goes down: whole to downFromDeg below level, downShare of it from downToDeg, eased between. Looking down at
@@ -179,11 +177,11 @@ export const FIRST_PERSON = Object.freeze({ position: Object.freeze([0, 0, 0]), 
 export const EYE_DOLLY = Object.freeze({
   backM: 0.5, upM: 0.14, headAboveLookDeg: 30, headLevelEndDeg: 40,
   standPitchMaxDeg: -25, standYawMaxDeg: 110,
-  // (the owner, on seeing it: "I like the zoom, pan ... dolly effect, but you've definitely gone overkill with it. It's
-  // too extreme": the stand-off now closes to 0.55 of itself, not 0.12, and over a longer stretch of look, 27 to 75
+  // (seen on the screen, the dolly effect was right in kind but far too strong: the stand-off now closes to 0.55 of
+  // itself, not 0.12, and over a longer stretch of look, 27 to 75
   // degrees down: about a quarter of the travel, and under half a centimetre for each degree of look)
-  // (and then: "there should essentially be no zoom effect when moving ... the camera view up and down ... There can be
-  // some ... zoom effects when we're doing WASD": downShare 1 = the look's pitch moves the camera no nearer at all; the
+  // (and then: a look up or down must bring almost no zoom, while the W/A/S/D keys may bring some:
+  // downShare 1 = the look's pitch moves the camera no nearer at all; the
   // stand-off is one length at every look again. A zoom tied to the keys is not built; the rule stays here for it.)
   downFromDeg: 27, downToDeg: 75, downShare: 1,
   zRefM: null, nearBehindEyeM: null
@@ -234,7 +232,7 @@ export function eyeDollyBackM(look, o = EYE_DOLLY) { return eyeDolly(look, o).ba
  * plane). EYE_CLEAR: the eye view's camera keeps clear of your own limbs, given to it as rods (a segment with a
  * radius: shoulder to elbow, elbow to hand; hip to knee, knee to ankle). Where the camera's place comes within clearM of
  * a rod, it is moved ACROSS the line of sight, never along it: nothing in the picture grows or shrinks, and a look up or
- * down does not change the camera's distance (the owner: no zoom when the look moves up and down). It goes straight
+ * down does not change the camera's distance (the rule: no zoom when the look moves up and down). It goes straight
  * away from the rod's nearest point (taken across the line of sight), so an arm that comes nearer pushes the camera
  * along before it, starting from nothing at clearM, and a camera place that goes past or through an arm is taken
  * round it: nothing jumps. ns-app eases the move as well. mostM caps it. Display choices. */
@@ -286,7 +284,7 @@ export function eyeClearOfRods(P, E, g, rods, o = EYE_CLEAR) {
 }
 
 /**
- * Third-person rig (display choices, chosen from viewed screenshots: round5/R5-camera-NOTES.md):
+ * Third-person rig (display choices, chosen from viewed screenshots):
  *  - centreFromEyeMm: the orbit centre, from the eye, in BodyParts3D axes (+y posterior, +z superior): 6 cm back (over
  *    the middle of the head) and 19 cm up (about 7 cm over the top of the skull, which is about 12 cm above the eye);
  *  - distanceM: the boom length from that centre;
@@ -296,7 +294,7 @@ export function eyeClearOfRods(P, E, g, rods, o = EYE_CLEAR) {
  *    the brain stays visible over the head; without aimAt it is defaultPitchDeg;
  *  - minPitchDeg / maxPitchDeg: the mouse's pitch range in third person (from high above the head to a little below the
  *    shoulders), equal to ns-controls THIRD_PERSON pitchMinDeg / pitchMaxDeg (R5-input; unit-tested); yaw is free (all
- *    the way round). The keep-out sweep also covered -70 deg (round5/R5-camera-NOTES.md);
+ *    the way round). The keep-out sweep also covered -70 deg;
  *  - aimAtBrain: false makes the start pitch defaultPitchDeg whatever the brain's place;
  *  - easeS: the toggle's ease time (smoothstep), 0 under reduced motion;
  *  - headClear: the head fades in while the camera is startM..fullM OUTSIDE the head's keep-out sphere (the camera leaves
@@ -304,9 +302,8 @@ export function eyeClearOfRods(P, E, g, rods, o = EYE_CLEAR) {
  *  - clearanceM: the extra gap kept between the camera and any keep-out sphere (3 x the 0.02 m near plane: the near
  *    plane's corners lie up to about 1.9 x near from the camera at a 120 deg vertical FOV, about 1.6 x at 90);
  *  - maxDistanceM: the longest boom the keep-out rule may use;
- *  - followHead (R558, the user's Message 2: "I'm not sure how, head/neck, shoulder movement, hand placement (locked
- *    in reference to camera view) tied to cursor/camera movement are affected by third-person view? Perhaps the
- *    same?"; Message 16: "Ensure things are consistently sized across 1st/3rd person"): true = the mouse keeps turning
+ *  - followHead (R558: the head and neck, the shoulder and the hand's lock to the screen answer the mouse in third
+ *    person as they do in first person, and everything keeps one size in both views): true = the mouse keeps turning
  *    the HEAD in third person exactly as in first person (the head, neck, chest, shoulder and hand all follow the one
  *    look) and the camera only moves: it rides behind and above the posed head, looking the way the head looks. The
  *    orbit centre is then centreFromEyeMm's height (19 cm) above the posed eye and its back distance (6 cm) behind it
@@ -326,7 +323,7 @@ export function eyeClearOfRods(P, E, g, rods, o = EYE_CLEAR) {
  *    arrow rule's sight lines (ns-scene-three FRAME_VIS), about 0.7 of its frame is seen at 1600x900 (its lower legs
  *    and one side stay behind your right shoulder) and all of it at 720x1200; your head and back sit in the lower left
  *    of the picture. With the earlier straight-behind camera none of it showed. Only the camera moves: no
- *    size or place of anything changes (Message 16), E then E still returns exactly, and the crosshair ray starts at
+ *    size or place of anything changes, E then E still returns exactly, and the crosshair ray starts at
  *    the camera as before. Display choice.
  */
 /* 18 November 2026 (the body now LIES BACK, stretched out ahead of the eyes, where on 11 November it sat upright): the
@@ -372,7 +369,7 @@ export const THIRD_PERSON = Object.freeze({
   // the mirror body and the strip. The camera now aims at a point 1 m ahead of your eyes over your legs (it was 0.48)
   // from 2.8 m (distanceM, it was 1.4) and about as high as before (followPitchBiasDeg -19): the whole strip is at the
   // top, the mirror body just under it, and your whole body below them, head on the midline, none hiding another;
-  // the crosshair opens on the empty space between the mirror body and your feet. After the lead's larger strip
+  // the crosshair opens on the empty space between the mirror body and your feet. After the strip was made larger
   // (ns-app BRAIN_START_MOTOR_FRAC 0.58) the same day: the aim point 0.5 m above the eyes (it was 0.2), distanceM 3.0 and
   // followFovYDeg 66 -> 74, so the whole of the larger strip is still in the picture.)
   // (19 November 2026, later, after a second check: from 3.0 m your body was 210 px tall at 1600x900 and the mirror body
@@ -396,9 +393,9 @@ export const THIRD_PERSON = Object.freeze({
   // (18 November 2026, late, package FLAT: 66 -> 50 with distanceM 1.7 -> 1.9 and followFovYDeg 60 -> 66. With the
   // brain now beyond and below the feet, at 66 only the right half of the strip was in the picture; at 50 the whole
   // strip, both halves, is in it beside the body, which is still seen from the side in its true proportions.)
-  // (19 November 2026, the owner: "For third-person view, the head should not be shifted to the right, such that when
-  // you make it neutral, the head is always tilted to the right. It's extremely disturbing. It should just start off in
-  // the middle." The head was never turned: the CAMERA stood 50 degrees round to the right, so the body lay slanted
+  // (19 November 2026: in the view from behind, a neutral look showed the head off to the right and slanted, which
+  // was disturbing; the head has to start in the middle of the picture.
+  // The head was never turned: the CAMERA stood 50 degrees round to the right, so the body lay slanted
   // across the picture with its head to one side. 50 -> 0: the camera stands straight behind the head, on the body's
   // midline, and higher (followPitchBiasDeg 16 -> -20: it looks down along the lying body instead of across it, so
   // the legs are not hidden behind the trunk) and nearer (distanceM 1.9 -> 1.4). At a neutral look the head is at the
@@ -434,7 +431,7 @@ export const THIRD_PERSON = Object.freeze({
 /**
  * A coarse, hand-placed keep-out proxy of the SEATED upper body (BodyParts3D mm relative to the eye, i.e. add eyeBp;
  * radius mm): the FALLBACK when the scene gives no posed-mesh bounding spheres (opts.avoid). Not a measurement. The
- * measured path is the scene's own spheres (round5/R5-camera-NOTES.md: 369 posed body / face / arm spheres; with them the
+ * measured path is the scene's own spheres (369 posed body / face / arm spheres; with them the
  * shipped boom kept >= 0.498 m and a forced 0.45 m boom >= 0.073 m from every drawn vertex). The 'head' sphere also
  * decides when the head is drawn in place (headInPlace); the eye lies inside it and the measured face meshes reach
  * about 6 cm behind the eye (this packet has no parietal or occipital bone).
@@ -968,8 +965,8 @@ function handRayBoom(reference, ray, bodyToWorld, eyeBp, avoid, r) {
 }
 
 /**
- * 20 November 2026 (ns-app NECK_VIEW; the owner: "certainly in first person view and all other views, neck movement is
- * exaggerated, so you can see it's moving"): a settled eye-view pose (cameraPose, first person, progress 0) turned to
+ * 20 November 2026 (ns-app NECK_VIEW: the neck's movement is drawn larger than life in the eye view and in every other
+ * view, so that it can be seen to move): a settled eye-view pose (cameraPose, first person, progress 0) turned to
  * `look` { yaw, pitch } (radians) and rolled by rollRad about its own line of sight, as the head would carry it. The
  * camera stays about the same eye (pose.armParentPosition, the eye; or the camera itself when it stands at the eye) and
  * stands where EYE_DOLLY puts it for that look, exactly as cameraPose does for an ordinary look, so the turn changes

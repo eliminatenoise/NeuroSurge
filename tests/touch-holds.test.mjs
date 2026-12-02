@@ -95,7 +95,7 @@ test('touch lifts and cancellations preserve physically held W and Space', () =>
   }
 });
 
-test('lifting a keyboard owner preserves a remaining touch; direct Grip has no keyboard tap latch', () => {
+test('lifting the keyboard\'s hold preserves a remaining touch; direct Grip has no keyboard tap latch', () => {
   const f=fixture();f.key(true,'Space');f.press('grip',2);f.key(false,'Space');
   assert.equal(f.state.keys.Space,true);
   f.view.fire('pointerup',{pointerId:2});f.press('grip',3);f.view.fire('pointerup',{pointerId:3});

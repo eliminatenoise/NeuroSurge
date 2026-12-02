@@ -72,7 +72,7 @@ import {createCanvasSceneRenderer} from './ns-scene-canvas.mjs';
  *    blocks the forward view; 'inset' = a labelled inset view; 'off'. bodyVisibility() reports what is in view.
  *  - Allocation discipline: per-frame paths (render, updateRegions, overlay layout) reuse preallocated vectors and
  *    write DOM/material state only when a quantised value changed.
- * R3-scene (round 3; decisions D2 / D4, brain readability, labels; round3/R3-scene-NOTES.md):
+ * R3-scene (round 3; decisions D2 / D4, brain readability, labels):
  *  - ORBIT ARROWS from the brain SILHOUETTE: supportPoints of every glass + strip vertex (built once) give the brain's
  *    projected convex hull in the REFERENCE view (the default look carried with any grab, transform.grabYaw/grabPitch);
  *    placeOrbitArrows puts each arrow a gap (arrowGapPx: 1.2 cm, kept within 2.5-5.5 % of the view width) outside it on its
@@ -89,7 +89,7 @@ import {createCanvasSceneRenderer} from './ns-scene-canvas.mjs';
  *  - LABELS: fewer (cap LABEL_LAYOUT), larger (R3_SCENE_CSS), plainer (regionLabelDisplay from ns-text) and placed by
  *    declutterLabels clear of the arm, the arrows, the panels and each other. Visible wording comes from ns-text when it
  *    has the entry (orbit captions, colour key, face captions, on-brain labels).
- * R4-scene (round 4; decisions D5 / D8; round4/R4-scene-NOTES.md):
+ * R4-scene (round 4; decisions D5 / D8):
  *  - CAMERA RANGE independent of the brain distance: the far plane follows the brain's farthest support point
  *    (farPlaneFor), the near plane stays at the hand; every brain-relative effect is in source mm or projected pixels, so
  *    a brain k times farther and k times larger draws the same picture (proved at k = 1, 3, 6; QA hook ?qa=1&nsBrainK=k,
@@ -105,12 +105,12 @@ import {createCanvasSceneRenderer} from './ns-scene-canvas.mjs';
  *    copies of the glass, body and arm), an automatic controller with hysteresis (stepQuality), setQuality('auto' |
  *    'high' | 'low') for the Esc page and qualityState() in the QA snapshot. Colours, activity, labels and text never
  *    change with quality.
- * R5-scene (round 5; decisions D16-D19 and the P2 strip relief; round5/R5-scene-NOTES.md). The math of each feature has
+ * R5-scene (round 5; decisions D16-D19 and the P2 strip relief). The math of each feature has
  * one owner and is imported: ns-arrows3d (R5-arrows), ns-mirror (R5-mirror), the ns-camera pose (R5-camera), ns-actions
  * glowLinks (R5-input) and the ns-colors glow / arrow / backing colours (R5-access). This file draws them:
- *  - D16 3D COMPASS ARROWS replace the DOM orbit buttons: two ns-arrows3d rigs (brain; mirror, green). R558 (user
- *    Message 7): every arrow is a V tip at the middle of a side of its target's frame (the motor strip's 16:9
- *    frame, the mirror body's 9:16 frame; ns-arrows3d planFrameArrows), drawn on top of the scene; (Message 19) each
+ *  - D16 3D COMPASS ARROWS replace the DOM orbit buttons: two ns-arrows3d rigs (brain; mirror, green). R558:
+ *    every arrow is a V tip at the middle of a side of its target's frame (the motor strip's 16:9
+ *    frame, the mirror body's 9:16 frame; ns-arrows3d planFrameArrows), drawn on top of the scene; each
  *    tip is a solid, softly bevelled chevron tilted in depth, its point away from the viewer and its open ends nearer;
  *    pickArrows(x, y) returns the ray hit list for ns-controls resolveArrowHit (a tip is drawn on top, so a hit tip is
  *    never blocked by what lies behind it); setArrowHover highlights with a plain caption; orbitArrowAt /
@@ -134,10 +134,10 @@ import {createCanvasSceneRenderer} from './ns-scene-canvas.mjs';
  *  - P2 STRIP RELIEF: the lit motor areas (and the legacy strip) take the brain's rigid normal and the far-eye view vector
  *    under the perspective squash (patchRigidNormalShaders), as the glass did in round 4.
  *  - Retired with the DOM buttons: orbitIconSvg, the arrow plan (arrowPlanFor, projectArrowAnchors) and the pointer pins /
- *    DOM hold timers. Kept as unused pure exports for the round-3/4 tests until the integrator retires them:
+ *    DOM hold timers. Kept as unused pure exports for the round-3/4 tests until those tests are retired:
  *    placeOrbitArrows, orbitArrowLayout, orbitArrowHit, arrowGapPx, ARROW_PLACEMENT, armEnvelopeHits; setArmEnvelope is
  *    a recording no-op.
- * R558 (user Message 2: an optogenetic-style glow with one colour / shade per area, the same on all three items, and a
+ * R558 (an optogenetic-style glow with one colour / shade per area, the same on all three items, and a
  * fix for the confusing connecting lines):
  *  - AREA COLOURS (ns-colors AREA_COLORS / AREA_LOOK): every motor area has its own colour (one hue family per body
  *    part). regionDisplayStyle gives each area a calm tint of it at rest and, while active, its glow colour as emission
@@ -147,7 +147,7 @@ import {createCanvasSceneRenderer} from './ns-scene-canvas.mjs';
  *    20 November 2026, it made lit muscles read as translucent); one call shades
  *    your body, its in-place head copy and the mirror body, so all three match. Muscles lit only by an opposing-action
  *    hint stay faint (AREA_LOOK.hintGain, no halo).
- *  - LINES (GLOW_LINK.mode 'held', R558 Messages 48 and 56): one line per lit area, in the area's colour, held for as
+ *  - LINES (GLOW_LINK.mode 'held', R558): one line per lit area, in the area's colour, held for as
  *    long as the area is lit. It runs from the lit strip part to the muscle group it drives on the mirror body; with
  *    no mirror body shown it runs to your own body instead. The fan of ribbons to both bodies stays gone.
  *  - HUD: the legend bar is the glow strength; chips explain the colour families (HUD_LEGEND_FAMILIES); the info panel's
@@ -167,13 +167,13 @@ import * as NsBrain from './ns-brain.mjs';
 import * as NsMath from './ns-math.mjs';
 import {
   activityColor, activityColorCss, ACTIVITY_GLOW, RAMP_STOPS_LINEAR as SHARED_RAMP, hexToLinear, RAMP_LABEL, KEY_COLORS,
-  // R558 (Message 2): one colour per motor area, shared by the area and the muscles it drives on both bodies.
+  // R558: one colour per motor area, shared by the area and the muscles it drives on both bodies.
   AREA_LOOK, AREA_FAMILIES, areaRecord, areaRestTint, areaGlowInto, areaNeonInto, areaFamilySwatchCss, bodyPartArea, glowStrengthLegendStops,
-  // R558 (Message 18): the muscle look (per-muscle tones, storey shade, tendon ends, tissue light).
+  // R558: the muscle look (per-muscle tones, storey shade, tendon ends, tissue light).
   MUSCLE_LOOK, MUSCLE_TONES, muscleToneKey, muscleToneFallback, assignMuscleTones, muscleBaseInto, muscleGlowGainScale, EYE_LOOK, eyePartOf, muscleTendonScale, muscleFibreScale,
-  // R558 (Messages 25 to 29): the comic cel look of the bodies (bands, rim, highlight shapes, ink).
+  // R558: the comic cel look of the bodies (bands, rim, highlight shapes, ink).
   BODY_CEL,
-  // R558 (Message 22): the power-up charge of an activation (one shared start time per area; the same rule in GLSL).
+  // R558: the power-up charge of an activation (one shared start time per area; the same rule in GLSL).
   POWER_UP, powerUpGlsl, glowIntensity,
   // 18 November (MAP): the shudder of a switched-on area's tissue and the blink of its light (shared with the links).
   shudderGlsl, powerUpEnvelope, powerUpBlink
@@ -192,10 +192,10 @@ import * as RayBvh from './ns-raybvh.mjs';
 import * as NsCollide from './ns-collide.mjs';
 import { readAppliedArmPose } from './ns-body-arm-bridge.mjs';
 import { SHOULDER_GIRDLE_INFO } from './ns-assets.mjs';
-// R558 (Message 20): outlines where limbs and bodies overlap (an ID pass of the body meshes and a screen-space line pass).
+// R558: outlines where limbs and bodies overlap (an ID pass of the body meshes and a screen-space line pass).
 import { createOutlinePass, outlineGroupForArmSegment, outlineGroupForBlend, outlineGroupForPart, outlineGroupForShares, OUTLINE_GROUPS, OUTLINE_FACE_EDGE_GROUP } from './ns-outline.mjs';
 import { createGhostPass, seeAreaCode } from './ns-see.mjs'; // 18 November 2026 (SEE): hidden limbs drawn over the part in front; 19 November: everything hidden
-// R558 BB (Messages 24, 29): the comic ink look of the brain: folds from the atlas geometry, cel bands, ink and hatching
+// R558 BB: the comic ink look of the brain: folds from the atlas geometry, cel bands, ink and hatching
 // on the motor areas, inked contours and a crisp highlight on the glass.
 import { BRAIN_KEYS, BRAIN_INK, foldDepth, foldGrid, foldShade, envelopeNormals, reliefDepth, reliefShare, stripCover, patchAreaInkShaders, areaInkUniformValues, glassInkGlsl, glassInkUniformValues, GLASS_INK_HEAD, BRAIN_FLESH, BRAIN_FLESH_LOOK, cortexFleshGlsl, CORTEX_FLESH_HEAD, brainPickGainInto } from './ns-brain-ink.mjs';
 
@@ -225,7 +225,7 @@ import { ARTERY_LOOK, VEIN_LOOK, STRIP_GIVE, BODY_VESSEL_LOOK, VEIN_COURSES, bra
 import { hemisphereSideOf, partedPositions, partedOnBrain, partedBridging } from './ns-brain-part.mjs'; // 20 November 2026: the vessels follow the parted halves
 // 18 November 2026 (package DETAIL): smoother shading normals of the decimated body meshes (ns-detail smoothNormalField).
 import { smoothNormalField, boneEndWeights } from './ns-detail.mjs';
-// 20 November 2026 (the owner, Messages 195 / 196): the raw look, one matte light on everything (ns-raw-look RAW_LOOK).
+// 20 November 2026: the raw look, one matte light on everything (ns-raw-look RAW_LOOK).
 import { createExaminationLight } from './ns-examination.mjs';
 import { RAW_LOOK, patchRawShaders } from './ns-raw-look.mjs';
 import { seenContactMap, seenLightMap } from './ns-muscle-seen.mjs'; // 21 November 2026 (section 188): the muscles seen side by side, and the light seen on each
@@ -234,7 +234,7 @@ import { FACE_MOVE, FACE_SHAPE_KEYS, buildFaceMoves, applyFaceMoves, faceWeights
 // not lift (the fill alone), and of a lifted muscle (its gap plus the fill). Anything larger is refused (scene_input).
 const STACK_FILL_CAP_MM = Math.max(...Object.values(BODY_STACK_RULE.fill.mm)) + 0.01;
 const STACK_LIFT_CAP_MM = Math.max(...Object.values(BODY_STACK_RULE.gapMm)) + STACK_FILL_CAP_MM;
-// R558 (Message 32): a muscle CARRIED on lifted muscles (ns-body BODY_STACK_RULE.carry, exact ids) may move as far as what
+// R558: a muscle CARRIED on lifted muscles (ns-body BODY_STACK_RULE.carry, exact ids) may move as far as what
 // it rides on can push it: the largest lift, its own fill and theirs, the carry margin and the source tolerance.
 const STACK_CARRY_CAP_MM = STACK_LIFT_CAP_MM + 2 * STACK_FILL_CAP_MM + BODY_STACK_RULE.carryRule.marginMm - BODY_STACK_RULE.carryRule.coverMm;
 const STACK_CARRY_IDS = new Set(BODY_STACK_RULE.carry.map(r => r.id));
@@ -251,32 +251,32 @@ export const CAMERA = Object.freeze({ fovYDeg: 110, near: 0.02, far: 500 });
 
 /** Display materials. Hex colours are sRGB (Three converts them to its linear working space). */
 export const MATERIAL = Object.freeze({
-  // R558 (user Message 24: "I liked the space black background"): back to the near-black space background (0x05070b).
-  // Message 22 had turned it into a cool slate gradient (backgroundGradientSlate below, kept for reference; backgroundGradient null
+  // R558: back to the near-black space background (0x05070b). The clinical look had turned it
+  // into a cool slate gradient (backgroundGradientSlate below, kept for reference; backgroundGradient null
   // here means clinicalBackground draws nothing and the flat colour is used). Black also gives the glows and highlights
-  // their contrast (Message 25: "Contrast and high dynamic range are still visually key").
+  // their contrast (strong contrast and a wide brightness range are a main aim of the look).
   background: 0x05070b,
   backgroundGradientSlate: Object.freeze({ centre: 0x465259, edge: 0x1e282f, centreX: 0.5, centreY: 0.42, radius: 0.78, ditherLsb: 1.5, size: 512 }),
   backgroundGradient: null,
-  // R558 (Message 18, "visceral and fleshy but never disgusting"): a softer ivory (was 0xe9dfc4, which glared white
+  // R558 (the bodies look like living flesh, yet never repulsive): a softer ivory (was 0xe9dfc4, which glared white
   // under the headlight next to the muscles) and the fallback muscle colour = the first natural muscle tone of ns-colors
   // MUSCLE_TONES (was 0x7a2f24, a dark saturated raw-meat red); each muscle normally draws its own tone (muscleBaseOf).
-  // R558 (Message 22, clinical): a clean ivory-white like a bone model (0xd9cdb3 -> 0xe6dfd1, OKLCH 0.851 0.037 86 ->
+  // R558 (clinical): a clean ivory-white like a bone model (0xd9cdb3 -> 0xe6dfd1, OKLCH 0.851 0.037 86 ->
   // 0.905 0.020 85: less yellow), a little smoother (roughness 0.7 -> 0.64).
   bone: 0xe6dfd1, // clean ivory-white
-  // R558 (Messages 25, 29: "real specular highlights", crisp highlight shapes on bone): a little smoother (0.64 -> 0.5),
+  // R558 (true specular highlights, crisp highlight shapes on bone): a little smoother (0.64 -> 0.5),
   // so the key light's highlight on bone is a compact lobe the comic patch can cut into a crisp shape (BODY_CEL.spec).
-  // R558 (user Message 54, "a bit of shine, a bit of glossiness"): 0.5 -> 0.38, a polished bone model.
+  // R558 (a little shine and gloss): 0.5 -> 0.38, a polished bone model.
   boneRoughness: 0.38,
   muscleBase: MUSCLE_TONES[0].hex, // rose red
   muscleHot: 0xff5a1e, // bright red / orange
   muscleEmissiveMax: 0.35,
   // Visual-clarity candidate: the nearest shell carries the outline; deeper layers stay faint.
   // Alpha values are display choices, not tissue optics or measured electrical activity.
-  // R5-bigbrain (R26, user note 2026-11-08T23:40Z: the glass with no motor activity "should be considerably more
-  // transparent and see-through. But it should be still obvious that it's a brain"): face-on alpha 0.025 -> 0.01, rim
+  // R5-bigbrain (8 November 2026: the glass with no motor activity is much clearer to see through, yet it
+  // still reads plainly as a brain): face-on alpha 0.025 -> 0.01, rim
   // 0.46 -> 0.34 at power 4 -> 5 (a narrower rim: the outline and the gyral walls stay, the broad veil goes), with
-  // GLASS_READ crown 0.11 -> 0.035 / 0.75 -> 0.45. Measured at the default 1280x720 view (round5/R5-bigbrain-NOTES.md):
+  // GLASS_READ crown 0.11 -> 0.035 / 0.75 -> 0.45. Measured at the default 1280x720 view:
   // the glass adds 9.1 instead of 21.3 per colour channel over the non-motor glass (-57 %); motor areas unchanged.
   glass: 0xd6ebff,
   glassOpacity: 0.01,
@@ -301,26 +301,26 @@ export const MATERIAL = Object.freeze({
 /** Lights (display choices). Polish: a lower flat ambient plus a sky/ground hemisphere light gives the muscles and
  * bones shape (the ambient-heavy mix looked flat), and a weak camera-space rim light from behind separates silhouettes
  * from the dark background. The key light is still the camera headlight. */
-// R558 (user Message 22, clinical and surgical): bright, even examination light. The flat fill rises (ambient 0.5 ->
+// R558 (clinical and surgical): bright, even examination light. The flat fill rises (ambient 0.5 ->
 // 0.8) and the sky / ground hemisphere is a clean cool white over a light neutral grey floor bounce (sky 0xdfe9ff ->
 // 0xeef4fc, ground 0x3a2622 -> 0x868a8e: the old brown-red bounce filled every underside with a murky blood-brown;
 // hemi 1.15 -> 1.35), the camera headlight is a little cooler and softer (white -> 0xf4f8ff, key 2.2 -> 1.9) so the
 // shading is gentle, and the cool rim stays for the silhouettes (1.1 -> 0.85, 0xbcd4ff -> 0xcfe0ff). Worked out for a
 // surface facing the eye: about 1.2 times the light of before (0.68 -> 0.82 x albedo), on its side away from the key
 // light 1.6 times (0.32 -> 0.51 x albedo), so shadows are soft, never murky.
-// R558 (user Message 25: "Let's not make things bland. Contrast and high dynamic range are still visually key"): the
+// R558 (the picture must not go bland: it keeps strong contrast and a wide brightness range): the
 // even examination fill above flattened the bodies against the black. Less flat fill (ambient 0.8 -> 0.45, hemi 1.35 ->
 // 1.0) over a dark NEUTRAL floor bounce (0x868a8e -> 0x2e3034: shadows go deep again, but grey, never the old murky
 // blood-brown), a stronger cool-white key (1.9 -> 2.5) and a brighter rim (0.85 -> 1.3) to cut the silhouettes out of
-// the black. The muscle tones stay the clinical ones (Message 22).
+// the black. The muscle tones stay the clinical ones.
 export const LIGHT = Object.freeze({
   ambient: 0.45, key: 2.5, keyColor: 0xf4f8ff,
   hemi: 1.0, hemiSky: 0xeef4fc, hemiGround: 0x2e3034,
   rim: 1.3, rimColor: 0xcfe0ff
 });
 
-/** R558 (user Message 25: "Contrast and high dynamic range are still visually key"; style guide: the power-up glow
- * "rendered high dynamic range: bright cores that bloom on the space-black background, selective"): the HDR picture
+/** R558 (the look keeps strong contrast and a wide brightness range; style guide: the power-up glow is drawn in
+ * HDR, with bright cores that bloom, selectively, against the near-black background): the HDR picture
  * and its BLOOM (createHdrBloom). Display choices.
  * How: the main scene is drawn into a half-float multisampled target instead of the canvas, with exactly the colour
  * values, blending and anti-aliasing the canvas would get (same programs: three.js r170 writes a render target's own
@@ -351,9 +351,9 @@ export const HDR_BLOOM = Object.freeze({
   threshold: 1.1, knee: 0.3, strength: 0.45, upGain: 0.7, levels: 5, crossFrom: 2.0, crossK: 0.25,
   // (offFromLevel 3 -> 1, 19 November 2026: the bloom goes with the x-ray pass at the first cheaper level, before any
   // resolution does: QUALITY_LEVELS has the measurement)
-  // (muscleBoost 0.6 -> 0, 22 November 2026, LOOK2; hunt of update 64 H25: "At quality high the lit muscles flash
-  // white-hot instead of showing their area's colour"; Message 2, "the same corresponding color/shade across all 3
-  // items"; section 191 gave the areas their own colour, never a white-out. The boost multiplied a muscle's whole flash
+  // (muscleBoost 0.6 -> 0, 22 November 2026, LOOK2; hunt of update 64 H25: at the High quality setting a lit muscle
+  // flashed white-hot and lost its area's colour; an area and the muscles it drives on both bodies share one colour
+  // or shade; section 191 gave the areas their own colour, never a white-out. The boost multiplied a muscle's whole flash
   // by up to 1.81 on all three channels, so an azure muscle's weak red channel, already raised by the flash's whitening,
   // reached display white with the other two: a white blob for 50 to 100 ms at every switch-on, on the full level only
   // (the reproducer's no-boost pages looked like the cheaper levels, pale azure; no-bloom pages were still white). Now
@@ -491,7 +491,7 @@ void main() {
   return { begin, end, setSize, setLevel, state: () => ({ ...st, cpuMs: Math.round(st.ms * 100) / 100 }), dispose };
 }
 
-/** R558 (Message 22): the clinical background (MATERIAL.backgroundGradient) as a screen-filling texture: a radial
+/** R558: the clinical background (MATERIAL.backgroundGradient) as a screen-filling texture: a radial
  * gradient from `centre` to `edge` drawn once into a small canvas (size x size, stretched to the window like any scene
  * background texture, so it is an ellipse on a wide window), with +-ditherLsb of noise per texel so the slow ramp does
  * not band. One texture, drawn by Three's own background pass: no per-frame work. null without a canvas (then the flat
@@ -536,7 +536,7 @@ export function glassAlpha(facing, body, rim, power) {
  * wider (a soft glow along the brain's outline and gyri in the glass's own pale colour: not cyan, gold or the activity
  * ramp, so it never reads as activity or the left arm). It eases in (inS) and out (outS) and ends on release; under
  * prefers-reduced-motion it switches without easing. Display only. */
-// R558 (issue hunt 2, Message 18: transparency must look clean, not "shard-like"): the held cue was a strong, wide rim
+// R558 (issue hunt 2: transparency must look clean, not like shards): the held cue was a strong, wide rim
 // (opacity 0.9, power 2.4) that lit every grazing gyral wall inside the glass as jagged white glints. Now it is a
 // thinner (power 3.6), fainter (opacity 0.55) rim on the CROWNS only (rimGroove 1: no rim at all down in the sulci, where
 // the shards sat), so it follows the brain's outer outline.
@@ -563,7 +563,7 @@ export function heldCueRim(amount, o = HELD_CUE) {
  * compatibility. The x-ray pass covers only the GLASS_XRAY subset; the glass DEPTH pass sorts front-to-back
  * (transparentSortNs) so occluded deep layers fail the depth test early.
  */
-/** R558 (Message 7): the V tips are drawn last of the transparent list and without a depth test, i.e. on top of the
+/** R558: the V tips are drawn last of the transparent list and without a depth test, i.e. on top of the
  * scene (see makeArrowRig). Both sets share one order, so where a brain tip and a mirror tip overlap Three's
  * back-to-front sort draws the nearer one on top, which is also the one a pick returns first. */
 export const ARROW_RENDER_ORDER = Object.freeze({ brain: 100, mirror: 100 });
@@ -638,7 +638,7 @@ export const QUALITY_MODES = Object.freeze(['auto', 'high', 'low']);
 
 /* R4-integrator (D8, R4-load measurement): multisample anti-aliasing (MSAA) is the largest single cost on a software
  * renderer: SwiftShader 1280x720 default view 253-296 ms -> 76-85 ms per frame with antialias: false, 4.1 -> 12.6 fps
- * (round4/R4-load-NOTES.md section 6.2; screenshots: only the edges are slightly less smooth). MSAA is fixed when the
+ * (screenshots: only the edges are slightly less smooth). MSAA is fixed when the
  * WebGL context is created, so it is decided before the renderer exists: off on a software renderer or when the saved
  * Quality is Low, on everywhere else (the real GPU keeps MSAA and 60 fps). It changes edge smoothing only: colours,
  * activity, the left-arm distinction and every text stay the same. */
@@ -684,7 +684,7 @@ export const MSAA_AT_LOW = Object.freeze({ on: true });
  * Costs nothing (one fewer change per frame). true = the swell at every level, as before. */
 // 22 November 2026 (the combined check of update 68: at Low the brain then no longer visibly beat: flat brain pixels
 // changed by at most 1 level of 255, as still as under reduced motion, because the swell was the only part of the beat
-// one could see; the owner asked for a living, beating brain). flushAtLow: at Low the beat is carried by light instead
+// one could see; the brain is meant to live and beat). flushAtLow: at Low the beat is carried by light instead
 // of shape: the beat's flush is raised from BRAIN_LIVE.beat.flush (0.007) to this, at Low only. It changes colour, not
 // the outline, so the edge does not step. null = the same flush as every other level.
 export const LIVE_AT_LOW = Object.freeze({ swellAtLow: false, flushAtLow: 0.03 });
@@ -707,24 +707,24 @@ export function antialiasFor({ antialias = 'auto', quality = 'auto', rendererNam
  *    not drawn. It is decorative (no colour, activity or label depends on it).
  *  - lod: the glass and the full-body meshes are drawn from vertex-clustered copies (clusterDecimate, cells of
  *    lodGlassMm / lodBodyMm; the brain then has about 30 % of its glass triangles). A software renderer is limited by
- *    triangles, not pixels (SwiftShader: 975 k triangles per frame at the default view, 3-4 fps at any render scale;
- *    round4/R4-scene-NOTES.md). The motor regions, outlines, marks, the player's arm and every colour are unchanged.
+ *    triangles, not pixels (SwiftShader: 975 k triangles per frame at the default view, 3-4 fps at any render scale).
+ *    The motor regions, outlines, marks, the player's arm and every colour are unchanged.
  */
-/** 19 November 2026 (the owner: "Performance and reliability should be our number one priority. even if that means
- * extreme simplicity and streamlining ... everything should look a lot more like the loading screen models instead of
- * what you have right now, which is overkill"). SIMPLE_LOOK: the bodies, the arm and the mirror body are drawn as the
+/** 19 November 2026 (speed and reliability come first, even at the price of a much simpler, leaner picture; the
+ * models come close to those of the loading screen, since the richer look was more than the game
+ * needs). SIMPLE_LOOK: the bodies, the arm and the mirror body are drawn as the
  * loading picture draws its models: plain smooth-shaded standard materials. The comic bands, painted fibres, wet
  * highlights and ink (muscleLookPatch, comicPatch), the ink outline pass, the hidden-limb ghost pass and the HDR bloom
  * are not applied and not run. The older look's code stays behind this one switch. */
-// 19 November 2026, later (the owner, after body update 35: "Muscles and bones look awful. Extremely low quality. Can we
-// please go back to the art style before the overhaul a while ago. Back when it was borderlands-telltale"): false
+// 19 November 2026, later (after body update 35 the plain muscles and bones looked very poor; the art style from
+// before that overhaul returns, the comic look in the manner of Borderlands and the Telltale games): false
 // again. The bodies are drawn in the painted comic look of 18 November (smooth painted shading with fibre bundles,
-// tendon ends, ink outlines) with what was asked for since: a satin surface with little gloss, a steady light with
+// tendon ends, ink outlines) with the later requirements: a satin surface with little gloss, a steady light with
 // no blink or shudder, a near-black backdrop, no vessels. The plain look's code stays behind the switch.
 export const SIMPLE_LOOK = false;
 /** 'cel': the early comic look (BODY_CEL_EARLY, patchComicShadersCel); 'painted': the look of 18 November (BODY_FLESH).
- * 20 November 2026 (the owner, Message 195: "The new look aesthetic you've provided in the recent most images is good.
- * Apply it"; Message 196: "New look for everything not just body"): 'raw', one matte light and nothing drawn on top
+ * 20 November 2026 (the look of the latest rendered pictures is adopted, and for the whole scene, not
+ * for the bodies alone): 'raw', one matte light and nothing drawn on top
  * (ns-raw-look RAW_LOOK, patchRawShaders), with each muscle GROUP in its own tone (ns-colors MUSCLE_GROUP_TONES). It
  * follows the one switch RAW_LOOK.on: false brings the early comic look back ('cel') everywhere. */
 export const BODY_STYLE = RAW_LOOK.on ? 'raw' : 'cel';
@@ -734,12 +734,12 @@ export const BODY_STYLE = RAW_LOOK.on ? 'raw' : 'cel';
  * none, and no depth shading either (occlusion off, kept). The motor strip keeps a thin dark contour (a judge panel:
  * without it the pale bands of the strip's areas melted into the pink brain; it is the game's map, not a look): `strip`,
  * `stripCss`.
- * Later (the owner, Message 207: "And everything should get clear outlines."): the bodies, the game arm and
+ * Later (every part gets a clear outline): the bodies, the game arm and
  * the organs get the outline pass's lines again, all by the raw look's ONE ink rule (ns-raw-look RAW_LOOK.ink: one
  * near-black, one width, one opacity, the same for the strip's contour, the brain's outline and the arrows): the strong
  * line where one limb or body lies over another and the silhouette of each body against the room or the brain at the
  * ink's width and opacity, the line of a depth step inside a limb lighter and thinner (innerAlpha, innerCss); no
- * parting between touching muscles (faint 0: the group tones and the steps between touching muscles, Message 202, tell
+ * parting between touching muscles (faint 0: the group tones and the steps between touching muscles tell
  * them apart). widthsCss: bold, inner, fine in CSS pixels on a near body; taperMin: a far body (the mirror body) keeps at
  * least this share of the width, so its limbs stay outlined. The brain's own outline and its eyes' and nerves' (brain,
  * brainCss) are drawn like the strip's line. The strip's blocks need no line of their own: the black gap between them
@@ -763,15 +763,15 @@ const faceEdgeOutline = id => { if (!FACE_EDGE_INK.on) return false; const m = f
 export const RAW_TENDON_CUT = Object.freeze([0.55, 0.9]);
 /** The bones' colour: the raw look's ivory (the reference pictures' RGB 232, 224, 205), else MATERIAL.bone. */
 export const BONE_COLOUR = BODY_STYLE === 'raw' ? RAW_LOOK.bone : MATERIAL.bone;
-// 19 November 2026 (the owner: "Resolution for the body and the mirror body are far, far too low. They need to be far,
-// far higher. And far, far cleaner and far, far clearer ... sharp and not blurry or extremely pixelated. Or rough or
-// patchy"). On a slow frame the automatic controller used to halve the picture's resolution and then swap the bodies
+// 19 November 2026 (the body and the mirror body were drawn at much too low a resolution; they have to be much
+// sharper, cleaner and clearer, never blurred, blocky, coarse or
+// patchy). On a slow frame the automatic controller used to halve the picture's resolution and then swap the bodies
 // for copies clustered at 4 to 7 mm: blurred, blocky and patchy, on exactly the high-density screens that are slow to
 // fill. The steps are now gentle and none of them touches the meshes: the picture never goes under 0.6 of the screen's
 // own pixels (it was 0.4) and the bodies always keep their full meshes. A slow machine gets a slower frame, not a
 // rough body. (Before: 1, 0.75, 0.5, 0.5 lite, 0.5 lite with 2.5 / 4 mm copies, 0.4 lite with 4 / 7 / 2.5 mm copies.)
-// 19 November 2026, later (the owner: "find a way for ... the bodies to be high resolution, yet not destabilize
-// performance"). THE PICTURE'S RESOLUTION IS THE LAST THING GIVEN UP, NOT THE FIRST. The first cheaper level used to
+// 19 November 2026, later (the bodies stay at a high resolution without making the frame rate
+// unsteady). THE PICTURE'S RESOLUTION IS THE LAST THING GIVEN UP, NOT THE FIRST. The first cheaper level used to
 // be a resolution step, which blurs the bodies; the two passes that only decorate (the glass x-ray of the deep brain
 // and the bloom of light above white, with the half-float target it needs) went last. Measured on a drawing buffer
 // too large for the lead's graphics card (5120 x 2880, 24.1 ms a frame): without the x-ray 21.8 ms, without the bloom
@@ -788,8 +788,8 @@ export const QUALITY_LEVELS = Object.freeze([
   Object.freeze({ name: 'lite-0.6', scale: 0.6, lite: true, lod: null })
 ]);
 /* LOD cells (source mm): 2.5 mm glass = 314 k -> 93 k triangles, about 5 px at the 0.5 render scale; 4 mm glass = 52 k.
- * The body is 0.4-1.5 m from the eye, where 4-7 mm is 1-3 px. Measured in round4/R4-scene-NOTES.md. */
-/** Automatic controller (hysteresis; display choices, measured on SwiftShader and the real GPU, round4/R4-scene-NOTES.md).
+ * The body is 0.4-1.5 m from the eye, where 4-7 mm is 1-3 px. Measured in round 4. */
+/** Automatic controller (hysteresis; display choices, measured on SwiftShader and the real GPU in round 4).
  *  - A frame interval is a sample only when it is in (0, gapMs]: a longer gap is a pause, a tab switch or a QA step, not
  *    a frame time, and it is ignored. The decision uses the MEDIAN of the last `window` samples (one hitch, a screenshot
  *    or a first upload, does not move it).
@@ -1130,8 +1130,8 @@ export function farPlaneFor(brainFarM, baseFar = CAMERA.far, o = CAMERA_RANGE) {
  * d^2 (far - near) / (near far 2^bits). With near 0.02 m, far 500 m and a 24-bit buffer, the round-3 brain (6-23 m from
  * the eye, about 0.1 m of world per source mm) resolves 0.001-0.016 brain-mm; drawn k = 6 times farther (36-138 m, 0.6 m
  * per mm) 0.006-0.095 brain-mm. Both stay far below the outline lift (REGION_OUTLINE.liftMm 0.8 mm), and the depth
- * pre-passes draw the SAME triangles, so the brain's own layers keep their order (renders at k = 1 / 3 / 6:
- * round4/R4-scene-NOTES.md). The near plane cannot grow: the player's hand is 0.2-0.6 m from the eye. */
+ * pre-passes draw the SAME triangles, so the brain's own layers keep their order (seen on renders at k = 1 / 3 / 6).
+ * The near plane cannot grow: the player's hand is 0.2-0.6 m from the eye. */
 export function depthStepAt(d, near = CAMERA.near, far = CAMERA.far, bits = CAMERA_RANGE.depthBits) {
   return (d * d * (far - near)) / (near * far * 2 ** bits);
 }
@@ -1303,7 +1303,7 @@ const ARM_EMISSIVE_HOOK = '#include <emissivemap_fragment>';
  * view-space normal and view vector, the fragment shader sets the alpha before Three's final colour write (r154+
  * `opaque_fragment`, older `output_fragment`). Hooks: vertex `#include <project_vertex>` (mvPosition in scope; the
  * `normal` attribute and `normalMatrix` are declared by Three for every built-in material). */
-// R4-integrator (R4-view D5 glass fix, prototype harness/run-R4-view-6/scene-glass-prototype.diff, viewed): with the
+// R4-integrator (R4-view D5 glass fix, checked on a prototype first): with the
 // perspective squash (nsFarEye.w = K > 1) the glass rim uses the brain's RIGID normal (nsRigidN = view x rigid rotation)
 // and the view vector from the far eye to the real, unsquashed point, so the fresnel rim looks as it would on the real
 // brain seen from K times farther. K <= 1 keeps the round-3 lines exactly.
@@ -1342,7 +1342,7 @@ export function patchGlassShaders(vertexShader, fragmentShader) {
 // are lit from the same side. The groove input nsSulc is first the hull depth below and, once the background job has
 // run, the glass fold depth of ns-brain-ink (BRAIN_INK.glassFold, see glassFold in createScene).
 export const GLASS_READ = Object.freeze({ crownOpacity: 0.035, crownBright: 0.45, grooveLight: 0.38, grooveAlpha: 0.3, rimGroove: 0.65, lightDir: Object.freeze([0.6, 1.5, 1.8]), sulcLoMm: 1.5, sulcHiMm: 9, directions: 320 });
-/** R558 (user Message 18, "transparency effects too"; T): the glass clears next to the motor strip. In the start view the
+/** R558 (the transparency effects; T): the glass clears next to the motor strip. In the start view the
  * neighbouring gyri's glass (in front of the strip in projection) laid a whitish veil over the motor areas (the left-arm
  * areas read lavender-grey instead of blue). Each glass vertex gets its closeness to the strip (1 on it, smoothly 0 at
  * radiusMm, stripProximity); the shell's alpha is multiplied by 1 - clear x closeness, so the glass stays a glass brain
@@ -1405,8 +1405,8 @@ export function patchGlassReadShaders(vertexShader, fragmentShader, { flesh = Bo
   const hook = GLASS_FRAGMENT_HOOKS.find(h => fragmentShader.includes(h));
   if (v < 0 || !hook || !fragmentShader.includes('outgoingLight')) return null;
   const ve = v + GLASS_VERTEX_HOOK.length, f = fragmentShader.indexOf(hook);
-  // 20 November 2026 (ns-brain-gap; the owner: "Through the gap, you should be able to peak into the brain's inner
-  // structures"): each half's cortex is cut away next to the gap (the depth pre-pass leaves out the same fragments) and
+  // 20 November 2026 (ns-brain-gap; the gap between the halves gives a view of the inner parts of the
+  // brain): each half's cortex is cut away next to the gap (the depth pre-pass leaves out the same fragments) and
   // the inner parts and the cortex's cut are drawn in atlas colours. Needs the nsGap attribute; a geometry without it
   // reads 0 (never cut, flesh).
   const G = gap ? brainGapGlsl() : null;
@@ -1465,7 +1465,7 @@ export function patchSeeThroughShaders(vertexShader, fragmentShader, { rimLo = 0
 // front of the lap and the thighs, knees and feet beyond them; the see-through torso is no longer needed and made the
 // chest and belly a 20 % ghost (and a flat grey patch at the groin). enabled: false draws the torso opaque.
 export const BODY_TRANSLUCENT = Object.freeze({ enabled: false, pitchStartDeg: 40, pitchFullDeg: 60, alpha: 0.2, rimAlpha: 0.75, easeS: 0.12 });
-/** R3-fix (review M4, the user's "brain overlay"): where the player's own body (legs, torso, right arm, neck; never the
+/** R3-fix (review M4, the brain overlay): where the player's own body (legs, torso, right arm, neck; never the
  * controlled left arm or the face layer) covers the brain's on-screen outline, it is drawn see-through (alpha), so a
  * dragged-down brain and the moving legs can be watched together. edge: soft edge of the ellipse (fraction of radius). */
 export const BODY_OVER_BRAIN = Object.freeze({ alpha: 0.3, edge: 0.12, padFrac: 0.04 });
@@ -1485,8 +1485,8 @@ export function patchOverBrainShaders(vertexShader, fragmentShader, { edge = BOD
   return { vertexShader, fragmentShader: 'uniform vec4 nsOvl;\nuniform vec4 nsOvlWin;\n' + fragmentShader.slice(0, f) + body + fragmentShader.slice(f) };
 }
 export const ARM_SEE = Object.freeze({ radiusFrac: 0.11, edge: 0.6, alpha: 0.22, rimAlpha: 0.85 });
-/** R558 (the user's notes of 2026-11-10: "the individual's head is entirely gone", then "If that's the first person
- * view, then the camera should really be sitting on top of the shoulder and not show the back of the body"):
+/** R558 (2026-11-10: the body was drawn with no head at all, and a first-person camera belongs at the top of the
+ * shoulders, from where the body's own back is out of sight):
  * IN THE ORDINARY VIEW YOUR OWN BODY IS DRAWN ONLY IN FRONT OF YOUR FACE.
  * What was wrong. To keep the whole left arm in view, the picture camera of the ordinary view backs away from the eye
  * along the line of sight (about 0.3 m at the start, more for a long reach). From there it looked at the back of your
@@ -1508,8 +1508,8 @@ export const ARM_SEE = Object.freeze({ radiusFrac: 0.11, edge: 0.6, alpha: 0.22,
  * round-3 near-eye rule stands. pickFrom: a click on your own body counts only where it is drawn at least this much.
  * Display only: the pose, the arm fit, the gaze and the camera are untouched. The eye point is the anatomy's own eye
  * reference in the body frame; it is not a measured eye. */
-/** R558 (user note 2026-11-11: "No invisible or transparent body parts", "Transparency effects should not be applied to
- * your body when the glass brain is overlapping or near"): your own body is always drawn solid. With this on, none of
+/** R558 (2026-11-11: no part of the body is invisible or see-through, and the glass brain over or close to the
+ * body never turns the body transparent): your own body is always drawn solid. With this on, none of
  * the see-through rules is applied to an own-body material: not the arm's window at the crosshair (ARM_GHOST / ARM_SEE),
  * not the torso's look-down translucency (BODY_TRANSLUCENT), not the window over the brain's outline (BODY_OVER_BRAIN)
  * and not the first-person plane rule (FIRST_PERSON_BODY). The materials stay plain opaque materials, drawn in the
@@ -1571,7 +1571,7 @@ export function firstPersonShare(aheadM, amount, legs = false, o = FIRST_PERSON_
  * low arc along the picture's lower edge between the collar bones. */
 export const NECK_SHADE = Object.freeze({ hostId: 'FJ3290', centreMm: Object.freeze([0, -100, 1356]), radiiMm: Object.freeze([92, 62, 88]),
   core: 0x0b0607, rim: 0x4a2a27, rimFrom: 0.2 });
-/* 18 November 2026, late (package FLAT; the owner: the dark shape "reads as a black hole"). The eye view's camera now
+/* 18 November 2026, late (package FLAT; the dark shape looked like a black hole). The eye view's camera now
  * stands behind the collar bones (ns-camera EYE_DOLLY), where both shoulders are in the picture, and from there the
  * root of the neck is seen from above. Instead of a dark plug at the root, your own NECK is drawn there: the neck
  * muscles and the neck vertebrae (the in-place twins of the meshes that are never drawn round the eye itself, part
@@ -1606,12 +1606,12 @@ export const EYE_COLLAR = Object.freeze({
   // of the breastbone and the inner ends of the collar bones. Now lower and smaller: radii 90 x 76 x 44 -> 78 x 66 x 22
   // and its centre 16 mm higher, so its top is 6 mm lower: it lies below the collar bones, whose inner ends and the
   // top of the breastbone show again. No opening at looks all round, seen on pictures.)
-  // 19 November 2026, later (the owner: "get rid of the red plate where the head used to be. If we're not going to have
-  // a head, let's just have bones then"): on false: the cap is not drawn. The root of the neck is open and shows the
+  // 19 November 2026, later (no red plate in the head's place; with no head drawn, the bones are what
+  // shows there): on false: the cap is not drawn. The root of the neck is open and shows the
   // bones under it (the top of the rib cage and the spine).
   cap: Object.freeze({ on: false, centreMm: Object.freeze([0, -72, 1358]), radiiMm: Object.freeze([78, 66, 22]), color: 0xa5323a, roughness: 0.62 }),
-  // 20 November 2026 (the owner: "make sure the occluding muscles, neck muscles are gone, and the transition between is
-  // smooth. So you don't just have, part of a muscle ripped off and detached"). hide: a muscle or bone of your own body
+  // 20 November 2026 (the neck muscles that block the view are gone and the body ends smoothly there, with no
+  // piece of a muscle left torn off and loose). hide: a muscle or bone of your own body
   // with at least shareFrom of its vertices inside the box is not drawn at all in the eye view (it is gone, not cut):
   // the neck's own muscles that reach down to the collar (the posterior scalenes, semispinalis cervicis, the left
   // levator scapulae), the upper fibres of the trapezius (71 % of them are in the box; what the box left was a torn
@@ -1619,16 +1619,16 @@ export const EYE_COLLAR = Object.freeze({
   // rest vertices in the breastbone's baked frame (collarCuts). What the box still cuts is 2 to 5 % of four muscles and
   // of the first thoracic vertebra: their tops, at the back. From outside (the head in place) everything is drawn.
   hide: Object.freeze({ shareFrom: 0.2 }),
-  // 20 November 2026, evening (the owner: "ensure, especially with the right arm, that muscles do not become transparent
-  // under certain angles, because in previous versions, if you hold the arm up in certain angles, muscles will disappear
-  // and turn transparent"). cut false: the box no longer CUTS anything; the clean end at the collar is made by `hide`
+  // 20 November 2026, evening (no muscle may go see-through at any angle, the right arm's above all: in earlier
+  // versions an arm held up at some angles lost muscles, which vanished or went
+  // transparent). cut false: the box no longer CUTS anything; the clean end at the collar is made by `hide`
   // alone. Cause found: the box's clipping planes were on every material of your own body (the muscles of a class share
   // one material, so all of them), so whatever came into the column over the collar was cut away in the eye view: your
   // right hand held up over the head vanished but for two finger tips, the deltoid by the neck was cut open with a look
   // down, and the trunk muscles a raised arm carries along (the pectoralis, latissimus, the collar bone and the shoulder
   // blade) went the same way; the outline's ID pass and the glass cut only the trunk and the head, so the cut arm kept
-  // its ink lines and glass: muscles that "disappear and turn transparent". The left arm is the game arm (its own
-  // materials, never cut): hence "especially with the right arm". A rule by part or outline group does not do: several
+  // its ink lines and glass: muscles that seemed to vanish or go transparent. The left arm is the game arm (its own
+  // materials, never cut): hence the right arm above all. A rule by part or outline group does not do: several
   // of the arm's own muscles (the deltoid's front, the rotator cuff) and the pectoralis ride on the trunk's segments. What
   // the box cut besides (the top few per cent of the trapezius's transverse part, rhomboid minor, serratus posterior
   // superior, the first ribs and the top thoracic vertebrae, at the root of the neck) is now drawn whole, ending at its
@@ -1662,7 +1662,7 @@ function requireThree(THREE) {
 
 /** Area-weighted unit vertex normals of an indexed triangle mesh. Vertices without a face get [0, 0, 1]. */
 /**
- * R558 (genuine note R33: the face, neck and torso muscles and some skull bones look "splotchy" with "lots of gaps").
+ * R558 (the face, neck and torso muscles and some skull bones looked blotchy and full of gaps).
  * Diagnosis from the mesh files: almost every BodyParts3D OBJ repeats some vertices (about a fifth of all body vertices
  * share a position with another one), the loader ignores the files' own `vn` normals, and normals were then computed
  * per vertex INDEX. Two copies of one point on a smooth surface so got two different normals, and every such seam was
@@ -1713,7 +1713,7 @@ export function weldNormalsByPosition(positions, normals, { minDot = 0.2, groups
   }
   return { shared, changed, groups: g };
 }
-/** R558 (user Message 30: "The bone tips probably shouldn't be so spikey"): the DISPLAY copy of a finger or toe phalanx
+/** R558 (the tips of the finger and toe bones are less pointed): the DISPLAY copy of a finger or toe phalanx
  * (a documented derivative; the OBJ files and the arrays passed in are never changed).
  * Diagnosis (pictures and the mesh files): the BodyParts3D phalanges of the 99 % reduced set are coarse (distal
  * phalanges 112 to 440 triangles, a shaft of 2 to 6 vertices per slice), with small spurs and folds left by the
@@ -1817,7 +1817,7 @@ export function boneTipDisplay(positions, indices, { distal = false } = {}, o = 
   return out;
 }
 
-/** R558 (R33): weldNormalsByPosition on a THREE BufferGeometry's position / normal attributes (after its normals were
+/** R558: weldNormalsByPosition on a THREE BufferGeometry's position / normal attributes (after its normals were
  * computed). Returns the same report, or null when the geometry has no such attributes. */
 export function weldGeometryNormals(geometry) {
   const p = geometry && geometry.attributes && geometry.attributes.position, nr = geometry && geometry.attributes && geometry.attributes.normal;
@@ -1856,7 +1856,7 @@ export function computeNormals(positions, indices, out, weldCache = null) {
     const l = Math.hypot(o[k], o[k + 1], o[k + 2]);
     if (l > 0) { o[k] /= l; o[k + 1] /= l; o[k + 2] /= l; } else { o[k] = 0; o[k + 1] = 0; o[k + 2] = 1; }
   }
-  // R558 (R33): one normal per POSITION across the files' duplicated vertices (see weldNormalsByPosition).
+  // R558: one normal per POSITION across the files' duplicated vertices (see weldNormalsByPosition).
   const cache = weldCache && typeof weldCache === 'object' ? weldCache : null;
   const cached = cache && cache.groups && cache.groups.length === n ? cache.groups : null;
   const welded = weldNormalsByPosition(positions, o, { groups: cached });
@@ -2062,24 +2062,24 @@ export function regionStyleConstants() {
  * reads clearly through the glass and fades back to its rest (or persistent activated) opacity. hoverEmission: the
  * hovered region's identity tint added as emission. quantize: updates below 1/quantize activity are skipped. */
 export const REGION_RENDER = Object.freeze({
-  // R558 (R32, "a little fleshy"): a moister surface (roughness 0.48 -> 0.36) and the tissue scatter below.
-  // R558 (Message 22, clinical): a clean satin finish again (0.36 -> 0.5), no wet sheen.
-  // R558 (user Message 54, "very ugly and matte ... add a bit of shine, a bit of glossiness"): glossy (0.5 -> 0.32), so
+  // R558 (slightly fleshy): a moister surface (roughness 0.48 -> 0.36) and the tissue scatter below.
+  // R558 (clinical): a clean satin finish again (0.36 -> 0.5), no wet sheen.
+  // R558 (the matte finish looked poor; a little shine and gloss): glossy (0.5 -> 0.32), so
   // the key light draws a bright highlight along the gyrus crowns.
   // 17 November (keys): the hovered area lights up clearly (hoverEmission 0.14 -> 0.5 of its own colour).
   activityOpacityGain: 0.65, maxOpacity: 0.92, hoverEmission: 0.5, quantize: 256, roughness: 0.32, metalness: 0,
-  /** 17 November ("only small regions should be activating"): a glow that only shows a HELD POSTURE (the neck and
+  /** 17 November (an activation lights small regions only): a glow that only shows a HELD POSTURE (the neck and
    * trunk areas while the mouse look turns the head: ns-app setSettledRegions) keeps this share of the glow and none of
    * the lit key's frame, pulse and ring, so it is a calm background light and never competes with the area that was
    * switched on. */
   postureGlow: 0.3,
-  /** R558 (R32): tissue look of the motor areas, LIGHTING ONLY. Living tissue lets light in and scatters it, so it is
+  /** R558: tissue look of the motor areas, LIGHTING ONLY. Living tissue lets light in and scatters it, so it is
    * never black in shade and glows a little warm toward its silhouette. tissueTint x tissueStrength x (tissueFloor +
    * (1 - tissueFloor) x a view-angle term) of the area's own colour is added to its lit colour. The geometry, the
    * folds, the area borders, the activity colours (emission) and the opacity rules are untouched. Display choice. */
-  // R558 (Message 22, clinical): a cleaner, weaker scatter (tint [1, 0.62, 0.58] -> [1, 0.84, 0.8], strength 0.42 -> 0.28),
+  // R558 (clinical): a cleaner, weaker scatter (tint [1, 0.62, 0.58] -> [1, 0.84, 0.8], strength 0.42 -> 0.28),
   // so the areas read like a painted teaching model, not like raw tissue.
-  // R558 BB (Message 25, deep shadows): weaker again (0.28 -> 0.12), so the cel shadow bands can go dark.
+  // R558 BB (deep shadows): weaker again (0.28 -> 0.12), so the cel shadow bands can go dark.
   tissueTint: Object.freeze([1.0, 0.84, 0.8]), tissueStrength: 0.12, tissueFloor: 0.4, tissuePower: 2.2,
   /** Polish: the per-region borders inside a body-part territory are faint (they were full-strength and made the strip
    * look like cracked shards); each body-part GROUP (the on-brain label groups) gets one welded outline instead. */
@@ -2097,8 +2097,8 @@ export const REGION_RENDER = Object.freeze({
    * players), so the left-arm / other-body distinction reads at a glance. */
   territoryLine: KEY_COLORS.leftArmLine, territoryLineOpacity: 1, groupLine: KEY_COLORS.otherGroupLine, groupLineOpacity: 0.32
 });
-/** R558 (user, Message 6: "Maybe faintly highlight the opposing area on the brain to reset after brain activation ...
- * Agonist vs antagonist principles"): while a joint is held where an action put it, the area that brings it back gets
+/** R558 (after an activation the brain shows, faintly, the opposing area that undoes it, on the principle of
+ * agonist and antagonist): while a joint is held where an action put it, the area that brings it back gets
  * a faint, steady hint: the opposing action's own place in that area (the same rule the look uses to pick an action,
  * ns-brain regionActionAt; 26 November 2026: the places of ns-bodymap ACTION_PLACES, a band across the gyrus or along
  * the strip), or the whole area when that action has no place of its own.
@@ -2112,10 +2112,10 @@ export const REGION_HINT = Object.freeze({ color: Object.freeze([0.62, 0.86, 1.0
 // within about 65 deg.
 export const REGION_OUTLINE = Object.freeze({ iterations: 2, liftMm: 0.8, minChainMm: 4, quantum: 1e-3, decimate: 2, liftDir: Object.freeze([0, 0, 1]) });
 
-/** R558 (user Message 18: "We should be able to easily differentiate each brain node ... from each other"; issue hunt 1:
+/** R558 (every motor area is easy to tell from its neighbours; issue hunt 1:
  * the borders between motor areas were sawteeth 20-40 px wide at 1600x900). Measured on FJ1801 / FJ1800 with the body
  * map: 4497 of the 8084 strip triangles have corners in two or more areas (the areas are narrower than the atlas
- * triangles), so whole-triangle areas interleaved into a patchwork that read as "flat triangles" and sawteeth. Now an
+ * triangles), so whole-triangle areas interleaved into a patchwork that read as flat triangles and sawteeth. Now an
  * area is drawn PER FRAGMENT: the strip coordinate s (the same per-vertex coordinate the segmentation assigns by,
  * interpolated across the triangle) is looked up against the segmentation's own owner rule (ns-brain regionOwnerAt over
  * the hemisphere's owner list, sampled into exact runs: ownerRuns / ownerTextureData). Each area draws its own triangles
@@ -2126,25 +2126,25 @@ export const REGION_OUTLINE = Object.freeze({ iterations: 2, liftMm: 0.8, minCha
  * part, a light line between body parts (cyan on the left-arm side), and the hovered / switched-on area outlined from
  * the inside. The opposing-action hint (REGION_HINT) is the hinted sub-band of s, soft-edged, in the same pass.
  * Display choices (colours, widths); the area extents are the body map's. */
-/** 20 November 2026 (the owner, Message 206: "let's actually make the motor strip completely segmented, so it's a bunch
- * of slice blocks with a little bit of gap in between"): every motor area is a separate block. Where two areas meet
+/** 20 November 2026 (the motor strip is cut into segments throughout: a row of sliced blocks, each a small
+ * gap away from the next): every motor area is a separate block. Where two areas meet
  * along the strip (a seam inside a body part or the gap between body parts) a GAP of the abyss's black is drawn, halfS
  * of the strip coordinate on each side (the same on the picker: ns-brain classifyRegionGaze `sliceHalfS`, so a look into
  * a gap takes no area), never narrower than minCss CSS pixels a side so a far strip keeps its blocks (at the start view
  * that minimum is about the strip width of halfS; from further away the picture's gap is wider than the picker's, by
  * at most a pixel a side). on: false = the old seams. colour: linear, matte (the gap carries no light of its own and no
- * glow). The gap is the blocks' outline (Message 207): no other line is drawn round a block. */
+ * glow). The gap is the blocks' outline: no other line is drawn round a block. */
 export const REGION_SLICE = Object.freeze({ on: true, halfS: NsBrain.SEGMENT_DEFAULTS.sliceHalfS, minCss: 1.0, colour: Object.freeze([0.0012, 0.0011, 0.0013]) });
 export const REGION_BORDER = Object.freeze({
   /** Owner lookup resolution (texels over s 0..1; every run of the body map is wider than 0.02). */
   texels: 2048,
   /** Seam between two areas of the same body part: dark warm crease, half-width per side (CSS px), opacity. */
-  // R558 (Message 22, clinical): a neutral graphite seam (was a dark red crease [0.075, 0.022, 0.026], #4d292d).
-  // R558 BB (Messages 26, 28, style guide): the finest ink line of the hierarchy: near-black #0b0809 (linear here),
+  // R558 (clinical): a neutral graphite seam (was a dark red crease [0.075, 0.022, 0.026], #4d292d).
+  // R558 BB (style guide): the finest ink line of the hierarchy: near-black #0b0809 (linear here),
   // 1 CSS px across (0.5 each side) at 0.62 opacity, so neighbouring areas read as their own pieces without a heavy grid.
   // 17 November (keys): a clear dark GAP between neighbouring areas (0.5 px at 0.62 -> 1.1 px a side at 0.92), so each
   // area is a separate key (ns-brain-ink BRAIN_KEYS draws the bevel inside it).
-  // 19 November 2026 (the owner: the strip is "so liney"): the seam between two areas of one body part is a hairline
+  // 19 November 2026 (the strip showed too many lines): the seam between two areas of one body part is a hairline
   // (1.1 px a side at 0.92 -> 0.45 px at 0.4): neighbours part by their colours; only the gaps between body parts stay dark.
   seamColor: Object.freeze([0.0033, 0.0024, 0.0027]), seamAlpha: 0.4, seamPx: 0.45,
   /** Line between two body parts (or at a map gap): warm ivory, the left-arm side in the territory cyan. */
@@ -2161,8 +2161,8 @@ export const REGION_BORDER = Object.freeze({
   /** Hovered / switched-on area: outlined from the inside (hover colour / the gold mark colour), half-width CSS px. */
   // 17 November (keys): the hovered key's frame is wider and brighter (1.8 -> 2.8 px, glow 0.55 -> 1); the gold mark
   // of an area switched on earlier is thinner (1.4 -> 1 px), so it cannot be taken for the area that is on now.
-  // 22 November 2026 (LOOK2; hunt of update 64 H21: "Every block you have tried gets a gold double outline, so a used
-  // strip is covered in gold lines"; Message 144, the strip "so liney"): activatedPx 1.0 -> 0, no gold frame on a
+  // 22 November 2026 (LOOK2; hunt of update 64 H21: each tried block got a double gold outline, so a strip in use
+  // filled up with gold lines; the strip already showed too many lines): activatedPx 1.0 -> 0, no gold frame on a
   // tried block. The black gap that is every block's outline (REGION_SLICE) is painted over the frame's middle, so only
   // its antialiased fringe showed, on both blocks of a shared border: gold, black, gold along every border of a used
   // strip (a broader solid gold band at Low). A tried block keeps its quieter mark, the darker shade (ns-colors
@@ -2173,11 +2173,11 @@ export const REGION_BORDER = Object.freeze({
   aaPx: 0.6, aaMinDevicePx: 0.75,
   /** Hint (REGION_HINT): soft edge of the hinted sub-band (CSS px) and emission strength of the hint colour. */
   hintSoftPx: 7, hintGain: 0.45, hintAlpha: 0.12,
-  /** Tissue depth (Message 18, "visceral and fleshy"): the lit colour darkens by up to `cavity` where the strip dives into
+  /** Tissue depth (a fleshy, living look): the lit colour darkens by up to `cavity` where the strip dives into
    * its sulci (the glass's own sulcal depth rule, sulcalDepth over the whole brain's support planes, cavityLoMm ..
    * cavityHiMm), so the gyrus reads as a rounded, living fold instead of flat painted bands. Lighting only. */
-  // R558 (Message 22, clinical): softer (0.4 -> 0.28), so the sulci read as clean folds rather than dark crevices.
-  // R558 BB (Messages 24, 25): the fold depth now comes from the atlas's own brain geometry (ns-brain-ink foldDepth) and
+  // R558 (clinical): softer (0.4 -> 0.28), so the sulci read as clean folds rather than dark crevices.
+  // R558 BB: the fold depth now comes from the atlas's own brain geometry (ns-brain-ink foldDepth) and
   // the floors go deeper (0.28 -> 0.4 here, and ns-brain-ink BRAIN_INK.area.floorDark 0.5 on the lit light: a floor keeps
   // about 30 % of a crown's light), so the crowns stay lit, the floors go dark and the area colours still read on the banks.
   // R558 BB2: the cavity input is now the strip's own relief share (ns-brain-ink reliefShare), which also bands the light
@@ -2186,7 +2186,7 @@ export const REGION_BORDER = Object.freeze({
   cavity: 0.2, cavityLoMm: 1.5, cavityHiMm: 10
 });
 
-/** Owner runs of one owner list over the strip coordinate (pure): ownerAt(s) -> owner (any value compared with ===, null
+/** Owner runs of one owner list over the strip coordinate (pure): ownerAt(s) -> owner value (any kind, compared with ===; null
  * in a map gap). Scans [0, 1] at `samples` steps; every change is refined by bisection to `tol`. A run narrower than
  * 1 / samples can be skipped (none in the body map). Returns [{ lo, hi, owner }], first lo 0, last hi 1. */
 export function ownerRuns(ownerAt, { samples = 4096, tol = 1e-7 } = {}) {
@@ -2235,7 +2235,7 @@ export function ownerTextureData(rows, idOf, groupOf, width = REGION_BORDER.texe
       let up = j;
       while (up < bounds.length && bounds[up].s < t1) up++;
       const upper = up < bounds.length ? bounds[up] : null;
-      // owner at the texel start
+      // owner of the texel start
       let ownerStart = runs[0].owner;
       for (const run of runs) if (run.lo <= t0 && t0 < run.hi) { ownerStart = run.owner; break; }
       const o = 4 * ((2 * r) * W + i), o2 = 4 * ((2 * r + 1) * W + i);
@@ -2407,7 +2407,7 @@ export function weldedBoundarySegments(parts, quantum = 1e-3) {
  * territory's outer border. The fill keeps the ONE shared activity ramp (same colours on brain and muscles); only a band
  * widthMm wide at the territory edge mixes toward the territory cyan (REGION_RENDER.territoryLine), so the left-arm
  * strip is still told apart from every other area when its activity is low (dark ramp colours) or high. Display only. */
-// R558 (Message 2): every area now has its own colour and the left-arm areas are the blue family, so the cyan band is
+// R558: every area now has its own colour and the left-arm areas are the blue family, so the cyan band is
 // only a faint edge (mix 0.85 -> 0.3, glow 0.45 -> 0.12): at full strength it read as one more cyan area and hid the
 // colours of the border areas (shoulder, thumb).
 export const LEFT_ARM_RIM = Object.freeze({ widthMm: 2.5, mix: 0.3, alpha: 0.9, glow: 0.12 });
@@ -2480,15 +2480,15 @@ export function regionDisplayStyle(region, { activity = 0, activatedCount = 0, h
   const n = Number.isFinite(activatedCount) ? activatedCount : 0;
   const activated = n >= 1;
   if (SCAN_AS_BRAIN && isScanArea(region)) {
-    // 20 November 2026 (the owner, Message 199): an inter-effector area, where no movement is mapped, is drawn as the
+    // 20 November 2026: an inter-effector area, where no movement is mapped, is drawn as the
     // brain itself (its crown colour, opaque, no light of its own), not as a black band. It still answers the look.
     for (let i = 0; i < 3; i++) { o.tint[i] = SCAN_BRAIN_LINEAR[i]; o.albedo[i] = SCAN_BRAIN_LINEAR[i]; o.emission[i] = 0; o.rim[i] = 0; }
     o.opacity = 1; o.glow = 0; o.activated = activated;
     return o;
   }
   if (areaRecord(region.id)) {
-    // R558 (Message 2, optogenetic look): every area has its OWN colour (ns-colors AREA_COLORS). At rest a calm tint of
-    // it over the R32 tissue pink; switched on, a little more of it; active, the area emits its glow colour (strength =
+    // R558 (optogenetic look): every area has its OWN colour (ns-colors AREA_COLORS). At rest a calm tint of
+    // it over the tissue pink; switched on, a little more of it; active, the area emits its glow colour (strength =
     // ns-colors glowIntensity of the activity) with a matching fresnel rim, and its lit surface darkens so the emitted
     // colour carries the look. The muscles it drives glow in the very same colour (shadeMuscle).
     const a = fin01(activity);
@@ -2503,13 +2503,13 @@ export function regionDisplayStyle(region, { activity = 0, activatedCount = 0, h
     // brighter AND still its own colour.
     // 19 November 2026 (VISITED): an area switched on earlier rests dimmer (areaValue of its colour, areaLift of its
     // self-light), so the areas not tried yet are the bright ones; a lit area is as bright as ever.
-    // 21 November 2026 (ns-area-halo LOOK_GLOW; the owner: "Right now, there's essentially no glow"): under the look an
+    // 21 November 2026 (ns-area-halo LOOK_GLOW; a looked-at area showed almost no glow): under the look an
     // area shows its full colour and self-light whether it was tried before or not: a visited area under the look
     // emitted about what an untried area shows at rest, on 30 % of its colour. The dimming comes back when the look leaves.
     const seen = activated && !(hovered && LOOK_GLOW.unvisit) ? NsColors.VISITED : null, sv = seen ? seen.areaValue + (1 - seen.areaValue) * k : 1;
     const d = (1 - AREA_LOOK.areaDarken * k) * (Number.isFinite(AREA_LOOK.restValue) ? AREA_LOOK.restValue : 1) * sv;
     for (let i = 0; i < 3; i++) o.albedo[i] = o.tint[i] * d;
-    // R558 (Message 22): the faint resting self-light of the area's own tint (AREA_LOOK.restLift), gone once it glows.
+    // R558: the faint resting self-light of the area's own tint (AREA_LOOK.restLift), gone once it glows.
     const lift = (Number.isFinite(AREA_LOOK.restLift) ? AREA_LOOK.restLift : 0) * (1 - k) * (seen ? seen.areaLift : 1);
     for (let i = 0; i < 3; i++) o.emission[i] += o.tint[i] * lift;
     o.glow = k;
@@ -2546,15 +2546,15 @@ export function boundaryEdges(indices, vertexCount) {
   return Uint32Array.from(out);
 }
 
-/** 20 November 2026 (the owner, Message 199: "Let's make the brain black areas where there's no mapped activity, just
- * transparent"): the strip's inter-effector areas (SCAN, chunk 'scan'; the game moves nothing there) were drawn near
+/** 20 November 2026 (aim: the brain's black parts, those with no mapped activity, are see-through instead):
+ * the strip's inter-effector areas (SCAN, chunk 'scan'; the game moves nothing there) were drawn near
  * black. They are pieces of the brain's own surface (the strip meshes are not in the brain's shell), so leaving them out
  * would open a hole into the dark: with SCAN_AS_BRAIN they are drawn as the brain is, in the cortex's crown colour
  * (ns-brain-ink BRAIN_FLESH_LOOK), opaque and without a light of their own, and the strip's dark contour (ns-outline
  * setStrip) leaves them out, so the brain reads as one surface between the coloured areas. */
-// (20 November 2026, later, the owner, Message 206: "perhaps let's go back to making the non-active parts of the motor
-// strip a black abyss": false again. The inter-effector areas are drawn in their own near-black, matte, so the coloured
-// areas stand out; and with REGION_SLICE every area is a block with a gap of the same black round it.)
+// (20 November 2026, later, the motor strip's parts without activity are a black abyss once more: false again. The
+// inter-effector areas are drawn in their own near-black, matte, so the coloured areas stand out; and with
+// REGION_SLICE every area is a block with a gap of the same black round it.)
 export const SCAN_AS_BRAIN = false;
 /** 21 November 2026 (ns-area-halo AREA_LIT): the look of a lit area's fresnel rim: its own neon colour, no white. */
 const AREA_RIM_LOOK = Object.freeze({ ...AREA_LOOK, areaWhite: 0 });
@@ -2577,8 +2577,8 @@ export function regionGroupKey(region) {
   return 'other';
 }
 
-/** 18 November (MAP, owner: "a visual chunking principle for easy learning ... that chunking principle applies
- * throughout"): the CHUNK of a motor area (ns-colors AREA_COLORS chunk: leg, trunk, arm, hand, neck, face, mouth, scan),
+/** 18 November (MAP: the areas are grouped into visual chunks that are easy to learn, and the same grouping holds
+ * everywhere): the CHUNK of a motor area (ns-colors AREA_COLORS chunk: leg, trunk, arm, hand, neck, face, mouth, scan),
  * which decides where the strip draws its wide dark gap between chunks (REGION_BORDER territoryPx; a thin seam inside a
  * chunk). Falls back to regionGroupKey for an area the colour code does not know. Pure. */
 export function regionChunkKey(region) {
@@ -2586,7 +2586,7 @@ export function regionChunkKey(region) {
   return rec && rec.chunk ? rec.chunk : regionGroupKey(region);
 }
 
-/** 18 November (MAP: "its group label uses the chunk's colour"): the CSS colour of a label group ({ regionIds }): the
+/** 18 November (MAP: a group label takes the colour of its chunk): the CSS colour of a label group ({ regionIds }): the
  * mean (linear RGB) of its areas' identity colours, the grey in-between areas left out, or null. Pure. */
 export function regionLabelChunkCss(group) {
   const ids = group && Array.isArray(group.regionIds) ? group.regionIds : [];
@@ -2609,13 +2609,13 @@ export const LEFT_ARM_LABEL = NsText.LEFT_ARM_LABEL;
 /** On-brain group label text for a label group key and hemisphere, or null (SCAN and unknown groups carry no group
  * label; the info overlay explains them when looked at). */
 export function regionGroupLabel(key, hemisphere) {
-  // Round 3 (R17): ns-text plain group labels ("Right leg (brain’s left half)"); null for SCAN / unknown groups.
+  // Round 3: ns-text plain group labels ("Right leg (brain’s left half)"); null for SCAN / unknown groups.
   return NsText.regionGroupLabel(key, hemisphere);
 }
 
 /** Label groups of a segmentation's regions: [{ key, hemisphere, text, isLeftArm, regionIds, anchor (source mm),
  * ownAnchor (source mm, the area-weighted mean of the member regions' byHemisphere anchors), pair, areaMm2 }], left-arm
- * group first. R558 ("brain labels ... match on both sides"): a group and its twin on the other half (arm with arm, leg
+ * group first. R558 (the labels on both halves are alike): a group and its twin on the other half (arm with arm, leg
  * with leg, belly with belly, face with face) share `pair` and are anchored at mirrored places: `anchor` is the mean of
  * the group's own anchor and the twin's anchor mirrored in the plane source x = midX. The scene passes the middle of
  * the motor strip's own left-right extent, which is what the start view centres on screen: the two halves of a real
@@ -2658,9 +2658,9 @@ export function regionLabelGroups(regions, { midX = 0 } = {}) {
   return list;
 }
 
-/** Orbit arrow buttons (R12): size, a gap of gapCm on screen (CSS reference 96 px per inch) outside the brain's
+/** Orbit arrow buttons: size, a gap of gapCm on screen (CSS reference 96 px per inch) outside the brain's
  * projected bounds, margins, the crosshair hit padding, glyphs and accessible labels. */
-/** Round-2 fix F4 (R16): a click on an orbit arrow is one full step; holding it (or holding a mouse button while the
+/** Round-2 fix F4: a click on an orbit arrow is one full step; holding it (or holding a mouse button while the
  * crosshair is on it) keeps orbiting gently: stepDeg every everyMs after delayMs. Display choices; ns-app mirrors
  * them for the crosshair hold. */
 /** Hold-to-orbit (R16 "slightly shift orbit"): after delayMs, stepDeg every everyMs. R3-fix (review F9 / m4): 1.2 deg per
@@ -2848,7 +2848,7 @@ export function hullSignedDistance(hull, x, y) {
   return inside ? -dmin : dmin;
 }
 
-/** R4-integrator (D7 "the guide never covers the brain"): does an axis-aligned rect { x0, y0, x1, y1 } overlap a
+/** R4-integrator (D7: the guide is never drawn over the brain): does an axis-aligned rect { x0, y0, x1, y1 } overlap a
  * convexHull2d polygon (same units)? Separating-axis test over the rect's two axes and the hull's edge normals; touching
  * edges count as no overlap. Pure. */
 export function rectHitsConvexHull(hull, rect) {
@@ -2877,7 +2877,7 @@ export function rectHitsConvexHull(hull, rect) {
  * R558 (motor strip fills the view): with topCentreFirst the order is top centre, bottom centre, top right, bottom
  * left: at the start the motor areas leave the top centre free (the notch between the two halves), so the line has one
  * steady place under the limits line; the bottom-right corner is the information card's and is not tried.
- * R558 (Message 7): the brain's forward arrow now sits at the top centre (the middle of the motor strip's frame's top
+ * R558: the brain's forward arrow now sits at the top centre (the middle of the motor strip's frame's top
  * side). `beside` (its box, CSS px) puts the line just beside it first, right of it, then left of it, level with it,
  * so the two never collide and the line keeps its place near the top centre. `beside` may also be a list of boxes,
  * tried in order (the top arrow first, then the bottom arrows), and `under` (a box or a list) adds, after those, the
@@ -2886,7 +2886,7 @@ export function rectHitsConvexHull(hull, rect) {
  * R558 (issue hunt 2: looking down, the chip wandered to the middle of the view over your legs): topBandPx (CSS px)
  * keeps every candidate inside the top band of the usable view (its bottom edge at most topBandPx below the usable
  * top); with no clear spot there the result is null (ns-app then shows the line in the status card).
- * R558 (user Message 31, symmetry): `centreBelow` (a box, CSS px, or null): with topCentreFirst the first spots of all
+ * R558 (symmetry): `centreBelow` (a box, CSS px, or null): with topCentreFirst the first spots of all
  * are the chip CENTRED on the usable view's vertical centre line, just below that box (the brain frame's planned top
  * tip, which sits on the same centre line), then at the top of the view. They come before `prefer`, so the chip goes
  * back to the centre as soon as one of them is clear again (a tip moving across it while you look around sends it to
@@ -2901,7 +2901,7 @@ export function guideFloatSpot({ usable, chipH = 40, clear = () => true, o = GUI
   const cx = (usable.x0 + usable.x1) / 2 - w / 2, xl = usable.x0 + g, xr = usable.x1 - g - w;
   const yb = usable.y1 - o.bottomReservePx - h, yt = usable.y0 + g;
   // R4-polish: looking down (preferTop), the legs you are watching fill the bottom of the view, so the top spots come
-  // first (run-R4-polish-0-baseline 09b: the chip sat on the moving right knee).
+  // first (in a baseline run the chip sat on the moving right knee).
   const order = topCentreFirst ? [[cx, yt], [cx, yb], [xr, yt], [xl, yb]] : preferTop ? [[xr, yt], [cx, yt], [xr, yb], [cx, yb], [xl, yb]] : [[xr, yb], [cx, yb], [xr, yt], [cx, yt], [xl, yb]];
   const boxesOf = v => (Array.isArray(v) ? v : [v]).filter(b => b && [b.x0, b.y0, b.x1, b.y1].every(Number.isFinite));
   const near = [];
@@ -2922,7 +2922,7 @@ export function guideFloatSpot({ usable, chipH = 40, clear = () => true, o = GUI
   // R4-fix (review RP9): the spot the chip already has comes first while it stays clear, so the line does not jump
   // between screen places during one goal (prefer = { x, y, w? } of the last chip).
   if (prefer && Number.isFinite(prefer.x) && Number.isFinite(prefer.y)) order.unshift([prefer.x, prefer.y, Number.isFinite(prefer.w) ? prefer.w : w]);
-  // R558 (Message 31): ... but the centred spot comes before it (see centreBelow above).
+  // R558: ... but the centred spot comes before it (see centreBelow above).
   // (two centred spots: just below the planned top tip, then at the top of the view, which is clear where the top tip
   // is seen lower down: in third person, or while you look up)
   if (topCentreFirst) {
@@ -2939,14 +2939,14 @@ export function guideFloatSpot({ usable, chipH = 40, clear = () => true, o = GUI
   return null;
 }
 
-/** R3-scene arrow rules (display choices). gap: "a centimetre or a few centimetres" off the brain, read as gapCm on screen
+/** R3-scene arrow rules (display choices). gap: one to a few centimetres off the brain, read as gapCm on screen
  * (CSS 96 px/in) and kept within gapMinFrac..gapMaxFrac of the view WIDTH (round-3 decision D1(d): roughly 2-6 %).
  * maxLookDeg: an arrow should be reachable by the crosshair with |yaw| and |pitch| <= maxLookDeg (D1(c)/(d)).
  * slideStepPx: candidate spacing when an arrow slides along its side of the brain to clear an obstacle. */
 /** Fallback distance (m) of the arrows' world anchors when the transform has no pivot (they are directions). */
 export const BRAIN_ANCHOR_DIST_FALLBACK_M = 6;
 // R4-integrator (R4-player 1.6): separationPx 8 -> 24 (half an arrow between two arrows): at 2560x1080 the forward and
-// left arrows sat 11 px apart at the top-left corner and read as one control (run-R4-integrator-2-shots).
+// left arrows sat 11 px apart at the top-left corner and read as one control.
 // R4-fix (reviews F8 / RP7, "one arrow per side"): when the forward or back arrow has no clear spot on its own side
 // (the brain fills the view's height) it goes beside a corner of the brain; a turn toward the LEFT costs
 // cornerLeftCostFactor times more, so it takes a right-hand corner where it can. The left side holds the player's arm,
@@ -3141,7 +3141,7 @@ export const LABEL_LAYOUT = Object.freeze({ maxShown: 8, maxShownCompact: 6, gap
  * `maxRings` (default rules.requiredMaxRings for required labels): it never moves more than that many rings from its
  * anchor. A required label with no clear candidate inside those limits keeps its least-overlapping ALLOWED candidate
  * and is marked faded (drawn see-through) instead of jumping far away or onto the other half of the brain.
- * R558 ("brain labels ... match on both sides"): items that share a `pair` key are twins (the same body part on the two
+ * R558 (the labels on both halves are alike): items that share a `pair` key are twins (the same body part on the two
  * halves of the brain). Twins are one unit: they take the same offset, mirrored sideways (`mirror` +1 / -1 = which side
  * of the midline the item's anchor is on), both boxes must be clear (also of each other), and both show or neither
  * does; the unit ranks by its best member (required first) and counts as two toward maxShown. A twin whose anchor is
@@ -3193,7 +3193,7 @@ export function declutterLabels(items, { width, height, topPx = 0, obstacles = [
   };
   const placed = [];
   let shown = 0;
-  // R3-polish (INTEGRATION 7.1): one label per wording among different units; twins may share their words ("Face and
+  // R3-polish: one label per wording among different units; twins may share their words ("Face and
   // neck" on both halves, R558).
   const shownText = new Set();
   for (const unit of units) {
@@ -3220,12 +3220,12 @@ export function declutterLabels(items, { width, height, topPx = 0, obstacles = [
       const A = items[live[0]], B = items[live[1]];
       s0 = A.mirror === 1 || A.mirror === -1 ? A.mirror : B.mirror === 1 || B.mirror === -1 ? -B.mirror : A.x >= B.x ? 1 : -1;
     }
-    // R558 (user Message 31, symmetry): twins are always LEVEL. Seen straight on, their anchors (the same body part on
+    // R558 (symmetry): twins are always LEVEL. Seen straight on, their anchors (the same body part on
     // the two halves) project at one height and the labels mirror each other about the brain's midline; once the brain
     // is turned (or seen from the side) the anchors project at different heights (perspective), and both labels then
     // take the height halfway between them (and are clamped to the view with the taller one's height), so the pair
     // still reads as one row. Their sideways offsets stay mirrored round their own anchors.
-    // R558 check (Message 31): only where NO level place can be near both anchors (each label within its rings of its
+    // R558 check: only where NO level place can be near both anchors (each label within its rings of its
     // own anchor: anchors more than about 2 x rings x dy apart in height, e.g. 104 px for the 22 px labels, as when the
     // brain is turned far or seen far from the side) is the pair placed as before, each label at its own anchor height
     // with the same mirrored offset, instead of being hidden (measured: "Face and neck" twins hidden at 120 px apart):
@@ -3335,7 +3335,7 @@ export function declutterLabels(items, { width, height, topPx = 0, obstacles = [
     }
     let forced = false;
     if (!pick && required && (bestDry || bestBad)) { pick = (bestDry || bestBad).boxes; forced = true; }
-    // 20 November 2026 (package HUD: "nothing that matters may cover anything else"): a forced label is not laid over
+    // 20 November 2026 (package HUD: nothing important may lie over anything else): a forced label is not laid over
     // the HUD's words (an obstacle flagged `words`); it is left out instead.
     if (forced && pick.some(q => obstacles.some(o => o && o.words && overlap(q.b, o) > 0))) pick = null;
     if (!pick) { for (const i of live) hide(i); continue; }
@@ -3351,7 +3351,7 @@ export function declutterLabels(items, { width, height, topPx = 0, obstacles = [
 }
 
 /**
- * 27 November 2026 (READMOVE; a check of the label fix of 25 November: the labels were laid out afresh after every pose
+ * 27 November 2026 (section 219; a check of the label fix of 25 November: the labels were laid out afresh after every pose
  * change, so the "Face and neck" pair jumped 13 px down at the hold of movements whose part is nowhere near it, "Turn
  * right palm down", "Bend right wrist back", "Straighten right elbow" and others, and back after the return, where
  * update 80 left them still). A label moves after a pose change only when a body part now covers it, or when it had been
@@ -3422,17 +3422,16 @@ export function labelsKeptStill({ items, prev, next, still, bodyNow = [], rules 
   return { pos, settled };
 }
 
-/** R4-fix (review F2, R11c "so you can see which parts of the brain you've activated"): a switched-on area whose
+/** R4-fix (review F2, R11c: the player can tell which brain areas are switched on): a switched-on area whose
  * outline covers less than areaPx CSS px² on screen (the medial toes, tongue, jaw and lower in-between slivers at the
- * default view: 0-41 changed pixels when marked, harness/run-R4-review-spec-4-marks) also gets a small gold ring at its
- * centre, drawn over the brain, so its mark does not depend on its drawn size. "Small" = the convex hull of
- * samplePoints of the region's vertices, projected with the live camera, covers less than areaFrac of the view
- * (1280x720: 2396 px²; there the medial toes measure 1720, the jaw 1452, the elbow 3386); re-measured every everyFrames
- * frames. Display choices (harness/run-R4-fix-6-shots markDots). */
+ * default view: 0-41 changed pixels when marked) also gets a small gold ring at its centre, drawn over the brain, so
+ * its mark does not depend on its drawn size. "Small" = the convex hull of samplePoints of the region's vertices,
+ * projected with the live camera, covers less than areaFrac of the view (1280x720: 2396 px²; there the medial toes
+ * measure 1720, the jaw 1452, the elbow 3386); re-measured every everyFrames frames. Display choices (markDots). */
 /** 19 November 2026: the depth offset that keeps the thin face muscles in front of the skull they lie on. */
 export const FACE_MUSCLE_OFFSET = Object.freeze({ factor: -2, units: -12 });
-/** 19 November 2026 (the owner: "have the whole brain light up slightly, faintly, with whatever color area is being
- * picked"): while an area is looked at or switched on the whole cortex lights up faintly in its colour; easeS: how
+/** 19 November 2026 (a faint light over the whole brain in the colour of the picked area):
+ * while an area is looked at or switched on the whole cortex lights up faintly in its colour; easeS: how
  * quickly it comes and goes. Faint by design: the keys stay the bright things. (21 November 2026: how much, and how,
  * is ns-brain-ink BRAIN_PICK_LOOK / brainPickGainInto: a gain on the cortex's own colour; `level` 0.06 was the share of
  * the area's glow colour ADDED, which turned the matte cortex lilac or grey-blue, a browser hunt's H25.) */
@@ -3446,8 +3445,8 @@ export const BRAIN_EYE_TURN = Object.freeze({ gain: 0.7, maxDeg: 38, yawSign: 1,
  * an arm and of a leg. Display choices. */
 export const LIMB_FLASH = Object.freeze({ colour: Object.freeze([1, 0.86, 0.42]), alpha: 0.6, veil: 0.3, liftShare: 1.25,
   halfM: Object.freeze({ arm: Object.freeze([0.075, 0.06, 0.05]), leg: Object.freeze([0.12, 0.09, 0.065]) }),
-  // 19 November 2026, later (the owner: "let's have the whole limb highlight ... we should have this obvious highlight
-  // feature for basically all the controls"): the limb ITSELF lights (PART_GLOW below). bandAlpha: the share of the
+  // 19 November 2026, later (the whole limb is highlighted, and nearly every control gets a highlight as plain as
+  // that one): the limb ITSELF lights (PART_GLOW below). bandAlpha: the share of the
   // earlier band of light that is still drawn over it (0: none; beside a lit limb the band read as a flat strip of
   // glass standing in the air).
   bandAlpha: 0 });
@@ -3490,7 +3489,7 @@ export const LABEL_FADED_OPACITY = 0.4;
 /** R3-scene label font sizes (CSS px; mirrored by R3_SCENE_CSS) used for the label box estimates. */
 export const R3_LABEL_FONT = Object.freeze({ otherPx: 13, leftArmPx: 14.5, subPx: 10.5, padXPx: 10, padYPx: 3 });
 /** R3-scene injected stylesheet (larger, plainer labels). Selectors are one class stronger than neurosurge.css so they
- * apply now; the CSS owner can move these rules into neurosurge.css (R3-scene-NOTES.md wiring). */
+ * apply now; these rules can later move into neurosurge.css. */
 export const R3_SCENE_CSS = [
   `.ns-region-label.ns-r3 { font-size: ${R3_LABEL_FONT.otherPx}px; padding: ${R3_LABEL_FONT.padYPx - 1}px ${R3_LABEL_FONT.padXPx - 1}px; max-width: none; white-space: nowrap; line-height: 1.3; }`,
   `.ns-region-label.ns-r3 .ns-region-label-hemi { display: block; font-size: ${R3_LABEL_FONT.subPx}px; font-weight: 600; opacity: 0.9; }`,
@@ -3746,8 +3745,8 @@ export function bodyMeshName(entry, id) {
   const eid = id || (entry && entry.element_id) || 'mesh';
   return `${label ? String(label) : 'body part'} (${eid})`;
 }
-/** 18 November 2026 (SMALL, audit S15; the owner: "We should be able to easily differentiate each brain node and muscle
- * node from each other"): the name a picked part shows in the tip. Drops "mirror image: ", a trailing [layer] and
+/** 18 November 2026 (SMALL, audit S15; every brain node and every muscle node must be easy to tell from the others):
+ * the name a picked part shows in the tip. Drops "mirror image: ", a trailing [layer] and
  * (element id), and turns the face packet's file names ("Orbicularis oris muscle.r", "Corrugator supercilii.l") into
  * plain side-first names ("Right orbicularis oris", "Left corrugator supercilii"). */
 export function partPickName(n) {
@@ -3775,7 +3774,7 @@ export function nearestDistance(positions, p, stride = 1) {
  *  - 'inset': the same front view in a labelled inset box (inset.sizePx, top centre) while looking up.
  *  - 'off': not drawn.
  * Display choices, not anatomy measurements. */
-// R558 (genuine note R26): the floating own face is retired. 'off' is the only mode; the two old names are still
+// R558: the floating own face is retired. 'off' is the only mode; the two old names are still
 // accepted by setFaceView and createScene (an old caller or saved setting) and mean 'off'. The head and face meshes
 // are still loaded: the mirror body's face and the in-place head seen from behind are built from them.
 export const FACE_VIEW_MODES = Object.freeze(['off']);
@@ -3841,7 +3840,7 @@ export const ARM_FALLBACK_AREA = 'rh_forearm';
  * body (ownMm) and on the mirror body (mirrorMm, wider because it is drawn farther away); power: alpha = (power x
  * |N.V| of the shell, clamped to 1)^2, 0 at the shell's outer edge and full near the muscle's outline; the halo colour
  * gain (x the area glow colour x the glow strength). */
-// 20 November 2026, evening (the owner, Message 198: muscles must not "turn transparent"): on false: no halo shell. A
+// 20 November 2026, evening (a muscle must not become see-through): on false: no halo shell. A
 // lit muscle shows its glow on itself, solid: its own colour, light and rim (shadeMuscle). The shell is an additive copy
 // of the muscle pushed out along its normals, drawn wherever its back faces lie in front of something; on the mirror
 // body (12 mm) held near, the shells of the neck muscles that the look's head turn lights (HEAD_GLOW) lay over the
@@ -3849,7 +3848,7 @@ export const ARM_FALLBACK_AREA = 'rh_forearm';
 // (a small version of the same on your own lit muscles, 3 mm). The code stays for the switch.
 export const MUSCLE_HALO = Object.freeze({ on: false, ownMm: 3, mirrorMm: 12, power: 2.5, gain: 0.7, mirrorGain: 0.6 });
 
-/** Far-right information overlay (R14) layout mirror of the CSS (.ns-infopanel): column width min(colPx, colVw vw),
+/** Far-right information overlay layout mirror of the CSS (.ns-infopanel): column width min(colPx, colVw vw),
  * the bottom panel height in portrait (portraitVh), and how many caveats / citations are listed. */
 // Round-2 fix V1: colMaxVh 58 -> 66 so every required field (plain lead, simulated, known, caveat, body part, movement,
 // muscles, pathway) fits at 1280x720; the legend under it uses its compact key at heights <= 820 px (CSS).
@@ -3875,7 +3874,7 @@ export const INFO_FIT = Object.freeze({ on: true, footPx: 16 });
  * words, the window or the view change), never per frame. false: the clamp and its ellipsis, as before. */
 /* 22 November 2026 (UI4; the combined check of update 68, finding 5: at 800 by 600 the short cards grew 40 to 56 px
  * taller once the lead sentence was whole: 6 or 7 lines of it in the card's 112 px column, the left hip card 343 px tall
- * against 287, over more of the lower right corner; the owner: "Way too much text now"). maxLines: in the short card the
+ * against 287, over more of the lower right corner; far too many words on show). maxLines: in the short card the
  * lead sentence is shown whole only when it takes at most this many lines; a longer one is left out whole where the card
  * has other lines (its muscles, or the numbered movements; the tip by the crosshair names the movement, and key R's card
  * keeps the sentence). Measured on update 68: 2 to 3 lines at 1600 by 900 (a 300 px card), 6 to 7 at
@@ -4095,7 +4094,7 @@ export function infoPanelContent(model) {
       more = { summary: T.moreDetail, items, explanation: expl, note: act ? s(act.note) : '', caveats, sources: citations ? `${T.sourcesPrefix}${citations}` : '' };
     }
   }
-  // R558 (Messages 55 and 56: easier to play; a learning tool): the numbered movement list (ns-app infoMoves): every
+  // R558 (easier to play; a learning tool): the numbered movement list (ns-app infoMoves): every
   // movement of the area with the number key that does it. The one shown now is marked and its muscles are the rows
   // below it, so the Movement row is not written a second time.
   const moves = region && Array.isArray(model.moves)
@@ -4153,7 +4152,7 @@ export function infoPanelContent(model) {
  *   setArmEnvelope, setBrainHeld, setQuality, qualityState, setBrainDistanceScale (R4-scene) }}
  */
 /* ------------------------------------------------------------------ R5-scene (round 5: D16-D19 rendering, strip relief) */
-// Pure helpers (Node-testable, no THREE). Display choices; nothing here is measured physiology. round5/R5-scene-NOTES.md.
+// Pure helpers (Node-testable, no THREE). Display choices; nothing here is measured physiology.
 // The scene RENDERS the round-5 features; their math has one owner each and is imported, not copied:
 //  - 3D compass arrows: ns-arrows3d (R5-arrows: layout, frames, geometry, lit rig, ray picks);
 //  - mirror body: ns-mirror (R5-mirror: placement, mirror transform, orbit state, chirality, sync contract);
@@ -4168,24 +4167,24 @@ export function infoPanelContent(model) {
  * simplified on a slow renderer. headInPlaceFrom: the ns-camera pose's headInPlace from which the head and
  * face are drawn in place (third person). mirrorPointsPerMesh: vertices sampled per body mesh to measure the posed body
  * for ns-mirror bodyBoundsFromPoints. arrowCaptionPx: caption offset from an arrow's outer end. */
-// R558 (genuine note R33, "that's also for the mirror body"): the 2.5 mm cluster copies were chosen when the mirror
-// body was small and far away (one source mm under half a pixel). Since R22 it is drawn much larger, and at that size
-// the cluster copies drop the thin triangles of sheet-like face and neck muscles, which shows as holes and blotches.
-// At full quality the mirror body is now drawn from the full meshes (mirrorLodFullMm 0 = no copy); the coarser copy
-// used from the first reduced quality level is 3 mm instead of 4 mm. Costs GPU triangles, not frame logic.
-// R558 (Message 14, "everything that should be as detailed as possible"): the mirror body keeps its full meshes through
+// R558 (the holes and blotches of the face and neck sheets show on the mirror body too): the 2.5 mm cluster copies were
+// chosen when the mirror body was small and far away (one source mm under half a pixel). Since R22 it is drawn much
+// larger, and at that size the cluster copies drop the thin triangles of sheet-like face and neck muscles, which shows as
+// holes and blotches. At full quality the mirror body is now drawn from the full meshes (mirrorLodFullMm 0 = no copy); the
+// coarser copy used from the first reduced quality level is 3 mm instead of 4 mm. Costs GPU triangles, not frame logic.
+// R558 (as much detail as can be had): the mirror body keeps its full meshes through
 // the render-scale and lite levels too and is simplified only from the first triangle-reducing ('lod') level, index 4,
 // with the glass and the own body: the D8 order (render scale first, then passes, then triangles). The scale levels
 // help a fill-limited GPU, where fewer mirror triangles saved nothing but cost detail.
 // 19 November 2026 (performance first): the mirror body is a figure about 300 px tall that cost 2.0 of the frame's 4.6
 // million triangles. It is drawn again from index-only copies, with 5 mm cells (about a pixel at its usual distance):
 // 0.58 million. Brought very near, thin face and neck sheets can show small holes (the reason full meshes were chosen).
-// (19 November 2026, the same note: no quality level makes the mirror body coarser any more (mirrorQualityLodFrom
+// (19 November 2026, the same aim: no quality level makes the mirror body coarser any more (mirrorQualityLodFrom
 // past the last level). Its own copy stays at 5 mm cells: drawn from the full meshes, or from a 3 mm copy, looking
 // around fell from 59 to 47 to 49 frames a second on the lead's machine. Making it finer without that cost is open.)
 export const R5_SCENE = Object.freeze({ mirrorLodFullMm: 5, mirrorQualityLodFrom: 99, mirrorLodBodyMm: 3, mirrorLodSliceMs: 4, headInPlaceFrom: 0.5, mirrorPointsPerMesh: 24, arrowCaptionPx: 8 });
-/** 19 November 2026, later (the owner: "find a way for ... the bodies to be high resolution, yet not destabilize
- * performance"). THE MIRROR BODY'S MESHES FOLLOW ITS SIZE ON THE SCREEN. One copy for every case was wrong both ways:
+/** 19 November 2026, later (aim: bodies in high resolution at no cost to steady performance).
+ * THE MIRROR BODY'S MESHES FOLLOW ITS SIZE ON THE SCREEN. One copy for every case was wrong both ways:
  * the 5 mm copy is a pixel at the usual distance on a plain screen, but two pixels on a double-density screen and
  * many when the body is carried near (rough edges, small holes in thin sheets); the full meshes are right when it is
  * near, and at the usual distance they are two million triangles smaller than a pixel each, which cost a sixth of
@@ -4197,9 +4196,9 @@ export const R5_SCENE = Object.freeze({ mirrorLodFullMm: 5, mirrorQualityLodFrom
  * are index-only and cached (mirrorIndexLod), built a few a frame the first time a cell is wanted; a swap is a
  * pointer per mesh. Your own body is always drawn from its full meshes. on false: R5_SCENE.mirrorLodFullMm, as before. */
 /** 20 November 2026 (found by a scripted hunt: holding the mirror body with Space and pulling it into you with S stopped
- * the game, "bounded strict current mirror near-plane check failed"). The owner (19 November): "let's also change it
- * such that we can move both the mirror body and the brain into ourselves. And basically through ourselves and through
- * anything" (ns-reference-graph CARRY_THROUGH). A held mirror body was still pushed back in front of the camera's near
+ * the game, "bounded strict current mirror near-plane check failed"). Since 19 November the brain and the mirror body
+ * can each be carried into the player, and on through the player and through whatever else is there
+ * (ns-reference-graph CARRY_THROUGH). A held mirror body was still pushed back in front of the camera's near
  * plane each frame (reconcileMirrorCarry), and once four pushes could not clear it (the body all round the camera) the
  * scene refused the frame and the game stopped. true: a held mirror body is not pushed back and may cross the near
  * plane, as a released one already could; the camera then sees into it, as it passes through you. false: as before. */
@@ -4230,19 +4229,19 @@ export function mirrorDetailCell(pxPerMm, current = null, o = MIRROR_DETAIL) {
 export const MIRROR_RESET = Object.freeze({ keepStart: true });
 /** The compass arrows (top = forward, bottom = back, left, right): ns-arrows3d COMPASS_DIRS. */
 export const ARROW_DIRS = NsArrows.COMPASS_DIRS;
-/** R5-bigbrain (R25 / R26; round5/R5-bigbrain-NOTES.md): motorSamples = at most this many motor-area sample points
- * (region-mesh vertices) for "never over a motor area" (the brain's edge arrows, the mirror body's place and arrows);
+/** R5-bigbrain: motorSamples = at most this many motor-area sample points (region-mesh vertices) for keeping every
+ * motor area uncovered (the brain's edge arrows, the mirror body's place and arrows);
  * avoidCellPx / avoidDilate: their occupancy grid (CSS px cell, cells marked round each point and triangle; 2 = an 8 px
  * margin for the arrows, whose drawn hook is a little larger than their planned box); mirrorAvoidDilate: the same for the
  * mirror body's place (its arrows' rooms already keep it apart; 1 lets it fit on a phone); crosshairKeepPx: half
  * size of the box round the crosshair that no orbit arrow's CLICK AREA may come within 4 px of (an arrow obstacle).
- * R558 (Messages 55 / 56): 40 -> 8. The mirror body's top tip belongs on the middle of its frame's top side, just above
+ * R558: 40 -> 8. The mirror body's top tip belongs on the middle of its frame's top side, just above
  * its head, which with a literal reflection is only 40 to 60 px above the crosshair at the start (measured: 59.8 px at
  * 1920x1080, 49.8 at 1600x900, 42.5 at 1366x768); the old 40 px box pushed that tip 86 to 116 px up, onto the brain's
  * leg areas. A tip's click area is larger than its drawn shape (about 31 px from its middle along its pointing
  * axis at 52 px), so with 8 + 4 px the crosshair mark (11 px half size) and a start look are still never on a tip. */
 export const R5_BIGBRAIN = Object.freeze({ motorSamples: 12000, avoidCellPx: 4, avoidDilate: 2, mirrorAvoidDilate: 1, crosshairKeepPx: 8 });
-/** R558 (Messages 55 / 56): how the brain's top / bottom arrow tips move off obstacles (ns-arrows3d FRAME_PAIR
+/** R558: how the brain's top / bottom arrow tips move off obstacles (ns-arrows3d FRAME_PAIR
  * overrides; display choices). With the brain just above the mirror body's head, the middle of the brain frame's bottom
  * side is where the mirror body's top tip is. The brain's bottom tip therefore goes UP the hollow of the motor strip's U
  * to the lowest place where its click area covers no motor area (inwardMaxFrac 1.6: it may pass the frame's middle;
@@ -4253,7 +4252,7 @@ export const R5_BIGBRAIN = Object.freeze({ motorSamples: 12000, avoidCellPx: 4, 
  * gap between the halves next to the crosshair, just above the mirror body's down tip; now, with no place on its centre
  * line, it moves along the top side past the mirror body (rescueTips), and the brain's up arrow stays on its top side. */
 /**
- * 22 November 2026 (browser hunt of update 64, H6 and H7; the owner: performance first, nothing that makes the game
+ * 22 November 2026 (browser hunt of update 64, H6 and H7; performance first, nothing that makes the game
  * stutter). What letting go of a carried item plans again (updateArrows), all display and timing choices:
  *  keepUnmoved   true: the item that was NOT carried keeps its tips. Letting go of the brain used to plan the mirror
  *                body's frame again as well (its key held the brain's plan serial), so the green tips jumped (measured:
@@ -4273,8 +4272,8 @@ export const R5_BIGBRAIN = Object.freeze({ motorSamples: 12000, avoidCellPx: 4, 
  *                the mirror body's own release, whose frame is planned in the start view as before; the wider box
  *                below kept browser-keyboard-aim from carrying the mirror body until a tip lay under the crosshair).
  *  keepClearOfMotor (second pass, a check of this package: after ordinary sideways carries of 120 to 170 px the kept
- *                mirror tips lay over the brain's motor areas at its new place, 3 of 5 times, and took the click there,
- *                against Messages 55 / 56) true: a mirror tip kept at a brain release must lie on none of the brain's
+ *                mirror tips lay over the brain's motor areas at its new place, 3 of 5 times, and took the click
+ *                there) true: a mirror tip kept at a brain release must lie on none of the brain's
  *                motor areas at the brain's new place (ns-arrows3d keptTipsClear against motorRestGrid of the mirror
  *                body's own plan camera); else the mirror body's frame is planned again, as before keepUnmoved.
  *  liveCrossPx   (second pass) the half size of that crosshair box at least (CSS px): with the plan's own 8 px the brain's
@@ -4316,8 +4315,8 @@ export const R5_BIGBRAIN = Object.freeze({ motorSamples: 12000, avoidCellPx: 4, 
  */
 export const ARROW_REPLAN = Object.freeze({ keepUnmoved: true, keepClearOfMotor: true, liveCrosshair: true, liveCrossPx: 32, restGrids: 4, startPlans: 8,
   spreadFrames: 3, hudReadLag: true, stepped: true, holdFrames: 2, holdMax: 0 });
-/** 22 November 2026 (UI4; the combined check of update 68, finding 3, and the package's "look at the left hand's skin on
- * the release frame"). Letting go after Space opens both hands and both feet at once, so every muscle of the hands, the
+/** 22 November 2026 (UI4; the combined check of update 68, finding 3: the cost of the hands' skin on the frame of a
+ * release). Letting go after Space opens both hands and both feet at once, so every muscle of the hands, the
  * feet and the forearms changes its pose relative to its first bone on the same frame. The muscles are drawn skinned by
  * the graphics card, but updateBodySkin still made the processor copy of each one's positions (bodyGpuCpu, for the
  * picks and the mirror body's measure) on that frame, within the 60 000 vertices of SKIN_FRAME_VERTICES: measured on
@@ -4328,9 +4327,9 @@ export const ARROW_REPLAN = Object.freeze({ keepUnmoved: true, keepClearOfMotor:
  * one of those muscles sees its pose of a frame or a few before until its copy is made, and the mirror body's measure
  * makes every copy first (bodyGpuCpuAll), as before. 0: no budget of their own (as before). */
 export const BODY_GPU_COPY = Object.freeze({ frameVertices: 20000 });
-/** 22 November 2026 (UI4; the package's "warm the 'prepare' grids once after loading"): on: once after loading, in an idle
- * callback (timeoutMs at the latest), the motor-area grid of the brain's plan view is built for the views pitchDeg
- * degrees off it and dropped, so the first release of a run does not build its grids with cold code. */
+/** 22 November 2026 (UI4: the 'prepare' grids are built once ahead of time after loading): on: once after loading, in
+ * an idle callback (timeoutMs at the latest), the motor-area grid of the brain's plan view is built for the views
+ * pitchDeg degrees off it and dropped, so the first release of a run does not build its grids with cold code. */
 export const RELEASE_WARM = Object.freeze({ on: true, pitchDeg: Object.freeze([4, -4]), timeoutMs: 3000 });
 /** 24 November 2026 (round r32, CAM70 pass 2; DESIGN-DECISIONS section 204). With the player-controlled camera from
  * GitHub main the arrows' plan views stand at that camera's eye view (setPlanEye, first pass), but in a landscape window
@@ -4407,7 +4406,7 @@ export const BRAIN_TIP_RULES = Object.freeze({ ends: Object.freeze({ ...NsArrows
  * Checked every everyFrames frames while the camera, a pose, a plan or a target changed (a few dozen sight lines against
  * the sphere cover, about 0.1 to 4 ms; frameVis.lastMs in the arrow readback). Display choice. */
 export const FRAME_VIS = Object.freeze({ minShare: 0.3, gridX: 4, gridY: 4, everyFrames: 6 });
-/** R558 (issue hunt 2; Message 18: hints must look clean and deliberate, "never ... diseased-looking"): how a muscle
+/** R558 (issue hunt 2: hints must look clean and deliberate, never sickly): how a muscle
  * that only an opposing-action hint names is drawn: its resting tissue colour (no emission over the belly) plus a thin
  * fresnel rim (rimPower: the higher, the thinner) in its area's glow colour lightened rimWhite toward white, at rimGain.
  * Display choice. */
@@ -4422,23 +4421,23 @@ export const MUSCLE_HINT_LOOK = Object.freeze({ rimGain: 0.5, rimWhite: 0.35, ri
  * pulse: a soft brighter band travelling from the brain to the muscle (period pulseS, strength pulseAmp; none under
  * prefers-reduced-motion); maxLinks / segments: buffer sizes; mirrorAlpha: links to the mirror body are fainter (they
  * run behind the glass). */
-// R558 (user Message 2: "All the connective lines might get a little confusing, you'll need a fix"): the colour of an
+// R558 (so many link lines at once can confuse the picture, which needed a remedy): the colour of an
 // area and of its muscles now carries the link (ns-colors AREA_COLORS), so the fan of ribbons (one per driven muscle
 // group, on your body AND on the mirror body, up to 24 at once) is gone. mode 'one-per-area': at most ONE soft line per
 // area that has just switched on, from the area to the muscle group of YOUR body it drives most, in the area's own
 // colour; it shows for holdS and fades out over fadeS even while the area stays lit, and the mirror body gets none
 // (its muscles light in the same colour). No line to a group nearer the camera than minTargetM (your own neck or face
 // from the eyes). mode 'off' draws no line at all. Display choices.
-// R558 (user Messages 48 and 56: "it's not clear which brain part is being activated by each body movement at all. So
-// maybe you need to reintroduce linking lines"; the game is a learning tool): mode 'held' keeps the ONE line of a lit
+// R558 (without lines a player could not tell which part of the brain a body movement switches on, so link lines
+// come back; the game is a learning tool): mode 'held' keeps the ONE line of a lit
 // area for as long as the area is lit (it fades with the area's own level), a little thicker, and draws it to the
-// MIRROR body too (mirror: true): the mirror body stands whole beside the strip, so the line "this strip part -> this
-// body part" is short and always on screen, also when the part of your own body is at the camera (your left shoulder
+// MIRROR body too (mirror: true): the mirror body stands whole beside the strip, so the line from a strip part to
+// its body part is short and always on screen, also when the part of your own body is at the camera (your left shoulder
 // in the ordinary view). overBrainCore / overBrainHalo: how much of the line shows where it crosses the drawn brain
 // (the core stays readable; the halo is kept low so it does not wash the areas out). Still one line per area and body.
 export const GLOW_LINK = Object.freeze({
-  // 18 November (MAP brief: "a drawn link ... runs from the key to the part — at least to the mirror body, to your own
-  // body where it is in the picture"): own true (was 'no-mirror'): the line to your own body is drawn too, when the part
+  // 18 November (MAP: each key's line reaches its part on the mirror body, and on your own body too when that part is
+  // in view): own true (was 'no-mirror'): the line to your own body is drawn too, when the part
   // is in the picture (ns-links LINKS.ownAlpha fainter); it shows the crossing to the other side of your own body.
   mode: 'held', holdS: 0.5, fadeS: 0.7, coreWhite: 0.3, minTargetM: 0.45, mirror: true, own: true,
   corePx: 2.2, haloPx: 8, lift: 0.16, segments: 40, brainFade: 0.1, muscleFade: 0.04, pulseS: 1.1, pulseAmp: 0.35, pulseWidth: 0.12,
@@ -4546,7 +4545,7 @@ export function glowLinksForScene(links, { bodyDrives = null } = {}) {
   return out;
 }
 
-/* ---- R5-scene: lit strip relief (round4/INTEGRATION.md P2) ----------------------------------------------------------- */
+/* ---- R5-scene: lit strip relief (P2) --------------------------------------------------------------------------------- */
 
 /** Rigid-normal patch for LIT brain materials (MeshStandardMaterial: the motor regions and the legacy strip). With the
  * perspective squash (uniform nsFarEye.w = K > 1) the squashed matrix flattens every normal toward the viewer (normalMatrix
@@ -4588,9 +4587,9 @@ export function patchGlowRimShaders(vertexShader, fragmentShader) {
   return { vertexShader, fragmentShader: 'uniform vec4 nsGlowRim;\n' + fragmentShader.slice(0, f) + body + fragmentShader.slice(f) };
 }
 
-/** 19 November 2026 (the plain look; the owner: "There should be clear outline / contrast between limbs so that they
- * don't merge and mush into each other, and surely there should be still exposed white bone, such as for fingertips
- * and toes"). The plain look's one small patch (pure; returns null when a hook is missing, and the material then
+/** 19 November 2026 (the plain look; limbs need a clear outline or contrast against one another so that none blurs
+ * into the next, and bare bone still shows white, as at the fingertips
+ * and toes). The plain look's one small patch (pure; returns null when a hook is missing, and the material then
  * stays a plain standard material):
  *  - kind 'muscle': the per-vertex tendon value (attribute nsTendon: 0 over a belly, 1 on an end attached to bone, 0.85
  *    all over the sleeves round the finger and toe bones) turns the surface toward bone white by PLAIN_LOOK.tendonMix,
@@ -4599,12 +4598,12 @@ export function patchGlowRimShaders(vertexShader, fragmentShader) {
  *    away from the eye, inside PLAIN_LOOK.edgeWidth of |N.V|), so every limb and muscle has a dark edge of its own
  *    and two overlapping limbs part without an outline pass.
  * boneLinear: the bone colour, linear RGB. */
-// 19 November 2026, later (the owner: "Maybe we were much better off with the matte look that we had from the original
-// Telltale Borderlands look, similar to that"): the plain look is MATTE and flat-toned, like that comic look but in
+// 19 November 2026, later (the matte finish of the first Telltale / Borderlands style served the game better, so the
+// look returns to something like it): the plain look is MATTE and flat-toned, like that comic look but in
 // this one patch: no specular light at all (matte), the lit colour stepped into `bands` flat tones with a soft join
 // (bandSoft, as a share of a band), and the dark edge drawn as an ink line (below inkAt of |N.V|, soft over inkSoft,
 // down to inkDark) inside the wider shade (edge, edgeWidth).
-// (later: "much darker blacks instead of ugly grays": the ink line nearly black, inkDark 0.1 -> 0.03, and a deeper edge shade 0.55 -> 0.42.)
+// (later, far deeper blacks in place of dull greys: the ink line nearly black, inkDark 0.1 -> 0.03, and a deeper edge shade 0.55 -> 0.42.)
 export const PLAIN_LOOK = Object.freeze({ tendonMix: 0.92, edge: 0.42, edgeWidth: 0.5, matte: true, bands: 4, bandSoft: 0.12, bandTop: 1.15, inkAt: 0.2, inkSoft: 0.05, inkDark: 0.03 });
 export function patchPlainShaders(vertexShader, fragmentShader, kind, boneLinear, o = PLAIN_LOOK) {
   if (typeof vertexShader !== 'string' || typeof fragmentShader !== 'string' || !Array.isArray(boneLinear)) return null;
@@ -4631,7 +4630,7 @@ export function patchPlainShaders(vertexShader, fragmentShader, kind, boneLinear
   return { vertexShader: vs, fragmentShader: fs };
 }
 
-/** R558 (user Message 18): the muscle LOOK shader patch (pure). Per vertex the attribute nsTendon (0 over the belly, 1 on
+/** R558: the muscle LOOK shader patch (pure). Per vertex the attribute nsTendon (0 over the belly, 1 on
  * an end attached to bone) becomes the varying vNsTendon. Per fragment:
  *  - the albedo turns toward the tendon white nsMuscleTendon.rgb by vNsTendon x nsMuscleTendon.a (half as much on a
  *    glowing muscle, so the glow stays whole), and that part is a little glossier (roughness - nsMuscleShade.w x it);
@@ -4661,7 +4660,7 @@ const MUSCLE_FIBRE_NOISE_GLSL = 'float nsHash3( vec3 p ) { p = fract( p * 0.1031
   'float nsVNoise( vec3 x ) { vec3 i = floor( x ); vec3 f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n' +
   '  return mix( mix( mix( nsHash3( i ), nsHash3( i + vec3( 1.0, 0.0, 0.0 ) ), f.x ), mix( nsHash3( i + vec3( 0.0, 1.0, 0.0 ) ), nsHash3( i + vec3( 1.0, 1.0, 0.0 ) ), f.x ), f.y ),\n' +
   '    mix( mix( nsHash3( i + vec3( 0.0, 0.0, 1.0 ) ), nsHash3( i + vec3( 1.0, 0.0, 1.0 ) ), f.x ), mix( nsHash3( i + vec3( 0.0, 1.0, 1.0 ) ), nsHash3( i + 1.0 ), f.x ), f.y ), f.z ); }\n';
-/** R558 (issue hunt 2, Message 18 "never ... splotchy"): the tendon white fades with its size on screen. Measure: the
+/** R558 (issue hunt 2: the look is never blotchy): the tendon white fades with its size on screen. Measure: the
  * length of fwidth of the fragment's view position (metres the surface spans across one drawing-buffer pixel, about
  * 1.4 x the pixel's footprint). Full white below fullM, none above noneM. At 1600x900 and the 90-degree view the own
  * body seen from the eyes measures about 1 to 3 mm (unchanged), your back in third person about 5 to 6 mm (partly
@@ -4726,7 +4725,7 @@ export function patchMuscleLookShaders(vertexShader, fragmentShader, tendonCut =
   return { vertexShader: vs, fragmentShader: fs };
 }
 
-/** R558 (user Message 22: "the fluorescent glow up should almost look like a video game power up charge"): the
+/** R558 (a muscle lighting up should look nearly like a power-up charging in a video game): the
  * POWER-UP shader patch (pure) for a glowing muscle (kind 'muscle') or motor area (kind 'area'). Uniforms: nsClock
  * (x = the scene clock in seconds, y = 1 under prefers-reduced-motion), nsCharge (x = the charge's start on that clock,
  * y = 1 for a calm opposing-action hint, z = 1 while the glow is on) and, for a muscle, nsChargeRest (its resting albedo)
@@ -4764,7 +4763,7 @@ export function patchPowerUpShaders(vertexShader, fragmentShader, kind = 'muscle
   return { vertexShader: patchShudderVertex(vertexShader, muscle), fragmentShader: head + fragmentShader.replace(H.color, color).replace(H.light, light) };
 }
 
-/** 18 November (MAP; owner: "a neon glowing blinking effect, shuddering effect upon activity"): the SHUDDER of a lit
+/** 18 November (MAP; activity shows as a neon glow that blinks and shudders): the SHUDDER of a lit
  * muscle or key in the vertex shader (ns-colors SHUDDER / shudderGlsl), right after `#include <project_vertex>`: a muscle
  * moves along its view-space normal, a key (area) as a whole in the screen plane, by a few CSS pixels (nsClock.z = 1 /
  * the view's CSS height) times its glow strength (nsCharge.w, written with the charge), never while calm (nsCharge.y),
@@ -4786,7 +4785,7 @@ export function patchShudderVertex(vertexShader, muscle = true) {
   return head + vertexShader.replace(P, body);
 }
 
-/** R558 (Message 22): the trunk axis (source mm, BodyParts3D frame: the midline x = 0, y = -40, from the hips at z = 880
+/** R558: the trunk axis (source mm, BodyParts3D frame: the midline x = 0, y = -40, from the hips at z = 880
  * to the shoulders at z = 1360) that tells a muscle's ORIGIN end from its insertion end for the power-up sweep: the end
  * nearer this axis is the proximal one, where a limb muscle arises. A rough display rule (it does not read the atlas's
  * own attachment records); on the trunk and the face either direction is possible. */
@@ -4817,7 +4816,7 @@ export function powerUpSweep(positions, axis, trunk = POWER_UP_TRUNK) {
   return dist(e[0]) <= dist(e[1]) ? [1 / span, -lo / span] : [-1 / span, hi / span];
 }
 
-/** R558 (Message 18): the long axis of a muscle mesh (pure): the principal direction of its vertex cloud (power
+/** R558: the long axis of a muscle mesh (pure): the principal direction of its vertex cloud (power
  * iteration on the covariance; every `stride`-th vertex). These meshes run along their fibres, so it is the
  * striation direction of patchMuscleLookShaders. Returns [x, y, z] unit, or null for a degenerate cloud. */
 export function fibreAxis(positions, stride = 2) {
@@ -4841,7 +4840,7 @@ export function fibreAxis(positions, stride = 2) {
   return a.every(Number.isFinite) ? a : null;
 }
 
-/** R558 (user Messages 24 and 29, the comic ink of the bodies): the per-vertex HATCH FRAME of a muscle or bone mesh
+/** R558 (the comic ink of the bodies): the per-vertex HATCH FRAME of a muscle or bone mesh
  * (pure). Ink lines along a muscle's fibres (or a bone's long axis) are the level lines of an angle that runs ROUND the
  * mesh's long axis: each vertex gets the direction from the centre of its own cross-section to it, measured in that
  * cross-section's own spread (so a flat sheet is mapped round like a tube and its broad faces get lines, not just its
@@ -4908,7 +4907,7 @@ export function hatchFrame(positions, { spacingMm = 3, bins = 16, minCount = 4 }
 /** 18 November: the look this patch draws is now the PAINTED one of ns-flesh (fleshFibreGlsl before the lights,
  * fleshLightGlsl after them); the numbered description below is the comic look it replaced, kept as the record. The
  * hooks, the attribute name nsHatch (now the muscle's fibre frame) and the uniforms are unchanged.
- * R558 (user Messages 25 to 29, Borderlands-style comic shading of the bodies; style guide of the build brief): the
+ * R558 (Borderlands-style comic shading of the bodies, following a style guide): the
  * COMIC patch (pure) for the lit MeshStandardMaterial of a muscle (kind 'muscle', composed after the muscle look and the
  * power-up) or a bone (kind 'bone'). It runs after the lights are summed (hook '#include <aomap_fragment>'), so it reads
  * the final lit colour of every other patch (tissue tones, crease, sheen, the outline pass's soft shading comes later
@@ -4926,7 +4925,7 @@ export function hatchFrame(positions, { spacingMm = 3, bins = 16, minCount = 4 }
  *  3. SPECULAR. The direct specular becomes a flat, crisp highlight SHAPE: its luminance through a smoothstep at
  *     nsCelSpec.x on a muscle belly, nsCelSpecAt.x on a tendon part or bone (half-width nsCelSpec.y or the pixel
  *     width), times nsCelSpec.z on a belly, nsCelSpec.w on tendon and bone, in the light's own colour.
- *     GLOSS (R558, user Message 54, "a bit of shine, a bit of glossiness"): inside that shape a brighter CORE where the
+ *     GLOSS (R558: some shine and some gloss): inside that shape a brighter CORE where the
  *     luminance passes nsCelGloss.x times the shape's threshold (plus nsCelGloss.y on a belly, .z on tendon and bone),
  *     and round both a SMOOTH share of the real highlight (nsCelGloss2.x x the specular, its luminance kept under
  *     nsCelGloss2.y), so the highlight has a soft falloff like a polished surface instead of one flat patch. The two
@@ -4940,11 +4939,11 @@ export function hatchFrame(positions, { spacingMm = 3, bins = 16, minCount = 4 }
  *     allowed the ink fades out, so a far or small figure (the mirror body at its start distance) stays clean; it also
  *     fades with the distance from the camera (nsInkFar.xy metres), whatever the window size. Off
  *     when nsInkLine.w = 0 (the coarse quality levels).
- *      - fibre striation on a muscle (Message 24): levels 0 to 1, nsInkLine.y px wide, nsInkMix.x opacity; on the
+ *      - fibre striation on a muscle: levels 0 to 1, nsInkLine.y px wide, nsInkMix.x opacity; on the
  *        tendon part every 4th line only, at nsInkMix.w (a few long fine strokes on the pearly white);
  *      - hatching in the shadow bands (style guide): levels 0 to 2, one level finer in the deep band (denser where
  *        darker), nsInkLine.z px wide, nsInkMix.y opacity x the shadow depth (none in the light bands);
- *      - bone grain (Message 24): a fine ink stipple of 3D value noise in the bone's own frame (cells nsInkStip.x mm,
+ *      - bone grain: a fine ink stipple of 3D value noise in the bone's own frame (cells nsInkStip.x mm,
  *        dots above nsInkStip.y), nsInkMix.z opacity (more in shadow), fading out where a cell is under nsInkStip.z px;
  *        bones get the shadow hatching along their long axis but no striation.
  *     A glowing muscle keeps its glow clean (ink x (1 - 0.85 glow)). Ink colour nsInk.rgb (linear), the style guide's
@@ -4966,7 +4965,7 @@ const COMIC_LINE_GLSL = `float nsLineCov( float h, float sp0, float lf, float ma
 }
 `;
 /** 19 November 2026: the comic look's shader patch as it stood before the bodies were painted on 18 November (the
- * early cel look: tone bands, hatching, stipple, rim, ink), restored at the owner's wish (BODY_STYLE 'cel'). Same
+ * early cel look: tone bands, hatching, stipple, rim, ink), restored (BODY_STYLE 'cel'). Same
  * uniforms as patchComicShaders; the attribute nsHatch carries the hatch frame of hatchFrame() here. */
 export const COMIC_HOOKS_CEL = Object.freeze({ vertex: '#include <begin_vertex>', light: '#include <aomap_fragment>' });
 export function patchComicShadersCel(vertexShader, fragmentShader, kind = 'muscle') {
@@ -5046,14 +5045,14 @@ export function patchComicShadersCel(vertexShader, fragmentShader, kind = 'muscl
   return { vertexShader: vs, fragmentShader: fs };
 }
 
-/** R558 (Message 18): per-vertex tendon weight of a muscle from its stack display geometry (pure). rest / full: the
+/** R558: per-vertex tendon weight of a muscle from its stack display geometry (pure). rest / full: the
  * drawn positions without and with the full stack display (ns-body: lift plus fill, both ZERO on the vertices the stack
  * rule anchors on bone, ramping up over the belly). d = |full - rest| per vertex, ref = its 75th percentile (the belly's
  * displacement); anchored = 1 - smoothstep(0, share x ref, d): 1 on an anchored vertex, falling to 0 a few millimetres in.
  * Anchored alone is not a tendon: the stack also anchors a belly that LIES on bone along its length (tibialis anterior
  * on the tibia, the lower gluteus maximus over the ischium, the deltoid over the humerus), and those bellies turned
- * grey-white over half their length. So the weight is anchored x endness, where endness says "this is where the
- * muscle narrows into its tendon or ends": along the mesh's long axis (fibreAxis; s = position scaled to -1..1 between
+ * grey-white over half their length. So the weight is anchored x endness, where endness marks the places where a
+ * muscle tapers into its tendon or stops: along the mesh's long axis (fibreAxis; s = position scaled to -1..1 between
  * its endPercentile and 1 - endPercentile values) the mesh is cut into `bins` slices, each slice's spread across the
  * axis (rms distance from the slice centre) is compared with the widest slice; a slice narrower than thinFrom .. thinTo
  * of it counts as tendon (a fusiform belly narrowing into a cord, a fan converging on its insertion), away from the
@@ -5081,7 +5080,7 @@ export function patchComicShaders(vertexShader, fragmentShader, kind = 'muscle')
   const boneEnd = muscle ? '' : 'attribute vec2 nsBoneEnd;\nvarying vec2 vNsBoneEnd;\n';
   const vs = 'attribute vec4 nsHatch;\nvarying vec4 vNsHatch;\nvarying vec3 vNsObj;\n' + boneEnd + FLESH_DEPTH_LIFT_PARS_GLSL +
     vertexShader.replace(H.vertex, `${H.vertex}\n\tvNsHatch = nsHatch;\n\tvNsObj = position;${muscle ? '' : '\n\tvNsBoneEnd = nsBoneEnd;'}`).replace(H.project, `${H.project}\n\t${FLESH_DEPTH_LIFT_GLSL}`);
-  // 18 November (the owner: "telltale games art style rather than borderlands", "rough patchy small-poxy muscles"): the
+  // 18 November (an art style nearer the Telltale games than Borderlands; no rough, blotchy, pocked muscles): the
   // bands, the highlight sticker, the ink lines, the hatching and the bone stipple are gone; ns-flesh paints the tone
   // curve, the fibre bundles (from the same hatch frame), the warm shadow, the soft rim and the wet highlight.
   const light = `${H.light}
@@ -5096,14 +5095,14 @@ export function patchComicShaders(vertexShader, fragmentShader, kind = 'muscle')
   return { vertexShader: vs, fragmentShader: fs };
 }
 
-/** R558 (Message 18): per-vertex tendon weight of a muscle from its stack display geometry (pure). rest / full: the
+/** R558: per-vertex tendon weight of a muscle from its stack display geometry (pure). rest / full: the
  * drawn positions without and with the full stack display (ns-body: lift plus fill, both ZERO on the vertices the stack
  * rule anchors on bone, ramping up over the belly). d = |full - rest| per vertex, ref = its 75th percentile (the belly's
  * displacement); anchored = 1 - smoothstep(0, share x ref, d): 1 on an anchored vertex, falling to 0 a few millimetres in.
  * Anchored alone is not a tendon: the stack also anchors a belly that LIES on bone along its length (tibialis anterior
  * on the tibia, the lower gluteus maximus over the ischium, the deltoid over the humerus), and those bellies turned
- * grey-white over half their length. So the weight is anchored x endness, where endness says "this is where the
- * muscle narrows into its tendon or ends": along the mesh's long axis (fibreAxis; s = position scaled to -1..1 between
+ * grey-white over half their length. So the weight is anchored x endness, where endness marks the places where a
+ * muscle tapers into its tendon or stops: along the mesh's long axis (fibreAxis; s = position scaled to -1..1 between
  * its endPercentile and 1 - endPercentile values) the mesh is cut into `bins` slices, each slice's spread across the
  * axis (rms distance from the slice centre) is compared with the widest slice; a slice narrower than thinFrom .. thinTo
  * of it counts as tendon (a fusiform belly narrowing into a cord, a fan converging on its insertion), away from the
@@ -5126,7 +5125,7 @@ export const TENDON_FROM_STACK = Object.freeze({
   sheetFrom: 0.08, sheetTo: 0.12, sheetLenFrom: 110, sheetLenTo: 160,
   thinMm: 4, thickMm: 9, cellMm: 3, stepMm: 1.5
 });
-/** 20 November 2026 (the owner: "Finger/toe tendons should be there and white-ish"). The long finger and toe muscles'
+/** 20 November 2026 (the fingers and toes show their tendons, drawn whitish). The long finger and toe muscles'
  * meshes (BodyParts3D) run on as their tendons right to the fingertips and toe tips, but the stack rule above left
  * those parts muscle-coloured: they lie free of bone, so they are not "anchored". So, for the muscles named here, the
  * part beyond the wrist or the ankle is tendon by its PLACE, and drawn in the same pearly tendon white:
@@ -5148,7 +5147,7 @@ export const DIGIT_TENDONS = Object.freeze({
   // tendon below the knuckles (the third metacarpal's head ends at z 721)
   hand: Object.freeze({ match: /\b(lumbricals|interossei) of (left |right )?hand\b/, fullZ: 712, noneZ: 735 })
 });
-/** 20 November 2026 (the owner: "Let's make the limbs longer"; ns-body-shape BODY_SHAPE). The places above are the
+/** 20 November 2026 (longer limbs; ns-body-shape BODY_SHAPE). The places above are the
  * source atlas's; the body is drawn with longer limbs and its rest positions (the "source" positions the rule reads)
  * are the reshaped ones. digitTendonPlaces moves each place the way the limbs were made longer (ns-body-shape
  * limbLengthField on the right limbs' reference chains, at the point of the forearm, shin, hand or foot line at that
@@ -5313,7 +5312,7 @@ export function tendonFromStack(rest, full, out = null, o = TENDON_FROM_STACK, i
   let any = 0;
   for (let v = 0; v < n; v++) { const t = Math.min(1, d[v] / h); w[v] = 1 - t * t * (3 - 2 * t); if (w[v] > 0) any++; }
   if (!any) return w;
-  // Endness: only where the muscle narrows into its tendon or ends (see above). Degenerate mesh: the anchored weight.
+  // Endness: only where the muscle tapers into its tendon or stops (see above). Degenerate mesh: the anchored weight.
   const end = Number.isFinite(o.bins) ? tendonEndness(rest, o) : null;
   if (end) for (let v = 0; v < n; v++) w[v] *= end[v];
   // Thin only (see above): a thick belly is never tendon-white, however it is anchored.
@@ -5343,8 +5342,8 @@ export function tendonFromStack(rest, full, out = null, o = TENDON_FROM_STACK, i
  * brain's projected bounds, like BODY_OVER_BRAIN), the mirror body is drawn dimmer and a little glass-blue (dim, tint),
  * so it reads as standing BEHIND the glass brain and the brain areas in front of it stay readable; dragged clear of the
  * brain it is drawn at full strength. Display choices. */
-// R5-bigbrain (R26): dim 0.6 -> 0.75 with the more see-through glass (the mirror body reads more clearly through it:
-// its pixel signal at 1280x720 62.8 -> 72.1, round5/R5-bigbrain-NOTES.md); still dimmer and bluer than in the open.
+// R5-bigbrain: dim 0.6 -> 0.75 with the more see-through glass (the mirror body reads more clearly through it:
+// its pixel signal at 1280x720 62.8 -> 72.1); still dimmer and bluer than in the open.
 export const BEHIND_GLASS = Object.freeze({ dim: 0.75, tint: Object.freeze([0.86, 0.93, 1.0]), edge: 0.1 });
 /** Fragment patch (pure): outgoingLight *= mix(1, tint x dim, amount x inside(ellipse nsBgWin) x behind). Hook: before
  * '#include <opaque_fragment>' (r154+) or '#include <output_fragment>'. null when missing.
@@ -5367,9 +5366,9 @@ export function patchBehindGlassShaders(vertexShader, fragmentShader, o = BEHIND
   return { vertexShader, fragmentShader: 'uniform vec4 nsBg;\nuniform vec4 nsBgWin;\n' + fragmentShader.slice(0, f) + body + fragmentShader.slice(f) };
 }
 
-/** R558 (performance; Messages 42, 48, 50): the per-muscle values that a CLASS of muscles carries as vertex attributes
- * (one value for the whole mesh) in place of uniforms, so the whole class can draw with ONE material (createScene: "ONE
- * material per class of muscle"). on: the one switch (false: every muscle keeps its own material, as before).
+/** R558 (performance): the per-muscle values that a CLASS of muscles carries as vertex attributes (one value for the
+ * whole mesh) in place of uniforms, so the whole class can draw with ONE material (createScene: the section on one
+ * material for each class of muscle). on: the one switch (false: every muscle keeps its own material, as before).
  * rowFloats / chunkRows: the layout of the value rows (24 numbers a muscle, 64 muscles a buffer). uniforms: the
  * declarations patchMuscleShareShaders replaces. */
 export const MUSCLE_SHARE = Object.freeze({
@@ -5475,7 +5474,7 @@ export function patchMuscleShareShaders(vertexShader, fragmentShader, set = 'o')
 
 /** Plain hover caption of a 3D arrow (pure): ns-text ARROWS when R5-text provides it ({ brain: { tip }, mirror: { tip } }
  * or { tip, mirrorTip }), else the round-4 ORBIT captions for the brain and ARROW_TIP_FALLBACK for the mirror body.
- * (The fallback wording should move to ns-text; listed in round5/R5-scene-NOTES.md.) */
+ * (The fallback wording should move to ns-text.) */
 export const ARROW_TIP_FALLBACK = Object.freeze({
   forward: 'Tilt the mirror body: see it from above', back: 'Tilt the mirror body: see it from below',
   left: 'Turn the mirror body: left side toward you', right: 'Turn the mirror body: right side toward you'
@@ -5597,13 +5596,13 @@ export function createScene({
   const transparentSortApplied = typeof renderer.setTransparentSort === 'function';
   if (transparentSortApplied) renderer.setTransparentSort(transparentSortNs);
   const scene = new THREE.Scene();
-  { // R558 (Message 22; Message 24 put space black back: MATERIAL.backgroundGradient null): a gradient texture if one is set, else the flat colour
+  { // R558 (space is black again: MATERIAL.backgroundGradient null): a gradient texture if one is set, else the flat colour
     const bg = clinicalBackground(THREE, canvas && canvas.ownerDocument);
-    // 20 November 2026: the raw look's near-black (Message 206: an abyss); 21 November (Message 208): the abyss's own black (ns-room ROOM.abyss.black) while it is on
+    // 20 November 2026: the raw look's near-black (an abyss); 21 November: the abyss's own black (ns-room ROOM.abyss.black) while it is on
     const abyssHex = roomClearHex();
     scene.background = bg ? keep(bg) : new THREE.Color(BODY_STYLE === 'raw' ? (abyssHex === null ? 0x040405 : abyssHex) : MATERIAL.background);
   }
-  // 18 November ("something should be done about the endless black space"): the room (ns-room), a dark operating
+  // 18 November (the black space without end needed an answer): the room (ns-room), a dark operating
   // theatre out of focus, drawn behind everything. The flat colour above stays as the clear colour under it.
   const room = createRoom({ THREE, reducedMotion });
   scene.add(room.group);
@@ -5620,7 +5619,7 @@ export function createScene({
   let eyeFovY = fovYDeg; // the eye view's own angle (the view from outside may use another: setCameraPose)
   camera.rotation.set(0, 0, 0, 'YXZ');
   scene.add(camera); // the camera must be in the scene graph for its children (the arm) to render
-  // R558 (Message 20, ns-outline): body meshes register below (setArm, setBody); the composite draws first of the
+  // R558 (ns-outline): body meshes register below (setArm, setBody); the composite draws first of the
   // transparent list, so glass, areas, glow and arrows are blended over the lines as over the bodies.
   const outline = createOutlinePass({ THREE, renderer, enabled: !SIMPLE_LOOK, supersample: !compactGraphics });
   if (BODY_STYLE === 'raw' && typeof outline.setInk === 'function') outline.setInk(RAW_OUTLINE.alpha, RAW_OUTLINE.strip, RAW_OUTLINE.stripCss, { widths: RAW_OUTLINE.widthsCss, colour: RAW_OUTLINE.colour, taperMin: RAW_OUTLINE.taperMin, brainAlpha: RAW_OUTLINE.brain, brainCss: RAW_OUTLINE.brainCss }); // 20 November 2026
@@ -5628,20 +5627,20 @@ export function createScene({
   // R558 BB: the motor strip's ink silhouette, after the areas and before the glass (RENDER_ORDER.regionLine + 0.05).
   outline.stripComposite.renderOrder = RENDER_ORDER.regionLine + 0.05;
   scene.add(outline.stripComposite);
-  // 20 November 2026 (Message 207): the brain's own outline and its eyes', right after the glass
+  // 20 November 2026: the brain's own outline and its eyes', right after the glass
   if (outline.brainComposite) { outline.brainComposite.renderOrder = RENDER_ORDER.glass + 0.05; scene.add(outline.brainComposite); }
   disposables.push({ dispose: () => outline.dispose() });
   // 18 November 2026 (SEE, ns-see): a limb covered by another limb or the trunk is drawn over it as a ghost (its line and a
   // soft fill, stronger when the limb is locked away).
-  // 19 November 2026 (the owner: "Whenever anything is occluded behind something, we want to see it through as well with
-  // a highlighted outline, light bluish glass thing"): every hidden thing is a ghost now, the brain's included, and a
+  // 19 November 2026 (whatever is hidden behind something else shows through it, with a bright outline and the look
+  // of light blue glass): every hidden thing is a ghost now, the brain's included, and a
   // body part behind the brain shows through the brain. So the ghosts are drawn AFTER the brain's surface (RENDER_ORDER
   // glass) and the bodies' own late passes (BODY_ORDER torso, arm), and still under the links, beams and arrows.
   const ghost = createGhostPass({ THREE, renderer, outline, reducedMotion });
   if (ghost.afterBrain) ghost.composite.renderOrder = BODY_ORDER.arm + 1; // (with the brain's rule off: right after the outline's ink, as before)
   scene.add(ghost.composite);
   disposables.push({ dispose: () => ghost.dispose() });
-  // R558 (Message 25): the HDR picture and its bloom (HDR_BLOOM); off on a software renderer. Its target is always
+  // R558: the HDR picture and its bloom (HDR_BLOOM); off on a software renderer. Its target is always
   // multisampled (a game started at Picture quality Low has a canvas without MSAA; switched to High it still gets
   // smooth edges through this target).
   const hdr = createHdrBloom({ THREE, renderer, msaa: true, enabled: !compactGraphics && !softwareRenderer && !SIMPLE_LOOK });
@@ -5721,7 +5720,7 @@ export function createScene({
   disposables.push(armDepthMaterial);
   const armTwins = [];
   let armTwinsOn = false;
-  const boneTips = { meshes: 0 }; // R558 (Message 30): phalanges drawn from their rounded display copy (boneTipDisplay)
+  const boneTips = { meshes: 0 }; // R558: phalanges drawn from their rounded display copy (boneTipDisplay)
   /** A colour-less depth pre-pass twin of `mesh` (child: inherits its pose; shares the geometry). */
   const depthTwin = (mesh, material, order, list) => {
     const t = new THREE.Mesh(mesh.geometry, material);
@@ -5752,7 +5751,7 @@ export function createScene({
       nsGHi2: { value: new THREE.Vector4(...v.nsGHi2) }, nsGCel: { value: new THREE.Vector4(...v.nsGCel) }, nsGCel2: { value: new THREE.Vector4(...v.nsGCel2) },
       nsInkG: { value: new THREE.Vector3(...v.nsInkG) } };
   })();
-  // R558 BB2 (target 2, "the glass brain shows its own gyri and sulci"): the glass fold depth (ns-brain-ink foldDepth
+  // R558 BB2 (target 2: the glass shows the brain's own gyri and sulci): the glass fold depth (ns-brain-ink foldDepth
   // over every atlas brain vertex, BRAIN_INK.glassFold) replaces the coarse hull depth in each glass geometry's groove
   // attribute nsSulc. About 0.5 s of work for the 178,743 glass vertices, so it runs in slices of at most sliceMs on
   // timer turns while the rest of the anatomy loads; until it is done the glass shows the hull grooves and no inked
@@ -5903,7 +5902,7 @@ export function createScene({
     liveAfter(outline.stripMaterial, u);
     outline.stripMaterial.customProgramCacheKey = () => 'ns-live-outline-strip';
   }
-  // 20 November 2026 (Message 207): and its picture of the brain and its eyes (the brain's own outline)
+  // 20 November 2026: and its picture of the brain and its eyes (the brain's own outline)
   for (const m of outline.brainMaterials || []) {
     const u = { ...liveUniforms, nsLive: { value: liveNoBeat } };
     liveAfter(m, u);
@@ -6300,7 +6299,7 @@ export function createScene({
   const regionById = new Map();
   const regionMeshes = [];
   const unassignedGlass = [];
-  // R558 (Message 18, REGION_BORDER): per-fragment areas. applied: null until an area program compiles, then whether
+  // R558 (REGION_BORDER): per-fragment areas. applied: null until an area program compiles, then whether
   // every hook was found (false: the neighbours' fill meshes are hidden and the areas draw whole triangles as before).
   const regionBorder = { applied: null, rows: 0, fillMeshes: 0, fillTriangles: 0, ms: null, reason: null };
   const borderShared = {
@@ -6315,7 +6314,7 @@ export function createScene({
   const borderHoverColor = new THREE.Color(REGION_RENDER.hoverLine), borderMarkColor = new THREE.Color(REGION_RENDER.activatedLine);
   const borderEdgeColor = new THREE.Color(ABYSS_EDGE_LINEAR[0], ABYSS_EDGE_LINEAR[1], ABYSS_EDGE_LINEAR[2]); // 22 November 2026 (linear, as the frame uses it)
   const borderLeftArmColor = new THREE.Color(REGION_RENDER.territoryLine);
-  /** The owner rows (one per hemisphere x surface rule, the picker's own lists), their texture and the smooth strip
+  /** One owner row per hemisphere x surface rule (the picker's own lists), the rows' texture and the smooth strip
    * normals; null (with regionBorder.reason) when the segmentation does not expose its owner lists. */
   function regionBorderSetup(seg) {
     const own = seg && seg._owners, ownerAt = NsBrain.regionOwnerAt;
@@ -6350,7 +6349,7 @@ export function createScene({
       return rowOf.get(`${h}|${medial ? 'medial' : 'all'}`);
     };
     const normals = new Map(), cavity = new Map(), relief = new Map();
-    // R558 BB2 (Messages 24, 35, gyri and sulci): the strip's OWN relief from the atlas geometry (ns-brain-ink
+    // R558 BB2 (gyri and sulci): the strip's OWN relief from the atlas geometry (ns-brain-ink
     // reliefDepth: below a large ball rolled over the strip meshes alone, along the brain's envelope normal from the
     // hull support planes): 0 on the crown top, about 1.5 mm at the lip of each sulcus, deeper down the banks. The
     // relief share (reliefShare) is the cavity input; the depth itself (nsRelief) drives the banded light and the
@@ -6419,7 +6418,7 @@ export function createScene({
   let brainBoundsMeet = null;
   let brainSupport = null; // R3-scene: supportPoints of every brain vertex (the silhouette hull basis)
   let brainDepthBounds = null; // R22 all glass+strip SOURCE positions, conservative AABB cached only on normal load
-  let brainSolid = null, brainSolidMs = 0, brainSolidError = null; // R558 (Message 12): ns-collide solidGrid of the brain meshes (source mm)
+  let brainSolid = null, brainSolidMs = 0, brainSolidError = null; // R558: ns-collide solidGrid of the brain meshes (source mm)
   let brainHullPoints = null; // R3-fix: the segmentation outline points (denser hull basis for the arrow plan)
   let compassBrainSourceRevision = 0; // R345 source replacement identity; no geometry/hash work in the cached getter
   let brainSampleCentre = null; // fix F2: their centroid (cached per sample array)
@@ -6428,7 +6427,7 @@ export function createScene({
   // and the outlines on the same surface pass LessEqual.
   // R5-access C1 (D19): the region depth pre-pass also dims what is BEHIND a translucent motor area (the mirror body,
   // drawn before it), so the area keeps its own colour; with nothing behind the brain it looks the same (ns-colors
-  // MIRROR_VIEW.regionBacking; round5/access/ACCESS-REPORT.md). Without it (older ns-colors) the pre-pass stays colour-less.
+  // MIRROR_VIEW.regionBacking). Without it (older ns-colors) the pre-pass stays colour-less.
   const backing = NsColors.MIRROR_VIEW && NsColors.MIRROR_VIEW.regionBacking;
   const regionDepthMaterial = keep(new THREE.MeshBasicMaterial(backing ? {
     color: backing.color, opacity: backing.alpha, colorWrite: true, depthWrite: true, transparent: true, side: THREE.DoubleSide,
@@ -6564,8 +6563,8 @@ export function createScene({
     eyeNeckOn = on;
     for (const b of body) if (b.inPlace && b.inPlace.userData.anatomicalPart === 'neck') b.inPlace.visible = headIn || on;
   }
-  /* 20 November 2026 (the owner: "it's nice to have a view within the body and the rib cage. Perhaps put some organs in
-   * there for fun"). ORGANS (ns-organs): a heart, two lungs, the great vessels and the windpipe inside the rib cage of
+  /* 20 November 2026 (the view can be inside the body, within the ribs, so some organs are put there for
+   * fun). ORGANS (ns-organs): a heart, two lungs, the great vessels and the windpipe inside the rib cage of
    * BOTH bodies. They are illustrations placed by proportion, not traced anatomy and not part of the game's signal: no
    * motor area, activity, link, collision or aim (raycast off); they are not in the picking lists or the see-through
    * glass's things (the outline pass draws their ink with the trunk's code, so a lung behind a rib is the trunk behind
@@ -6625,7 +6624,7 @@ export function createScene({
       }
     }
     organs.beat.value[3] = reducedMotion ? 0 : ORGANS.beatSwell * brainLive.beat;
-    // 20 November 2026 (Message 207): the outline pass draws the heart with the same swell (ns-outline nsOutlineLocal,
+    // 20 November 2026: the outline pass draws the heart with the same swell (ns-outline nsOutlineLocal,
     // the one matrix both hearts were given in makeOrgans), so its line beats with it instead of standing at the
     // resting size. (A review of Body updates 60 and 61: the beat alone no longer makes the outline draw; it takes the
     // swell of whichever frame it draws, so a still view stays still. Nothing is allocated here.)
@@ -6644,7 +6643,7 @@ export function createScene({
       // what lies partly in it and is drawn whole), how many materials carry its planes, and, QA only
       // (globalThis.__nsLimbDraw = true), what of your own body the picture drops: limbDrawState
       cuts: Boolean(collar.planes), clipped: collar.materials, draw: globalThis.__nsLimbDraw === true ? limbDrawState() : undefined } });
-  /** QA only (20 November 2026, evening; the owner: muscles must not "disappear and turn transparent" when the arm is held
+  /** QA only (20 November 2026, evening; muscles must not vanish or turn see-through when the arm is held
    * up): per part of your own body (rightArm, leftLeg, rightLeg by their part or outline group, else trunk; the left arm
    * is the game arm, drawn apart and never cut) the meshes, how many are shown, how many of their posed vertices lie in
    * the collar box while it is on (inBox: what the old cut took away; inBoxSeen: those in the picture), how many of
@@ -6778,7 +6777,7 @@ export function createScene({
   const faceTwins = [];
   const insetCamera = new THREE.PerspectiveCamera(FACE_LAYER.inset.fovDeg, 1, 0.01, 50);
   const insetPrevColor = new THREE.Color();
-  let faceMode = 'off'; // R558 (R26): the floating own face is never drawn, whatever an old caller passes
+  let faceMode = 'off'; // R558: the floating own face is never drawn, whatever an old caller passes
   let faceAmount = 0;
   let faceHeadCentre = null, facePacketMeshes = 0;
   let faceRadiusMm = 0;
@@ -6802,7 +6801,7 @@ export function createScene({
   }
   const el = (tag, cls, parent) => { const e = doc.createElement(tag); e.className = cls; parent.appendChild(e); return e; };
   // ---- R5-scene (D16): compass arrows round the brain and round the mirror body (ns-arrows3d) ----------------------
-  // The round-2..4 DOM orbit buttons are gone. Two ns-arrows3d rigs of four arrows each. R558 (user Message 7): every
+  // The round-2..4 DOM orbit buttons are gone. Two ns-arrows3d rigs of four arrows each. R558: every
   // arrow is a basic V tip, placed at the middle of a side of its target's frame (updateArrows): the motor strip's
   // horizontal 16:9 frame and the mirror body's vertical 9:16 frame, as they stand at rest in the reference view. The
   // scene draws them, highlights the hovered one (setArrowHover), answers ray picks (pickArrows: the hit list R5-input's
@@ -6813,18 +6812,18 @@ export function createScene({
     try {
       // R5-access B1: the colours at the call site (brain grey-white, mirror green, so the two sets read apart): the
       // light fill is ns-colors' arrow colour, the edge band its dark outline colour.
-      // R558 (Message 7): the tips are drawn ON TOP of everything (no depth test, last in the transparent list): where a
+      // R558: the tips are drawn ON TOP of everything (no depth test, last in the transparent list): where a
       // tip lies over a motor area, over the glass or over the body, the tip is what is seen there and what a tap there
-      // means (pickArrows). They are translucent, so what lies under them still shows through. (Message 19) Each is a lit
+      // means (pickArrows). They are translucent, so what lies under them still shows through. Each is a lit
       // solid chevron; its rim light takes the set's rim colour.
       const c = typeof NsColors.arrowLook === 'function' ? NsColors.arrowLook(kind) : null;
       const look = { ...NsArrows.ARROW_LOOK, ...(c ? { fill: c.tip, edge: c.outlineColor, hover: c.hover, rim: c.rim } : {}), renderOrder: ARROW_RENDER_ORDER[kind],
-        // 20 November 2026 (Message 196): the raw look's light on the tips, their own colours kept
+        // 20 November 2026: the raw look's light on the tips, their own colours kept
         ...(BODY_STYLE === 'raw' && NsArrows.ARROW_LOOK_RAW ? { ...NsArrows.ARROW_LOOK_RAW, keyLight: RAW_LOOK.light, rawAmbient: RAW_LOOK.ambient, rawDirect: RAW_LOOK.direct, rawGamma: RAW_LOOK.gamma } : {}) };
       const rig = NsArrows.createArrowRig(THREE, { kind, look });
       rig.group.visible = false;
       scene.add(rig.group);
-      // e2e detection contract (round5/R5-e2e-NOTES.md): userData.nsOrbitArrow { dir, target, hover } on each arrow root.
+      // e2e detection contract: userData.nsOrbitArrow { dir, target, hover } on each arrow root.
       for (const d of ARROW_DIRS) { rig.arrows[d].mesh.userData.nsArrow = { target: kind, dir: d }; rig.arrows[d].root.userData.nsOrbitArrow = { dir: d, target: kind, hover: false }; }
       return rig;
     } catch (err) { arrowRigError = String((err && err.message) || err); return null; }
@@ -6834,7 +6833,7 @@ export function createScene({
   // screen) and the single tips your own body is in front of.
   for (const target of ['brain', 'mirror']) arrowSets[target] = { target, rig: makeArrowRig(target), plan: null, frames: null, key: '', shown: false, boxes: {}, clicks: {}, boxKey: '', frameHidden: false, occluded: new Set(), vis: null };
   let arrowHover = null; // { target, dir, blocked } (setArrowHover)
-  /** R558 (performance; user Messages 42, 48 and 50): the item the player holds now ('brain' | 'mirror' | null; ns-app
+  /** R558 (performance): the item the player holds now ('brain' | 'mirror' | null; ns-app
    * says so on every frame, before the picture is drawn). A held item is at a new place on every frame, and every new
    * place used to plan BOTH arrow frames again (the fit, the pair moves and a sight test against your own body for each
    * place tried): about a fifth of the time of a carried frame. So while an item is held its own arrows are not drawn
@@ -6919,7 +6918,7 @@ export function createScene({
   // the app root whose data-ns-read says whether that line is shown (labelSubLineShown).
   let labelSubSized = null, labelAppRoot;
   /** R3-scene: label sizes (larger, D3/task 4) as a small injected stylesheet with selectors one class stronger than
-   * neurosurge.css (.ns-region-label.ns-r3), so the CSS owner can move or override them (see R3-scene-NOTES.md). */
+   * neurosurge.css (.ns-region-label.ns-r3), so neurosurge.css can later take them over or override them. */
   function injectSceneStyle() {
     try {
       if (!doc || typeof doc.getElementById !== 'function' || doc.getElementById('ns-scene-three-r3-style')) return;
@@ -6932,7 +6931,7 @@ export function createScene({
     } catch { /* styling is a convenience */ }
   }
   let brainInViewAttr = '';
-  // Info panel (R14): far right, textContent only, never takes pointer events.
+  // Info panel: far right, textContent only, never takes pointer events.
   let info = null;
   if (overlay) {
     const p = el('aside', 'ns-infopanel', overlay);
@@ -6957,7 +6956,7 @@ export function createScene({
     // known, the region's own caveat), then everything technical in a collapsed <details> "More detail" (its summary is
     // the panel's only pointer target, for the drag-to-look mode; with the mouse captured it stays collapsed).
     info.plain = el('p', 'ns-infopanel-plain', p);
-    // R558 (Messages 55 and 56): the area's movements, each with its number key (1 to 9).
+    // R558: the area's movements, each with its number key (1 to 9).
     info.movesHeading = el('div', 'ns-infopanel-moves-heading', p);
     info.moves = el('ol', 'ns-infopanel-moves', p);
     info.movesHeading.hidden = true; info.moves.hidden = true;
@@ -6974,7 +6973,7 @@ export function createScene({
     info.moreBody = el('div', 'ns-infopanel-detail-body', info.more);
     info.moreKey = null;
     info.actRow = act;
-    // R558 (Message 48, the R key "read information"): a small key prompt in the card's top right corner says what R
+    // R558 (the R key reads the information): a small key prompt in the card's top right corner says what R
     // does next ("R more", "R hide"; ns-app toggleInfoDetail sets the word), and a chip in the same corner of the view
     // says how to bring the information back while it is hidden (CSS shows it only then: data-ns-read="off").
     const hintText = NsText.INFO.keyHint || { read: '', more: '', off: '' };
@@ -7008,7 +7007,7 @@ export function createScene({
   const projView = typeof THREE.Matrix4 === 'function' ? new THREE.Matrix4() : null;
 
   // ---- R5-scene: shared shader-patch composition (each patch keeps the previous onBeforeCompile and cache key) --------
-  // ---- R558 (genuine note R32): the motor areas "should at least look a little fleshy" ------------------------------
+  // ---- R558: the motor areas get a slight look of flesh -------------------------------------------------------------
   // One small addition to the lit colour of the area materials (see REGION_RENDER.tissue*). It reads the material's own
   // final albedo, so an area shown in the activity colours scatters in those colours and the brain-to-muscle colour
   // match is kept; nothing is added to the emission, the depth or the alpha.
@@ -7024,7 +7023,7 @@ export function createScene({
       '  outgoingLight += diffuseColor.rgb * nsTissue.rgb * ( nsTissue.a * nsScatter );\n}\n' + TISSUE_HOOK);
     tissue.applied = tissue.applied !== false;
   });
-  // ---- R558 BB (Messages 24, 29): the comic ink of the motor areas (ns-brain-ink patchAreaInkShaders) ---------------
+  // ---- R558 BB: the comic ink of the motor areas (ns-brain-ink patchAreaInkShaders) ---------------------------------
   // Cel bands of the direct light, the sulcus ink line along the fold depth, the gyrus contour and the hatching across
   // the gyrus; one shared uniform set for every area material. applied: null until an area program compiles.
   const areaInk = { applied: null, cel: null, materials: 0, foldMethod: null, foldMs: null, foldCloudPoints: 0 };
@@ -7085,7 +7084,7 @@ export function createScene({
       shader.uniforms.nsGlowRim = u;
     });
   };
-  // ---- R558 (Message 18): the muscle LOOK (patchMuscleLookShaders; one set of uniforms shared by every muscle) -------
+  // ---- R558: the muscle LOOK (patchMuscleLookShaders; one set of uniforms shared by every muscle) --------------------
   // Every muscle material (your body, its in-place head twin, the mirror body, the left game arm and its mirror twin)
   // takes this patch, so all three items show the same tissue light, tendon ends and outline creases.
   const muscleLook = { applied: null, materials: 0 };
@@ -7103,7 +7102,7 @@ export function createScene({
     return { value: a ? new THREE.Vector4(a[0], a[1], a[2], 1 / MUSCLE_LOOK.fibreMm) : new THREE.Vector4(0, 0, 1, 0) };
   };
   const noFibre = { value: new THREE.Vector4(0, 0, 1, 0) };
-  // ---- 20 November 2026 (the owner, Messages 195 / 196): the RAW look (ns-raw-look patchRawShaders) ---------------------
+  // ---- 20 November 2026: the RAW look (ns-raw-look patchRawShaders) -----------------------------------------------------
   // One matte light from up and to the side in front of the viewer, the same on everything it is composed on; composed
   // LAST on a material (in comicPatch's place on the bodies), so every colour, glow and alpha patch before it still works.
   const rawLook = { applied: null, materials: 0, kinds: {} };
@@ -7146,7 +7145,7 @@ export function createScene({
       shader.uniforms.nsFibre = (m.userData && m.userData.nsFibre) || noFibre;
     });
   };
-  // ---- R558 (Messages 25 to 29): the COMIC look of every muscle and bone (patchComicShaders; one shared uniform set) --
+  // ---- R558: the COMIC look of every muscle and bone (patchComicShaders; one shared uniform set) ----------------------
   // Composed LAST on each muscle material (after the muscle look and the power-up) and on every bone material, so all
   // three items (your body, the left game arm, the mirror body, the in-place head) show the same bands, rim, highlight
   // shapes and ink. The ink is off at the coarse quality levels (comic.inkOn, QUALITY_LEVELS with a lod).
@@ -7224,10 +7223,10 @@ export function createScene({
     return true;
   };
   for (const m of [boneMaterial, bodyBoneMaterial, torsoBoneMaterial, legBoneMaterial]) comicPatch(m, 'bone');
-  // ---- R558 (Message 22): the POWER-UP CHARGE of an activation (ns-colors POWER_UP, patchPowerUpShaders) -------------
+  // ---- R558: the POWER-UP CHARGE of an activation (ns-colors POWER_UP, patchPowerUpShaders) --------------------------
   // One clock uniform (x = seconds since this scene was made, y = 1 under prefers-reduced-motion) shared by every muscle,
   // motor area and halo, and ONE start time per AREA: the area on the brain, the muscles it drives on your body and the
-  // same muscles on the mirror body charge, flash and pulse together (Message 17). A start is taken when the area, or the
+  // same muscles on the mirror body charge, flash and pulse together. A start is taken when the area, or the
   // first of its muscles, begins to glow; a muscle that begins to glow while its area glows, or within POWER_UP_JOIN_S
   // of the area's last start, takes that same start. Per frame this costs one uniform write; per change of a glow, one.
   const POWER_UP_JOIN_S = 0.35;
@@ -7292,7 +7291,7 @@ export function createScene({
     }
     return c.t0;
   }
-  /** R558 (Message 22): the areas whose glow this frame shows a held posture, not an activation (ns-app: the neck and
+  /** R558: the areas whose glow this frame shows a held posture, not an activation (ns-app: the neck and
    * trunk areas lit only by the mouse look's head turn). Called before the frame's muscles and areas are shaded; an
    * area that begins to glow while listed starts settled (POWER_UP.settledAgeS). `ids`: array of area ids. */
   function setSettledRegions(ids) {
@@ -7354,9 +7353,9 @@ export function createScene({
   function muscleBaseOf(id, out = [0, 0, 0]) {
     if (typeof id !== 'string' || !id) return muscleBaseInto(0, null, out);
     const key = muscleToneKeyOf(id);
-    // 20 November 2026 (the owner: "more clear contrast and differentiation between muscle groups"): in the raw look a
+    // 20 November 2026 (the muscle groups must stand apart more clearly from each other): in the raw look a
     // muscle draws its GROUP's tone (ns-colors MUSCLE_GROUPS / MUSCLE_GROUP_TONES) with a small step of its own.
-    // (Message 202: and its own lightness step among the muscles it touches, muscleTones.steps)
+    // (and its own lightness step among the muscles it touches, muscleTones.steps)
     // (section 188: and its warm step, muscleTones.steps.warm)
     if (BODY_STYLE === 'raw') return NsColors.muscleGroupBaseInto(NsColors.muscleGroupOf(muscleSourceNameOf(id)), key, typeof bodyMuscleLayer === 'function' ? bodyMuscleLayer(id) : bodyStackLevel(id), out,
       undefined, undefined, muscleTones.steps && muscleTones.steps.has(key) ? muscleTones.steps.get(key) : null, undefined,
@@ -7397,7 +7396,7 @@ export function createScene({
     shader.uniforms.nsBg = bgUniform; shader.uniforms.nsBgWin = bgWinUniform;
   });
   const mirrorBoneMaterial = comicPatch(behindGlassPatch(keep(new THREE.MeshStandardMaterial({ color: BONE_COLOUR, roughness: MATERIAL.boneRoughness, metalness: 0 }))), 'bone');
-  // R558 (user Message 20, builder FA): the eyes of the completed head (tissue 'eye': sclera, iris, lens) get their own
+  // R558 (builder FA): the eyes of the completed head (tissue 'eye': sclera, iris, lens) get their own
   // materials (ns-colors EYE_LOOK), never the ivory bone; one per part for your body in place and one for the mirror
   // (behind-glass patched like every mirror material). The face-layer copy keeps the face bone material (not drawn).
   const eyeMaterials = new Map();
@@ -7414,7 +7413,7 @@ export function createScene({
     return m;
   };
   const mirrorMuscleMaterial = () => comicPatch(powerUpPatch(muscleLookPatch(behindGlassPatch(glowRimPatch(keep(new THREE.MeshStandardMaterial({ color: MATERIAL.muscleBase, roughness: MUSCLE_LOOK.roughness, metalness: 0 }))))), 'muscle'), 'muscle');
-  // ---- R558 (performance; Messages 42, 48, 50): ONE material per class of muscle --------------------------------------
+  // ---- R558 (performance): ONE material per class of muscle -----------------------------------------------------------
   // Every muscle used to draw with its own material (several hundred of them), and what the renderer does at each change of
   // material (sending every value of the standard shader again) was the largest single part of a frame. Two muscles
   // of the same kind differ only in seven values (MUSCLE_SHARE.uniforms: colour, glow, glow rim, charge, charge rest
@@ -7591,9 +7590,9 @@ export function createScene({
   const mirror = {
     enabled: true, ready: false, posed: false, body: null, samples: null, headSample: null, placement: null, state: null, orbit: { yaw: 0, pitch: 0, push: 0 },
     external: null, worldCentre: null, transform: null, serial: 0, planeSerial: 0, measured: null, lod: false, twins: 0, error: null,
-    correction: null, pipelineMatrix: null, reachForemostM: null, // R558 (Message 12): the stop-at-contact correction, the placement before it, the body's reach
-    reachSphere: null, // R558 (Message 45): your left hand's reach, { centre (world m), radiusM }: a turned mirror body stands back for its image
-    viewAwayM: 0, // R558 (Message 52): the outside view's slide (ns-mirror MIRROR_OUTSIDE), set from the camera pose
+    correction: null, pipelineMatrix: null, reachForemostM: null, // R558: the stop-at-contact correction, the placement before it, the body's reach
+    reachSphere: null, // R558: your left hand's reach, { centre (world m), radiusM }: a turned mirror body stands back for its image
+    viewAwayM: 0, // R558: the outside view's slide (ns-mirror MIRROR_OUTSIDE), set from the camera pose
     // 22 November 2026 (H8, MIRROR_RESET): the start's measure { body, eye, drawnForemostM, foremostPoint } and a reset
     // waiting for the next frame
     start: null, resetPending: false
@@ -7716,7 +7715,7 @@ export function createScene({
     if (gpuRenderer && renderer.isCanvasSceneRenderer) {renderer.dispose();renderer=gpuRenderer;bufferKey='';}
     lost = false;
     lastMatrices = null; // re-skin and recolour on the next frame
-    outline.invalidate(); // R558 (Message 20): the ID target's pixels are gone with the context
+    outline.invalidate(); // R558: the ID target's pixels are gone with the context
     ghost.touchBrain(); // 19 November 2026 (SEE): and the brain's picture
     armAppliedReady = false; // R173: a replacement arm has no retained applied pose yet.
     lastStripDrives = null;
@@ -7748,13 +7747,13 @@ export function createScene({
     for (const b of boneList) {
       checkMesh(b, `bone ${b && b.name}`);
       if (!SEGMENTS.includes(b.segment)) fail('scene_input', `bone ${b.name} has unknown segment ${b.segment}`);
-      // R558 (Message 30): the digit bones (thumb and finger phalanges) are drawn from their rounded display copy.
+      // R558: the digit bones (thumb and finger phalanges) are drawn from their rounded display copy.
       const tipPos = /phalan/i.test(String(b.name || '')) ? boneTipDisplay(b.positions, b.indices, { distal: /distal phalanx/i.test(String(b.name)) }) : null;
       if (tipPos) boneTips.meshes++;
       const geo = indexedGeometry(tipPos || b.positions, b.indices);
-      hatchAttr(geo, geo.attributes.position.array, 'bone'); // R558 (Messages 24, 29): the ink lines' frame
+      hatchAttr(geo, geo.attributes.position.array, 'bone'); // R558: the ink lines' frame
       geo.computeVertexNormals();
-      weldGeometryNormals(geo); // R558 (R33): no lit seams across the files' duplicated vertices
+      weldGeometryNormals(geo); // R558: no lit seams across the files' duplicated vertices
       const mesh = new THREE.Mesh(geo, boneMaterial);
       mesh.name = String(b.name || b.segment);
       mesh.matrixAutoUpdate = false;
@@ -7787,13 +7786,13 @@ export function createScene({
       geo.setAttribute('normal', norAttr);
       geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
       const mat = comicPatch(powerUpPatch(muscleLookPatch(glowRimPatch(ghostPatch(keep(new THREE.MeshStandardMaterial({ color: MATERIAL.muscleBase, roughness: MUSCLE_LOOK.roughness, metalness: 0 }))))), 'muscle'), 'muscle');
-      tendonAttr(geo); // R558 (Message 18): tendon ends, written by setArmLayers
+      tendonAttr(geo); // R558: tendon ends, written by setArmLayers
       if (m.softTissue === true) softTissueTone(geo); // package BULK: a digit pad
-      hatchAttr(geo, m.positions, 'muscle', m.id); // R558 (Messages 24, 29): the ink lines' frame, from the rest positions
-      // R558 (Message 18): the fibre streaks follow the REST positions (source mm), so they stay on the skinned arm.
+      hatchAttr(geo, m.positions, 'muscle', m.id); // R558: the ink lines' frame, from the rest positions
+      // R558: the fibre streaks follow the REST positions (source mm), so they stay on the skinned arm.
       geo.setAttribute('nsRest', new THREE.BufferAttribute(m.positions instanceof Float32Array ? m.positions : Float32Array.from(m.positions), 3));
       const armFibre = fibreUniform(m.positions);
-      const armSweep = sweepUniform(m.positions, armFibre); // R558 (Message 22): the power-up front, origin -> insertion
+      const armSweep = sweepUniform(m.positions, armFibre); // R558: the power-up front, origin -> insertion
       mat.defines = { ...(mat.defines || {}), NS_FIBRE_REST: '' };
       mat.userData.nsFibre = armFibre;
       mat.userData.nsSweep = armSweep;
@@ -7805,7 +7804,7 @@ export function createScene({
       depthTwin(mesh, armDepthMaterial, BODY_ORDER.arm - 0.5, armTwins);
       // R5-scene (D19): the mirror twin shares the CPU-skinned buffers (skinned once for both bodies).
       const tw = haloHost(new THREE.Mesh(geo, mirrorMuscleMaterial()), true);
-      setMuscleBase(mat, m.id); setMuscleBase(tw.material, m.id); // R558 (Message 18): its own tone and storey shade
+      setMuscleBase(mat, m.id); setMuscleBase(tw.material, m.id); // R558: its own tone and storey shade
       tw.material.defines = { ...(tw.material.defines || {}), NS_FIBRE_REST: '' };
       tw.material.userData.nsFibre = armFibre;
       tw.material.userData.nsSweep = armSweep;
@@ -7816,7 +7815,7 @@ export function createScene({
       mesh.raycast = rawRaycast; tw.raycast = rawRaycast; // R558 (P2): Three's test in a typed loop (vertices move)
       mirrorArmGroup.add(tw);
       mesh.userData.nsMirrorTwin = tw;
-      // R558 (Message 20): the outline group of a skinned arm muscle from its skin weight per group (ns-outline
+      // R558: the outline group of a skinned arm muscle from its skin weight per group (ns-outline
       // outlineGroupForShares: a forearm muscle with long finger tendons stays forearm).
       {
         const sum = new Map(), W = m.weights;
@@ -7876,7 +7875,7 @@ export function createScene({
         const ext = L ? liftExtent(m.restBase, L) : null;
         if (ext && ext.maxMm > stackCapMm(level)) fail('scene_input', 'arm lift moves a muscle further than the stack rule allows');
         m.lifted = L; m.liftExtent = ext; changed = true;
-        // R558 (Message 18): tendon white on the anchored ends (the same rule as the body; 0 without stack geometry).
+        // R558: tendon white on the anchored ends (the same rule as the body; 0 without stack geometry).
         const tg = m.mesh.userData.nsFullGeometry || m.mesh.geometry;
         if (L) writeTendon(tg, m.restBase, L, m.id);
         else if (!softTissueGeos.has(tg)) { const ta = tendonAttr(tg); if (ta) { ta.array.fill(0); if (m.id) digitTendonsFor(m.id, ta, m.restBase); ta.needsUpdate = true; } }
@@ -8133,8 +8132,8 @@ export function createScene({
    * U2b-scene REGION MODE: with `segmentation` (ns-brain segmentMotorStrips of both hemispheres) every body-map region
    * is drawn (buildRegions), glass entries whose id is a segmented strip mesh are replaced by the segmentation's
    * unassigned strip triangles (drawn as glass) and the legacy focus strip is not drawn (`focus` is then optional). */
-  /** 19 November 2026 (the owner: "to make clear the direction of the body, let's also include eyeballs with nerves
-   * connected to the brain"; "the eyeballs will be at the bottom"): the two eyeballs and the nerves of ns-brain-eyes,
+  /** 19 November 2026 (eyeballs joined to the brain by their nerves show which way the body faces,
+   * and they are placed at the bottom): the two eyeballs and the nerves of ns-brain-eyes,
    * as two lit meshes in the brain's own group (atlas mm, like every brain mesh), so the brain's placement, its turns
    * and a carry move them with it and nothing is computed for them each frame. They take the brain's rigid normals
    * under the far-eye squash (rigidPatch: otherwise the squash would flatten their shading to two discs) and the living
@@ -8151,15 +8150,15 @@ export function createScene({
       const mat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0 }));
       rigidPatch(mat);
       composePatch(mat, 'ns-live-r18', shader => { liveCompile(shader); });
-      rawPatch(mat, 'brain-eye'); // 20 November 2026 (Message 196: "New look for everything")
+      rawPatch(mat, 'brain-eye'); // 20 November 2026: the raw look covers everything, these meshes too
       const mesh = still(new THREE.Mesh(geo, mat));
       mesh.name = name; mesh.userData.nsBrainPart = part;
       brainGroup.add(mesh);
       brainEyes.meshes.push(mesh); brainEyes.triangles += data.triangles;
     };
     make(buildNerves(), BRAIN_EYES.nerveRoughness, 'nerve', 'optic nerves, chiasm and tracts (illustration)');
-    // 19 November 2026 (the owner: "when we move our head around, the eyes also move ... The eyes attached to the brain
-    // ... whatever direction our head points in, the mirror eyes move also"): each eyeball is its own mesh turning about
+    // 19 November 2026 (the eyes on the brain turn when the player's head turns: they point the way the head points,
+    // and the mirror eyes turn as well): each eyeball is its own mesh turning about
     // its own centre, so it can turn with the player's look (updateBrainEyes). The two halves of buildEyeballs' buffers
     // are the two eyes (left first), each with the same number of vertices and triangles.
     // 21 November 2026 (a browser hunt, H14: during a quick circle roll an eyeball sank into the brain and its outline
@@ -8310,7 +8309,7 @@ export function createScene({
       for (const list of [glass, glassDepth, glassXray]) for (const m of list) m.layers.set(GLASS_PIECE_LAYER);
       raycaster.layers.enable(GLASS_PIECE_LAYER);
     }
-    // R558 (Message 12: "moved to and around each other but not through"): the glass brain as a solid, from every brain
+    // R558 (the items go up to and round one another, never through): the glass brain as a solid, from every brain
     // mesh as given (the strip meshes included): the sealed inside of its surface patches (ns-collide solidGrid, source
     // mm, about 0.1 s once at load). The app's stop-at-contact rule refuses any move that would leave a point of either
     // body in it. Null when it cannot be built (the rule then rests on the sphere covers alone).
@@ -8330,7 +8329,7 @@ export function createScene({
     // draw), its motor areas (one draw, a code per vertex) and the eyeballs with their nerves.
     ghost.setBrain({ group: brainGroup, surface: glassAll.shell, areas: seeAreas, parts: brainEyes.meshes,
       areaOwners: regionBorder.applied !== false && borderShared.nsOwnTex.value ? { texture: borderShared.nsOwnTex.value, texels: REGION_BORDER.texels, codes: seeAreaCodes } : null });
-    // 20 November 2026 (Message 207): the same surface and the eyeballs for the brain's own outline (ns-outline setBrain).
+    // 20 November 2026: the same surface and the eyeballs for the brain's own outline (ns-outline setBrain).
     // (Not the optic nerves: a few pixels thick, the line of 1.4 px a side covered them whole and drew them black.)
     if (typeof outline.setBrain === 'function') outline.setBrain({ group: brainGroup, surface: glassAll.shell, parts: brainEyes.balls });
     rayTargets = regionMode ? [...glass, ...regionMeshes, ...brainEyes.meshes] : [...glass, strip.mesh, ...brainEyes.meshes]; // HUD-only raycast targets, built once
@@ -8629,7 +8628,7 @@ export function createScene({
     }
     // R4-scene: the left-arm territory's outer border (welded union of every left-arm part) and, per part, each vertex's
     // closeness to it (the cyan rim, LEFT_ARM_RIM).
-    // R558 (Message 18): per-fragment areas with in-pass borders (REGION_BORDER). Without them (older ns-brain), the
+    // R558: per-fragment areas with in-pass borders (REGION_BORDER). Without them (older ns-brain), the
     // whole-triangle areas, the left-arm rim and the line outlines as before.
     const border = regionBorderSetup(seg);
     const leftParts = [];
@@ -8660,9 +8659,9 @@ export function createScene({
       }
       // R5-scene: the lit area keeps its gyral relief under the perspective squash (rigid normals, P2) and can glow (D17).
       glowRimPatch(rigidPatch(material));
-      tissuePatch(material); // R558 (R32): soft tissue scatter (lighting only)
-      powerUpPatch(material, 'area'); // R558 (Message 22): the power-up charge, in step with its muscles
-      if (border) areaInkPatch(material); // R558 BB (Messages 24, 29): cel bands, folds, contour and hatching in ink
+      tissuePatch(material); // R558: soft tissue scatter (lighting only)
+      powerUpPatch(material, 'area'); // R558: the power-up charge, in step with its muscles
+      if (border) areaInkPatch(material); // R558 BB: cel bands, folds, contour and hatching in ink
       composePatch(material, 'ns-live-r18', shader => { liveCompile(shader); }); // 18 November: the keys move with the living brain
       // 21 November 2026 (ns-area-halo): the lit block's rim in its own colour, the other areas' halos on this block and
       // a black block's edge glow; after every other patch of the area's light
@@ -8786,7 +8785,7 @@ export function createScene({
       haloStats.blocks = regions.map(rec => (rec.halo ? { id: rec.id, kind: rec.halo.kind, widthMm: Math.round(rec.halo.width * 100) / 100, reachMm: Math.round(rec.halo.reach * 100) / 100, lengthMm: Math.round(rec.halo.length * 10) / 10 } : { id: rec.id, kind: null })); // (QA, made once)
     }
     if (border) buildRegionFills(seg, border, still);
-    // R558 BB (Message 24): the whole strip as ONE geometry in the brain group's frame for the outline pass's strip
+    // R558 BB: the whole strip as ONE geometry in the brain group's frame for the outline pass's strip
     // silhouette (seen from above: the central and precentral sulci that bound it), drawn after the areas.
     {
       let nv = 0, ni = 0;
@@ -8921,7 +8920,7 @@ export function createScene({
     const s = regionDisplayStyle(rec.region, { activity: q / REGION_RENDER.quantize, activatedCount: n, hovered, posture }, shadeScratch, regionStyle);
     rec.material.color.setRGB(s.albedo[0], s.albedo[1], s.albedo[2]);
     rec.material.emissive.setRGB(s.emission[0], s.emission[1], s.emission[2]);
-    // R558 (Message 2): the area's own fresnel rim (its glow colour), set here from its activity, not from the links.
+    // R558: the area's own fresnel rim (its glow colour), set here from its activity, not from the links.
     const rimU = rec.material.userData && rec.material.userData.nsGlowRim;
     if (rimU) rimU.value.set(s.rim[0], s.rim[1], s.rim[2], GLOW_K.rimPower);
     rec.material.opacity = s.opacity;
@@ -9045,7 +9044,7 @@ export function createScene({
     }
   }
 
-  /** 27 November 2026 (READMOVE, ns-brain VIEW_PLACES): a left-arm dot moved to a new marker record's place (the picker's
+  /** 27 November 2026 (section 219, ns-brain VIEW_PLACES): a left-arm dot moved to a new marker record's place (the picker's
    * solid: centre = position + lift; its drawn size as it is now, active or not). */
   function moveMarker(rec, mk) {
     if (!rec || !mk || !mk.position) return;
@@ -9192,7 +9191,7 @@ export function createScene({
     heldCue.target = on === true ? 1 : 0;
     return heldCue.target === 1;
   }
-  /** R4-polish (D7 + "arrows obviously clickable"): the "Try this" goal now shown (ns-guide goal id or null). While it is
+  /** R4-polish (D7; the arrows must look clickable): the "Try this" goal now shown (ns-guide goal id or null). While it is
    * 'orbit', the overlay carries data-ns-guide-goal="orbit" and CSS gives the four arrows a soft attention ring (a
    * steady ring under prefers-reduced-motion). Display only. */
   let guideGoalAttr = '';
@@ -9262,13 +9261,13 @@ export function createScene({
    * faceGhost, and the body is no longer see-through over the brain's outline (overBrainSeeThrough); instead a small
    * soft window opens at the crosshair while it is on a motor area. Returns cameraState(). */
   const camMul = { headInPlace: 0, faceGhost: 1, overBrain: 1, nearM: null };
-  /* 18 November 2026, late (package FLAT, audit S20; the owner, Message 52: "if ... your body gets further away, then
-   * the mirror body should also get further away equally. Otherwise, then it's just getting far too close"). The slide
-   * was a fixed boom length, made for a camera straight behind you; the outside camera now stands to the side, already
-   * about as far from the mirror body as your eyes are, so the fixed slide took it far off. Now it slides only as far
-   * as the camera in use is NEARER the mirror body than your eye: never nearer than in the eye view, no further than
-   * that (continuous: the camera's place eases with the view). At most MIRROR_OUTSIDE.maxM. Not clamped by the
-   * stop-at-contact guard (the slide is along the ground, away from you, into the open). */
+  /* 18 November 2026, late (package FLAT, audit S20; when your body moves off in the view, the mirror body must
+   * move off by the same amount, or it ends up much too near). The slide was a fixed boom length, made for a camera
+   * straight behind you; the outside camera now stands to the side, already about as far from the mirror body as your
+   * eyes are, so the fixed slide took it far off. Now it slides only as far as the camera in use is NEARER the mirror
+   * body than your eye: never nearer than in the eye view, no further than that (continuous: the camera's place eases
+   * with the view). At most MIRROR_OUTSIDE.maxM. Not clamped by the stop-at-contact guard (the slide is along the
+   * ground, away from you, into the open). */
   function outsideMirrorAwayM(p) {
     const T = mirror.transform;
     if (!T || !p) return 0;
@@ -9361,7 +9360,7 @@ export function createScene({
       camMul.overBrain = Number.isFinite(pose.overBrainSeeThrough) ? fin01(pose.overBrainSeeThrough) : 1 - far0;
       camMul.nearM = Number.isFinite(pose.nearM) && pose.nearM > 0 ? pose.nearM : null;
     }
-    // R558 (Message 52): in the outside view the mirror body backs away from your body as far as the camera does.
+    // R558: in the outside view the mirror body backs away from your body as far as the camera does.
     const viewAwayM = camPose && !pose.fixedObserver ? outsideMirrorAwayM(camPose.position) : 0;
     const viewOutside = camPose && !pose.fixedObserver ? camPose.blend : 0;
     if (Math.abs(viewAwayM - mirror.viewAwayM) > 1e-4 || Math.abs(viewOutside - (mirror.viewOutside || 0)) > 1e-4) { mirror.viewAwayM = viewAwayM; mirror.viewOutside = viewOutside; if (mirror.transform) applyMirror(); }
@@ -10091,17 +10090,17 @@ export function createScene({
     }
   }
 
-  /** R558 (Message 2): a muscle glows in the colour of the area that drives it (ns-colors AREA_COLORS), with the same
+  /** R558: a muscle glows in the colour of the area that drives it (ns-colors AREA_COLORS), with the same
    * strength rule as the area (ns-colors glowIntensity of its drive) and a fresnel rim of that colour (the soft halo).
    * The lit tissue albedo keeps the shared darkening rule (activityShadeInto), so a resting muscle looks as before
    * (the resting 0.08 drive is below the glow onset: no emission at all). areaId null = no area claims it (a neutral
    * warm glow). The SAME call shades your body, its in-place head copy and the mirror body, so all three match. */
   const muscleRim = [0, 0, 0], partGlowFill = [0, 0, 0], partGlowEdge = [0, 0, 0];
   function shadeMuscle(mat, t, areaId = null, hint = false) {
-    // A muscle lit only by an opposing-action hint (Message 6) stays faint: AREA_LOOK.hintGain of the emission and rim,
+    // A muscle lit only by an opposing-action hint stays faint: AREA_LOOK.hintGain of the emission and rim,
     // no halo, and its RESTING red-brown surface (darkening it under a faint blue emission read as a grey, discoloured
     // muscle on the near arm, not as a highlight).
-    // R558 (Message 18): the muscle's own tone and storey shade (setMuscleBase), else the shared fallback colour.
+    // R558: the muscle's own tone and storey shade (setMuscleBase), else the shared fallback colour.
     let base = mat.userData && mat.userData.nsMuscleBase ? mat.userData.nsMuscleBase : muscleBaseLinear;
     // 19 November 2026 (VISITED): a muscle that has been switched on keeps a dimmed, greyer resting shade
     if (mat.userData) {
@@ -10109,7 +10108,7 @@ export function createScene({
       if (!hint && t >= NsColors.VISITED.markLevel && mat.userData.nsVisited !== true) { mat.userData.nsVisited = true; mat.userData.nsVisitedBase = (BODY_STYLE === 'raw' ? NsColors.visitedLightnessInto : NsColors.visitedShadeInto)([base[0], base[1], base[2]]); }
       if (mat.userData.nsVisited === true && mat.userData.nsVisitedBase) base = mat.userData.nsVisitedBase;
     }
-    // R558 (Message 22): the power-up charge. The resting albedo (for the part the energy front has not reached yet),
+    // R558: the power-up charge. The resting albedo (for the part the energy front has not reached yet),
     // and the start: a muscle that begins to glow joins its area's start (powerUpJoin), so all three items run in step;
     // a hint glows calm (no charge, flash, pulse or ripple).
     const cu = mat.userData && mat.userData.nsCharge;
@@ -10139,10 +10138,10 @@ export function createScene({
     }
     activityShadeInto(base, hint ? MUSCLE_REST_DRIVE : t, muscleShade);
     const hk = hint ? AREA_LOOK.hintGain : 1;
-    // R558 (Message 18): a dim yellow glow reads as olive on a belly in shade; yellows emit a little more (ns-colors).
+    // R558: a dim yellow glow reads as olive on a belly in shade; yellows emit a little more (ns-colors).
     const rcG = areaRecord(areaId), gs = rcG ? muscleGlowGainScale(rcG.glowLinear) : 1;
     const k = areaGlowInto(areaId, t, AREA_LOOK.muscleGain * hk * gs, muscleShade.emission);
-    // R558 (issue hunt 2, Message 18 "never ... diseased-looking"): a hint no longer lays its faint emission over the
+    // R558 (issue hunt 2; a muscle must never look diseased): a hint no longer lays its faint emission over the
     // whole belly (a dim green over red-brown tissue read as a murky olive belly); the hinted muscle keeps its resting
     // tissue colour and gets only a thin, clean rim in a lighter tint of its area's colour (MUSCLE_HINT_LOOK).
     if (hint) muscleShade.emission[0] = muscleShade.emission[1] = muscleShade.emission[2] = 0;
@@ -10176,14 +10175,14 @@ export function createScene({
       } else if (ud.nsHalo && ud.nsHalo.visible) { ud.nsHalo.visible = false; haloState.shown--; }
     }
   }
-  /** R558 (Message 2, "optogenetic glow"): a glowing muscle gets a soft additive HALO, a copy of its own surface pushed
+  /** R558 (the optogenetic glow): a glowing muscle gets a soft additive HALO, a copy of its own surface pushed
    * out along its normals (MUSCLE_HALO: ownMm on your body, mirrorMm on the far mirror body, so both read on screen),
    * drawn from the inside (back faces) with alpha rising from 0 at the halo's outer edge toward the muscle, so the light
    * seems to spill a little past the muscle's outline. The muscle itself hides the halo's middle (depth test); no
    * depth write, no picking, built only when a muscle first glows and hidden again at rest. Display only. */
   const haloOk = typeof THREE.ShaderMaterial === 'function' && THREE.AdditiveBlending !== undefined;
   const haloState = { built: 0, shown: 0 };
-  // R558 (Messages 22 and 53): the halo runs its muscle's neon flash too (the host's own nsCharge / nsSweep / nsFibre
+  // R558: the halo runs its muscle's neon flash too (the host's own nsCharge / nsSweep / nsFibre
   // uniforms and the shared clock): the same strike and flash, and at the peak the shell flares outward by
   // POWER_UP.haloBurst of its width, settling back with the flash.
   const HALO_PU = 'uniform vec4 nsClock;\nuniform vec4 nsCharge;\nuniform vec4 nsFibre;\nuniform vec2 nsSweep;\n' + powerUpGlsl('nsPowerUp') + '\n';
@@ -10231,7 +10230,7 @@ export function createScene({
     const offset = sc > 0 && Number.isFinite(sc) ? ud.nsHaloMm / 1000 / sc : 0;
     const hm = keep(new THREE.ShaderMaterial({
       uniforms: { nsHaloColor: { value: new THREE.Vector3(0, 0, 0) }, nsHaloShape: { value: new THREE.Vector2(offset, MUSCLE_HALO.power) },
-        // R558 (Message 22): the host muscle's own power-up state (shared objects, so they stay in step).
+        // R558: the host muscle's own power-up state (shared objects, so they stay in step).
         nsClock: powerUpClock, nsCharge: ud.nsCharge || { value: new THREE.Vector4(-1e4, 0, 0, 0) }, nsFibre: ud.nsFibre || noFibre, nsSweep: ud.nsSweep || noSweep },
       vertexShader: HALO_VS, fragmentShader: HALO_FS, transparent: true, depthWrite: false, side: THREE.BackSide,
       blending: THREE.AdditiveBlending, toneMapped: false
@@ -10396,7 +10395,7 @@ export function createScene({
           haloSet(areaHalo, rec.id, rec.halo, gl[0], gl[1], gl[2], hp.lit, hp.look, rec.index);
         }
       }
-      // R558 (Message 22): the area's power-up starts when it begins to glow (its muscles join the same start).
+      // R558: the area's power-up starts when it begins to glow (its muscles join the same start).
       const cu = rec.material.userData && rec.material.userData.nsCharge;
       if (cu) {
         const on = glowIntensity(Number.isFinite(a) ? a : 0) > 0;
@@ -10455,13 +10454,13 @@ export function createScene({
     return changed;
   }
 
-  // R558 (Message 6, REGION_HINT): faint hints on the areas whose action would bring a held joint back. Built lazily,
+  // R558 (REGION_HINT): faint hints on the areas whose action would bring a held joint back. Built lazily,
   // once per (area, action), from the area's own parts: the triangles whose centre the look rule gives to that action.
-  /** 19 November 2026 (the light beam covers exactly the matching surface of both the brain area and the muscle): the
-   * part of area `r` that does each of its movements (its KEY: the picker's own rule, ns-brain regionActionAt, asked
-   * for each of the area's vertices), as up to BEAM_KEY_POINTS sample points and their mean, under the movement's id
-   * (and its game-arm id). A beam of that movement starts on exactly these points.
-   * (27 November 2026, READMOVE: with the places fitted to the view now, ns-brain VIEW_PLACES, and made again after each
+  /** 19 November 2026 (the light beam; each end of a beam covers exactly the surface that belongs to the movement, on
+   * the brain and on the muscle): the part of area `r` that does each of its movements (its KEY: the picker's own rule,
+   * ns-brain regionActionAt, asked for each of the area's vertices), as up to BEAM_KEY_POINTS sample points and their
+   * mean, under the movement's id (and its game-arm id). A beam of that movement starts on exactly these points.
+   * (27 November 2026, section 219: with the places fitted to the view now, ns-brain VIEW_PLACES, and made again after each
    * fit.) Returns Map(actionId -> { pts, n, centre, points }). */
   function actionKeys(r, seg) {
     const byAct = new Map(), keys = new Map();
@@ -10551,7 +10550,7 @@ export function createScene({
     hintMeshes.set(key, entry);
     return entry;
   }
-  // R558 (Message 18, REGION_BORDER): with the per-fragment areas the hint is drawn by the area's own material: the
+  // R558 (REGION_BORDER): with the per-fragment areas the hint is drawn by the area's own material: the
   // hinted action's sub-band of the strip coordinate (the same look rule, ns-brain regionActionAt), soft-edged in CSS
   // pixels, so it follows the drawn area exactly (no extra meshes, no additive overlap). Built once per (area, action).
   // 26 November 2026 (ns-bodymap ACTION_PLACES): an area's places may run across the gyrus (axis 'y': a band of the
@@ -10559,7 +10558,7 @@ export function createScene({
   // the area's drawn range (HINT_FAR_MM / the whole of s).
   const HINT_FAR_MM = 1e4;
   const hintBands = new Map(); // `${regionId}/${actionId}` -> { lo, hi, axis, whole, triangles }
-  // (27 November 2026, READMOVE: the places fitted to the view now, ns-brain VIEW_PLACES; the bands are made again after
+  // (27 November 2026, section 219: the places fitted to the view now, ns-brain VIEW_PLACES; the bands are made again after
   // each fit)
   const viewPlacesFor = rec => (typeof NsBrain.viewPlacesOf === 'function' ? NsBrain.viewPlacesOf(segmentation, rec.region) : null);
   function hintBand(rec, actionId) {
@@ -10762,7 +10761,7 @@ export function createScene({
 
   /* ---------------------------------------------------------------- U2b-scene: info overlay */
 
-  /** Far-right information overlay (R14) for an ns-app infoOverlayModel. Rewrites text only when the content changes;
+  /** Far-right information overlay for an ns-app infoOverlayModel. Rewrites text only when the content changes;
    * null hides the panel. Returns true when something was written. */
   /** 22 November 2026 (WORDS2, second pass, INFO_FIT): drop whole "Keep in mind" lines a card without More detail cannot
    * show (in an animation frame, after the card's new words are laid out; a line shown again and dropped again in the
@@ -10799,7 +10798,7 @@ export function createScene({
     const sig = JSON.stringify(c);
     if (sig === info.last) return false;
     info.last = sig;
-    // R558 (performance; user Messages 42, 48 and 50): only what changed is written. While an area's activity rose or
+    // R558 (performance): only what changed is written. While an area's activity rose or
     // fell, its number changed on every frame, and every such frame used to empty and fill all the rows, the caveats and
     // the "More detail" text again and made the browser lay the page out anew for the arrows and labels (the cards'
     // boxes are read again when the panel may have changed size). Now `grew` says that something that can change the
@@ -10935,7 +10934,7 @@ export function createScene({
   const entryList = entries => (entries instanceof Map ? [...entries.values()] : Array.isArray(entries) ? entries : entries && Array.isArray(entries.assets) ? entries.assets : []);
   const meshOf = (meshesById, id) => (meshesById instanceof Map ? meshesById.get(id) : meshesById ? meshesById[id] : null);
 
-  /** R558 (Message 18, "easily differentiate each ... muscle node"): which muscles touch (they share a cell of
+  /** R558 (neighbouring muscles must be easy to tell apart): which muscles touch (they share a cell of
    * MUSCLE_TONE_CONTACT.cellMm in the drawn rest geometry; every `stride`-th vertex sampled; contact weight = shared
    * cells) -> ns-colors assignMuscleTones (side-free keys: a left / right pair is one node, so both sides share a tone)
    * -> every muscle's base colour; then every muscle (your body, its twins, the left game arm) is shaded again. Once,
@@ -10969,7 +10968,7 @@ export function createScene({
     for (const [pk, w] of pairs) { const [a, b] = pk.split('\u0000'); add(a, b, w); add(b, a, w); }
     muscleTones.byKey = assignMuscleTones(keys, contacts);
     if (BODY_STYLE === 'raw') {
-      // 20 November 2026 (the owner, Message 202): touching muscles take different lightness steps of their group's tone
+      // 20 November 2026: touching muscles take different lightness steps of their group's tone
       const groupOfKey = new Map(), layerOfKey = new Map();
       recs.forEach((b, i) => {
         if (groupOfKey.has(keys[i])) return;
@@ -11033,35 +11032,35 @@ export function createScene({
       const kind = bodyKindOf(entry);
       const near = nearestDistance(m.positions, eyeBp, m.positions.length > 30000 ? 2 : 1) < nearMm;
       const face = part === 'face' || (near && !isBodyGirdleEntry(entry));
-      // R558 (Message 30): a finger or toe phalanx is drawn from its rounded display copy (boneTipDisplay; documented
+      // R558: a finger or toe phalanx is drawn from its rounded display copy (boneTipDisplay; documented
       // derivative, the packet arrays are not changed).
       const tipName = kind === 'bone' ? String(entry.embedded_source_name || (Array.isArray(entry.matched_concept_names) && entry.matched_concept_names[0]) || entry.label || entry.requested_structure || '') : '';
       const tipPos = /phalan/i.test(tipName) ? boneTipDisplay(m.positions, m.indices, { distal: /distal phalanx/i.test(tipName) }) : null;
       if (tipPos) boneTips.meshes++;
       const geo = indexedGeometry(tipPos || (m.positions instanceof Float32Array ? m.positions : Float32Array.from(m.positions)), m.indices instanceof Uint32Array ? m.indices : Uint32Array.from(m.indices));
       geo.computeVertexNormals();
-      const welded = weldGeometryNormals(geo); // R558 (R33): own body, its in-place head and the mirror twin all draw this geometry
+      const welded = weldGeometryNormals(geo); // R558: own body, its in-place head and the mirror twin all draw this geometry
       if (geo.attributes.normal && geo.index) { smoothNormalField(geo.attributes.position.array, geo.index.array, geo.attributes.normal.array, { groups: welded && welded.groups }); geo.attributes.normal.needsUpdate = true; } // 18 November 2026 (DETAIL)
-      hatchAttr(geo, geo.attributes.position.array, kind === 'muscle' ? 'muscle' : 'bone', id); // R558 (Messages 24, 29): ink frame
+      hatchAttr(geo, geo.attributes.position.array, kind === 'muscle' ? 'muscle' : 'bone', id); // R558: ink frame
       if (kind === 'bone' && boneEnds && boneEnds.has(id) && boneEnds.get(id).length === 2 * geo.attributes.position.count) geo.setAttribute('nsBoneEnd', new THREE.BufferAttribute(boneEnds.get(id), 2)); // 18 November 2026 (DETAIL)
       if (typeof geo.computeBoundingSphere === 'function') geo.computeBoundingSphere();
       let material;
       const trunk = !face && (part === 'torso' || part === 'neck');
       if (kind === 'muscle') {
         material = keep(new THREE.MeshStandardMaterial({ color: MATERIAL.muscleBase, roughness: MUSCLE_LOOK.roughness, metalness: 0 }));
-        tendonAttr(geo); // R558 (Message 18): tendon ends, written by setBodyLift
+        tendonAttr(geo); // R558: tendon ends, written by setBodyLift
         if (entry.soft_tissue === true) softTissueTone(geo); // package BULK: a digit pad
         setMuscleBase(material, id);
         depthLift(geo, material, id); // 18 November: the depth preference round rectus abdominis (ns-flesh BODY_DEPTH_PREFERENCE)
         material.userData.nsFibre = fibreUniform(geo.attributes.position.array, id);
-        material.userData.nsSweep = sweepUniform(geo.attributes.position.array, material.userData.nsFibre); // R558 (Message 22)
+        material.userData.nsSweep = sweepUniform(geo.attributes.position.array, material.userData.nsFibre); // R558
         if (face) { material.transparent = true; material.opacity = FACE_LAYER.muscleOpacity; material.depthWrite = false; }
         else if (trunk) torsoPatch(material);
         if (!face) overBrainPatch(material, part === 'legs');
         glowRimPatch(material); // R5-scene (D17)
-        muscleLookPatch(material); // R558 (Message 18)
-        powerUpPatch(material, 'muscle'); // R558 (Message 22): the power-up charge
-        comicPatch(material, 'muscle'); // R558 (Messages 25 to 29): bands, rim, highlight shapes, ink
+        muscleLookPatch(material); // R558
+        powerUpPatch(material, 'muscle'); // R558: the power-up charge
+        comicPatch(material, 'muscle'); // R558: bands, rim, highlight shapes, ink
         shadeMuscle(material, MUSCLE_REST_DRIVE);
       } else material = face ? faceBoneMaterial : trunk ? torsoBoneMaterial : part === 'legs' ? legBoneMaterial : bodyBoneMaterial;
       const eyePart = kind === 'bone' ? eyePartOf(entry) : null; // R558 (builder FA): sclera / iris / lens
@@ -11085,7 +11084,7 @@ export function createScene({
         const c = geo.boundingSphere ? geo.boundingSphere.center : null;
         rec.side = c ? (c.x > 15 ? -1 : c.x < -15 ? 1 : 0) : 0;
       }
-      // R558 (Message 2): the area whose colour this muscle shows when no area claims it (ns-colors bodyPartArea).
+      // R558: the area whose colour this muscle shows when no area claims it (ns-colors bodyPartArea).
       if (kind === 'muscle') { rec.owner = null; rec.fallbackArea = bodyPartArea(part, rec.side); }
       // R5-scene (D19): the mirror twin (same geometry and pose matrix, opaque, head and face in place).
       {
@@ -11093,7 +11092,7 @@ export function createScene({
         if (kind === 'muscle' && geo.attributes.nsLift) tm.defines = { ...(tm.defines || {}), NS_DEPTH_LIFT: 1 };
         if (kind === 'muscle') { tm.userData.nsFibre = material.userData.nsFibre; tm.userData.nsSweep = material.userData.nsSweep; }
         if (kind === 'muscle') shadeMuscle(tm, MUSCLE_REST_DRIVE);
-        // 19 November 2026 (the owner: the mirror body's head "very patchy ... and smallpoxy"): the face's muscles are
+        // 19 November 2026 (the mirror body's head looked patchy and speckled): the face's muscles are
         // sheets lying on the skull, and the bone showed through them in specks. They are drawn a hair nearer the eye
         // than they lie (a depth offset only; nothing moves).
         if (kind === 'muscle' && face) { tm.polygonOffset = true; tm.polygonOffsetFactor = FACE_MUSCLE_OFFSET.factor; tm.polygonOffsetUnits = FACE_MUSCLE_OFFSET.units; }
@@ -11120,7 +11119,7 @@ export function createScene({
         rec.inPlace = ip;
         mesh.userData.nsInPlaceTwin = ip;
       }
-      // R558 (Message 20): outline codes (a coarse group from the part and side until setOutlineSegments brings the rig's).
+      // R558: outline codes (a coarse group from the part and side until setOutlineSegments brings the rig's).
       {
         const g = outlineGroupForPart(part, rec.side);
         rec.limbPart = limbPartOfOutlineGroup(g); // (PART_GLOW; setOutlineSegments brings the rig's finer answer)
@@ -11136,7 +11135,7 @@ export function createScene({
       bodyById.set(id, rec);
       fastPick(rec.mesh); if (rec.mirror) fastPick(rec.mirror); if (rec.inPlace) fastPick(rec.inPlace); // R558: rigid body meshes
     }
-    assignBodyMuscleTones(); // R558 (Message 18): neighbouring muscles get clearly different natural tones
+    assignBodyMuscleTones(); // R558: neighbouring muscles get clearly different natural tones
     // 18 November 2026, late (EYE_NECK): NECK_SHADE's dark shape on the breastbone is no longer made (see EYE_NECK).
     // 18 November 2026, late (EYE_NECK): the soft shadow where your own neck meets the skull that is not drawn; it rides
     // on the top neck vertebra's in-place twin, so it is drawn only when the neck is; from outside, where the head is
@@ -11346,7 +11345,7 @@ export function createScene({
         if (geo.boundingBox) { const bp = new THREE.Vector3(); for (let i = 0; i < full.length; i += 3) geo.boundingBox.expandByPoint(bp.set(full[i], full[i + 1], full[i + 2])); }
         bodyLift.set(id, L);
         bodyLiftGeos.set(geo, L);
-        writeTendon(geo, rest, full, id); // R558 (Message 18): tendon white on the anchored ends
+        writeTendon(geo, rest, full, id); // R558: tendon white on the anchored ends
         // Level-of-detail copies built before the lift hold their own (unlifted) vertices: drop them; lodGeometry now
         // makes index-only copies over the shared buffers.
         const byCell = lodOf.get(geo);
@@ -11377,7 +11376,7 @@ export function createScene({
     return { ...bodyLiftInfo, registered };
   }
 
-  /** R558 (Message 20, ns-outline): the limb group of each body mesh from the rig's segment membership (ns-body
+  /** R558 (ns-outline): the limb group of each body mesh from the rig's segment membership (ns-body
    * buildBodyRig meshSegment: { id: { segment, blend } }); a muscle spanning a joint takes the segment with most of its
    * weight. Meshes the rig does not list keep their coarse group. Returns how many meshes were set. */
   function setOutlineSegments(meshSegment) {
@@ -11429,7 +11428,7 @@ export function createScene({
    * frame, mm -> mm), drives = bodyMuscleDrives(...) ({ muscleMeshId: 0..1 }, missing ids keep the rest tint). GPU
    * transforms only (no CPU skinning); a matrix or drive is written only when it changed. Returns the number of meshes
    * whose matrix changed. */
-  /* R558 (Messages 14 / 15: each finger of the right hand on its own, as on the left game hand). The long finger and
+  /* R558 (each finger of the right hand on its own, as on the left game hand). The long finger and
    * thumb muscles and the hand's own muscle sets are ONE mesh across several digits (and across the wrist), so a single
    * rigid matrix cannot follow one bent finger next to a straight one: the tendon of the bent finger would stick out.
    * These meshes are skinned per vertex instead, with the same two-influence weights that baked the start posture (ns-body
@@ -11468,18 +11467,17 @@ export function createScene({
     muscleLook.digitTendonBody = n;
     return n;
   }
-  /* 20 November 2026 (the owner, Message 204: "make sure there's clear movement for each brain activation area. And you
-   * can clearly identify what type of movement it is for each area"; package FACE). The face areas' movements used to
-   * change only the face muscles' colour. Now they move the face muscles' vertices (ns-face-move: the brows go up, the
-   * eyelids close over the eyeballs, the mouth corners go up and back, the lips purse ...). setFaceMoves() works every
-   * shape out once from the drawn face muscles (call it after setBody, the lift and the skin records); setFaceShape(w)
-   * draws the face for the shapes' strengths (ns-face-move faceShapeWeights of the face's display joints, so the face
-   * follows each activation's contraction and return like every other joint). The face muscles' buffers are shared by
-   * your own head (drawn from outside), its in-place twin and the mirror body, so all of them move. A muscle drawn as one
-   * rigid piece gets its moved positions and normals written into its buffer (on the graphics card's identity skin they
-   * are copied once a frame, bodyGpuAliasSync); one skinned between the skull and the jaw takes the movement through
-   * skinBase. Nothing is written while the face is still; with every strength at 0 each buffer holds its resting
-   * contents again exactly. */
+  /* 20 November 2026 (package FACE: every brain area's activation shows a clear movement, and the kind of movement can
+   * be told for each area). The face areas' movements used to change only the face muscles' colour. Now they move the
+   * face muscles' vertices (ns-face-move: the brows go up, the eyelids close over the eyeballs, the mouth corners go up
+   * and back, the lips purse ...). setFaceMoves() works every shape out once from the drawn face muscles (call it after
+   * setBody, the lift and the skin records); setFaceShape(w) draws the face for the shapes' strengths (ns-face-move
+   * faceShapeWeights of the face's display joints, so the face follows each activation's contraction and return like
+   * every other joint). The face muscles' buffers are shared by your own head (drawn from outside), its in-place twin
+   * and the mirror body, so all of them move. A muscle drawn as one rigid piece gets its moved positions and normals
+   * written into its buffer (on the graphics card's identity skin they are copied once a frame, bodyGpuAliasSync); one
+   * skinned between the skull and the jaw takes the movement through skinBase. Nothing is written while the face is
+   * still; with every strength at 0 each buffer holds its resting contents again exactly. */
   const faceMove = { rig: null, w: null, key: '', recs: new Map(), note: null, writes: 0, ms: 0, entries: 0, buildMs: null };
   function setFaceMoves() {
     faceMove.rig = null; faceMove.recs.clear(); faceMove.key = ''; faceMove.w = null; faceMove.note = null; faceMove.entries = 0; faceMove.tops = null;
@@ -11920,8 +11918,8 @@ export function createScene({
   /** How many skinned muscles still wait for their turn (see SKIN_FRAME_VERTICES). */
   function bodySkinPending() { return bodySkinWaiting + (swell.on && swell.busy ? 1 : 0); }
 
-  /* 18 November 2026 (package BULK, ns-body MUSCLE_SWELL; the owner: "ensure naturalistic stacking deformation during
-   * muscle contraction"). A muscle that is active and shortens swells at its belly; what lies over it is lifted with it;
+  /* 18 November 2026 (package BULK, ns-body MUSCLE_SWELL: stacked muscles deform in a natural way when one of them
+   * contracts). A muscle that is active and shortens swells at its belly; what lies over it is lifted with it;
    * a lengthened muscle (the antagonist on the other side of the limb) goes slimmer. setBodySwell(Map id -> { own, under,
    * underIdx, unders, anchors }) registers the baked data on the per-vertex skinned muscles; each skin adds, after the
    * blend, own x s (this muscle's amount) + under x s(the muscle beneath) along the vertex's posed normal, so picking,
@@ -12249,7 +12247,7 @@ export function createScene({
   /** Face layer mode: 'ghost' (default) | 'inset' | 'off' (FACE_VIEW_MODES). */
   function setFaceView(mode) {
     if (!FACE_VIEW_MODES.includes(mode) && !RETIRED_FACE_VIEW_MODES.includes(mode)) fail('scene_args', `face view must be one of ${FACE_VIEW_MODES.join(', ')}`);
-    faceMode = 'off'; // R558 (R26): no control can turn the floating own face back on
+    faceMode = 'off'; // R558: no control can turn the floating own face back on
     faceStateKey = '';
     overlayDirty = true;
     return faceMode;
@@ -12424,7 +12422,7 @@ export function createScene({
         if (p && p.box) arrowsOut.push({ dir: d, target: 'brain', x0: Math.max(0, (p.box.x0 - 4) / cssW), y0: Math.max(0, (p.box.y0 - 4) / cssH), x1: Math.min(1, (p.box.x1 + 4) / cssW), y1: Math.min(1, (p.box.y1 + 4) / cssH) });
       }
     }
-    // R558 (Message 7): the mirror body's V tips are drawn on top of the scene too, so the HUD keeps off them as well
+    // R558: the mirror body's V tips are drawn on top of the scene too, so the HUD keeps off them as well
     // (target 'mirror'; callers that need the brain's own tips select target 'brain').
     const MS = arrowSets.mirror;
     if (MS.shown && MS.boxes && cssW > 0 && cssH > 0) {
@@ -12446,7 +12444,7 @@ export function createScene({
     // R4-fix (review RP8): the region labels drawn this frame (CSS px), so the guide chip keeps clear of them.
     const labelsPx = [];
     for (let i = 0; i < labelEls.length; i++) { const L = labelEls[i], b = labelBoxes[i]; if (L.shownNow && b && !b.skip) labelsPx.push({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w / 2, y1: b.y + b.h / 2 }); }
-    // R558 (Message 31): the brain frame's planned top tip (its drawn box at hover size, CSS px, in the plan's reference
+    // R558: the brain frame's planned top tip (its drawn box at hover size, CSS px, in the plan's reference
     // view; look-independent), so the guide chip can sit centred just below it.
     const bp = arrowSets.brain.plan && arrowSets.brain.plan.spots && arrowSets.brain.plan.spots.forward;
     const brainTopPlanPx = arrowSets.brain.shown && bp && bp.box ? { ...bp.box } : null;
@@ -12486,19 +12484,19 @@ export function createScene({
     bodyBoxCache = { own, mirror: mir }; bodyBoxKey = key;
     return bodyBoxCache;
   }
-  /** 2 December 2026 (a check of update 81 joined with READMOVE, at 1600x900: with the pointer resting on "Swing left arm
-   * in across the body" the tip went to the other side of the pointer and back during the movement in 18 of 84 visits,
-   * 1 in 54 on update 81). The pointer's tip kept off your own left hand by a box worked out FROM THE EYE (ns-app
-   * armAvoidShapes), but the eye view's camera stands half a metre behind and above the eye (ns-camera EYE_DOLLY):
-   * during "Bend left elbow", "Close left hand", "Bend left wrist toward the palm", "Open left hand" and "Turn left thumb
-   * across the palm" that box lay 99 to 213 px aside of the hand as drawn, and as the hand swung in front of the eye it
-   * lay over the resting tip, or over more than the whole picture (8 to 28 frames of each swing), where the hand as drawn
-   * passed over the tip's place in two frames each way (ns-quiet TIP_HAND_PASS_MS). The region labels have kept off the
-   * bodies as drawn since 20 November (LAYOUT, bodyLabelBoxes); the tip now does the same: your own left hand as last
-   * drawn, the box round the centres of its bones (hand and digits) padded by ARM_AVOID.handPadM at the nearest of them,
-   * as px at that depth (the same sizes as before, from the camera that draws). Bones within BODY_BOX.ownNearM of the
-   * camera are left out. { x0, y0, x1, y1 } CSS px, or null while the arm is not drawn or no hand bone is in front of the
-   * camera. Worked out once per drawn frame. */
+  /** 2 December 2026 (section 219, point 7: a check of update 81 joined with points 1 to 6, at 1600x900: with the
+   * pointer resting on "Swing left arm in across the body" the tip went to the other side of the pointer and back
+   * during the movement in 18 of 84 visits, 1 in 54 on update 81). The pointer's tip kept off your own left hand by a
+   * box worked out FROM THE EYE (ns-app armAvoidShapes), but the eye view's camera stands half a metre behind and above
+   * the eye (ns-camera EYE_DOLLY): during "Bend left elbow", "Close left hand", "Bend left wrist toward the palm",
+   * "Open left hand" and "Turn left thumb across the palm" that box lay 99 to 213 px aside of the hand as drawn, and as
+   * the hand swung in front of the eye it lay over the resting tip, or over more than the whole picture (8 to 28 frames
+   * of each swing), where the hand as drawn passed over the tip's place in two frames each way (ns-quiet
+   * TIP_HAND_PASS_MS). The region labels have kept off the bodies as drawn since 20 November (LAYOUT, bodyLabelBoxes);
+   * the tip now does the same: your own left hand as last drawn, the box round the centres of its bones (hand and
+   * digits) padded by ARM_AVOID.handPadM at the nearest of them, as px at that depth (the same sizes as before, from
+   * the camera that draws). Bones within BODY_BOX.ownNearM of the camera are left out. { x0, y0, x1, y1 } CSS px, or
+   * null while the arm is not drawn or no hand bone is in front of the camera. Worked out once per drawn frame. */
   let tipHandOut = null, tipHandKey = '';
   function handScreenBox() {
     if (!(cssW > 0 && cssH > 0) || renderSerial === 0) return null;
@@ -12526,7 +12524,7 @@ export function createScene({
     tipHandOut = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
     return tipHandOut;
   }
-  /* 20 November 2026 (package LAYOUT; the owner's standing wish for the strip's labels: sparse, and never over a body).
+  /* 20 November 2026 (package LAYOUT; the rule for the strip's labels: sparse, and never over a body).
    * The labels kept clear of your left arm only, by shapes ns-app works out from the arm's fit as seen FROM THE EYE
    * (armAvoidShapes). Since the eye view's camera stands half a metre behind and above the eye (ns-camera EYE_DOLLY)
    * those shapes lie far from the arm as drawn: at 1280 x 720 they covered the face areas of the brain's left half, so
@@ -12542,16 +12540,16 @@ export function createScene({
    * everyFrames drawn frames while that goes on. An outline for placing words, not a silhouette. */
   const LABEL_BODY = Object.freeze({ cellPx: 4, fleshM: 0.025, nearM: 0.3, maxShare: 0.5, everyFrames: 4 });
   let labelBodyOut = null, labelBodyKey = '', labelBodyAt = -1e9, labelBodyGrid = null, labelBodyCols = 0, labelBodyRows = 0;
-  // (25 November 2026, READMOVE: the two pose counters the boxes were made for. A pose change alone did not lay the labels
+  // (25 November 2026, section 219: the two pose counters the boxes were made for. A pose change alone did not lay the labels
   // out again: the "Face and neck" pair, pushed 13 px aside by the fanned right hand of "Open right hand", stayed there
   // after the hand had closed again, until the aim moved. layoutOverlay now lays the labels out again once the bodies
   // have stood still for everyFrames frames after moving since the boxes were made. Not on every frame of the movement:
   // laid out every few frames of its way back, the pair jumped four times in 0.7 s.)
-  // (27 November 2026, READMOVE: such a layout no longer moves a label nothing covers, labelsKeptStill; labelKeep holds
+  // (27 November 2026, section 219: such a layout no longer moves a label nothing covers, labelsKeptStill; labelKeep holds
   // the view the places were made in, the places shown and the bodies' boxes when the labels were last laid out freely.)
   let labelBodyPoses = '', labelPosesSeen = '', labelPosesSince = 0;
   const labelKeep = { view: '', prev: null, refBody: null };
-  let labelFreeKey = ''; // (28 November 2026, READMOVE: the labels' places laid out freely now, layoutOverlay)
+  let labelFreeKey = ''; // (28 November 2026, section 219: the labels' places laid out freely now, layoutOverlay)
   function labelBodyStale() {
     const k = `${bodyPoseSerial}|${armPoseSerial}`;
     if (k !== labelPosesSeen) { labelPosesSeen = k; labelPosesSince = frameVis.tick; }
@@ -12670,7 +12668,7 @@ export function createScene({
   // moved (about a fifth of the frame time while looking around). The same question is now answered from the motor
   // areas' own vertices projected once per camera / brain change: a rect covers a motor area when a projected vertex
   // lies inside it grown by motorCoverPadPx. The region meshes are dense (their vertices are a few px apart on screen),
-  // so this keeps the "never over a motor area" rule for HUD lines with a margin instead of a per-cell fill.
+  // so this keeps HUD lines off every motor area, with a margin instead of a per-cell fill.
   const motorCover = { key: new Float64Array(35), valid: false, xy: null, n: 0 };
   const motorCoverPadPx = 8;
   function motorCoversRect(rect, paddingPx = motorCoverPadPx) {
@@ -12828,7 +12826,7 @@ export function createScene({
     try { return readHudRectsNow(key); } finally { hudReadMs += nowMs() - tRead; }
   }
   let hudReadMs = 0, hudLagged = 0;
-  /** R558 (Messages 44 and 48, text that is easy to read): the short card shows each of its parts whole or leaves it
+  /** R558 (text that is easy to read): the short card shows each of its parts whole or leaves it
    * out; nothing is cut through. The short card has a greatest height (INFO_PANEL.cornerShortVh). On a card with many
    * lines the lead sentence used to give way pixel by pixel and ended as a sliver of a line, and in a small window the
    * card's last rows were cut through the middle. Here the card is tried with everything, and while it runs over one
@@ -13207,7 +13205,7 @@ export function createScene({
     }
     const key = `${cssW}x${cssH}`;
     out.push(toastSeen && toastSeen.key === key ? { ...toastSeen.rect } : { x0: cssW / 2 - Math.min(310, 0.46 * cssW), y0: cssH - 50, x1: cssW / 2 + Math.min(310, 0.46 * cssW), y1: cssH - 8 });
-    // R5-bigbrain (R25): no arrow at the crosshair at the default look (the brain now fills the view, so an arrow pushed
+    // R5-bigbrain: no arrow at the crosshair at the default look (the brain now fills the view, so an arrow pushed
     // off a motor area could otherwise land where the player aims)
     const ch = R5_BIGBRAIN.crosshairKeepPx;
     out.push({ x0: cssW / 2 - ch, y0: cssH / 2 - ch, x1: cssW / 2 + ch, y1: cssH / 2 + ch, crosshair: true });
@@ -13216,11 +13214,11 @@ export function createScene({
     arrowObsKey =out.map(r => `${Math.round(r.x0 / 8)},${Math.round(r.y0 / 8)},${Math.round(r.x1 / 8)},${Math.round(r.y1 / 8)}`).join(';');
     return out;
   }
-  /** R558 (Message 7): the mirror body's on-screen box (CSS px) seen from a reference camera { yaw, pitch, position },
+  /** R558: the mirror body's on-screen box (CSS px) seen from a reference camera { yaw, pitch, position },
    * from the body sample as the renderer places it NOW (mirror.transform) but WITHOUT its moves along the ground (the
    * push, the outside view's slide and a tilt's clearance, a pure shift: transform centre minus carryCentre), or null
    * when it is not shown. The frame is planned again only for a new place (planFrames' key), so an arrow tap never moves
-   * the tips (the user: arrows "stay in place after tapping on them"). */
+   * the tips. */
   // (22 November 2026, browser hunt of update 64, H6: one plan asks for this box from up to four cameras; the body's
   // world points without the moves along the ground are worked out once per placement, mirror.serial)
   let mirrorBoxWorld = null;
@@ -13281,7 +13279,7 @@ export function createScene({
   const copyCompassEvidence = value => typeof value === 'number' ? (Number.isFinite(value) ? value : { nonfinite: String(value) })
     : Array.isArray(value) ? value.map(copyCompassEvidence)
     : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, copyCompassEvidence(v)])) : value;
-  /** R5-bigbrain (R25): sample points of every motor area (source mm, the region meshes' vertices, at most
+  /** R5-bigbrain: sample points of every motor area (source mm, the region meshes' vertices, at most
    * R5_BIGBRAIN.motorSamples), built once: an arrow at the screen edge never covers a motor area, and the mirror body's
    * default place keeps clear of them (ns-arrows3d occupancyGrid / compassLayout avoid). */
   let motorSamples = null, motorIndices = null;
@@ -13309,7 +13307,7 @@ export function createScene({
     const cam = { width: cssW, height: cssH, fovYDeg: camera.fov, yaw: look.yaw, pitch: look.pitch, position: look.position || activePosition() };
     return NsArrows.occupancyGrid(NsArrows.projectPointsPx(P, Array.from(brainGroup.matrixWorld.elements), cam).xy, { width: cssW, height: cssH, cellPx: R5_BIGBRAIN.avoidCellPx, dilate, indices: motorIndices });
   }
-  /** R558 (Messages 55 / 56): the motor areas' occupancy grid (CSS px, no margin) with the brain at REST (un-turned,
+  /** R558: the motor areas' occupancy grid (CSS px, no margin) with the brain at REST (un-turned,
    * ns-brain restMatrix) seen from a plan's reference camera: tipBlocker tests a tip's click area against it, so at the
    * start a click on a motor area never lands on an arrow. Kept for the last camera asked (the brain's and the mirror
    * body's plans usually share it). null before the region meshes and the rest matrix exist. */
@@ -13332,7 +13330,7 @@ export function createScene({
     }
     return motorRestGridMemo[at].grid;
   }
-  /** R558 (Messages 55 / 56): the box the mirror body's 9:16 arrow frame is built from, seen from a reference camera
+  /** R558: the box the mirror body's 9:16 arrow frame is built from, seen from a reference camera
    * (see updateArrows): its on-screen box padded by a tip and cut to the usable view U. { box, keep } or null. */
   function mirrorFrameBox(refCam, U, mSize) {
     const full = mirrorBoxPx(refCam);
@@ -13345,7 +13343,7 @@ export function createScene({
     }
     return { box: full, keep: null };
   }
-  /** R558 (Message 7): plan one target's four V tips on its frame (ns-arrows3d planFrameArrows) and keep the evidence
+  /** R558: plan one target's four V tips on its frame (ns-arrows3d planFrameArrows) and keep the evidence
    * record the read-only arrow trace reports. */
   function planFrame(set, args, record) {
     set.planningCamera = arrowCameraRecord(args.cam); set.planningCameraKey = arrowCameraKey(args.cam);
@@ -13377,7 +13375,7 @@ export function createScene({
     } catch (err) { set.planningOutcome = 'error'; set.planningError = arrowRigError = String((err && err.message) || err); return null; }
   }
   let mirrorSamplesSeen = null, mirrorSamplesRev = 0; // R558 (hunt 2): the mirror body's measured sample, as a key part
-  /** R558 (user Message 31: "left/right arrows of mirror body do not match in height level"): the places a tip may not
+  /** R558 (the mirror body's left and right tips must sit at one height): the places a tip may not
    * take while its frame is planned, as one test for ns-arrows3d frameArrowSpots `blocked`, which moves the tips in
    * PAIRS (left + right at one height, forward + back on one vertical line; FRAME_PAIR). Hunt 2 slid each tip on its own
    * along its side instead (TIP_BODY_SLIDE, slideTipsOffBox): at 1600x900 the mirror body's left tip went 120 px down off
@@ -13387,7 +13385,7 @@ export function createScene({
    *    along its side) meet your body nearer than the tip's world anchor (the FRAME_VIS rule, which would hide it);
    *  - `box` (optional): the tip's drawn box at hover size, padded by gapPx, overlaps it (the brain's tips keep off the
    *    mirror body's box, padded so the mirror's own tips keep their room);
-   *  - `grid` (optional, R558 Messages 55 / 56): the tip's CLICK area (ns-arrows3d arrowHitHalfPx, or its hovered drawn
+   *  - `grid` (optional, R558): the tip's CLICK area (ns-arrows3d arrowHitHalfPx, or its hovered drawn
    *    size where that is larger) lies over a marked cell (motorRestGrid: the motor areas at rest). The motor areas are
    *    what the player aims at and learns from; a tip over one hid it and took its clicks. */
   let blockedCalls = 0; // (UI3: places a plan tested, for the arrow readback's lastPlans)
@@ -13434,7 +13432,7 @@ export function createScene({
       return false;
     }
   }
-  /** R558 (Message 7): where the V tips may lie (CSS px): the arrows' usable view (the view minus a margin, the top
+  /** R558: where the V tips may lie (CSS px): the arrows' usable view (the view minus a margin, the top
    * line and the portrait band) and, in a portrait window, below the status card's planned full-width band at the top
    * (ns-app brainUsableNdc keeps the same room: top line + 12 + statusCardPlanPx + 8). View size only, so a frame never
    * moves while playing. */
@@ -13446,7 +13444,7 @@ export function createScene({
     }
     return U;
   }
-  /** R558 (Message 7): the motor strip's on-screen box at REST (every motor-area sample point through the brain's
+  /** R558: the motor strip's on-screen box at REST (every motor-area sample point through the brain's
    * un-turned matrix, ns-brain restMatrix) seen from a reference camera; null before the region meshes and the rest
    * matrix exist or when a point lies behind that camera. */
   function motorRestBoxPx(refCam) {
@@ -13455,8 +13453,8 @@ export function createScene({
     const { xy, behind } = NsArrows.projectPointsPx(P, Array.from(e), refCam);
     return behind > 0 ? null : NsArrows.screenBoxOf(xy);
   }
-  /** Both rigs. R558 (user Message 7): "think of the motor strip as a horizontal 16:9 frame and the mirror as a vertical
-   * 9:16 frame, the arrows will be at the centered edges of each frame perimeter side".
+  /** Both rigs. R558: the motor strip is framed by a horizontal 16:9 rectangle and the mirror body by a vertical 9:16
+   * rectangle; each frame has one arrow at the middle of each of its four sides.
    *  - Brain: the smallest 16:9 rectangle containing the motor strip's on-screen box at REST (the brain un-turned), seen
    *    from the fixed reference eye with the brain's reference look (arrowRef: the start look, or the look the brain
    *    was last carried along), centred on that box and clamped to the usable view (tipBounds: the view minus a
@@ -13468,7 +13466,7 @@ export function createScene({
    *    seen from the reference eye with the START look while the body's centre
    *    lies well inside that view, else with the look straight at its centre (a body carried far aside). Where its
    *    tips would overlap a brain tip (the brain's tips come first), the crosshair box or your own body, they move.
-   *  - R558 (Message 31, symmetry): the tips always move in PAIRS (ns-arrows3d frameArrowSpots, FRAME_PAIR): the left
+   *  - R558 (symmetry): the tips always move in PAIRS (ns-arrows3d frameArrowSpots, FRAME_PAIR): the left
    *    and right tips stay at exactly one height and the top and bottom tips on one vertical line, by preference on the
    *    frame's centre lines and at mirrored insets; a pair that must clear something moves together (along its centre
    *    line by the same amount, or both across it by the same amount); only where one tip cannot follow does each move
@@ -13476,12 +13474,12 @@ export function createScene({
    *    the frames are fitted to the targets as they stand (a mirror body carried aside has its frame there).
    *  - No tip of either set is planned on the box kept free round the crosshair of its reference view; a tip that has
    *    to move keeps clear of the HUD cards and the hint line.
-   *  - R558 (Messages 55 / 56, the brain above the mirror body): no tip of either set is planned where its click area
+   *  - R558 (the brain above the mirror body): no tip of either set is planned where its click area
    *    covers a motor area of the brain at rest (motorRestGrid), and the brain's tips keep off the click area of the
    *    mirror body's top tip, which stays on the middle of its frame's top side. The brain's BOTTOM tip therefore does
    *    not sit on the middle of its frame's bottom side (that is where the mirror body's top tip is): it moves up its
-   *    centre line into the hollow of the strip's U (BRAIN_TIP_RULES). This is a known departure from "the centered
-   *    edges of each frame" for that one tip; the other three brain tips are on their sides' middles or a few px out.
+   *    centre line into the hollow of the strip's U (BRAIN_TIP_RULES). This is a known departure from the
+   *    middle-of-side rule for that one tip; the other three brain tips are on their sides' middles or a few px out.
    *    (The brain's plan uses the brain's reference look and the mirror's its own; they are the same look at the
    *    start, which is when the two frames meet.)
    * A frame is made again only when something it depends on changes: the view size, field of view or usable view, the
@@ -13746,8 +13744,8 @@ export function createScene({
         const bSize = NsArrows.arrowTipSizePx(cam, 'brain');
         // R558 (issue hunt 2, portrait: the brain's bottom tip lay across the mirror body's chest): the brain's tips keep off
         // the mirror body's box (padded by a mirror tip, so the mirror's own tips keep their room) and off places your own
-        // body covers in this view. R558 (Message 31): they move in pairs to do so (tipBlocker, ns-arrows3d FRAME_PAIR).
-        // R558 (Messages 55 / 56): the brain now sits just above the mirror body's head, so three more things hold:
+        // body covers in this view. R558: they move in pairs to do so (tipBlocker, ns-arrows3d FRAME_PAIR).
+        // R558: the brain now sits just above the mirror body's head, so three more things hold:
         //  - the mirror body's TOP tip keeps its own place (the middle of its frame's top side): its click area there is
         //    kept free of the brain's tips, which are planned first (mTop);
         //  - no brain tip lies over a motor area (motorRestGrid): the left and right tips move out off the strip's ends;
@@ -13805,7 +13803,7 @@ export function createScene({
     B.shown = showB && Boolean(B.frames) && !B.frameHidden && !hideNow('brain');
     if (B.rig && B.rig.group.visible !== B.shown) B.rig.group.visible = B.shown;
     if (showM) {
-      // R558 (Message 19 check): planned on the body's place WITHOUT its moves along the ground (carryCentre), and the
+      // R558 check: planned on the body's place WITHOUT its moves along the ground (carryCentre), and the
       // key leaves the orbit out, so an arrow tap (a turn or a tilt) neither re-plans nor moves the tips; a carry or a
       // reset does.
       const c = mCentreNow;
@@ -13842,8 +13840,8 @@ export function createScene({
         const mSize = NsArrows.arrowTipSizePx(cam, 'mirror'), fb = mirrorFrameBox(refCam, U, mSize);
         const mBox = fb ? fb.box : null, keep = fb ? fb.keep : null;
         // R558 (hunt 2): a place your own body covers in this view is not taken (it would be hidden from the start,
-        // FRAME_VIS); R558 (Message 31): the tips move in pairs to keep off it (tipBlocker, ns-arrows3d FRAME_PAIR).
-        // R558 (Messages 55 / 56): nor a place over a motor area of the brain at rest (motorRestGrid).
+        // FRAME_VIS); R558: the tips move in pairs to keep off it (tipBlocker, ns-arrows3d FRAME_PAIR).
+        // R558: nor a place over a motor area of the brain at rest (motorRestGrid).
         const mBlocked = tipBlocker({ cam: refCam, centre: Array.from(c), sizePx: mSize, grid: showB ? motorRestGrid(refCam) : null });
         M.plan = planFrame(M, { box: mBox, keep, aspect: NsArrows.FRAME_ASPECT.mirror, bounds: U, cam: refCam, centre: Array.from(c), sizePx: mSize, avoid, keepOut, blocked: mBlocked },
           { target: 'mirror body', refLook: { yaw: look.yaw, pitch: look.pitch }, startLook: look === start, cutToView: keep });
@@ -13873,7 +13871,7 @@ export function createScene({
     if (releaseWarm === 'no' && arrowReleased === null && !arrowHeld) askReleaseWarm(); // (UI4, RELEASE_WARM)
     // (the release is over once its last step has run: both frames are planned, or kept; before UI3, on one call)
     if (relNow.last) { arrowReleased = null; releaseKeepsM = null; overlayDirty = true; sightAhead.length = 0; }
-    // R558 (Message 7): the planned anchors are fixed world points; each tip FACES the camera in use and keeps its
+    // R558: the planned anchors are fixed world points; each tip FACES the camera in use and keeps its
     // planned size on screen (ns-arrows3d facingArrowFrames: its depth axis along its own sight line, so the tilted solid
     // looks the same everywhere in the wide view). A tip fixed in the world and seen from the side, e.g. when the player
     // turns to look at a tip near the edge of the wide view, would be a thin sliver. Redone only when the camera or the plan
@@ -13955,7 +13953,7 @@ export function createScene({
    * 'mirror', dir, distance (m along the ray) }, { kind: 'brain', distance } (the point is inside the brain's drawn
    * outline; distance = its nearest point from the camera)] (ns-arrows3d pickArrows per rig, with its hit shape and
    * pick padding). Feed it to ns-controls resolveArrowHit.
-   * R558 (Message 7): the V tips are drawn on top of everything, so a tip under the point always wins: over a motor
+   * R558: the V tips are drawn on top of everything, so a tip under the point always wins: over a motor
    * area (the motor area no longer takes priority over a brain tip) and over the glass (no 'brain' entry is reported
    * with a tip hit, so a mirror tip drawn over the brain is not 'blocked'). Away from the tips' hit shapes nothing
    * changes: the motor areas, the glass and the bodies keep their own picking. */
@@ -13976,7 +13974,7 @@ export function createScene({
         try { h = only && !only.length ? null : NsArrows.pickArrows(ray, set.frames, only ? { only } : {}); } catch { h = null; }
         if (h && Number.isFinite(h.t)) hits.push({ kind: 'arrow', target: set.target, dir: h.dir, distance: h.t, onTip: h.dist <= 0 });
       }
-      // R558 (Message 19 check): where a brain tip and a mirror tip lie close (third person, portrait), a point ON one
+      // R558 check: where a brain tip and a mirror tip lie close (third person, portrait), a point ON one
       // tip's hit shape wins over a tip it only reaches through the pick padding, even if that one is nearer.
       if (hits.length > 1 && hits.some(q => q.onTip)) for (let i = hits.length - 1; i >= 0; i--) if (!hits[i].onTip) hits.splice(i, 1);
     }
@@ -14014,7 +14012,7 @@ export function createScene({
     const B = arrowSets.brain;
     if (!B.shown) { underPanel.brain.clear(); return null; }
     arrowBoxes();
-    // R5-integrate-core (D16 + round-3 D2 "under the info column an arrow is not drawn"): a brain arrow whose screen box
+    // R5-integrate-core (D16 + round-3 D2: no arrow is drawn under the info column): a brain arrow whose screen box
     // runs under the far-right information panel (looking aside moves the world-anchored arrows) is not drawn and not
     // pickable until it comes out again; the panel is never covered and no arrow is clicked through it.
     const infoRects = (readHudRects() || []).filter(r => r.info);
@@ -14047,7 +14045,7 @@ export function createScene({
    * drawn) are left out, and a hit counts only where the first-person view draws the body (FIRST_PERSON_BODY).
    * refCam (optional, a plain ns-arrows3d camera at the first-person eye): sight lines from that camera instead (tip
    * planning in the reference view; the head and neck are left out, the drawn-share rule is not applied).
-   * R558 check (Message 31): with refCam, the left game arm's bones (part 'arm') are tested with the sight line through
+   * R558 check: with refCam, the left game arm's bones (part 'arm') are tested with the sight line through
    * the same pixel of the EYE as it looks now, not from the reference eye. The game arm hangs on the eye (eyeRig, camera
    * metres), so it keeps its place on screen whatever the look, while the rest of your body stays put in the world.
    * Tested from the reference eye, a plan made while you looked elsewhere saw the arm where THAT look put it (carrying
@@ -14071,7 +14069,7 @@ export function createScene({
     camera.updateMatrixWorld(true);
     const o = refCam ? Array.from(refCam.position) : [camera.position.x, camera.position.y, camera.position.z];
     const shareRule = fp && !refCam;
-    // R558 check (Message 31): the eye as it looks now, for the game arm's sight lines in the reference view (see above)
+    // R558 check: the eye as it looks now, for the game arm's sight lines in the reference view (see above)
     const eyeCam = refCam ? { width: refCam.width, height: refCam.height, fovYDeg: refCam.fovYDeg, yaw: lookYaw, pitch: lookPitch, position: [eyeRig.position.x, eyeRig.position.y, eyeRig.position.z] } : null;
     // nearest entry distance along the unit ray d from origin a of sphere (cx, cy, cz, r), or Infinity
     const hitT = (d, cx, cy, cz, r, a = o) => {
@@ -14178,14 +14176,14 @@ export function createScene({
    * so without this an occluded tip came back on the next look movement, drawn on your body but answering no click
    * (seen in third person: the mirror body's left tip on your right shoulder). The brain's tips get the same rule in
    * arrowScreenLayout (with the under-panel rule). */
-  /* 18 November 2026, late (package FLAT; the owner: "make sure that even if it's not visible, there's still a down
-   * arrow for the brain"). With the flat view your own legs lie over the middle of the strip and the mirror body stands
+  /* 18 November 2026, late (package FLAT: the brain must always have a down arrow, also where its place is
+   * covered). With the flat view your own legs lie over the middle of the strip and the mirror body stands
    * above your feet, so the pair planner (frameArrowSpots) found no free place for the brain's top and bottom tips on
    * their centre line and kept them where your body or the mirror body is (blockedIgnored). rescueTips moves each such
    * tip, alone, ALONG ITS OWN SIDE of the frame to the nearest place that is free (not covered by your body, not over a
    * motor area or the mirror body, inside the usable view, clear of the other tips and the avoided boxes), trying both
    * ways in RESCUE_TIP.stepPx steps; a tip with no free place keeps its planned place and is drawn in front (the tips
-   * never test depth) and keeps its click (stepArrowVisibility). The pair rule (Message 31) gives way here because a
+   * never test depth) and keeps its click (stepArrowVisibility). The pair rule gives way here because a
    * reachable arrow matters more than a symmetric one. */
   const RESCUE_TIP = Object.freeze({ stepPx: 8, maxSteps: 90, outPx: Object.freeze([0, 20, 40]) });
   function rescueTips(set, plan, { cam, centre, sizePx, blocked, looseBlocked = null, bounds, avoid = [] }) {
@@ -14557,8 +14555,8 @@ export function createScene({
             if (k >= 2) occ.add(d);
           }
           if (occ.size) vis.occluded = [...occ];
-          // 18 November 2026, late (package FLAT; the owner: "make sure that even if it's not visible, there's still a
-          // down arrow for the brain"): an arrow that exists is always reachable. A tip your own body is in front of is
+          // 18 November 2026, late (package FLAT: the brain must always have a down arrow, also where its place is
+          // covered): an arrow that exists is always reachable. A tip your own body is in front of is
           // no longer hidden: the tips are drawn over everything (their material does not test depth) and keep their
           // click. Where a free place exists the plan already put the tip there (rescueTips); this is the fallback.
           if (occ.size) { vis.coveredShown = [...occ]; occ.clear(); }
@@ -14602,7 +14600,7 @@ export function createScene({
       const w = T.w || Math.min(260, 7.2 * T.el.textContent.length + 18), h = ARROW_CAPTION_H;
       // just past the arrow's outer end, along its compass direction
       const xMax = Math.max(4, cssW - reserveRight - w - 4), yMax = Math.max(topPx, cssH - reserveBottom - h - 4);
-      // R558 (Message 7): never on top of ANY shown tip (the two sets' tips can be near each other), its own first.
+      // R558: never on top of ANY shown tip (the two sets' tips can be near each other), its own first.
       const tipBoxes = [box];
       for (const st of [arrowSets.brain, arrowSets.mirror]) if (st.shown) for (const dd of ARROW_DIRS) { const b2 = st.boxes[dd]; if (b2 && b2 !== box) tipBoxes.push(b2); }
       // R558 (issue hunt 2, portrait third person: "Slide the mirror body away from you" covered the "Right arm" label):
@@ -14872,7 +14870,7 @@ export function createScene({
     }
     if (!(envelope.minCameraDepthM >= camera.near)) fail('scene_input', 'bounded strict current mirror near-plane check failed');
     return { status: 'current-pose-near-checked', movementWorldM: mirror.worldCentre.map((x, i) => x - before[i]), worldCentreM: mirror.worldCentre.slice(), envelope,
-      scope: 'Object translation only before render; no active-camera switch. Released placement never silently moved. Refusal is a failed/unresolved ordinary pose, not working R22 acceptance.' };
+      scope: 'Object translation only before render; no active-camera switch. Released placement never silently moved. Refusal is a failed/unresolved ordinary pose, the placement check has not passed.' };
   }
 
   /** The player's posed body as world points (the 8 box corners of every body mesh in its posed place, head included,
@@ -15001,7 +14999,7 @@ export function createScene({
       const ex = from ? { foremostM: from.drawnForemostM, foremostPoint: from.foremostPoint, meshesRead: 0, vertices: 0 }
         : drawnBodyExtremes('own', eye, [f[0], 0, f[2]], 0.05, { fore: true, low: false, high: false });
       if (recordStart) mirror.start = { body: mirror.body, eye: eye.slice(), drawnForemostM: ex.foremostM, foremostPoint: ex.foremostPoint };
-      // R558 (Message 12: your body and the mirror body never touch): the plane stands in front of the farthest point your
+      // R558 (your body and the mirror body never touch): the plane stands in front of the farthest point your
       // body can ever REACH with every joint in range (setMirrorReach, measured by the app: the legs with the toes pointed,
       // the hands), not only of the start pose, so no reachable pose ever meets its own reflection.
       const drawnF = Number.isFinite(ex.foremostM) ? ex.foremostM : null, reachF = Number.isFinite(mirror.reachForemostM) ? mirror.reachForemostM : null;
@@ -15024,7 +15022,7 @@ export function createScene({
       else if (mirror.state) T = NsMirror.mirrorTransform(Object.freeze({ ...mirror.state, placement: mirrorPlacementNow(), orbit: Object.freeze({ yaw: mirror.orbit.yaw, pitch: mirror.orbit.pitch, push: mirror.orbit.push, roll: mirror.orbit.roll || 0 }), viewAwayM: mirror.viewAwayM, viewOutside: mirror.viewOutside || 0 }));
     } catch (err) { mirror.error = String((err && err.message) || err); T = null; }
     if (!T || !T.matrix || T.matrix.length !== 16) return false;
-    // R558 (Message 12): the stop-at-contact correction (setMirrorCorrection) rides on top of the placement.
+    // R558: the stop-at-contact correction (setMirrorCorrection) rides on top of the placement.
     mirror.pipelineMatrix = Array.from(T.matrix);
     mirror.pipelineCarryCentre = T.carryCentre ? Array.from(T.carryCentre) : Array.from(T.centre);
     const C = mirror.correction || null;
@@ -15170,8 +15168,8 @@ export function createScene({
       scale: T ? T.scale : null, centre: T ? T.centre.map(v => Math.round(v * 1000) / 1000) : null, determinant: T ? T.det : null,
       matrix: T ? T.matrix.slice() : null,
       reflection: Pl && Pl.plane ? { rule: Pl.rule, normal: Pl.plane.normal.slice(), offsetM: Pl.plane.offsetM, eyeM: Pl.plane.eyeM.slice(), distanceM: Pl.plane.distanceM, foremostM: Pl.plane.foremostM, boxForemostM: Pl.plane.boxForemostM, clearanceM: Pl.plane.clearanceM,
-        drawnForemostM: mirror.measured && Number.isFinite(mirror.measured.drawnForemostM) ? mirror.measured.drawnForemostM : null, reachForemostM: Number.isFinite(mirror.reachForemostM) ? mirror.reachForemostM : null, // R558 (Message 12)
-        reach: Pl.reach ? { centreM: Pl.reach.centre.slice(), radiusM: Pl.reach.radiusM } : null, // R558 (Message 45): the reach sphere a turned body stands back for
+        drawnForemostM: mirror.measured && Number.isFinite(mirror.measured.drawnForemostM) ? mirror.measured.drawnForemostM : null, reachForemostM: Number.isFinite(mirror.reachForemostM) ? mirror.reachForemostM : null, // R558
+        reach: Pl.reach ? { centreM: Pl.reach.centre.slice(), radiusM: Pl.reach.radiusM } : null, // R558: the reach sphere a turned body stands back for
         pureMatrix: Pl.matrix.slice(), atRest: rest, restMaxDiff: rest ? restDiff : null, tolerance: NsMirror.MIRROR_REFLECTION.matrixTolerance, planeSerial: mirror.planeSerial, measured: mirror.measured } : null,
       body: mirror.body ? { heightM: Math.round(mirror.body.height * 1000) / 1000, radiusM: Math.round(mirror.body.radius * 1000) / 1000, points: mirror.body.count } : null,
       lodCellMm: mirror.lod || 0, detailPxPerMm: Number.isFinite(mirrorDetailPx) ? Math.round(mirrorDetailPx * 1000) / 1000 : null, lodPending: mirrorLodPending, lodBuildMs: Number.isFinite(mirror.lodBuildMs) ? Math.round(mirror.lodBuildMs) : 0, behindGlass: { applied: behindGlass.applied, amount: behindGlass.amount, brainNearM: behindGlass.nearM }, onScreen: null, check: null };
@@ -15206,7 +15204,7 @@ export function createScene({
     }
     return out;
   }
-  /** R5-camera (round5/R5-camera-NOTES.md 4.3): keep-out spheres [{ centre: [x, y, z], radius }] (world m) of your body
+  /** R5-camera: keep-out spheres [{ centre: [x, y, z], radius }] (world m) of your body
    * for the third-person boom (ns-camera cameraPose opts.avoid): one per body mesh (head and face IN PLACE: body frame x
    * mesh matrix), one per arm bone and one per arm muscle (from its CPU-skinned points). Cached until the body pose, the
    * arm pose, the body frame or the look changes. */
@@ -15287,8 +15285,8 @@ export function createScene({
       behindBrain: covered && !(Number.isFinite(cameraRange.brainNearM) && hits[0].distance < cameraRange.brainNearM) };
   }
 
-  /** R558 (user Messages 33 and 34: "You should be able to grasp-move items even if they are behind another item." ...
-   * "Same for the other controls of course."): everything a ray through CSS point (x, y) meets, nearest first, as the
+  /** R558 (an item that lies behind another item can still be grasp-moved, and every other control reaches it as
+   * well): everything a ray through CSS point (x, y) meets, nearest first, as the
    * controls see it. { layers, mirror } or null:
    *  - layers: [{ item: 'brain', kind: 'area' (a motor area: regionId) | 'glass' (the clear glass) | 'outline' (inside
    *    the brain's drawn outline where the ray meets no brain surface, a concavity; the old conservative input blocker),
@@ -15360,7 +15358,7 @@ export function createScene({
    * { origin: [x, y, z], dir: [x, y, z] (unit) } or null. The same ray controlLayersAt picks along, so that with a free
    * pointer the look's own classifier can be asked about what is drawn under the pointer. */
   const aimRayPoint = new THREE.Vector3(), aimRayDir = new THREE.Vector3();
-  /** 27 November 2026 (READMOVE; a check of the places: cut once on the start view's picture, after a turn of the brain
+  /** 27 November 2026 (section 219; a check of the places: cut once on the start view's picture, after a turn of the brain
    * whole places left the picture or came out as slivers). The places fitted to the view (ns-brain VIEW_PLACES): once
    * the brain's view has stood still for PLACE_FIT.settleFrames drawn frames after a change (the brain turned, rolled or
    * carried, the other view, a new window size; in your own view not the look alone, which would cut them again under a
@@ -15526,7 +15524,7 @@ export function createScene({
     placeFit.done = key;
     fitPlacesNow(key, { keep: same, why, card: cardFit });
   }
-  /** QA (27 November 2026, READMOVE, VIEW_PLACES): the last fit ({ serial, ms, cells, areas, kept, labels, size, key }) and
+  /** QA (27 November 2026, section 219, VIEW_PLACES): the last fit ({ serial, ms, cells, areas, kept, labels, size, key }) and
    * the matrix it was made with (source mm to clip space, column-major), the label boxes left out, and the places; `kept`
    * (28 November 2026): how often moved labels left the places as they were. 1 December 2026 (PLACES_STAY): the last
    * fit's `why` (['view'], or what lasting differed: 'reading', 'tutorial', 'limb') and `stay`: the lasting things now. */
@@ -15545,7 +15543,7 @@ export function createScene({
     aimRayDir.normalize();
     return { origin: [camera.position.x, camera.position.y, camera.position.z], dir: [aimRayDir.x, aimRayDir.y, aimRayDir.z] };
   }
-  /** QA (27 November 2026, READMOVE): the left-arm dots as drawn now: [{ actionId, x, y (CSS px of the dot's centre),
+  /** QA (27 November 2026, section 219): the left-arm dots as drawn now: [{ actionId, x, y (CSS px of the dot's centre),
    * shown }]. */
   function leftArmDotsPx() {
     if (!(cssW > 0 && cssH > 0)) return null;
@@ -15640,12 +15638,12 @@ export function createScene({
     return { layers, mirror: mirrorInfo };
   }
 
-  /** R558 (genuine note R31: "if we tap on the body, on any muscles, those muscles will activate"): the nearest body
+  /** R558 (a tap on a muscle of the body activates that muscle): the nearest body
    * part seen along a ray through CSS point (x, y), on your own body (trunk, legs, right arm, the in-place head seen
    * from behind, the left arm) or on the mirror body: the first body entry of controlLayersAt. The brain's CLEAR GLASS is
    * see-through (a body part behind it is what you see); null when nothing is hit or a MOTOR AREA of the brain is nearer
    * along the same ray (a click on a motor area belongs to that area). Returns { ...rec, distance } (controlLayersAt).
-   * R558 (Messages 33 and 34): the controls now read controlLayersAt themselves (what is seen, or the item behind it);
+   * R558: the controls now read controlLayersAt themselves (what is seen, or the item behind it);
    * this is the same answer as before for what is seen. */
   function muscleAt(x, y) {
     const L = controlLayersAt(x, y);
@@ -15658,8 +15656,8 @@ export function createScene({
   }
 
   /** R22 normal crosshair pick: { target: 'brain' | 'mirror' | null, blocked, pointWorldM?, centreWorldM?, radiusM?,
-   * mirrorEnvelope, source }. Compass arrows block (an arrow tip under the point is an arrow press). R558 (Messages 33
-   * and 34): the brain's clear glass no longer blocks the mirror body behind it: the nearest of the two that is SEEN wins
+   * mirrorEnvelope, source }. Compass arrows block (an arrow tip under the point is an arrow press). R558: the
+   * brain's clear glass no longer blocks the mirror body behind it: the nearest of the two that is SEEN wins
    * (a motor area is seen; clear glass is seen only when nothing of the mirror body lies behind it); your own body is not
    * an item here (ns-app controlTargets handles it). */
   function graspTargetAt(x, y) {
@@ -15680,9 +15678,9 @@ export function createScene({
     return { target: null, blocked: null, mirrorEnvelope: env };
   }
 
-  /* ---- R558 (user Message 12): the three items as sets of spheres (ns-collide) -------------------------------------- */
-  // "Ensure that your body, the brain and the mirror do not touch or collide ... they can be moved to and around each
-  // other but not through." Each drawn mesh gets a sphere table once (cached by geometry). A body mesh whose vertices
+  /* ---- R558: the three items as sets of spheres (ns-collide) -------------------------------------------------------- */
+  // The brain, your body and the mirror body never touch or pass through one another; each can be moved up to and
+  // round the others. Each drawn mesh gets a sphere table once (cached by geometry). A body mesh whose vertices
   // are rewritten afterwards (the look, the arm, the Body Worlds lift) gets a lazy table: see collideLazyTable.
   // collisionItems() gives the three items with the
   // world matrices as drawn now; the app decides what may move (it only reads). Your own body: every body mesh where it
@@ -15850,7 +15848,7 @@ export function createScene({
       brain: brainGroup.visible && brainTransformSet && brainEntries.length ? NsCollide.item(brainEntries) : null,
       bodyFrame: Float64Array.from(bodyGroup.matrixWorld.elements), mirrorMatrix: Float64Array.from(mm), brainMatrix: Float64Array.from(bm),
       mirrorCentre: mirror.transform && mirror.transform.centre ? mirror.transform.centre.slice() : null,
-      // R558 (Message 12): the brain as a solid (ns-collide insideSolid with brainMatrix's inverse: the glass meshes sit
+      // R558: the brain as a solid (ns-collide insideSolid with brainMatrix's inverse: the glass meshes sit
       // at the brain group's own matrix, identity below it).
       brainSolid: brainGroup.visible && brainTransformSet ? brainSolid : null
     });
@@ -15864,10 +15862,10 @@ export function createScene({
   function collisionStats() {
     return { pass: collidePass, lazyMade: collideLazyMade, lazyBuilt: collideLazyBuilt, lateBuilds: collideLate, mirrorBuilds: collideMirrorBuilds };
   }
-  /** R558 (Message 12): how far in front of the eye (metres, along the body's forward axis) your body can ever reach (the
+  /** R558: how far in front of the eye (metres, along the body's forward axis) your body can ever reach (the
    * app measures it over the joint ranges). The mirror plane is set in front of it; when it arrives after the plane was
    * set and the mirror body is still untouched, the plane is set again at once (the start picture, before any input).
-   * `sphere` (optional, R558 Message 45): { centre (world m), radiusM }, everything your left hand can reach; it is
+   * `sphere` (optional, R558): { centre (world m), radiusM }, everything your left hand can reach; it is
    * kept on the placement so a turned or tilted mirror body stands back for its mirror image (ns-mirror
    * MIRROR_ORBIT.reachClear). It never moves the plane. */
   function setMirrorReach(m, sphere = null) {
@@ -15881,7 +15879,7 @@ export function createScene({
     if ((nearer || noSphere) && Pl && mirrorAtRest()) setMirrorPlane(MIRROR_RESET.keepStart && mirror.start ? mirror.start : null);
     return mirror.placement && mirror.placement.plane ? { distanceM: mirror.placement.plane.distanceM, foremostM: mirror.placement.plane.foremostM } : null;
   }
-  /** R558 (Message 12): the mirror body's matrices: drawn (what is shown), pipeline (the placement, turn and carry before
+  /** R558: the mirror body's matrices: drawn (what is shown), pipeline (the placement, turn and carry before
    * the stop-at-contact correction), correction (null = none), the drawn centre and the pipeline's carried centre (the
    * point the carry places; the app folds a held-back move into it). */
   function mirrorMatrices() {
@@ -15889,7 +15887,7 @@ export function createScene({
       correction: mirror.correction ? Float64Array.from(mirror.correction) : null, centre: mirror.transform && mirror.transform.centre ? mirror.transform.centre.slice() : null,
       pipelineCarryCentre: mirror.pipelineCarryCentre ? mirror.pipelineCarryCentre.slice() : null };
   }
-  /** R558 (Message 12): a rigid world correction applied on top of the mirror body's placement, so a move that would
+  /** R558: a rigid world correction applied on top of the mirror body's placement, so a move that would
    * pass through your body or the brain stops at contact (the app computes it; null removes it). Re-applies at once. */
   function setMirrorCorrection(m) {
     if (m !== null && !(m && m.length === 16 && Array.prototype.every.call(m, Number.isFinite))) fail('scene_input', 'setMirrorCorrection needs a finite 4x4 matrix or null');
@@ -15910,7 +15908,7 @@ export function createScene({
     assignMuscleAreas(glowState.links);
     return glowState.links.length;
   }
-  /** R558 (Message 2): which area's colour each driven muscle shows. Rule (ns-colors strongestArea): the STRONGER drive
+  /** R558: which area's colour each driven muscle shows. Rule (ns-colors strongestArea): the STRONGER drive
    * wins, score = the link's level x the muscle's weight in it; ties keep the earlier link (map order). A muscle keeps
    * its last area after the links end, so its glow fades out in the same colour. A change of area re-shades the muscle
    * at once on all three bodies (the drives were applied earlier in the frame). A muscle that no hint names any more
@@ -16223,7 +16221,7 @@ export function createScene({
     return reached;
   }
   /* ---- 19 November 2026: the chosen limb lit whole for a moment (ns-app LIMB_KEYS) -------------------------------- */
-  // The owner: "let's have the whole limb highlight when we're switching between them, just so it's obvious". Drawn
+  // The whole limb lights up for a moment when the choice moves to it, so that the change is plain to see. Drawn
   // with the light beams' own strips (no new pass): one soft band of light along the limb, root to bend to end, on your
   // body and on the mirror body, in LIMB_FLASH.colour. A mark of the game's controls; it says nothing about activity.
   const limbFlashState = { limb: null, level: 0, ptsMm: null };
@@ -16384,7 +16382,7 @@ export function createScene({
     // The age of each lit area's line (from the frame it lit); an area that goes dark forgets it.
     for (const id of [...glowState.lineStart.keys()]) if (!byArea.has(id)) glowState.lineStart.delete(id);
     for (const id of byArea.keys()) if (!glowState.lineStart.has(id)) glowState.lineStart.set(id, now);
-    // R558 (Message 48): the same line to the mirror body, when it is shown (group matrices only; the twins share the
+    // R558: the same line to the mirror body, when it is shown (group matrices only; the twins share the
     // pose matrix of their own-body mesh).
     const mirrorOn = GLOW_LINK.mirror === true && byArea.size > 0 && mirrorRoot.visible && mirror.transform !== null;
     if (mirrorOn) { mirrorRoot.updateWorldMatrix(true, false); mirrorBodyGroup.updateWorldMatrix(false, false); mirrorArmGroup.updateWorldMatrix(false, false); }
@@ -16450,10 +16448,10 @@ export function createScene({
       // No line to a muscle group right at the camera (your own neck or face seen from the eyes): it would be a long
       // streak across the view toward the eye, not a pointer to the muscles.
       const b = best ? [best.x / best.w, best.y / best.w, best.z / best.w] : null;
-      // R558 (Messages 48 and 56): ONE line per lit area. It goes to the mirror body when that body is shown (the
-      // whole body is in view there, so the line reads as "this strip part drives that muscle group"); the line to
-      // your own body is drawn only when there is no mirror body (GLOW_LINK.own 'no-mirror'): from the eyes it was a
-      // long streak toward the bottom of the screen.
+      // R558: ONE line per lit area. It goes to the mirror body when that body is shown (the whole body is in view
+      // there, so the line shows which muscle group a part of the strip drives); the line to your own body is drawn
+      // only when there is no mirror body (GLOW_LINK.own 'no-mirror'): from the eyes it was a long streak toward the
+      // bottom of the screen.
       const toMirror = mirrorOn && bestM;
       if (toMirror) emitRibbon(glowMirror, a, [bestM.mx / bestM.mw, bestM.my / bestM.mw, bestM.mz / bestM.mw], lv, areaPhase, env * GLOW_LINK.mirrorAlpha, regionId);
       const ownOn = GLOW_LINK.own === true || (GLOW_LINK.own === 'no-mirror' && !toMirror);
@@ -16474,10 +16472,10 @@ export function createScene({
     const flag = glowOwn.n + glowMirror.n + beamOwn.n + beamMirror.n > 0 ? 'on' : 'off';
     if (flag !== glowFlag) { glowFlag = flag; try { if (doc && doc.documentElement && doc.documentElement.dataset) doc.documentElement.dataset.nsGlow = flag; } catch { /* a flag only */ } }
     // 19 November 2026 (BRAIN_PICK_TINT): the whole brain takes a faint light of the picked area's colour, eased.
-    // 21 November 2026 (the owner, Message 177: "whatever color area is being picked"): the tint follows the LOOK: the
-    // area the look rests on gives it for as long as the look stays (BRAIN_PICK_TINT.look), a lit area during its
-    // contraction as before. It followed only the strongest link that draws a line, and since the look's own link
-    // went (section 184) that was the 0.4 s of a contraction, hardly eased in before it eased out.
+    // 21 November 2026: the tint follows the LOOK: the area the look rests on gives it for as long as the look stays
+    // (BRAIN_PICK_TINT.look), a lit area during its contraction as before. It followed only the strongest link that
+    // draws a line, and since the look's own link went (section 184) that was the 0.4 s of a contraction, hardly eased
+    // in before it eased out.
     {
       const pw = pickTintWant(topRegion, topLevel, hoveredRegionId, BRAIN_PICK_TINT.look, pickWantScratch), pickId = pw.id;
       const pickRec = pickId ? regionById.get(pickId) : null, rcT = pickId ? areaRecord(pickId) : null;
@@ -16501,10 +16499,10 @@ export function createScene({
       lineMode: GLOW_LINK.mode, beams: LIGHT_BEAM.on ? { own: beamOwn.n, mirror: beamMirror.n, last: glowState.beamLast || null, keyHidden: glowState.keyHidden || 0 } : null,
       // (20 November 2026, evening) the control marks asked for now (PART_GLOW: { 'limb:part': level }), for checks
       partGlows: { ...partGlow.want },
-      // R558 (Message 22): the power-up charge (patch state, materials, starts taken, clock).
+      // R558: the power-up charge (patch state, materials, starts taken, clock).
       powerUp: { shader: powerUp.applied, materials: powerUp.materials, starts: powerUp.starts, settledStarts: powerUp.settledStarts, recharges: powerUp.recharges, clockS: Math.round(powerUpClock.value.x * 1000) / 1000, lastStartS: powerUp.lastStart === null ? null : Math.round(powerUp.lastStart * 1000) / 1000, lastStartArea: powerUp.lastStartArea, reduced: powerUpClock.value.y > 0.5 },
-      // R558 (Message 18): the muscle look (patch state, tendon meshes written, tone assignment summary).
-      // R558 (Messages 25 to 30): the comic look (patch state, materials, meshes with an ink frame, ink on) and the
+      // R558: the muscle look (patch state, tendon meshes written, tone assignment summary).
+      // R558: the comic look (patch state, materials, meshes with an ink frame, ink on) and the
       // phalanges drawn from their rounded display copy.
       comic: { shader: comic.applied, materials: comic.materials, hatchMeshes: comic.hatchMeshes, inkOn: comic.inkOn, boneTips: boneTips.meshes, hdr: hdr.state() },
       muscleLook: { shader: muscleLook.applied, materials: muscleLook.materials, tendonMeshes: muscleLook.tendonMeshes || 0, digitTendons: muscleLook.digitTendons || 0, digitTendonBody: muscleLook.digitTendonBody || 0, tendonMs: Math.round(muscleLook.tendonMs || 0),
@@ -16513,13 +16511,13 @@ export function createScene({
   }
 
   /** Per-frame DOM overlay: orbit arrows, region group labels, face label / inset frame. Style writes only on change. */
-  /* 18 November 2026 (SMALL, audit S21; the owner, Note 31: "There are clear issues with the symmetry of button placement
-   * in some places. ... Fix this across the board."): a twin label's anchor is the mean of its own group's anchor and its
-   * twin's, mirrored, so that seen straight on the pair mirrors about the strip's middle. Once the brain is turned (or
-   * seen from the side) that mirrored point can lie off the group's own area, and its label hung beside the brain over
-   * no area. So as the eye moves off the brain's midline plane (LABEL_TURN: its sideways share of the eye's distance from
-   * the brain's centre) the anchor slides to the group's own anchor, and a label whose anchor faces away from the eye
-   * (outward = from the brain's centre) is not shown. Scratch objects are made once; nothing is allocated per frame. */
+  /* 18 November 2026 (SMALL, audit S21; button placement is to be symmetric everywhere): a twin label's anchor is the
+   * mean of its own group's anchor and its twin's, mirrored, so that seen straight on the pair mirrors about the strip's
+   * middle. Once the brain is turned (or seen from the side) that mirrored point can lie off the group's own area, and
+   * its label hung beside the brain over no area. So as the eye moves off the brain's midline plane (LABEL_TURN: its
+   * sideways share of the eye's distance from the brain's centre) the anchor slides to the group's own anchor, and a
+   * label whose anchor faces away from the eye (outward = from the brain's centre) is not shown. Scratch objects are
+   * made once; nothing is allocated per frame. */
   const LABEL_TURN = Object.freeze({ fromShare: 0.08, toShare: 0.25 });
   let labelTurnScratch = null;
   function labelTurnStep(mw) {
@@ -16577,7 +16575,7 @@ export function createScene({
     }
     if (tipZoneHeld && nowMs() >= tipZoneUntil) { tipZoneHeld = false; hudDirty = true; hudReadIn = 0; } // (the gone tip's hold ended)
     if (emapRootChanged()) { hudDirty = true; hudReadIn = 0; overlayDirty = true; } // (UI4: the map card came or went)
-    if (labelEls.length && labelBodyStale()) overlayDirty = true; // (READMOVE: the bodies moved since the labels' boxes were made)
+    if (labelEls.length && labelBodyStale()) overlayDirty = true; // (section 219: the bodies moved since the labels' boxes were made)
     if (hudMo ? !overlayDirty && !hudDirty : !overlayDirty && hudReadIn > 0) { if (!hudMo) hudReadIn--; return; }
     overlayDirty = false;
     const reserve = infoPanelRect({ width: cssW, height: cssH });
@@ -16682,7 +16680,7 @@ export function createScene({
         }
         return pos;
       };
-      // 27 November 2026 (READMOVE, labelsKeptStill): in the same view (the anchors, the label sizes and the window as
+      // 27 November 2026 (section 219, labelsKeptStill): in the same view (the anchors, the label sizes and the window as
       // they were), a label moves after a pose change only when a body part now covers it, or when it had been pushed
       // aside and its own place is free again. `still`: the places had the bodies stayed as they were when the labels
       // were last laid out freely. A new view lays them out afresh.
@@ -16692,7 +16690,7 @@ export function createScene({
       // its place. Only a free layout sets them now.)
       const view = `${cssW}x${cssH}|${topPx}|${maxShown}|${items.map(it => `${Number.isFinite(it.x) ? Math.round(it.x * 2) : '-'},${Number.isFinite(it.y) ? Math.round(it.y * 2) : '-'},${it.w},${it.h}`).join(';')}`;
       let pos;
-      // (28 November 2026, READMOVE, PLACE_FIT: where the labels would stand laid out freely with the bodies and every other
+      // (28 November 2026, section 219, PLACE_FIT: where the labels would stand laid out freely with the bodies and every other
       // obstacle as they are now: the places are fitted again for moved labels only when this or the bodies differ from
       // those of the last fit, stepPlaceFit)
       const freeKey = q => `${view}#${q.map((r, i) => (r && r.shown ? `${i}:${Math.round(r.x / 4)},${Math.round(r.y / 4)}` : '')).join(';')}`;
@@ -16804,8 +16802,8 @@ export function createScene({
       if (typeof renderer.setDrawingBufferSize === 'function') renderer.setDrawingBufferSize(width, height, pr);
       else { renderer.setPixelRatio(pr); renderer.setSize(width, height, false); }
     }
-    if (!renderer.isCanvasSceneRenderer) outline.setSize(width, height, pr); // R558 (Message 20): the ID target follows the drawing buffer (no-op when unchanged)
-    if (!renderer.isCanvasSceneRenderer) { const b = typeof renderer.getDrawingBufferSize === 'function' ? renderer.getDrawingBufferSize(hdrSize) : null; hdr.setSize(b ? b.x : width * pr, b ? b.y : height * pr); } // R558 (Message 25)
+    if (!renderer.isCanvasSceneRenderer) outline.setSize(width, height, pr); // R558: the ID target follows the drawing buffer (no-op when unchanged)
+    if (!renderer.isCanvasSceneRenderer) { const b = typeof renderer.getDrawingBufferSize === 'function' ? renderer.getDrawingBufferSize(hdrSize) : null; hdr.setSize(b ? b.x : width * pr, b ? b.y : height * pr); } // R558
     const w = armWinUniform.value;
     w[0] = (width * pr) / 2; w[1] = (height * pr) / 2; w[2] = ARM_SEE.radiusFrac * Math.min(width, height) * pr; w[3] = ARM_SEE.edge;
     cssPr = pr;
@@ -16847,11 +16845,11 @@ export function createScene({
       if (glassAll.xray) glassAll.xray.visible = !L.lite;
     }
     const lodKey = L.lod ? `${L.lod.glassMm}/${L.lod.bodyMm}/${L.lod.armMm || 0}` : '';
-    // R558 (Messages 24, 29): the bodies' ink (striation, hatching, stipple) is drawn at every level without a lod
+    // R558: the bodies' ink (striation, hatching, stipple) is drawn at every level without a lod
     // (BODY_CEL; the bands, rim and highlight shapes stay at every level).
     comic.inkOn = !L.lod;
     comicUniforms.nsInkLine.value.w = comic.inkOn ? 1 : 0;
-    // R558 (Message 25): the HDR bloom at the full level (HDR_BLOOM.levels), one blur level fewer at the 0.75 / 0.5 render
+    // R558: the HDR bloom at the full level (HDR_BLOOM.levels), one blur level fewer at the 0.75 / 0.5 render
     // scales, off from the lite / lod levels; the muscle peaks are boosted only while it is on.
     const hdrLevels = qState.level >= HDR_BLOOM.offFromLevel ? 0 : qState.level === 0 ? HDR_BLOOM.levels : HDR_BLOOM.levels - 1;
     if (!renderer.isCanvasSceneRenderer) hdr.setLevel(hdrLevels);
@@ -16936,7 +16934,7 @@ export function createScene({
     }
     const sulc = geo.attributes.nsSulc ? geo.attributes.nsSulc.array : null;
     const near = geo.attributes.nsNear ? geo.attributes.nsNear.array : null; // R558: glass clearing (GLASS_CLEAR)
-    const tend = geo.attributes.nsTendon ? geo.attributes.nsTendon.array : null; // R558 (Message 18): muscle tendon ends
+    const tend = geo.attributes.nsTendon ? geo.attributes.nsTendon.array : null; // R558: muscle tendon ends
     const carry = sulc || near || tend ? { ...(sulc ? { nsSulc: sulc } : {}), ...(near ? { nsNear: near } : {}), ...(tend ? { nsTendon: tend } : {}) } : null;
     const d = clusterDecimate(pos.array, idx.array, cell, carry);
     lod = keep(indexedGeometry(d.positions, d.indices));
@@ -17171,7 +17169,7 @@ export function createScene({
     if (lost || disposed) return;
     renderSerial++; // (22 November 2026, ARROW_REPLAN.spreadFrames / hudReadLag: frames counted by drawing)
     const now = nowMs();
-    powerUpClock.value.x = (now - powerUpEpoch) / 1000; // R558 (Message 22): the power-up clock (one uniform write)
+    powerUpClock.value.x = (now - powerUpEpoch) / 1000; // R558: the power-up clock (one uniform write)
     powerUpClock.value.z = cssH > 0 ? 1 / cssH : 0; // 18 November (MAP): CSS px -> view size, for the shudder
     const notLive = Boolean(opts && opts.live === false);
     const dtMs = lastRenderAt === null ? 0 : now - lastRenderAt; // eases (held cue, ghosts): every drawn frame
@@ -17247,7 +17245,7 @@ export function createScene({
     const tOverlay = nowMs();
     updateFaceLayer();
     layoutOverlay();
-    stepPlaceFit(); // (27 November 2026, READMOVE: the places fitted to the view, after the labels are laid out)
+    stepPlaceFit(); // (27 November 2026, section 219: the places fitted to the view, after the labels are laid out)
     lastArrowsMs = tOverlay - tArrows; lastOverlayMs = nowMs() - tOverlay;
     // R558 (FIRST_PERSON_BODY): the eye point in view space and how much of the rule applies this frame.
     updateFirstPersonBody();
@@ -17348,9 +17346,9 @@ export function createScene({
     checkCameraProjectionPlan();
     applyCollar(!camState.headInPlace); // 19 November 2026 (EYE_COLLAR): the clean end at the collar while your own head is not drawn
     applyOrgans(); // 20 November 2026 (ORGANS): the organs' pose (when the trunk moved) and the heart's swell
-    // R558 (Message 20): the outline ID pass of this frame's body meshes (the composite in `scene` reads it). The soft
+    // R558: the outline ID pass of this frame's body meshes (the composite in `scene` reads it). The soft
     // depth shading (ns-outline OUTLINE_AO) is drawn only at the full quality level; the lines at every level.
-    // R558 BB (Message 28): the lines' supersampling follows the quality level too (ns-outline OUTLINE_AA).
+    // R558 BB: the lines' supersampling follows the quality level too (ns-outline OUTLINE_AA).
     outline.setOcclusion(qState.level === 0 && !(BODY_STYLE === 'raw' && RAW_OUTLINE.occlusion === false)); // (none on the raw look's bodies)
     if (!renderer.isCanvasSceneRenderer) outline.setQuality(qState.level);
     // R558 (performance, P3): the scene's world matrices are brought up to date ONCE for the frame, here, instead of by
@@ -17365,7 +17363,7 @@ export function createScene({
       if (!renderer.isCanvasSceneRenderer && !SIMPLE_LOOK) outline.render(scene, camera);
       if (!renderer.isCanvasSceneRenderer && !SIMPLE_LOOK) ghost.frame(); // 18 November 2026 (SEE): the ghost composite follows the outline; which limbs are locked away
       lastOutlineMs = nowMs() - outlineAt;
-      // R558 (Message 25): into the HDR target when it is on (createHdrBloom), then bloom and composite to the canvas.
+      // R558: into the HDR target when it is on (createHdrBloom), then bloom and composite to the canvas.
       hdrOn = !renderer.isCanvasSceneRenderer && hdr.begin();
       stripCut.on = !renderer.isCanvasSceneRenderer && stripCut.supported && (hdrOn || stripCut.canvasStencil); // 17 November: the strip cuts the brain surface (STRIP_CUT)
       glassClearUniform.value = stripCut.on ? 0 : GLASS_CLEAR.clear;
@@ -17569,14 +17567,14 @@ export function createScene({
     // U2b-scene (ns-app SCENE_HOOKS)
     setBrainTransform,
     updateRegions,
-    setSettledRegions, // R558 (Message 22)
+    setSettledRegions, // R558
     setBrainLiveHeld, // 18 November (ns-brain-live): the hand area of a Space grip while it holds
     contactFlash: (points, opts) => contactFx.flash(points, opts), // 18 November 2026 (package CONTACT): a contact's mark
     contactKick, // 18 November 2026 (package CONTACT): a touch gives the living brain's tissue a push
     contactFxState: () => contactFx.state(),
     setBrainVessels, // 18 November (package VESSELS): the cerebral arteries, veins and sinuses
     setBodyVessels, // 18 November (package VESSELS): the vessels of the limbs on both bodies
-    setRegionHints, // R558 (Message 6)
+    setRegionHints, // R558
     regionHintState,
     brainOrientationAnchors,
     setInfo,
@@ -17606,7 +17604,7 @@ export function createScene({
     guideCueKeepOut, // (24 November 2026, UI5: what the tutorial cue's words keep clear of)
     qualityState,
     setBrainDistanceScale,
-    // R5-scene (round 5: D16 arrows, D17 glow, D18 third person, D19 mirror body; round5/R5-scene-NOTES.md)
+    // R5-scene (round 5: D16 arrows, D17 glow, D18 third person, D19 mirror body)
     pickArrows,
     setArrowHover, setKeyboardAreaTip,
     arrowsState,
@@ -17616,11 +17614,11 @@ export function createScene({
     setCameraPose, releaseCameraProjectionPlan, abandonCameraProjectionPlan, muscleAt,
     cameraState,
     setMirrorView,
-    /** R5-mirror's name for it (round5/R5-mirror-NOTES.md 4.1: scene.setMirror(NM.mirrorTransform(state))). */
+    /** R5-mirror's name for it (scene.setMirror(NM.mirrorTransform(state))). */
     setMirror: setMirrorView,
     mirrorState,
     mirrorPartAt, graspTargetAt, controlLayersAt, rayAt, leftArmDotsPx, placesFitted, setPlacesStay, reconcileMirrorCarry, setHeldItem, setLimbFlash, setPartGlows,
-    collisionItems, collisionStats, mirrorMatrices, setMirrorCorrection, setMirrorReach, // R558 (Message 12): keep the three items apart
+    collisionItems, collisionStats, mirrorMatrices, setMirrorCorrection, setMirrorReach, // R558: keep the three items apart
     mirrorPlacementNow,
     bodyKeepOut,
     // R5-integrate-core (D15): the Body Worlds layer labels of the body's muscle meshes, and the lifted left arm.
@@ -17630,7 +17628,7 @@ export function createScene({
     setBodySkin, setDigitTendonSources, updateBodySkin, bodySkinPending, setBodySwell,
     setFaceMoves, setFaceShape, faceMoveState, // 20 November 2026 (FACE): face movements you can see (ns-face-move)
     setArmLayers,
-    setOutlineSegments, // R558 (Message 20)
+    setOutlineSegments, // R558
     // 18 November 2026 (SEE, ns-see): the limbs locked away ([9] by ghost code; their ghosts are filled and taken by the
     // crosshair), what Shift would take (a line round that limb), and the pass's state.
     ghostLocked: () => ghost.locked(), setGhostFocus: code => ghost.setFocus(code), ghostState: () => ghost.state(),
@@ -17705,7 +17703,7 @@ export function createScene({
       return {
         regionMode, brainTransformSet, regions: regions.length, hoveredRegionId, gazeOnRegion,
         activatedRegionIds: regions.filter(r => r.activated >= 1).map(r => r.id),
-        regionHints: regionHintState(), // R558 (Message 6)
+        regionHints: regionHintState(), // R558
         // R5-scene (D16): the brain's 3D arrows on screen (x, y: a good point to click, on the outer bend), as in round 4;
         // arrows3d has both sets (brain, mirror) with boxes, distances and materials.
         arrows: arrowsShown && arrowLayout ? Object.fromEntries(ARROW_DIRS.map(d => { const c = arrowSets.brain.clicks[d]; return [d, { x: c ? Math.round(c[0]) : null, y: c ? Math.round(c[1]) : null, clamped: false, usable: Boolean(arrowLayout[d]) }]; })) : null,
@@ -17721,7 +17719,7 @@ export function createScene({
         // last received them (viewport fractions).
         quality: qualityState(), census: lastCensus,
         ghost: ghost.state(), // 18 November 2026 (SEE): the hidden-limb pass
-        outline: outline.state(), // R558 (Message 20): the outline pass (batch size, last ID pass draw calls and CPU ms)
+        outline: outline.state(), // R558: the outline pass (batch size, last ID pass draw calls and CPU ms)
         // 18 November 2026 (performance): the left game arm skinned on the graphics card (pose tables written, processor
         // copies made for the picks and the mirror envelope, sparse copies for the glow links' ends)
         armSkin: { on: armGpu.on, ok: armGpu.ok, note: armGpu.note, tables: armGpu.tables, cpuPoses: armGpu.cpuPoses, subsetPoses: armGpu.subsetPoses, meshes: armGpu.marked.length },
@@ -17804,7 +17802,7 @@ export const HUD_DETAILS_SUMMARY = NS_TEXT.LEGEND.detailsSummary;
 /** Polish: the colour key under the activity legend (plain words, ns-text LEGEND.key rows [class, long, short]). One
  * swatch per on-brain cue, so the brain colours, the muscle colours and the activation marks are explained in one place. */
 export const HUD_LEGEND_KEY = Object.freeze(NS_TEXT.LEGEND.key.map(r => Object.freeze([r[0], r[1], r[2]])));
-/** R558 (Message 2): one chip per area colour family ([family key, words]); the chip shows the family's shades
+/** R558: one chip per area colour family ([family key, words]); the chip shows the family's shades
  * (ns-colors areaFamilySwatchCss), so the key matches the areas and the muscles. */
 export const HUD_LEGEND_FAMILIES = Object.freeze((NS_TEXT.LEGEND.families || []).map(r => Object.freeze([r[0], r[1]])));
 export const HUD_LEGEND_SHARED = NS_TEXT.LEGEND.shared;
@@ -17827,7 +17825,7 @@ export const STATUS_CARD_HOME = true;
  * (the idle card is about 20 %, a card with every transient line about 33 % at 1280x720), portraitVh (at least
  * portraitMinPx) for the full-width portrait strip (idle about 7 %, with every line about 9 % at 720x1280). Pure. */
 /* R4-integrator: on NARROW portrait screens (width <= narrowMaxPx) the strip's lines wrap more and the "Try this" guide
- * line adds two more; at 390x844 the card with the guide measured 164 px (run-R4-integrator-2-shots), over the 140 px
+ * line adds two more; at 390x844 the card with the guide measured 164 px (in a screenshot check), over the 140 px
  * plan, so the plan there is at least narrowMinPx (R4-text's proposed 185). ns-app keeps the portrait brain below this
  * planned box (brainUsableNdc), as it keeps it above the bottom band. */
 // R4-fix (review RP2): on narrow portrait screens the card no longer shows the "Looking at" line (the bottom panel
@@ -18219,7 +18217,7 @@ export function createHud(hudRoot) {
           showOrientText(k, orientText[k].shortWanted);
         }
       } else if (key === 'crosshairActive' || key === 'crosshairHold' || key === 'crosshairAway') {
-        // R558 (Message 48): crosshairHold '' | 'empty' | 'item': a ring closes round the crosshair while Space grips
+        // R558: crosshairHold '' | 'empty' | 'item': a ring closes round the crosshair while Space grips
         // (white on nothing, the accent colour while something is held).
         // 24 November 2026 (ns-app FREE_AIM, section 206): crosshairAway true while the free pointer is the aim: the mark
         // at the middle of the picture is drawn faint.
@@ -18570,7 +18568,7 @@ export function createHud(hudRoot) {
       const hs = shownHover ? ((ro && sizeOf(hover)) || [Math.min(260, 0.4 * W, 7.2 * hover.textContent.length + 12), 18]) : [0, 0];
       // R3-fix (review m1 / SL-9): the caption sits beside the crosshair in the first corner (right-below, left-below,
       // right-above, left-above) where no orbit arrow covers it (opts.arrows: viewport-fraction boxes).
-      // R558 check (Message 31): then centred below and centred above the crosshair. The mirror body's side tips sit as a
+      // R558 check: then centred below and centred above the crosshair. The mirror body's side tips sit as a
       // level pair either side of its head at the start view (both moved up off your left hand, FRAME_PAIR tieShift), so
       // every corner beside the crosshair touched one of them (measured at 1600x900: the caption 818-921 x 462-480 over
       // the right tip 896-924 x 440-500) and the caption was drawn over the tip.
@@ -18613,7 +18611,7 @@ export function createHud(hudRoot) {
     // inward steps; orientationCandidates) and the height where the first side label went, so the second tries the
     // same kind of place first, at exactly that height when it is clear there, and the pair stays level.
     let sidePairIndex = null, sidePairY = null, firstSide = null;
-    const sideHide = {}; // R558 (Message 31): this call's hidden flags of the two side labels (written as a pair below)
+    const sideHide = {}; // R558: this call's hidden flags of the two side labels (written as a pair below)
     const candIndex = key => { const d = key.indexOf('.'); return d < 0 ? 0 : Number(key.slice(d + 1)); };
     // write one label's place (A2-render R1: attribute and style writes only when the value changes, no per-frame DOM
     // invalidation) and record its box for this call (a label placed again replaces its earlier box)
@@ -18701,7 +18699,7 @@ export function createHud(hudRoot) {
       }
       const current = placed.find(c => c.key === orientPick[k]);
       const best = placed.find(free) || null;
-      // R558 (user Message 31, symmetry): the second side label takes the first one's height whenever any of its own
+      // R558 (symmetry): the second side label takes the first one's height whenever any of its own
       // places is clear there (its own x, the shared y): a level place wins over its sticky current place, so the two
       // never stay at different heights (seen: 1280x720 third person "← Your left" at y 68, "Your right →" at y 426).
       const level = side && sidePairY !== null ? cands.map(c => ({ key: c.key, ...placeOf({ x: c.p.x, y: sidePairY }) })).find(free) || null : null;
@@ -18730,7 +18728,7 @@ export function createHud(hudRoot) {
       if (!chosen && W > 0 && H > 0) { if (sideKey) sideHide[k] = true; else if (!el.hidden) el.hidden = true; continue; }
       if (!sideKey && el.hidden) el.hidden = false;
       const use = chosen || placed[0];
-      // R558 (Message 31): no level place for this second side label: the first one moves to this one's height instead
+      // R558: no level place for this second side label: the first one moves to this one's height instead
       // when one of ITS places is clear there; with neither, the two stay where they are (rare; both still shown).
       if (side && chosen && firstSide && Math.abs(use.y - sidePairY) * H > 0.5) {
         const re = firstSide.cands.map(c => ({ key: c.key, ...firstSide.placeOf({ x: c.p.x, y: use.y }) }))
@@ -18744,7 +18742,7 @@ export function createHud(hudRoot) {
       }
       commitOrient(k, el, use, chosen);
     }
-    // R558 (Message 31): the two side labels are a pair, like the region label twins: both show or neither does (seen:
+    // R558: the two side labels are a pair, like the region label twins: both show or neither does (seen:
     // portrait third person, "Right →" alone at the right edge while "← Left" had no clear place). Their hidden flags
     // are written here once per call, only when they change.
     if (W > 0 && H > 0 && (sideHide.left === true || sideHide.right === true)) {

@@ -299,7 +299,7 @@ export function placeCueWords({ x, y, ringHalfPx, ringHalfYPx = ringHalfPx, w, h
 // the brain, carry it, then release", "Drag the brain to turn it") mark the brain with a dashed ring and the word
 // "Brain". The ring stood at the brain's turning point as drawn on the screen, whatever was drawn there: at 800x600
 // and 1024x768 that is the mirror body's pelvis (the tip read "Sacrum · Space holds the mirror body", Space took the
-// mirror body and the step stayed 6/9); from outside at 1280x720 and 1600x900 its left shoulder. The ring now goes
+// mirror body, so the step stayed 6/9); from outside at 1280x720 and 1600x900 its left shoulder. The ring now goes
 // where the game's own pick says a press takes the brain: the brain's bare glass (or the inside of its outline), not a
 // motor area, not an arrow's tip, not the mirror body and not one of your limbs seen through the glass, where it can
 // with bare brain all round it, clear of the labels, the arrows, the cards and the other cue marks, and with a clear

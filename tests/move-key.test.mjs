@@ -1,15 +1,14 @@
-/** The number keys of the R558 controls (user Messages 55 and 56: easier to play; a learning tool): keys 1 to 9 ask for
+/** The number keys of the R558 controls (design aims: easier to play; a learning tool): keys 1 to 9 ask for
  * the movement with that number in the list the information card shows for a motor area.
  * Pure parts are checked here: the controls reducer (a number key queues one interface request and nothing else), the
  * list itself (ns-app infoMoves: the map's own order, numbered from 1, at most nine, with the "shown now" and "already
  * there" marks), which movement the card explains (infoRegionAction, infoChosenStep), and the activity's own answer to
- * "does this press move anything?".
- * 20 November 2026 (the owner, Message 206: "I think it's better actually if there are no permanent movements ... when
- * you tap any area of the brain, you activate any area, it will contract, then return to its previous place. But in
- * returning to its previous place, you won't see corresponding activity and muscle activation. It will just return."):
+ * whether a press moves anything.
+ * 20 November 2026 (no permanent movements: a tap on any area of the brain contracts the part, then it goes back to
+ * where it was; on the way back there is no matching activity or muscle activation, it simply returns):
  * the cases that pinned the latch are restated. Nothing is held, so a body movement is never "already there" (it was:
  * ns-actions latchView().still) and no press only brings a part back (it was: latchView().back, armOpposedLatch,
- * ns-app infoActionBack and the card's "first press brings it back"); those are gone, and the cases below say so.
+ * ns-app infoActionBack and the card's bring-back words); those are gone, and the cases below say so.
  * No scene, model, browser or native fixture; every time below is a supplied number. These cases establish queued
  * records and list contents only, never pixels, key timing or biology.
  * Run: node tests/move-key.test.mjs (no arguments).
@@ -139,7 +138,7 @@ check('the list of an area: the map\'s own order, numbered from 1, plain labels'
   }
 });
 
-check('the list marks the movement the card explains; a body movement is never "already there" (Message 206)', () => {
+check('the list marks the movement the card explains; a body movement is never "already there"', () => {
   const knee = region('rh_knee');
   const bend = knee.actions.find(a => a.id === 'rh_knee_flex');
   assert.ok(bend, 'the map has no knee bend');
@@ -256,6 +255,6 @@ process.stdout.write(JSON.stringify({
   cases: results.length,
   failed: failed.length,
   results,
-  scope: 'Pure checks of the number-key request queue (ns-controls), of the numbered movement list and the movement the card explains (ns-app infoMoves, infoRegionAction, infoChosenStep over the shipped body map), and of the activity\'s own answer since Message 206 (every press contracts and returns; no "already there" for a body movement, no bring-back press, no bring-back words). Not checked here: the drawn card, real key events, how long the status line stays, or that a request reaches the activity model (browser run).'
+  scope: 'Pure checks of the number-key request queue (ns-controls), of the numbered movement list and the movement the card explains (ns-app infoMoves, infoRegionAction, infoChosenStep over the shipped body map), and of the activity\'s own answer since 20 November 2026 (every press contracts and returns; no "already there" for a body movement, no bring-back press, no bring-back words). Not checked here: the drawn card, real key events, how long the status line stays, or that a request reaches the activity model (browser run).'
 }, null, 2) + '\n');
 if (failed.length) process.exitCode = 1;

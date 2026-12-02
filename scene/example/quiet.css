@@ -117,8 +117,8 @@
 }
 .ns-tip[data-colored="true"][data-kind="area"] .ns-tip-move.ns-tip-now .ns-tip-key { border-color: var(--ns-tip-color); background: color-mix(in oklab, var(--ns-tip-color) 30%, #10161d); }
 
-/* ==== 19 November 2026 (EASE): visual chunking. "Things should be chunked together and those chunks should be spaced
-   away from each other." One rule for every overlay: a chunk is a few things that belong together, close to each other
+/* ==== 19 November 2026 (EASE): visual chunking. Related things are grouped into chunks, with clear room between one
+   chunk and the next. One rule for every overlay: a chunk is a few things that belong together, close to each other
    (--ns-in), in one frame, on one alignment; between chunks there is at least three times that room (--ns-out). */
 :root { --ns-in: 6px; --ns-out: 28px; --ns-chunk-bg: rgba(6, 10, 15, 0.86); --ns-chunk-rim: rgba(200, 222, 240, 0.5); }
 
@@ -194,11 +194,11 @@ body:has(.ns-keys.ns-ctl) .ns-shell-root .ns-shell-toast { opacity: 0; }
 .ns-tip-teach::before { content: ""; flex: none; }
 .ns-tip-hint { margin-top: 9px; }
 
-/* ==== 19 November 2026 (EASE; the owner: "reader should be on by default"). The game starts at the SHORT reading level
-   (data-ns-read="read"): the tip, the prompt, and ONE small card for the motor area looked at. R goes on to the full
-   cards ("more"), then to none ("off"), then back. The short level shows none of the standing text of the full one:
-   no limits line, no left / right words, no "Looking at" card, no long guide line, no colour key, and no card at all
-   until a motor area has been looked at. */
+/* ==== 19 November 2026 (EASE: reading is on from the start). The game starts at the SHORT reading level
+   (data-ns-read="read"): the tip and the prompt, with ONE small card about the motor area being looked at. The R key
+   then brings up the full cards ("more"), after that none ("off"), and then the short level again. The short level
+   leaves out all of the full level's standing text: no limits line, no words for left / right, no "Looking at" card,
+   no long guide line, no colour key, and no card at all until a motor area has been looked at. */
 .ns-app[data-ns-read="read"] .ns-essential,
 .ns-app[data-ns-read="read"] .ns-orient,
 .ns-app[data-ns-read="read"] .ns-region-label-hemi,
@@ -351,7 +351,7 @@ body:has(.ns-keys.ns-ctl) .ns-shell-root .ns-shell-toast { opacity: 0; }
 .ns-hud .ns-panel-legend[data-ns-fit="3"] :is(.ns-legend-key, .ns-slot-regionNote) { display: none; }
 .ns-hud .ns-panel-legend[data-ns-fit="3"] { visibility: hidden; }
 
-/* 19 November 2026 (the owner: "The number overview is very confusing"): no numbered list of movements on the card;
+/* 19 November 2026 (a numbered overview was hard to follow): no numbered list of movements on the card;
    the look does the movement and the card says what the area does. */
 .ns-app .ns-infopanel .ns-infopanel-moves, .ns-app .ns-infopanel .ns-infopanel-moves-heading { display: none !important; }
 
@@ -452,11 +452,12 @@ body:has(.ns-keys.ns-ctl) .ns-shell-root .ns-shell-toast { opacity: 0; }
 .ns-emap-notes { margin-top: 8px; color: #cfdbe6; }
 .ns-emap-notes:empty { display: none; }
 /* 21 November 2026 (EMAP), after a picture of the "more" level: More detail hung under the short card (590 px tall
-   with the card) and lay ON the game's own information panel, which at this level stands at the bottom right and is up
-   to 66 % of the window high (neurosurge.css --ns-info-col-maxvh): two panels of text on top of each other. At "more"
-   the legend is now one low, wide card above that panel: the short card keeps the right edge, More detail is a column
-   to its left, and the card is never taller than the room above the panel (what does not fit is cut at the foot; the
-   words are kept to nine short lines for it: ns-text EMAP.more). Not on narrow or upright windows (the rule below). */
+   with the card) and lay ON the information panel of the game itself, which at this level stands at the bottom right
+   and is up to 66 % of the window high (neurosurge.css --ns-info-col-maxvh): two panels of text on top of each other.
+   At "more" the legend is now one low, wide card above that panel: the short card keeps the right edge, More detail
+   is a column to its left, and the card is never taller than the room above the panel (what does not fit is cut at
+   the foot; the words are kept to nine short lines for it: ns-text EMAP.more). Not on narrow or upright windows (the
+   rule below). */
 @media (min-width: 901px) and (min-aspect-ratio: 1001/1000) {
   .ns-app[data-ns-emap="on"][data-ns-read="more"]:not([data-ns-phase="loading"]) .ns-emap-card {
     display: grid; grid-template-columns: minmax(0, 1fr) 228px; grid-template-rows: auto auto 1fr; column-gap: 14px;

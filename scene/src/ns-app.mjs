@@ -20,7 +20,7 @@
  *  2. classify gaze with the pure focus test; the Three Raycaster (ns-scene-three) is used only for the HUD
  *     'brain' state;
  *  3. step the activity on ACTUAL elapsed wall time with every event at its own time offset (gaze, click/space,
- *     display-only reach linkage) through the Space/pulse addendum gate: the 1 s pulse and the release window
+ *     display-only reach linkage) through the Space/pulse gate: the 1 s pulse and the release window
  *     expire at real elapsed time whatever the frame rate;
  *  4. stepReach on the CAPPED pose step (MAX_FRAME_DT) -> fitHand with the pose composed from this frame's
  *     commanded drives; an elbow action becomes an explicit signed elbow-angle target (depthForElbow), re-fitted;
@@ -28,12 +28,12 @@
  *  6. tint muscles from muscleDrives and colour the strip from fieldIntensity;
  *  7. crosshair and HUD (logical pulse expiry and residual smoothed display are reported separately).
  *
- * Round 2 (U4-app, 2026-11-08 user requirements R1-R14):
+ * Round 2 (U4-app, 2026-11-08 requirements R1-R14):
  *  - the shell starts with a 2 s instructions overlay (INTRO_MS) that hides by itself; Esc shows the full
  *    instructions/controls page (pause) with RESET BODY, Reset brain view, settings (look sensitivity, invert Y,
  *    face-view mode) and the honesty lines, and Esc again resumes; a 'click to capture the mouse' hint with the
  *    drag-to-look fallback (ns-controls bindDom) while the pointer is not captured;
- *  - A1 activation wiring (round1/A1-activation-ns-app-wiring.reference.patch): stepGated, yaw/pitch for the restart
+ *  - A1 activation wiring: stepGated, yaw/pitch for the restart
  *    deadband, silent seeding through `seed: true`, key-intent reach events with the realised reach rates,
  *    muscleDisplayDrives and reachOutputs, and bindDom lock callbacks and look options;
  *  - whole-body plumbing coded against the shared round-2 interfaces and FEATURE-DETECTED, so the module runs with
@@ -46,13 +46,13 @@
  *    activity, activation marks, rotation state, brain view/transform, orbit, instructions, the hand NDC box and
  *    body visibility flags (null wherever the owning module does not provide them yet).
  *
- * Integration round 2 (single integration writer): the anatomical left-shoulder attachment and eye (ns-arm armAttachment,
+ * Integration round 2: the anatomical left-shoulder attachment and eye (ns-arm armAttachment,
  * ns-assets eyePosition; GAME_ARM_OPTIONS, TRUNK_FREE_DEG, NECK_FLEX), the activity's eased forearm rotation value, the
  * WASD wrist coordination (WASD_WRIST), the full body loaded by default (pinned manifest; ?fullbody=0 turns it off) and
  * placed on the same eye/trunk frame as the arm (scene setBodyFrame), recolouring on drive changes, region-mode
  * orientation labels from the drawn brain, brain framing beside the far-right info column (brainCentreForPanel), ONE
  * pause authority (the shell, forwarded to the activity by setPaused), verified QA regionTargets, and the A/D intent
- * kept across looks (U3a reachState with the xRange/depthRange wind-up guard). See round2/INTEGRATION.md.
+ * kept across looks (U3a reachState with the xRange/depthRange wind-up guard).
  *
  * Scientific limits: all quantities are virtual, simulated, unitless display values. Gaze, click, Space and WASD are
  * virtual control inputs, not real stimulation or decoding. The motor map is representative; regions overlap and
@@ -81,7 +81,7 @@ import {
   gazeRayInSource, classifyGaze, colormap
 } from './ns-brain.mjs';
 import { createScene, createHud, armAvoidShapes, CAMERA, infoPanelRect, ORBIT_HOLD, QUALITY_LEVELS, statusCardPlanPx, STATUS_CARD_PLAN, guideFloatSpot, glowLinksForScene, STRIP_CUT } from './ns-scene-three.mjs';
-// Namespace imports for exports the parallel round-2 owners are adding (a missing name is undefined, never a link
+// Namespace imports for exports that other round-2 modules may not have yet (a missing name is undefined, never a link
 // error): ns-actions resetBody / orbitStep, ns-brain brainViewTransform / BRAIN_VIEW_TILT_DEG.
 import * as NsActions from './ns-actions.mjs';
 import * as NsBrain from './ns-brain.mjs';
@@ -100,7 +100,7 @@ import { HEMI_GAP, hemisphereSideOf, partedPositions } from './ns-brain-part.mjs
 // Round 5 (R5-integrate-core, stage 1): the third-person camera (R5-camera, D18), the 3D compass-arrow input (R5-input,
 // D16), the face-muscle packet stream (R5-load / R5-face, D20) and the coupled palm turn's body follow (R5-pronation, R27).
 import * as NC from './ns-camera.mjs';
-// R558 (Messages 55 / 56): the arrow tips' sizes, for the brain's floor above the mirror body's top tip (brainFloorNdc).
+// R558: the arrow tips' sizes, for the brain's floor above the mirror body's top tip (brainFloorNdc).
 import { arrowTipSizePx, arrowHitHalfPx } from './ns-arrows3d.mjs';
 import * as ReferenceGraph from './ns-reference-graph.mjs';
 // Input epochs (ported from the public main's 11 November input fixes): cancel stale input at pause / focus /
@@ -123,13 +123,13 @@ import * as FaceMove from './ns-face-move.mjs'; // 20 November 2026 (FACE): face
 // ns-emap-standin, ns-emap-card) and its nerve data are fetched at the first press of M, not with the page (22 November,
 // after a checker: every player loaded about 188 kB of map code at the start): see emapFrame.
 
-/** 19 November 2026 (the owner: "Performance and reliability should be our number one priority. even if that means
- * extreme simplicity and streamlining"; "Perhaps game is way too big at the moment"). What the plain game leaves out:
+/** 19 November 2026 (design aim: speed and steady running come first, even if the game has to become much simpler
+ * and smaller for it). What the plain game leaves out:
  * the vessels (the cerebral arteries alone are 80 files and about 9 MB to fetch, 180,000 triangles to draw), the
  * contraction swell (baked after loading and stepped every frame) and the limb-contact model (built at load for a
  * rule that is switched off). Their code stays; set one back to true to bring it in again. */
 export const PLAIN_GAME = Object.freeze({ vessels: false, swell: false, selfContact: false });
-/** 19 November 2026 (the owner: "We want full range of motion on all axes"): true = your own limbs pass through the
+/** 19 November 2026 (the limbs keep their whole range of motion on every axis): true = your own limbs pass through the
  * brain and the mirror body, as those two pass through you while they are carried (ns-reference-graph CARRY_THROUGH).
  * false = the earlier stop at contact (guardBodyPose). */
 export const LIMBS_PASS_ITEMS = true;
@@ -138,7 +138,7 @@ export const NUMBER_LISTS = false;
 /** 20 November 2026 (package LAYOUT). The start look rests in the gap between the brain's halves, under the mirror
  * body, where the optic chiasm shows through: in a near-square window (1280 x 1024, measured) the crosshair started on
  * a nerve and the tip "Optic nerve" was on screen before the player had done anything; in a 4:3 window it started a few
- * pixels from it. The chiasm's place on screen follows the brain's framing, which the owner's layout wishes fix (the
+ * pixels from it. The chiasm's place on screen follows the brain's framing, which the layout requirements fix (the
  * mirror body's head in the gap, the strip whole, the start look), so moving it out of the crosshair's way for every
  * window shape is not possible without breaking one of them. Instead: until the look has moved lookDeg from the start
  * look (or the view leaves the eye), nothing under the crosshair is named: no body part, eyeball or nerve. A motor
@@ -153,7 +153,7 @@ export const QUIET_START = Object.freeze({ on: true, lookDeg: 1 });
  * With the pointer free and over the picture, the POINTER is now the aim: the look's own classifier is asked along the
  * ray through the pointer (stepFrame's gazeRay and gazeLook, the inputs the outside view's camera already uses), so what
  * the pointer rests on is named, switched on and clicked exactly as what the crosshair rests on is with the pointer
- * captured (the owner, 19 November: "go back to activation simply by cursor highlight"). The last thing the player
+ * captured (19 November: pointing at an area is enough to switch it on). The last thing the player
  * moved wins: a look turned by a drag on empty space, an arrow key's step to an area, or a carry with Space puts the aim
  * at the crosshair until the pointer next moves (aimStep). While a button is down the pointer's aim records silently
  * (a drag turns the brain or the view under it; the click at its release still presses what is under it), and when the
@@ -362,11 +362,10 @@ export function carryTipRest(seen, { pointer = null, nowMs = 0, down = false, af
   const rested = !(nowMs - s.movedAt < restMs || down === true);
   return { seen: s, rested, ready: rested && (s.moved === true || nowMs - s.since >= afterMs), moved };
 }
-/** 19 November 2026 (the owner: "You can now switch between which of the four limbs you want to control ... your left
- * arm using 1, your left leg using 2, your right leg using 3, your right arm using 4 ... double clicking will shift you
- * from left to right, and when you get all the way to right, then right to left ... there should be a number view
- * that's active ... you start off on 1"; "if you do double click and then hold, it will slowly shift between 1, 2, 3,
- * 4, 4, 3, 2, 1"; "let's have the whole limb highlight when we're switching between them").
+/** 19 November 2026: the player picks one of the four limbs for the keys to control. Keys 1 to 4 choose the left arm,
+ * the left leg, the right leg and the right arm. A double click steps the choice across the body from left to right
+ * and then back again, and a double click that is held steps on slowly (1, 2, 3, 4, then 4, 3, 2, 1). A number view
+ * always marks the active one, the game starts on 1, and the whole limb lights up when the choice changes.
  *   order          the limb of keys 1 to 4, left to right across the body
  *   doubleClickMs  two clicks this close together are a double click: the choice steps on (1, 2, 3, 4, 3, 2, 1 ...)
  *   holdStartS / holdStepS  a double click HELD steps on after holdStartS and then every holdStepS while it is down
@@ -385,15 +384,14 @@ export function nextLimbChoice(n, dir, count = 4) {
 }
 export const LIMB_KEYS = Object.freeze({ on: true, order: Object.freeze(['leftArm', 'leftLeg', 'rightLeg', 'rightArm']),
   names: Object.freeze(['Left arm', 'Left leg', 'Right leg', 'Right arm']), doubleClickMs: 340, holdStartS: 0.45, holdStepS: 0.7, flashS: 1.1,
-  // The view turns to the chosen limb ("the camera view will shift accordingly so that those become centered and they
-  // stay within the frame"): its hand or foot comes to the middle of the picture left to right and to frameUp of the
+  // The view turns to the chosen limb (the picture moves to bring the limb to its centre and keeps it in
+  // sight): its hand or foot comes to the middle of the picture left to right and to frameUp of the
   // way up it (0.5 = the middle), over about turnS (at once under reduced motion). Only when a limb is CHOSEN; the
   // pointer takes the look back at any moment. Not for the left arm, whose hand already keeps its place in the view.
-  // 19 November 2026, later (the owner: "that becomes the main limb you're controlling with all the control keys and the
-  // camera view ... just like you do for your left arm currently with shoulder control ... with the wrist staying in
-  // the same view, which is roughly 3/4 up ... but you can move left and right in relation to the frame"; and: "the
-  // camera control view with shoulder/hip extension/flexion ... and the wrist/ankle being 3/4 up the height of the
-  // frame and staying there"). THE CHOSEN LIMB IS HELD BY THE VIEW (hold):
+  // 19 November 2026, later (the chosen limb is the one that every control key and the view work on, in the way the
+  // left arm was already worked from the shoulder: the look flexes and extends it at the shoulder or hip, its wrist or
+  // ankle keeps one height in the picture, about three quarters of the way up, and it is free to go left and right
+  // in the frame). THE CHOSEN LIMB IS HELD BY THE VIEW (hold):
   //   lookCarries  the pointer turns the look and the chosen limb's end goes with it, keeping its place in the picture:
   //                looking up raises the arm at the shoulder or the leg at the hip, looking down lowers it, as far as
   //                the joints go (where they end the limb waits and the view goes on; it is picked up again when the
@@ -410,22 +408,21 @@ export const LIMB_KEYS = Object.freeze({ on: true, order: Object.freeze(['leftAr
   //                could reach: a look far to one side swung the leg up beside the head, out of the picture.)
   // The left arm (its own rig) is held the same way through the free hand (ns-arm FREE_HAND). Nothing is carried while
   // Space holds the brain or the mirror body, during a press-and-drag, or in the view from behind (E).
-  // 19 November 2026, later still (the owner: "Perhaps the problem with the zoom in, zoom out ... [when] we look up and
-  // down is the 3/4 height rule. Disregard that rule"). THE END HAS NO SET HEIGHT IN THE PICTURE ANY MORE (frameUp
+  // 19 November 2026, later still (the three-quarter height rule was the likely cause of the view zooming in and out
+  // on a look up or down, so that rule is dropped). THE END HAS NO SET HEIGHT IN THE PICTURE ANY MORE (frameUp
   // null). Holding it three quarters up meant the view pitched 50 to 60 degrees down by itself whenever a limb was
   // chosen and went on pitching while the keys moved it; the eye view's camera stands half a metre behind the eye on
   // the line of sight (ns-camera EYE_DOLLY), so each of those pitches swung it up over the head and back: a move of
-  // the camera nobody had asked for (and the owner, just before: "get rid of all zoom, pan, dolly effects"). Now the
+  // the camera that no input had caused (and against the rule of no zoom, pan or dolly effect at all). Now the
   // view turns only to KEEP THE END IN THE PICTURE: when a limb is chosen, and while the keys move it, the look turns
   // only as far as brings the end inside `band` of the half width and `bandUp` of the half height, and not at all
   // when it is there already (at the start look all four ends are: choosing a limb there moves nothing but the
   // limb's highlight). It is no longer brought to the middle left to right either: that turned the view half away
   // from your body for an arm held out to the side. The look itself is the pointer's.
-  // 19 November 2026, later still (the owner: "when we're doing WS or SW controls, we want the limbs to move in a
-  // straight line from between proximal and distal joints, so wrist and shoulder and ankle and hip ... they're not
-  // rotating internally or externally while moving ... We only introduce some rotation if we're combining key
-  // functions ... Whilst A and D functions ... are really moving between medial and lateral, so abduction,
-  // adduction"). keys 'limb': W and S move the end straight along the line from the shoulder or hip through it (W out,
+  // 19 November 2026, later still (W and S are to move a limb's end in a straight line between its proximal and distal
+  // joints, shoulder and wrist or hip and ankle, with no internal or external rotation on the way; rotation comes in
+  // only when keys are combined; A and D are to move the limb toward and away from the midline, which is adduction
+  // and abduction). keys 'limb': W and S move the end straight along the line from the shoulder or hip through it (W out,
   // S in: only the bend and the joint's own flexion change), and A and D swing the limb to your left or right about
   // the shoulder or hip with its bend unchanged (limbKeyMove). Until now ('level') the keys moved the end level over
   // the ground, away from and toward the VIEW and across it, whatever way the limb pointed. The limb's own turn
@@ -438,8 +435,8 @@ export const LIMB_KEYS = Object.freeze({ on: true, order: Object.freeze(['leftAr
   // most that many times the keys' own way this frame (the solve's joint change is cut back to it); keyOffDeg, a move
   // more than that many degrees off the keys' way (from where the end is: in or out along the limb's line for W / S,
   // round the root for A / D) is not taken, and the limb waits, as it does at the body and at a fully bent joint.
-  // 20 November 2026, evening (LIMBFREE; the owner: "there are ranges of motions where the limbs get stuck. The limb
-  // should never get stuck"). Refusing every move more than keyOffDeg off the keys' way left limbs with no way out
+  // 20 November 2026, evening (LIMBFREE: in parts of their range the limbs stuck fast, and no limb may ever be left
+  // stuck). Refusing every move more than keyOffDeg off the keys' way left limbs with no way out
   // wherever the joints cannot keep to the line at all: an arm raised straight up beside the head (the arm may not
   // cross over the head, so S could not draw the hand in and A could not bring it back), a straight leg lifted high
   // and out to the side, a straight limb pointing back. Now a move between keyOffDeg and keyFarDeg off the way is
@@ -447,8 +444,8 @@ export const LIMB_KEYS = Object.freeze({ on: true, order: Object.freeze(['leftAr
   // the joints let it, never thrown). Only a move more than keyFarDeg off (nothing of it goes the keys' way) waits.
   // rejoinMps, rejoinEveryMs: a limb waiting at the end of its range whose place comes to rest where its joints reach
   // (a quick look back) rejoins it at up to rejoinMps; whether they reach it is asked at most every rejoinEveryMs.
-  // 21 November 2026 (a browser hunt of update 62, H9 and H24; the owner: no zoom, Message 197; "The limb should never
-  // get stuck", 207). THE VIEW'S FOLLOW NEVER WHIPS OR SPINS ROUND, AND NEVER LOSES THE BRAIN OR THE MIRROR BODY FOR A
+  // 21 November 2026 (a browser hunt of update 62, H9 and H24; the rules: no zoom, and no limb is ever left
+  // stuck). THE VIEW'S FOLLOW NEVER WHIPS OR SPINS ROUND, AND NEVER LOSES THE BRAIN OR THE MIRROR BODY FOR A
   // KEYED MOVE. The follow worked out its turn as if the camera turned where it stands. The eye view's camera stands
   // half a metre behind the eye (ns-camera EYE_DOLLY) and turns ABOUT THE EYE, so for a hand near your own head a turn
   // moves it in the picture by a quarter of what was asked, or the wrong way: below the eye the eased follow kept
@@ -458,7 +455,7 @@ export const LIMB_KEYS = Object.freeze({ on: true, order: Object.freeze(['leftAr
   // and the camera half a metre. Now (followTurnStep):
   //   followFrom      only a wrist or ankle inside this share of the picture's half width and height (and in front of
   //                   the camera) is kept in the picture: one the player's own look has left out of it is not fetched
-  //                   ("your view stays where you put it; it turns only when the hand or foot would leave the picture")
+  //                   (the view stays as the player left it and turns only to keep a hand or foot in the picture)
   //   followMinGain   the turn is measured from where the camera really stands (one trial look per axis): an axis on which
   //                   the end moves less than this share of the turn, or the wrong way, does not turn at all
   //   followMaxDegS   the follow turns at most this fast (degrees a second), whatever it is asked
@@ -603,17 +600,16 @@ export const TRUNK_KEEP_OUT = (() => {
 })();
 /** The column a hand's middle is kept out of in the eye view (ns-app handKeepOut): ns-scene-three EYE_COLLAR's box, the
  * part of your own body that view does not draw, with a hand's half width added all round (breastbone frame, mm). */
-/* 20 November 2026, evening (LIMBFREE; the owner: "The limb should never get stuck"): the column ends a hand's half
+/* 20 November 2026, evening (LIMBFREE: no limb may ever be left stuck): the column ends a hand's half
  * width above the top of the head (zToMm; the skull's keep-out ball reaches 1632). It ran on up for ever, and since it
  * is as wide as the shoulders, a right arm raised straight up had its hand "in your head" half a metre above it:
  * there S could not bring the hand down at all. Above the head nothing is hidden and nothing is in the way. */
 export const HEAD_COLUMN = Object.freeze({ xMm: Object.freeze([-215, 215]), yMm: Object.freeze([-325, 135]), zFromMm: 1330, zToMm: 1700 });
 /**
- * 19 November 2026 (the owner: "we have to work on limbs, pushing limbs out of the way ... whatever limb you're using
- * at the time, if they collide into other limbs, they'll push them out of the way rather than going through them";
- * "to put them back in place, of course, you've got to grasp them and move them"). LIMB_PUSH, the gentle rebuild of
- * the limb contact that was switched off (ns-contact, SELF_CONTACT_ON: a reach key threw the legs into poses with no
- * way back, and its model cost frame time). The rule now:
+ * 19 November 2026 (limbs push limbs aside: when the limb in use meets another limb it moves that limb aside and
+ * does not pass through it, and a pushed limb goes back only when the player grasps it and moves it back). LIMB_PUSH,
+ * the gentle rebuild of the limb contact that was switched off (ns-contact, SELF_CONTACT_ON: a reach key threw the
+ * legs into poses with no way back, and its model cost frame time). The rule now:
  *   - only the CHOSEN limb pushes, and only on a frame on which it moved;
  *   - each limb is two rods with a thickness (shoulder or hip to elbow or knee, and on to the hand or ankle; radiusM);
  *   - where the moving limb comes nearer to another limb than their thicknesses allow, the other limb's end is moved
@@ -700,9 +696,9 @@ export function keepOutSlide(from, K, Ks, offDeg = LIMB_KEYS.view.keyOffDeg) {
   return ml > 0.05 * wl && m[0] * w[0] + m[1] * w[1] + m[2] * w[2] >= ml * wl * Math.cos(offDeg * DEG) ? Ks : null;
 }
 /**
- * 19 November 2026 (the owner: "when we move to external rotation, the flexors of the body highlight. And when we move
- * to internal rotation, the extensors of the body highlight. Or you can put in other words, the underside and the
- * overside for both the upper body and lower body"). TURN_SIDES: while the limb turn (the double tap of Space) brings
+ * 19 November 2026 (a turn of the limbs outward, external rotation, lights the body's flexors, and a turn inward,
+ * internal rotation, lights its extensors: the underside and the overside, in the upper body and the lower body
+ * alike). TURN_SIDES: while the limb turn (the double tap of Space) brings
  * the limbs to their UNDERSIDE the flexors of all four limbs light, and to their OVERSIDE the extensors: at `level`
  * through the turn, then held for holdS and faded over fadeS (under reduced motion: held, then gone). The muscles are
  * the body map's own movers of these movements (turnSideMuscles): the side of each limb that faces you then. In the
@@ -732,8 +728,8 @@ export function turnSideLevel(sinceS, reduced = false, o = TURN_SIDES) {
   return o.level * Math.max(0, 1 - (sinceS - o.holdS) / o.fadeS);
 }
 /**
- * 19 November 2026 (the owner: "as we look down, the fingers close and the toes close more and more. And as we look up,
- * they expand ... for all fingers and toes at once, collectively"): how far the look's pitch (degrees, up positive)
+ * 19 November 2026 (a look down closes every finger and toe together, further the lower the look, and a look up
+ * spreads them open again): how far the look's pitch (degrees, up positive)
  * closes ({ close } 0..1) or opens ({ open } 0..1) the fingers and toes: closing from downFromDeg to downToDeg,
  * opening from upFromDeg to upToDeg, eased at both ends. Pure. (GRIP_FEET.look has the numbers; the toes, the right
  * hand and, through the arm's own pose, the left hand all use this.)
@@ -744,8 +740,8 @@ export function digitsForLook(pitchDeg, K) {
   return { close: sm((pitchDeg - K.downFromDeg) / (K.downToDeg - K.downFromDeg)), open: sm((pitchDeg - K.upFromDeg) / (K.upToDeg - K.upFromDeg)) };
 }
 /**
- * 21 November 2026 (SEEMOVE, section 189; the owner, Message 204: "make sure there's clear movement for each brain
- * activation area"): the drawn angle of a toe joint that the look (or the Space grip) curls or lifts while a movement
+ * 21 November 2026 (SEEMOVE, section 189: every motor area of the brain must show a movement that is plain to
+ * see): the drawn angle of a toe joint that the look (or the Space grip) curls or lifts while a movement
  * from the brain may be driving it. The look's pose is the place the movement starts from: without a movement under way
  * it is the rule it was (the more curled of the joint's own angle and the look's when closing, the more lifted when
  * opening); with one (`note`: the activity's bodyJerk note [end, seconds left, side], `place`: where the joint returns
@@ -770,10 +766,9 @@ export function digitUnderMove(posDeg, lookDeg, closing, note = null, placeDeg =
  * the chosen limb's mark under reduced motion (held, not faded). Display choices. */
 export const CONTROL_GLOW = Object.freeze({ keys: 0.9, hand: 1, drag: 0.6, steady: 0.7, lowerShare: 0.6 });
 /**
- * 20 November 2026, evening (the owner, Message 204: "now right-click shouldn't lead to any grasping function. Let's
- * just make spacebar grasping for all of the limbs at once. Because ... it's confusing if right hand is grasping whilst
- * you're clicking, activating specific brain areas, and you can't see what movement is being isolated"; it replaces
- * Message 141, "the spacebar only grasps the left hand, whilst clicking grasps the right hand"). SPACE_GRIP: the limbs
+ * 20 November 2026, evening (a right click no longer grasps anything, and Space grasps with all four limbs at once: a
+ * right hand that closed on every click hid which movement a clicked brain area makes by itself. This replaces the
+ * earlier rule, under which Space closed the left hand only and a click closed the right). SPACE_GRIP: the limbs
  * the Space grip closes, all four at once, for as long as Space holds or keeps a grasp (the activity's graspHold): the
  * left game arm's hand through the activity (grasp_close), the body's right hand (GRIP_BOTH) and the toes and feet of
  * both legs (GRIP_FEET) through the drawn pose. Each one's hand or foot lights (spaceGripGlows) and so do the hand and
@@ -817,7 +812,7 @@ export function aimJointDegrees(neutral, min, max, pitchChange) {
   return from + fraction * (fraction < 0 ? from - min : max - from);
 }
 /**
- * 22 November 2026 (SEEMOVE, update 65; the owner, Message 206: "no permanent movements"; a check of update 64: "Bend
+ * 22 November 2026 (SEEMOVE, update 65; the rule that no movement is permanent; a check of update 64: "Bend
  * trunk forward" left your left hand 38 mm from where it was, neck then trunk 112 mm). HOLD_BODY: the view holds the
  * chosen limb's end in its place in the room while your own trunk moves (the eye camera and the shoulders ride on it),
  * and the pointer's look carries the end from its place in the picture (holdCarryPoint). That place was taken with the
@@ -860,7 +855,7 @@ export function aimJointDegrees(neutral, min, max, pitchChange) {
  * frame and it goes on riding with your body (its hold is taken for the frame of the keys only: holding it in the room
  * from then on left it 145 mm off when the trunk came back); the left hand answers the keys while it waits anyway (its
  * place beside the shoulder). A rule of this game's controls.
- * 22 November 2026, round r30 (LIMBS3; the checks of SEEMOVE rounds 4 to 7, R7 and N2; the owner, Message 206: only the
+ * 22 November 2026, round r30 (LIMBS3; the checks of SEEMOVE rounds 4 to 7, R7 and N2; the rule: only the
  * player's own placing stays):
  *   waitLook   a look turned while a newly chosen right arm waits for the trunk did not move it (N2: 82.2 mm off its
  *              control). The look as it began to wait is kept, and when the arm is taken up its place in the picture is
@@ -878,10 +873,10 @@ export function aimJointDegrees(neutral, min, max, pitchChange) {
  * look; let go, the arm goes back to the shadow's places, where the same input ends with no movement (R7 88.4 -> 0.0 mm
  * off its control, R7w 3.0 -> 1.0, R7s 28.1 -> 6.2, R2 3.0 -> 1.0 in the browser). The view keeping the arm to the end
  * (R7b, 33.7) is not changed.
- * 23 November 2026, round r32 (LIMBS5 pass 2; an independent check of update 69 and of LIMBS5's first pass, run M: "with
- * the right arm chosen, trunk turns still throw that arm and leave it far from where it started": 'Turn trunk to the
+ * 23 November 2026, round r32 (LIMBS5 pass 2; an independent check of update 69 and of LIMBS5's first pass, run M: a
+ * trunk turn still threw the chosen right arm and left it a long way from its starting place: 'Turn trunk to the
  * right' 93.4 mm in one frame and 163.4 mm off after everything settled, 'Turn trunk to the left' 71 mm in one frame,
- * 'Lean trunk back' 55.6 mm off, 'Bend trunk to the left' 35.9 mm off; the owner allows no permanent movement and no jump):
+ * 'Lean trunk back' 55.6 mm off, 'Bend trunk to the left' 35.9 mm off; no permanent movement and no jump is allowed):
  *   trunkNow   three faults of the view's hold on the right arm while the trunk moves, all fixed here.
  *              (1) The solve stood the arm on the drawn pose of the frame BEFORE, whose trunk turn and side bend (the
  *              activity's own joints, drawnJoints) were a frame old: the solve reached its place (4 mm) round a shoulder
@@ -895,10 +890,10 @@ export function aimJointDegrees(neutral, min, max, pitchChange) {
  *              place alone, and never tried again while the place stayed: as the trunk came back the arm stayed where
  *              the turn had left it (163 mm). Both now remember the trunk too, and a moved trunk tries again.
  * trunkNow false: as before.
- * 23 November 2026, round r32 (LIMBS5 pass 3; a second independent check: "With a key held, the chosen right arm is still
- * thrown in a trunk turn": turn left + W 87, 97, 97 mm in frames 2 to 4 with its shoulder at 28 to 32, update 69 the same;
- * "the right turn with the arm held costs about 3 ms more a frame for most of a second"; and at 20 frames a second the held
- * hand moved 82 mm in one frame of "Turn trunk to the left" while its shoulder moved 25):
+ * 23 November 2026, round r32 (LIMBS5 pass 3; a second independent check: a trunk turn still threw the chosen right arm
+ * while a key was down: turn left + W 87, 97, 97 mm in frames 2 to 4 with its shoulder at 28 to 32, update 69 the same;
+ * holding the arm through the right turn added about 3 ms to each frame for the greater part of a second; and at 20
+ * frames a second the held hand moved 82 mm in one frame of "Turn trunk to the left" while its shoulder moved 25):
  *   keyCarry      on a frame of the keys while the trunk moves the right arm's root, the keys' cut measured every move
  *                 from the end the trunk had CARRIED, so the hold's keeping of the end against the carry (about 90 mm in a
  *                 turn) was far off the keys' way and refused: the arm rode the trunk as one piece and the keys' place was
@@ -915,8 +910,8 @@ export function aimJointDegrees(neutral, min, max, pitchChange) {
  *                 and never solved; pass 2 solved every frame. Tried first, pinSkipDeg (until the trunk had moved 2
  *                 degrees): the arm rode and was put back, a 42 mm step in the right turn (26 before). Dropped.
  * keyCarry false, trunkCatchMm 0, pinSkipMm 0: pass 2.
- * 23 November 2026, round r32 (LIMBS5 pass 4; a third independent check: "the same input gave paths up to 175 mm apart on
- * the branch only", the held right arm's path in one case depending on which case had run before it):
+ * 23 November 2026, round r32 (LIMBS5 pass 4; a third independent check: on the branch alone, one input led to paths as
+ * much as 175 mm apart, the held right arm's path in one case depending on which case had run before it):
  *   memoTrunk  the solve's notes from frame to frame (ns-grasp solveLimb memo: the two columns of the arm's answer to its
  *              shoulder's joints, used again while those joints are within reuseDeg 6 of where they were found) are in the
  *              body's frame, and the trunk turns the shoulder in it: the columns found with the trunk elsewhere point the
@@ -1244,15 +1239,15 @@ export const WHOLE_GROUP_TINT_ACTIONS = Object.freeze(['index_flexion', 'index_e
 export const BRAIN_RAYCAST_INTERVAL_S = 0.2;
 /** How long the HUD shows a pulse re-trigger mark (s). */
 export const TRIGGER_MARK_SECONDS = 0.3;
-/** R558 (Messages 44 and 55): how long the status card keeps the forearm line after the forearm's state changed. */
+/** R558: how long the status card keeps the forearm line after the forearm's state changed. */
 export const ROTATION_NOTE_SECONDS = 6;
 
 /* Round 2 (U4-app) */
 
-/** R10 put the hand target three quarters up the screen (NDC y = +0.5). R558 (limbs "straight out like a stick"): the
+/** R10 put the hand target three quarters up the screen (NDC y = +0.5). R558 (limbs held out straight and stiff): the
  * straight, level, forward left arm at the start look (ns-arm HAND_Y_NDC, -0.28). Passed to ns-arm fitHand /
  * depthForElbow as request.yNdc; the snapshot reports the ACHIEVED fit.yNdc. */
-/* 18 November 2026 (the owner: limbs "fully extended out", "minimal elbow ... flexion initially"; a check: the left
+/* 18 November 2026 (the limbs start stretched right out, the elbows almost unbent; a check: the left
  * arm lay as a ribbon along the chest with its hand behind the chest's far edge, nothing like the right arm stretched
  * to the knee): -0.28 -> 0.12. With GAME_ARM_OPTIONS (depth 0.53 m, 0.14 left of the middle) the left hand starts at
  * the arm's full reach beside the left knee, the matching pair of the right hand at the right knee (the right wrist
@@ -1274,41 +1269,45 @@ export const HAND_Y_NDC = -0.12;
  * move it from there. Pure: handRestNdc. Display choices, judged on pictures. */
 export const HAND_REST = Object.freeze({ lowNdc: -0.9, xUpNdc: -0.72, slideFromDeg: 6, slideFullDeg: 20 });
 /**
- * 22 November 2026 (SEEMOVE, section 189; the owner: every movement clear and identifiable from the start view, Message
- * 204). Your own left hand is seen from above along the forearm: its palm faces up, so a straightened finger lies flat,
- * pointing away from the eye, and "Straighten" and "Bend" of one finger both read as that finger's upright end going
- * down (an independent check: "a straightened index finger shrinks to a stub"). LEFT_HAND_TILT: while one of the hand's
- * opening movements is driven (`moves`: contracting or held at its end, the note's drive time; not on its way back),
- * the wrist is drawn tilted by `deg` so the hand's face turns toward the eye and the straightened finger shows more of
- * its length up the picture. The tilt's side follows the forearm's turn: palm up, the fingers rise toward the palm's side
- * (wrist flexion, +); palm down, toward the back of the hand (extension, -); in between, the share of each. Eased in
- * (time constant inS) and out (outS), inside the wrist's own range (ns-actions JOINT_LIMITS, which the hand-fit
- * envelope covers). Drawn only: no drive, no muscle light, nothing latched.
- * Update 65 (a check of update 64: the tilt was 25 degrees and stayed until the movement's note was dropped, about 1.9 s,
- * so the whole hand turned back by itself, unlit, about 0.6 s after the finger had settled, and it read as "Bend left
- * wrist"): `deg` 15, wanted only while the movement is driven (0.7 s), and outS 0.3, so the hand turns back together
- * with the finger's return.
- * 25 November 2026 (READMOVE, checks of the hand fix): the aim never tilts the hand (with the aim resting on a hand area
- * the wrist stood 11 degrees turned with nothing lit, and the aim's next stop, "Bend left wrist", first went 5.7 degrees
- * the other way). And only the opening movements tilt it: "Open left hand" and the four fingers' "Straighten". The
- * bends, the closing, the spread and the thumb's movements no longer do: run during a bend, the tilt moved the other
- * fingertips nearly as far as the bending one on the mirror body (5.3 against 5.7 px for "Bend left middle finger"), so
- * the bend read as the hand tilting; the thumb's two movements read without it (their travels 160 to 178 degrees apart).
- * What the tilt does not change: from the eye a straight finger points nearly along the line of sight, so a single
- * finger's "Straighten" is still drawn shorter than the relaxed finger (no turn of the hand inside the wrist's range
- * draws it longer both from the eye and on the mirror body, which faces the other way). (Tried and dropped: the same
- * tilt for your right hand's opening movements. Its straightened fingers were then drawn 4 to 9 px shorter than at rest
- * instead of 9 to 19, but the tilt carried each fingertip back against its straightening, so the tip moved only 4.7 to
- * 6.1 px in the picture instead of 14 to 20.) Pure: leftHandTiltWanted, leftHandTiltStep, leftHandTiltDeg. A display
- * rule of this game, nothing measured.
- * 28 November 2026 (READMOVE, tried and dropped: the tilt as part of the hand's rest, 11 degrees there from the start and
- * none added during a movement). On the mirror body the single-finger bends and the closing then moved the fingertip
- * 8.2 to 9.0 px (5.9 to 7.7 with the tilt only during the opening movements), and the other fingertips stood still during
- * a "Straighten" (here they move 5 px with the hand's turn). But your own straightened fingers were drawn 12 to 23 px
- * shorter than at rest from the eye (here 7 to 18), which is the very reading of "Straighten" as "Bend", and on the
- * mirror body the straightened and opened middle and ring fingers 3.1 to 3.3 px shorter (here 1 to 5 px longer). A
- * smaller rest tilt keeps the mirror body within 2 px only below about 8 degrees, where its bends stay under 8 px; a turn
- * of the wrist toward either side at rest helps the fingers on that side and hurts the others.
+ * 22 November 2026 (SEEMOVE, section 189: every movement must be clear and identifiable from the start view). Your own
+ * left hand is seen from above along the forearm: its palm faces up, so a straightened finger lies flat, pointing away
+ * from the eye, and "Bend" and "Straighten" of a single finger look alike: in both, that finger's upright end seems to
+ * drop (an independent check saw a straightened index finger shrink to a stub). LEFT_HAND_TILT: for as long as an
+ * opening movement of the hand is driven (`moves`: while it contracts or is held at its end, which is the drive time of
+ * its note; never on the way back), the wrist is drawn with a tilt of `deg`. This turns the face of the hand to the eye,
+ * and more of the straightened finger's length shows up the picture. The forearm's turn sets the side of the tilt: with
+ * the palm up the fingers rise to the palm's side (wrist flexion, +); with the palm down they rise to the back of the
+ * hand (extension, -); between the two, a share of each. The tilt eases in over inS and out over outS (time constants)
+ * and stays within the wrist's range (JOINT_LIMITS of ns-actions; the hand-fit envelope covers it). It is a drawing
+ * only: it drives nothing, lights no muscle and latches nothing.
+ * Update 65 (update 64 was checked: at 25 degrees the tilt lasted until the movement's note was dropped, some 1.9 s; the
+ * hand as a whole then turned back, unlit and by itself, some 0.6 s later than the finger came to rest, which looked
+ * like "Bend left wrist"): `deg` is 15, the tilt is wanted only for the driven time of the movement (0.7 s), and outS is
+ * 0.3: the hand now goes back together with the finger.
+ * 25 November 2026 (READMOVE; the hand fix was checked): aiming never tilts the hand. (While the aim rested on an area
+ * of the hand the wrist was turned 11 degrees with no light, and at the aim's next stop, "Bend left wrist", the wrist
+ * began by going 5.7 degrees the opposite way.) The tilt is for the opening movements only: "Open left hand" and
+ * "Straighten" of each of the four fingers. A bend, the closing of the hand, the spread and a movement of the thumb no
+ * longer tilt it. When the tilt ran with a bend, the other fingertips on the mirror body went almost as far as the one
+ * that bends (5.3 px against 5.7 in "Bend left middle finger"), so the bend looked like a tilt of the hand; the thumb's
+ * two movements can be told apart without it (their travels are 160 to 178 degrees apart).
+ * The tilt cannot change this: looked at from the eye, a finger held straight points almost along the line of sight,
+ * which is why "Straighten" of a single finger still comes out shorter than the finger at rest (within the wrist's
+ * range no turn of the hand makes it longer on the mirror body as well as from the eye, since that body faces the
+ * other way). (The same tilt for the opening movements of your right hand was tried and dropped. Its straightened
+ * fingers were shorter than at rest by 4 to 9 px, not by 9 to 19, but the tilt took each fingertip back the way it
+ * had come as it straightened, and the tip travelled just 4.7 to 6.1 px across the picture where it had travelled 14
+ * to 20.) Pure functions: leftHandTiltWanted, leftHandTiltStep, leftHandTiltDeg. This is a display rule of the game;
+ * nothing here is measured.
+ * 28 November 2026 (READMOVE; dropped after a trial: a tilt that belongs to the hand's rest, 11 degrees from the start,
+ * and nothing more while a movement runs). With it a bend of one finger and the closing moved the fingertip on the
+ * mirror body by 8.2 to 9.0 px (against 5.9 to 7.7 px when the tilt comes only with the opening movements), and during a
+ * "Straighten" the other fingertips did not move (now the hand's turn moves them 5 px). But from the eye your own
+ * straightened fingers were shorter than at rest by 12 to 23 px (7 to 18 now), and that is exactly how "Straighten"
+ * comes to read as "Bend"; on the mirror body the straightened and opened middle and ring fingers were 3.1 to 3.3 px
+ * shorter (here 1 to 5 px longer). A smaller rest tilt keeps the mirror body within 2 px only below about 8 degrees,
+ * where its bends stay under 8 px; a turn of the wrist toward either side at rest helps the fingers on that side and
+ * hurts the others.
  */
 export const LEFT_HAND_TILT = Object.freeze({ on: true, deg: 15, inS: 0.12, outS: 0.3, snap: 0.002,
   moves: Object.freeze(['open_hand', 'index_extension', 'middle_extension', 'ring_extension', 'little_extension']) });
@@ -1353,7 +1352,7 @@ export function handRestNdc(pitchRad, startPitchRad, tanHalf, yNdc0 = HAND_Y_NDC
  * fitting the arm in a separate 100-degree view with the old numbers: the same place, but the frame rate fell from
  * about 60 to about 22 frames per second on this machine; cause not found, not kept.) */
 /**
- * WASD wrist coordination (integration round 2, R8 "WASD give coordinated shoulder + elbow + wrist + hand movement"):
+ * WASD wrist coordination (integration round 2, R8: W, A, S and D move the shoulder, elbow, wrist and hand together):
  * the reach keys move the hand anchor (A/D across, W/S in depth) and the IK moves shoulder and elbow; this adds a
  * small wrist component tied to the same reach state so the wrist moves with them: reaching deeper (W) extends the
  * wrist slightly, pulling back (S) flexes it, moving the hand across the body (D) flexes it slightly and out (A)
@@ -1363,9 +1362,9 @@ export function handRestNdc(pitchRad, startPitchRad, tanHalf, yNdc0 = HAND_Y_NDC
 /**
  * Game arm options (integration): the starting W/S depth is 0.35 m (ns-arm default 0.30) so that at a level look the
  * elbow sits further forward and the distal upper arm is in view (measured on the real rig, 16:9: about 20 % of the
- * humerus vertices in view vs about 6 % at 0.30; the elbow stays bent about 37 deg). R3 "see the whole arm".
+ * humerus vertices in view vs about 6 % at 0.30; the elbow stays bent about 37 deg). R3: the whole arm in view.
  */
-// R558 (genuine note R33: "greater ... range of motion from the keys ... the maximum reasonably possible"). Measured
+// R558 (the keys are to give the arm as wide a range of motion as is reasonable). Measured
 // in the browser (state.reach and the fit's own limits while each key was held to its stop, 1600 x 900):
 //  - W ends at the arm's own length: 0.99 of upper arm + forearm along the hand's sight line (depth 0.45 to 0.49 m);
 //  - S ends where the whole hand, fingers included, still fits in the view (about 0.26 m), before minDepth is reached;
@@ -1375,14 +1374,14 @@ export function handRestNdc(pitchRad, startPitchRad, tanHalf, yNdc0 = HAND_Y_NDC
 // NOT kept. Under the present rules (the hand stays at one height on screen, the whole arm stays in view) the keys
 // already drive the arm to its limits; what this build adds is that reaching those limits no longer stops the game
 // (DISPLAY_RECOVERY). A visibly larger sweep needs the hand to leave its fixed screen height, which is a different
-// control design and is listed as open work in the notes.
+// control design and is left as open work.
 // R558 (start posture with the limbs straight out): the start depth 0.35 m was chosen beyond the fit's far limit, so
 // that the hand would start at the arm's full reach (0.99 of upper arm + forearm; the last 1 % is the solver's margin).
 // That limit was measured at the earlier 120-degree view (16:9: hand depth 0.22 to 0.287 m). Measured again at today's
-// 90-degree view (Message 13; issue hunt 2 check, 1600x900, start look): the shown elbow is NOT straight at the start:
+// 90-degree view (issue hunt 2 check, 1600x900, start look): the shown elbow is NOT straight at the start:
 // the fit's elbow flexion (state.elbowRad) is 1.18 rad (about 68 degrees); "Straighten left elbow" brings it to 0.66 rad
-// (about 38 degrees) at the same look, and back to 1.18 when released. Not changed here (the start pose is the lead's).
-// S pulls the hand in from there.
+// (about 38 degrees) at the same look, and back to 1.18 when released. Not changed here (the start pose is a separate
+// design decision). S pulls the hand in from there.
 // R558 (limbs straight forward): the hand also starts 0.17 left of the centre, straight ahead of the left shoulder.
 // 18 November 2026: depth 0.35 -> 0.53 m and x -0.17 -> -0.14: the left arm starts stretched out to the left knee (see HAND_Y_NDC).
 // 18 November 2026, late (package FLAT): depth 0.5 -> 0.55 m, x -0.17 -> -0.35 in the 54-degree view (see HAND_Y_NDC).
@@ -1391,7 +1390,7 @@ export const WASD_WRIST = Object.freeze({ depthRefM: GAME_ARM_OPTIONS.depthStart
 /**
  * Trunk follow for wide looks (ns-arm bodyYawForLook). The integration widens U3a's right free range from 45 to 60 deg
  * (left unchanged at 100): measured on the real rig the left shoulder stays inside SHOULDER_LIMITS at an 83 deg right
- * look (75 deg breaks the horizontal-adduction limit), and the right arm stays in view when looking far right (R7).
+ * look (75 deg breaks the horizontal-adduction limit), and the right arm stays in view when looking far right.
  */
 export const TRUNK_FREE_DEG = Object.freeze({ right: 60, left: 100 });
 /**
@@ -1417,11 +1416,10 @@ export function neckFlexEyeShiftMm(pitch, o = NECK_FLEX) {
   return k === 0 ? [0, 0, 0] : [0, -o.forwardMm * k, -o.downMm * k];
 }
 /**
- * R558 (user, Message 1: "the first person camera view to be from the person's eyes / between them (though the eyes will
- * be locked to always looking forward. The cursor now will control head/neck movement with corresponding activity on
- * the brain and mirror body"; Message 2: "using anatomically feasible movements, with anatomically feasible range of
- * motion, you should still be able to see all body parts whilst looking around ... to their maximum anatomically
- * feasible range of motion but never beyond"). The look IS the head, and the camera sits at the eyes on it:
+ * R558 (the first-person camera sits at the eyes, midway between them, and the eyes keep facing straight ahead. The
+ * pointer moves the head and neck, and the brain and the mirror body show the matching activity. With movements and
+ * ranges that anatomy allows, every part of the body can still be seen on looking round, as far as the anatomical
+ * limit and never past it). The look IS the head, and the camera sits at the eyes on it:
  *  - turning: the neck turns first (neck_rot, to the end of its range), then the chest turns about the spine (ns-body
  *    lookTwistDeg); the pelvis and legs never turn, the body keeps sitting square on the ground;
  *  - up / down: the neck bends first (neck_flex: forward = down, back = up), then the trunk bends from the pelvis, which
@@ -1429,14 +1427,14 @@ export function neckFlexEyeShiftMm(pitch, o = NECK_FLEX) {
  *    ahead, sideways when looking to the side, within the trunk's forward / back / sideways ranges), so the head stays
  *    upright under the level camera;
  *  - a held (latched) neck action is an OFFSET to the look: the neck = its held angle + the look's share, clamped to
- *    its range, any overflow passed on as above (headPoseForLook), so the view moves with the head (Message 1: "the
- *    head/neck will jerk accordingly"). The look is kept inside what is left (headLookRange), so the mouse never has
+ *    its range, any overflow passed on as above (headPoseForLook), so the view moves with the head (a held neck
+ *    action jerks the head and neck with it). The look is kept inside what is left (headLookRange), so the mouse never has
  *    a dead zone; the opposing area or Reset body removes the offset;
- *  - a held trunk bend (the trunk area: bend forward / lean back) moves the trunk UNDER the head (Message 55: the
+ *  - a held trunk bend (the trunk area: bend forward / lean back) moves the trunk UNDER the head (the
  *    view used to be thrown off the trunk area by its own movement): the neck takes up the difference as far as its
  *    range goes, so the view keeps its direction, and only past the neck's range does the trunk give way from its
  *    held bend, exactly as a steep look bends it. The body for a given head direction is the same as before;
- *  - the camera takes the head's own direction AND roll (the eyes never turn in the head): the head is never leaned
+ *  - the camera takes the head's own direction AND roll (the eyes do not turn in the head): the head is never leaned
  *    over, so the level camera is exactly the head. A held trunk bend (the trunk area: bend forward / lean back) is a
  *    bend of the same trunk toward where the head is turned, so it too keeps the head upright; straight ahead it is
  *    exactly the area's forward / back bend.
@@ -1445,18 +1443,18 @@ export function neckFlexEyeShiftMm(pitch, o = NECK_FLEX) {
  * camera off straight down / up (the controls' own 80, and 70 up = the neck's 45 + the trunk's 25). headLookLimits
  * reads them from the body module when it is there, so the look can never ask for more than the drawn body can do.
  */
-/* 17 November 2026 (user: "make sure the neck has extreme range of motion, so any part of the body is available from
- * first person view", in the same note as "does not result in impossible ranges of motions and dislocations"): the VIEW
+/* 17 November 2026 (the neck's range is to be wide enough for every part of the body to come into the eye view, yet
+ * with no impossible range and no dislocation): the VIEW
  * now reaches all the way round and almost straight down and up, without wringing the drawn neck past what a neck does:
  *  - eyeYawDeg: past the end of the neck's and chest's turn the EYES turn the rest of the way, up to 60 degrees to each
  *    side (the camera turns in the head; the head, neck and chest stay at their ends). With the neck's 80 and the chest's
  *    40 that is a look of 180 degrees to either side: with the view's own width you can see straight behind you.
- *    This replaces "the eyes never turn in the head" (11 November) for the part of a look the head cannot reach;
+ *    This replaces the 11 November rule that the eyes stay fixed in the head, for the part of a look the head cannot reach;
  *  - maxDownDeg 80 -> 88 and maxUpDeg 70 -> 85: the neck and trunk already had the range (50 + 80 down, 60 + 25 up);
  *    only the camera's own stops were nearer. 88 keeps the camera just off straight down.
  * Display choices, not measured ranges of eye, neck or trunk movement. */
-/* 18 November 2026 (user: "And you are gazing diagonally downwards. You should be able to see your own shoulders and
- * stomach/abs"): someone slumped back who looks down their own front does it with the EYES as well as the neck. So
+/* 18 November 2026 (in a slanting look down, the player's own shoulders and belly must be in
+ * view): someone slumped back who looks down their own front does it with the EYES as well as the neck. So
  * the camera now looks eyeDownDeg below the head's own direction while the head is level or bowed (the eyes lowered in
  * the head); as the head tips back the eyes come back up, and from eyeDownEndDeg of head tilt upward the camera is
  * the head's own direction again, so the look still reaches as far up as before. Between the two the head moves a
@@ -1465,9 +1463,9 @@ export function neckFlexEyeShiftMm(pitch, o = NECK_FLEX) {
  * seen from further off and both shoulders come into the lower corners of the picture. 0 here (the pure functions'
  * default); the reclined posture's value comes from ns-body POSTURE_EYES through headLookLimits. A display choice
  * inside what eyes do (they lower some 40 degrees), not a measured gaze. */
-/* 19 November 2026 (the owner: "After I move the brain up, the camera view to locked down. The camera view should be
- * free to move wherever it wants."; "The head should not be locked. The POV, perspective of view, should not be
- * locked."): the VIEW no longer ends where the neck and trunk end. viewDownDeg / viewUpDeg are the view's own range
+/* 19 November 2026 (after the brain had been lifted, the view stuck pointing down. The view must be free to turn
+ * anywhere at any time, and neither the head nor the point of view may be
+ * held fast): the VIEW no longer ends where the neck and trunk end. viewDownDeg / viewUpDeg are the view's own range
  * (just off straight down and straight up, so the picture never flips); what the neck and the trunk cannot bend, the
  * eyes do (headPoseForLook eyePitchDeg), exactly as they already turn the rest of the way round (eyeYawDeg). The head,
  * neck and trunk still stop where they stopped, so their areas and muscles light up as far as they really move and no
@@ -1493,9 +1491,9 @@ export function headPitchForLook(lookPitchDeg, L = HEAD_LOOK) {
   if (lookPitchDeg <= -e) return lookPitchDeg + e;
   return lookPitchDeg >= end ? lookPitchDeg : end * (lookPitchDeg + e) / (end + e);
 }
-/** R558 (HEAD_LOOK, "corresponding activity on the brain and mirror body"): the display level (0..1) of the neck / trunk
+/** R558 (HEAD_LOOK, its activity shown on the brain and the mirror body): the display level (0..1) of the neck / trunk
  * area and muscles at the end of a joint's range, linear below; under a click or look activation (1). Display choice. */
-// 19 November 2026 (the owner: "when you look up and down, the pelvis pops out"; "simplicity, clarity"): 0.75 -> 0.22. A
+// 19 November 2026 (a look up or down made the pelvis stand out; the aim is a simple, clear picture): 0.75 -> 0.22. A
 // look down the body lit the whole belly and pelvis in full colour, as strongly as a movement switched on from the
 // brain; a look now only tints the muscles that turn the head and bend the trunk.
 export const HEAD_GLOW = Object.freeze({ level: 0.22 });
@@ -1546,24 +1544,24 @@ export function headBendLimit(dirDeg, sign, L = HEAD_LOOK) {
  * direction shared between the two trunk joints, the chest turn about the trunk's long axis, the neck turn, then the
  * neck's nod about the head's turned side-to-side axis; so it equals the posed skull's direction.
  */
-/** 19 November 2026 (the owner: "when you look up and down, the pelvis pops out"; "Performance and reliability should
- * be our number one priority"): false = a look turns the head on the neck and the eyes carry the view on; it no longer
+/** 19 November 2026 (a look up or down made the pelvis stand out; speed and steady running come
+ * first): false = a look turns the head on the neck and the eyes carry the view on; it no longer
  * turns the chest or bends the trunk. The trunk bend re-posed the whole body, re-fitted the arm and ran the contact
  * tests on every frame of a look, and it moved the belly and pelvis under a look down the body. A trunk bend held by
  * its own motor area is drawn as before. */
 export const LOOK_BENDS_TRUNK = false;
 /**
- * 22 November 2026 (SEEMOVE, section 189; the owner, Message 200: "neck movement is exaggerated, so you can see it's
- * moving up and down ... in first person view and all other views"). "Bend head forward" has only 10 degrees of room in
+ * 22 November 2026 (SEEMOVE, section 189: neck movement is drawn larger than life, to be plain to see in the eye
+ * view and in every other view). "Bend head forward" has only 10 degrees of room in
  * the bowed start posture: the mirror body's head moved 6 px in the start view and your own head 18 px from outside.
  * NECK_BOW: while the neck is bent forward beyond its start angle by a neck movement (the activity's offset; nothing
- * else holds the neck there, Message 206), the upper body bows with it, `deg` at the neck's end, in proportion to how
+ * else holds the neck there), the upper body bows with it, `deg` at the neck's end, in proportion to how
  * far the neck has come (roomDeg: the neck's forward room from the start posture), and returns with it. It is drawn as a
  * bend of the trunk under the head (headPoseForLook's bendDeg, ns-body lookBendDeg), which the left arm's shoulder
  * follows (so the arm stays on its shoulder), inside the trunk's own range; the eye camera stands where the activity's
  * own angles put it (headAttachment leaves the bow out of the eye): no camera move, no zoom. A display rule of this
  * game, not a measured coupling.
- * Update 65 (a check of update 64): in the eye view the view dips 15 degrees during the neck's hold, so the mirror body's
+ * Update 65 (update 64 was checked): in the eye view the view dips 15 degrees during the neck's hold, so the mirror body's
  * head and trunk were above the top edge and the bow showed nothing of it; it only lifted the cut-open top of your own
  * rib cage into the picture for 0.7 s, and it jolted with the neck's spring (11 to 15 degrees and back within 0.2 s).
  * Now it is drawn from outside only (outsideOnly: in proportion to the camera's way out of the eye, ns-camera progress,
@@ -1612,7 +1610,7 @@ export function headPoseForLook(look, offsets = null, L = HEAD_LOOK) {
   const bowDeg = LOOK_BENDS_TRUNK || !(bowIn > 0) ? 0 : clamp(held + bowIn, -up, down) - held;
   bend += bowDeg;
   // While a held offset springs the sum may pass the camera's limits for a moment: the neck gives way first.
-  // 20 November 2026 (NECK_VIEW; the owner: neck movement "exaggerated"): only while the camera rides the head
+  // 20 November 2026 (NECK_VIEW: neck movement is drawn larger than life): only while the camera rides the head
   // (LOOK_BENDS_TRUNK). The view is the look alone now, so these camera limits only cut the drawn head short: "Tilt head
   // back" stopped at 85 degrees from the bowed start posture (the neck's own end is 100, at -60).
   if (LOOK_BENDS_TRUNK && neckFlex + bend > L.maxDownDeg) { neckFlex = Math.max(-L.neckExtDeg, L.maxDownDeg - bend); bend = Math.min(bend, L.maxDownDeg - neckFlex); }
@@ -1664,8 +1662,8 @@ export function headPoseForLook(look, offsets = null, L = HEAD_LOOK) {
     // shoulder from inside. The camera's direction is still the look's alone.
     carry: { trunk_rot: headOffset(offsets, 'trunk_rot'), trunk_side: headOffset(offsets, 'trunk_side'), neck_side: headOffset(offsets, 'neck_side') } };
 }
-/** 20 November 2026 (the owner, Message 206: "in returning to its previous place, you won't see corresponding activity
- * and muscle activation. It will just return"): the neck and trunk angles that the LOOK alone gives this frame, from a
+/** 20 November 2026 (a part on its way back to its place shows no activity and lights no muscle: it only goes
+ * back): the neck and trunk angles that the LOOK alone gives this frame, from a
  * headPoseForLook result (pure). The trunk bend is all the activity's while the look never bends the trunk
  * (LOOK_BENDS_TRUNK false). The head's glow and the glow of the player's own movement read only these, so a neck or trunk
  * movement switched on from the brain lights nothing of its own, neither while it contracts nor on its way back (it lit
@@ -1684,18 +1682,18 @@ export function lookShareOf(head) {
   const dir = Number.isFinite(head.bendDirDeg) ? head.bendDirDeg * DEG : 0;
   return { rot, flex, sag: tb * Math.cos(dir), side: tb * Math.sin(dir), twist: LOOK_BENDS_TRUNK && Number.isFinite(head.twistDeg) ? head.twistDeg : 0 };
 }
-/** The trunk bend's contact stop (pure; the frame loop's test before each frame, R558 Message 12). a: the held trunk
+/** The trunk bend's contact stop (pure; the frame loop's test before each frame, R558). a: the held trunk
  * bend drawn last frame, b: the activity's this frame (degrees from the start posture, headOffsetsOf); restTrunkDeg: the
  * start posture's own trunk_flex (absolute degrees); contracting: the trunk's contraction is under way (ns-actions
  * bodyJerk, its time still running); clearAt(k): the head is clear of the brain and the mirror body with the held bend
  * at share k of the way from a to b; steps: bisection steps. Returns null (nothing to stop) or { share, deg, event }:
  * the clear share, the absolute angle and the activity event that stops the contraction there.
- * 20 November 2026, night (review of updates 60 and 61, R2; the owner's Message 206: "no permanent movements"):
+ * 20 November 2026, night (review of updates 60 and 61, R2; the rule that no movement is permanent):
  *  - the stop is a 'contractStop' event: the trunk is held at the clear share for the rest of its contraction, then
  *    returns to its place like every movement from the brain. It was a 'limbPose', which since section 177 is the player
  *    placing the limb, so a stopped "Bend trunk forward" stayed bent for good and only Reset body brought it upright;
- *  - only a contraction stops: a return is never held (the part always gets back to where it was; Message 207, "the
- *    limb should never get stuck");
+ *  - only a contraction stops: a return is never held (the part always gets back to where it was; no limb may ever
+ *    be left stuck);
  *  - the angle is absolute: a and b are counted from the start posture, and the activity takes the rig's own degrees
  *    (the stopped trunk was left restTrunkDeg, 5 degrees, further forward than the clear share). */
 export function trunkContactStop(a, b, restTrunkDeg, contracting, clearAt, steps) {
@@ -1729,8 +1727,8 @@ export function headLookRange(goalOffsets = null, L = HEAD_LOOK, look = null) {
   const headMinDeg = lookOf(nf - fMax), headMaxDeg = lookOf(nf - fMin);
   const moreDown = Number.isFinite(L.viewDownDeg) ? Math.max(0, L.viewDownDeg + lookOf(-fMax)) : 0;
   const moreUp = Number.isFinite(L.viewUpDeg) ? Math.max(0, L.viewUpDeg - lookOf(-fMin)) : 0;
-  // 19 November 2026 (the owner: "the camera view getting locked to a downward angle, especially when the neck is
-  // activated from the brain ... so the camera view is always flexible"): the view is the look alone (headPoseForLook),
+  // 19 November 2026 (the view used to stick pointing down, most of all after a neck movement switched on from the
+  // brain; the view must always stay free to move): the view is the look alone (headPoseForLook),
   // so its range no longer moves with a neck angle held by a motor area. Before, a held neck movement shifted the whole
   // range by its own angle and the look was pinned inside what was left.
   if (!LOOK_BENDS_TRUNK && Number.isFinite(L.viewDownDeg) && Number.isFinite(L.viewUpDeg)) {
@@ -1738,20 +1736,20 @@ export function headLookRange(goalOffsets = null, L = HEAD_LOOK, look = null) {
   }
   return { yawMinDeg, yawMaxDeg, pitchMinDeg: headMinDeg - moreDown, pitchMaxDeg: headMaxDeg + moreUp, headMinDeg, headMaxDeg };
 }
-// (20 November 2026, the owner's Message 206: no permanent movements. headGoalTaken and headBackKey are gone: they told
+// (20 November 2026: no movement is permanent. headGoalTaken and headBackKey are gone: they told
 // the status card that a neck movement HELD by the strip had turned the head and named the key that brought it back.
 // A neck movement now contracts and returns by itself.)
 /**
- * 20 November 2026 (the owner, Message 200: "let's ensure, certainly in first person view and all other views, neck
- * movement is exaggerated, so you can see it's moving up and down, left and right, extension, flexion, etc."; and still
- * Message 185: "problems with the camera view getting locked to a downward angle, especially when the neck is activated
- * from the brain. Those need to be fixed so the camera view is always flexible"; Message 197: no zoom or punch-in).
+ * 20 November 2026 (neck movement is drawn larger than life, in the eye view and in every other view, so that each
+ * of its movements is plain to see: up, down, left, right, extension and flexion; the view must still never stick
+ * pointing down after a neck movement switched on from the brain, and stays free to move; and there is no zoom or
+ * punch-in).
  * Since 19 November a neck movement from the strip moved the drawn head only (the view is the look alone, section 130),
  * so in the eye view, where you cannot see your own neck, nothing moved at all. NECK_VIEW: the eye view's camera now
  * swings WITH a neck movement from the strip, then comes back to where the pointer points:
  *  - the movement's jerk throws the view the same way as the head (turn: left / right; bend forward: down; tilt back:
- *    up; tilt to a side: the picture rolls), and its return brings the view back with the head (20 November 2026,
- *    Message 206: the whole way, as the head now returns the whole way);
+ *    up; tilt to a side: the picture rolls), and its return brings the view back with the head (20 November 2026:
+ *    the whole way, as the head now returns the whole way);
  *  - once the neck has stood still for settleS (longer than the jerk's hold at the end, ns-actions JOINT_LATCH driveS),
  *    the view glides back to the pointer's look (glideS: the time constant), while the drawn head keeps its held angle
  *    (the mirror body and the outside view show it). So the view is never left turned: it is always the pointer's,
@@ -1765,9 +1763,9 @@ export function headLookRange(goalOffsets = null, L = HEAD_LOOK, look = null) {
  *  - eye view only; from outside the drawn head itself shows the movement. Nothing under reduced motion.
  * A display rule of this game, not a measured head or eye movement.
  */
-/* 22 November 2026 (LIMBS2; a browser hunt of update 64, H27: "Stepping onto either Neck block throws the view about 30
- * degrees up within about 0.2 s; the lit block leaves the picture for about 0.7 s"). Since every movement starts from the
- * bowed start posture (Message 206), "Tilt head back" travels the neck 100 degrees (40 to -60) and extendShare gave the
+/* 22 November 2026 (LIMBS2; a browser hunt of update 64, H27: a step onto a Neck block of either side threw the view
+ * some 30 degrees up in about 0.2 s, and the lit block was out of the picture for some 0.7 s). Since every movement
+ * starts from the bowed start posture, "Tilt head back" travels the neck 100 degrees (40 to -60) and extendShare gave the
  * view 30 degrees up, under maxDeg: at 1600 by 900 that is the picture's whole half height, so the block the step (or
  * the click) had just put under the crosshair, and the mirror body's neck below it, went to the bottom edge and out of
  * the picture for most of their lit time (section 171 had measured 15 up on a click, when a press still started from
@@ -1778,7 +1776,7 @@ export function headLookRange(goalOffsets = null, L = HEAD_LOOK, look = null) {
  *   upRiseS      and its rise up is eased over this time constant (0.12 s: most of it in about a quarter of a second,
  *                where it took 0.15 s to go 26 degrees); its way back and the other swings keep smoothS.
  * Tried: extendShare 0.15 alone (the same 15 degrees at this travel, but blind to the picture's height: a narrow window
- * has a smaller half height). The swing stays (Message 200: neck movement exaggerated, so you can see it). */
+ * has a smaller half height). The swing stays (neck movement is drawn larger than life, to be plain to see). */
 export const NECK_VIEW = Object.freeze({ on: true, yawShare: 0.4, flexShare: 1.5, extendShare: 0.3, rollShare: 0.5, maxDeg: 36, maxRollDeg: 24,
   settleS: 0.35, glideS: 0.5, stillDegS: 6, offDeg: 0.3, smoothS: 0.05, snapDeg: 0.05, upKeepShare: 0.5, upRiseS: 0.12 });
 const NECK_VIEW_OFF = Object.freeze({ ...NECK_VIEW, on: false });
@@ -1859,7 +1857,7 @@ export function neckViewStep(prev, neck, dtS, o = NECK_VIEW, how = null) {
 }
 
 /**
- * 21 November 2026 (browser hunt of update 62, H1 and H7; the owner's Messages 148 and 206: a look or a click switches on
+ * 21 November 2026 (browser hunt of update 62, H1 and H7; the rules: a look or a click switches on
  * what the crosshair is on, and a movement returns by itself with nothing lit). While a neck or trunk movement switched on
  * from the brain carries the view (the eye rides on the head as it bends and turns, and the eye view swings with a neck
  * movement, NECK_VIEW), the crosshair slides over things the player never aimed at: the brain's lower arrow during
@@ -1942,9 +1940,9 @@ export function gripChosenLimb(spaceChose, chosenNow) {
   return typeof chosenNow === 'string' && chosenNow.length > 0 ? chosenNow : spaceChose;
 }
 /**
- * 21 November 2026, late (FIX63; a check of update 63, its one major finding, an old fault: "a look that arrives on an
- * area while a neck or trunk movement carries the view stays dead after the carry ends: nothing switches on until the
- * player looks off and back"; the owner, Message 148: a look switches on what the crosshair is on). While a neck or
+ * 21 November 2026, late (FIX63; a check of update 63, its one major finding, an old fault: when the look comes to an
+ * area during a carry of the view by a neck or trunk movement, the area stays dead once the carry is over, and switches
+ * on only after the player has looked away and back; the rule: a look switches on what the crosshair is on). While a neck or
  * trunk joint moves, or the eye view still swings with a neck movement, the gaze is recorded silently (stepFrame's
  * silentGaze): the view slides by itself then, and what it slides onto must not switch on (hunt H1 and H7, section 184).
  * But the player's own pointer can move the look in that time too, and the area it came to rest on was recorded just as
@@ -2026,15 +2024,15 @@ export function brainCentreForPanel(size, { share = 0.8, maxShift = 0.3 } = {}) 
 /** R4-integrator (D5 priority 2 before 3, and 5): in portrait the status card is a full-width strip at the top, so the
  * brain also stays below the card's PLANNED box (top line + 12 px + statusCardPlanPx + 8 px), as it stays above the
  * bottom band. Without it the card (with the guide line) hid the brain's front end at 390x844 (e2e S29 front end seen
- * 0.0005 of its top-down share, run-R4-integrator-4-qa) and the forward arrow. Cost at 390x844: belt 0.62 -> 0.44 (e2e
- * S29; R4-fix RP2: 0.505 with the shorter phone card plan)
- * (round4/INTEGRATION.md). The planned box depends on the view size only, so the framing never moves with the text. */
+ * 0.0005 of its top-down share) and the forward arrow. Cost at 390x844: belt 0.62 -> 0.44 (e2e
+ * S29; R4-fix RP2: 0.505 with the shorter phone card plan).
+ * The planned box depends on the view size only, so the framing never moves with the text. */
 // narrowToastPx: on narrow portrait screens (<= STATUS_CARD_PLAN.narrowMaxPx, the CSS breakpoint of R4-access BLOCK 1)
 // the look-around toast is a full-width row just above the bottom band (two lines, 42 px at 390x844, + 6 px); it stays
 // up in drag-to-look mode, so the brain stays above it too (else it covered the back end and left the back arrow no
-// clear spot: plan class 4, drawn under the legend, run-R4-integrator-7-plan).
+// clear spot: plan class 4, drawn under the legend).
 export const PORTRAIT_CARD_RESERVE = Object.freeze({ gapAbovePx: 12, gapBelowPx: 8, narrowToastPx: 48 });
-/** R558 (user Message 7): the look-around hint beside the brain's back arrow (ns-app toastSpotFor): it moves when the
+/** R558: the look-around hint beside the brain's back arrow (ns-app toastSpotFor): it moves when the
  * arrow reaches into the bottom rowPx of the view; gapPx from the arrow (and from a card); at least minWidthPx wide
  * (else the other side, else above the arrow); bottomPx: the style sheet's own bottom offset. Display choices. */
 export const TOAST_BESIDE = Object.freeze({ rowPx: 64, gapPx: 10, minWidthPx: 200, bottomPx: 14 });
@@ -2046,7 +2044,7 @@ export const TOAST_BESIDE = Object.freeze({ rowPx: 64, gapPx: 10, minWidthPx: 20
  * where it stood. */
 export const HINT_ROW = Object.freeze({ on: true, gapPx: 6 });
 /** 25 November 2026 (LOOK_LOST, DESIGN-DECISIONS section 209; hunt of update 73, finding 1). Since the drag-to-look
- * start a drag on empty space turns the view freely (the owner, 23 November: the camera "can always move freely"). Four
+ * start a drag on empty space turns the view freely (23 November: the camera is always free to move). Four
  * drags of 110 px to one side, or one of 240 px down, left a black picture: nothing of the brain or of either body in
  * it, no word about it, and neither reset brought anything back. While none of the brain's sample points is in the
  * picture (the scene's brainSeenShare 0) and a 3 by 3 grid of the game's own picks finds nothing, the picture counts
@@ -2131,7 +2129,7 @@ export const ARROW_INPUT_TARGETS = Object.freeze(['brain', 'mirror']);
  * completed tutorial action, an observed pixel or independent validation. */
 export const GUIDE_FEATURES = Object.freeze({ thirdPerson: true, glow: true, mirror: true, moveKeys: true });
 export const ORBIT_FALLBACK = Object.freeze({ stepDeg: 15, maxYawDeg: 60, maxPitchDeg: 30 });
-/** R558 (genuine note R26, "no floating face at the top"): the separate own-face display (a ghosted layer seen when
+/** R558 (no face may float at the top of the picture): the separate own-face display (a ghosted layer seen when
  * looking up, or an inset box) is retired. 'off' is the only value; the mirror body shows the face, and the view from
  * behind shows your own head in place. RETIRED_FACE_VIEW_MODES are old saved values: they are read as 'off'. */
 export const FACE_VIEW_MODES = Object.freeze(['off']);
@@ -2140,19 +2138,19 @@ export const FACE_VIEW_LABELS = NT.FACE_VIEW_LABELS;
 /** Optional sibling modules (round-2 shared interfaces 1-3), loaded with loadOptionalModules(). */
 export const OPTIONAL_MODULES = Object.freeze({ colors: './ns-colors.mjs', bodyMap: './ns-bodymap.mjs', body: './ns-body.mjs' });
 
-/** Pinned sha256 of the Root-ACCEPTED current inputs (NEUROSURGE-SOURCE-INTEGRATION-APPLIED-R1): the R6 overlay
- * movement map and the 142-entry combined mesh manifest in neurosurge-integration-r1 (tests/paths.mjs). */
+/** Pinned sha256 of the Root-ACCEPTED current inputs: the R6 overlay movement map and the 142-entry combined mesh
+ * manifest (inputs/MOVEMENT-MAP.json and inputs/MESH-MANIFEST.json). */
 export const PINNED_SHA256 = Object.freeze({
-  movementMap: 'b818be266096220b1d46cce05990c14353ee60e48889755398e524dd5f6ede65',
-  meshManifest: 'e4146ec92f10c52b84ff07ac461bcfc00be5896709f01557321908dc7ab0a270',
+  movementMap: '757a87b30dcd962d4dfc7610d2ecbdbe9d7373b518406f63a3251b6502fd3f04',
+  meshManifest: '48030c7b8fb30164b7a0c6f333f260cc7a1a6fe518e55e26d9765285643e3103',
   // inputs/FULLBODY-MESH-MANIFEST.json (U0 acquisition record, round 2): the full-body manifest is pinned like the arm's.
-  fullbodyManifest: '979c313c1813d559aa455f5f9844079a298d1c14df55d6198a2e2ed13344029d',
+  fullbodyManifest: '0c0bd7f125d91d542604b4b2f142bf7e2f1b75eb2e3240f3818e81d953070b8c',
   // R5-integrate-core (D20): packets/face-muscles-r1/FACE-MESH-MANIFEST.json (R5-face ACQUISITION-RECORD, the 54 Z-Anatomy
   // face and chewing muscle meshes, CC BY-SA 4.0); every OBJ's sha256 is in it and is checked before parsing.
   faceManifest: '19bf7bc6f52859584c35bd1b3ee5c144240020d8a9217e5bd2a34847d9ee6a05',
-  // R558 (user Message 20, builder FA): packets/bodyparts3d-head-r1/HEAD-MESH-MANIFEST.json (the BodyParts3D cranium and
+  // R558 (builder FA): packets/bodyparts3d-head-r1/HEAD-MESH-MANIFEST.json (the BodyParts3D cranium and
   // eyes: parietal, occipital and sphenoid bones, sclera, iris and lens; byte-exact archive members, CC BY 4.0).
-  headManifest: 'dff794c0f34ca75de8264ace4790c95de524fb7c98c178d02550cf3f9b567e20',
+  headManifest: '9a71a4b9663f509a0e4861435ad561202a9eebf85fea1d52b9d513741b70b52c',
   // R558 (builder AN): packets/missing-muscles-r1/MISSING-MUSCLES-MESH-MANIFEST.json (93 byte-exact BodyParts3D 4.0
   // members, CC BY 4.0, and 18 Z-Anatomy derivatives, CC BY-SA 4.0: latissimus dorsi, erector spinae, rectus abdominis,
   // the obliques, quadratus lumborum, gracilis, adductors, tensor fasciae latae, fibularis, ...); every OBJ's sha256 is in it.
@@ -2256,7 +2254,7 @@ function prepareStrip(mesh) {
 }
 
 /** Cuff (mm) proximal of the most proximal hand bone for the independent anatomical hand domain in fitBoxes. Root's QA
- * selector (ANATOMICAL-MASK-REVIEW-R1) uses 5 mm on its own distal axis; the shipped selector uses 10 mm on BOTH the
+ * selector uses 5 mm on its own distal axis; the shipped selector uses 10 mm on BOTH the
  * forearm and the hand axis, so it is a superset (checked against Root's exact published rule in tests/bounds-r3). */
 export const HAND_DOMAIN_CUFF_MM = 10;
 
@@ -2495,7 +2493,7 @@ export function prepareSceneData({ binding, assets = null, placeholder = false, 
  * body map's own action positions (ns-brain placeRegionMarkers), for region mode; null keeps the legacy dots.
  * @returns {{ segmentation: object | null, brainBounds: { min, max } | null, reason: string | null, markers: object[] | null }}
  */
-/** 19 November 2026 (the owner: "maybe we'll keep a bigger gap between the hemispheres"): the loaded brain meshes with
+/** 19 November 2026 (a wider gap between the two hemispheres): the loaded brain meshes with
  * the two halves drawn apart (ns-brain-part HEMI_GAP: each cerebral half moved eachMm away from the midline; the parts
  * of the middle stay). A new Map of new frozen records { entry, mesh } in the same order; the loaded records and their
  * arrays are not changed (the loading picture reads the same arrays). The same Map when nothing moves. Pure. */
@@ -2580,7 +2578,7 @@ export function gazeAnglesToward(point) {
   return { yaw: Math.atan2(-point[0] / l, -point[2] / l), pitch: Math.asin(clamp(point[1] / l, -1, 1)) };
 }
 
-/** R558 (Messages 55 and 56: easier to use; a learning tool): the motor areas as ONE WALK across both strips, for the
+/** R558 (easier to use; a learning tool): the motor areas as ONE WALK across both strips, for the
  * area keys (ns-controls AREA_CODES). Each strip is ordered by the body map's own `order` (0 = toes, on the inner
  * face of the hemisphere, up over the top and down the side to 26 = the lowest face area). The two strips meet at the
  * midline, so the walk is: the LEFT hemisphere from its lowest area up to its toes, then the RIGHT hemisphere from its
@@ -2642,7 +2640,7 @@ export function areaStepCandidates(chain, fromId, step) {
   for (let k = i + step; k >= 0 && k < chain.length; k += step) out.push(chain[k]);
   return out;
 }
-/** R558 (Messages 55 and 56): the area an area key's walk goes on from (pure). The crosshair can leave an area without
+/** R558: the area an area key's walk goes on from (pure). The crosshair can leave an area without
  * the player doing anything: a look resting on a neck or trunk area takes its movement, and the head, which the camera
  * rides on, carries the view away. The walk must then go on from the area it was on, not from wherever the view came
  * to rest (seen in the browser: after the trunk area the next key press jumped to the throat area). The kept area
@@ -2690,11 +2688,11 @@ function cancelPulse(s) {
 }
 
 /**
- * Step ns-actions activity with the DESIGN-ADDENDUM-SPACE-PULSE gate on ACTUAL elapsed time. Events are applied in
+ * Step ns-actions activity with the Space/pulse gate on ACTUAL elapsed time. Events are applied in
  * time order at their own offset `at` (seconds into the frame, default 0); the activity is integrated exactly between
  * them (dt = actual elapsed wall seconds), each non-reach event is applied on its own (dt 0) so the gate sees it in
  * order, and the display-only reach events accompany every integration piece.
- *   rule 2: while the Space grip holds (graspHold, R558 Message 48) a pulse for a SPACE_COMPETING action is cancelled
+ *   rule 2: while the Space grip holds (graspHold, R558) a pulse for a SPACE_COMPETING action is cancelled
  *           at once (the activity itself already refuses to start one; this is the second net);
  *   rule 4: when the grip lets go a DIGIT_FLEX_PULSES pulse is cancelled, so only fresh gaze/click intent recloses the hand;
  *   rule 5: every click or new-region pulse start that survives the gate is returned as a mark (with its offset).
@@ -2920,14 +2918,14 @@ export function normalizeGaze(g, bodyMap = null) {
   return EMPTY_GAZE;
 }
 
-/** R558: the game-queue event types stepFrame accepts (ns-controls 'grasp' / 'turn' / 'click' (R558, Message 40: the
+/** R558: the game-queue event types stepFrame accepts (ns-controls 'grasp' / 'turn' / 'click' (R558: the
  * Space gestures, ns-controls SPACE_GESTURE; 'space' is the legacy raw key event, accepted and ignored by the activity),
- * the app's own 'muscle' tap, 'limbPose' for a held or turned own limb and 'grip' (Message 48: the left hand closes
+ * the app's own 'muscle' tap, 'limbPose' for a held or turned own limb and 'grip' (the left hand closes
  * while the Space gesture holds or keeps a grasp; the frame loop sends it when that starts or ends)). */
 // 18 Nov (SMALL, M3): 'muscleRelease' ends a held number key's movement (ns-actions MOVE_HOLD).
 export const CONTROL_EVENT_TYPES = Object.freeze(['space', 'grasp', 'grip', 'turn', 'click', 'muscle', 'muscleRelease', 'limbPose', 'limbPlace']);
 const CONTROL_EVENT_HELP = 'control events are { type: "grasp", down, target? }, { type: "grip", on }, { type: "turn", phase }, { type: "click" }, { type: "muscle", regionId }, { type: "muscleRelease", regionId, actionId, tap }, { type: "limbPose", joints }, { type: "limbPlace", joints } or the legacy { type: "space", down }';
-/** R558 (Message 40): the events that turn the limbs (and with them the game arm's palm turn), which the whole-arm
+/** R558: the events that turn the limbs (and with them the game arm's palm turn), which the whole-arm
  * display must know before it picks a camera: the limb turn ('turn') and the legacy raw Space event. */
 const isTurnEvent = ev => Boolean(ev) && (ev.type === 'turn' || ev.type === 'space');
 /** True when the crosshair is on any part of the brain (a motor region or the glass): Space then grabs the brain. */
@@ -2968,9 +2966,9 @@ const orbitStepAny = (orbit, dir, stepDeg = null) => {
   return orbitStepFallback(orbit, dir, small ? { ...ORBIT_FALLBACK, stepDeg } : ORBIT_FALLBACK);
 };
 
-/* Round-2 fix F4 (R16 "clicking or clicking and holding the arrows"): a click is one full orbit step; holding an arrow
- * (DOM button, or a mouse button held while the crosshair is on an arrow) keeps orbiting gently: ORBIT_HOLD.stepDeg
- * every everyMs after delayMs, within the same limits (ns-scene-three ORBIT_HOLD, re-exported here). */
+/* Round-2 fix F4 (R16: an arrow answers both a click and a click held down): a click is one full orbit step; holding
+ * an arrow (DOM button, or a mouse button held while the crosshair is on an arrow) keeps orbiting gently:
+ * ORBIT_HOLD.stepDeg every everyMs after delayMs, within the same limits (ns-scene-three ORBIT_HOLD, re-exported here). */
 export { ORBIT_HOLD };
 
 /** An orbit request: 'left' | 'right' | 'forward' | 'back', or { dir, stepDeg } (a held-arrow step). Returns
@@ -3053,7 +3051,7 @@ export function nextBrainView(prev, { yaw, pitch, onBrain = false, graspEvents =
   } else {
     source.grab = 'fallback';
     for (const ev of graspEvents) {
-      if (!ev || ev.type !== 'grasp') continue; // R558 (Message 40): a Space hold or tap grasps
+      if (!ev || ev.type !== 'grasp') continue; // R558: a Space hold or tap grasps
       if (ev.down === true && !grab.active && onBrain) grab = begin(yaw, pitch);
       else if (ev.down === false && grab.active) grab = { ...grab, active: false };
     }
@@ -3081,10 +3079,10 @@ export function brainTransformFor(view, frame = null, brainModule = NsBrain, rol
   const ok = fn && frame && frame.kind === 'ns-brain-frame';
   return { params, transform: ok ? fn({ frame, orbitYaw: params.orbitYaw, orbitPitch: params.orbitPitch, ...(roll ? { orbitRoll: roll } : {}), grabYaw: params.grabYaw, grabPitch: params.grabPitch }) : null };
 }
-/** 20 November 2026 (the owner: "if we click and then use two fingers on our trackpad, or if we make a great big circling
- * motion, clockwise or anti-clockwise on our trackpad or mouse whilst clicking, instead of going straight up and down
- * and left and right, instead of orbiting ... we can turn it clockwise or anti-clockwise, any object basically, any
- * item"). A press-and-drag on the brain or the mirror body that goes round in a circle turns the thing clockwise or
+/** 20 November 2026 (a second way to turn any item: with the button down, a two-finger turn on a trackpad or a wide
+ * circle drawn with the trackpad or mouse, in place of a straight drag up, down, left or right, rolls the item
+ * clockwise or anticlockwise and does not orbit it).
+ * A press-and-drag on the brain or the mirror body that goes round in a circle turns the thing clockwise or
  * anticlockwise as you see it (a roll about the line from your eye), instead of turning it left and right and tilting
  * it. The drag's direction is followed sample by sample (since the afternoon of 20 November over a chord: below); the
  * drag counts as a circle once it has turned startDeg the same way (the turns one way at least `steady` of all its
@@ -3193,7 +3191,7 @@ export function countActivations(prev, marks = [], restarts = 0, gazeActionId = 
   return next;
 }
 
-/** Text of the far-right information overlay (R14). Pathway and mechanism statements are textbook-level and hedged;
+/** Text of the far-right information overlay. Pathway and mechanism statements are textbook-level and hedged;
  * the body map's own explanation and citations (ns-bodymap, owner S1) take precedence when present. */
 export const INFO_TEXT = NT.INFO;
 
@@ -3231,8 +3229,8 @@ export function infoRegionAction(region, { actionId = null, u = null, pulse = nu
 }
 
 /**
- * R558: true when a body-map action would move nothing now. 20 November 2026 (the owner, Message 206: "when you tap any
- * area of the brain ... it will contract, then return to its previous place"): a body movement always moves now (its
+ * R558: true when a body-map action would move nothing now. 20 November 2026 (a tap on any area of the brain makes
+ * its part contract and then go back to where it was): a body movement always moves now (its
  * contraction starts from wherever the part is; 25 November 2026: one that ends where the part is placed shows its light only), so it is
  * never "already there" (that was the latch's: ns-actions latchView still, gone). A game-arm movement: from the arm's own
  * state (ns-guide armActionMoves: a straighten of an elbow already straight, or a movement the game arm has no joint
@@ -3245,7 +3243,7 @@ export function infoActionAtEnd(a, { leftArm = false, armState = null, rotationS
   if (armId === 'supination') return rotationState === 'supinated';
   return Boolean(armId && armState && !NG.armActionMoves(armId, armState));
 }
-// (20 November 2026, Message 206: infoActionBack, "the first press only brings the part back" (the latch's stage rule),
+// (20 November 2026: infoActionBack, under which a first press only fetched the part back (the latch's stage rule),
 // is gone with the latch: nothing is held, so a press always does its own movement.)
 
 /**
@@ -3262,7 +3260,7 @@ export function cardRotationEnd(out) {
 }
 
 /**
- * R558 (Messages 55 and 56): how long the movement a number key chose stays the one the information card explains.
+ * R558: how long the movement a number key chose stays the one the information card explains.
  * `chosen` = { regionId, actionId, gazePick } (gazePick undefined until the first frame after the key). It is kept
  * while the look stays where it was when the key was pressed (the same band of the strip, or off the strip), and
  * dropped (null) when the look moves to another band or area, or when another movement of that area is switched on
@@ -3277,16 +3275,16 @@ export function infoChosenStep(chosen, { gaze = null, pulse = null } = {}) {
   return chosen.gazePick === pick ? chosen : { regionId: chosen.regionId, actionId: chosen.actionId, gazePick: pick };
 }
 
-/** R558 (Messages 55 and 56): the most movements one card lists; the number keys 1..9 (ns-controls MOVE_CODES) do them. */
+/** R558: the most movements one card lists; the number keys 1..9 (ns-controls MOVE_CODES) do them. */
 export const INFO_MOVES_MAX = 9;
 
 /**
- * R558 (Messages 55 "a lot easier to use and play and more intuitive" and 56 "a learning tool for people learning motor
- * neuroanatomy"): the numbered movement list of one motor area, in the map's own order (the order of its bands along
+ * R558 (the game is to be much simpler to pick up and play, and of use to people who study motor neuroanatomy): the
+ * numbered movement list of one motor area, in the map's own order (the order of its bands along
  * the strip). The information card shows it and number key n does movement n, so every movement of an area can be
  * reached without aiming at its narrow band. Returns [{ n (1..9), id, label (plain words), current (the movement the
  * card explains), atEnd (it would move nothing now: infoActionAtEnd) }]; [] for an area that moves nothing. Pure.
- * (20 November 2026, Message 206: no `back` mark any more: nothing is held, so no press only brings a part back.)
+ * (20 November 2026: no `back` mark any more: nothing is held, so no press only brings a part back.)
  */
 export function infoMoves(region, { currentId = null, leftArm = false, armState = null, rotationState = null } = {}) {
   const acts = region && Array.isArray(region.actions) ? region.actions.filter(a => a && typeof a === 'object' && typeof a.id === 'string') : [];
@@ -3335,11 +3333,11 @@ export function infoKnown(region, leftArm = false) {
  * gazeKeeps: the area under the crosshair keeps its card over a reach key's card while its own level is above this. */
 export const INFO_LIVE = Object.freeze({ minLevel: 0.08, gazeKeeps: 0.05 });
 
-/** R558 (Message 48): the strip part of the grip of a Space grasp (BODY_MOTOR_MAP: the left hand's area, home of grasp_close). */
+/** R558: the strip part of the grip of a Space grasp (BODY_MOTOR_MAP: the left hand's area, home of grasp_close). */
 const GRIP_AREA_ID = 'rh_hand';
 
 /**
- * R558 (Messages 55 and 56: "a lot easier to use and play and more intuitive"): when the look takes over the information
+ * R558 (simpler to pick up and play): when the look takes over the information
  * card. restS: the look has to rest on a motor area this long before the card (and with it the number keys) changes to
  * that area: the same time the activity asks before a look's movement stays (ns-actions GAZE_DWELL.latchS), so the
  * card changes when the movement is taken. An area the look only crossed stays out of the "switched on now" card for
@@ -3348,7 +3346,7 @@ const GRIP_AREA_ID = 'rh_hand';
 export const INFO_SETTLE = Object.freeze({ restS: NsActions.GAZE_DWELL.latchS, graceS: 0.6 });
 
 /**
- * R558 (Messages 55 and 56): the area whose movement the rest of a look has taken since the card last looked, or null.
+ * R558: the area whose movement the rest of a look has taken since the card last looked, or null.
  * `seenN` is the count the card saw last; `activity` the activity state (its lookTaken = { regionId, n }). Pure.
  */
 export function infoTookId(seenN, activity) {
@@ -3358,7 +3356,7 @@ export function infoTookId(seenN, activity) {
 }
 
 /**
- * R558 (Messages 55 and 56): one step of the rule above. The areas of the strip are small and lie side by side, so a
+ * R558: one step of the rule above. The areas of the strip are small and lie side by side, so a
  * look that leaves a chosen area for the body crosses others on its way; without this rule the card, and the area the
  * number keys act on, became the last area crossed. Pure.
  * `prev`: the state returned last frame (null at the start or after a reset). Input: `regionId` the motor area under
@@ -3399,14 +3397,14 @@ export function infoSettleStep(prev, { regionId = null, t = 0, keptId = null, ch
 }
 
 /**
- * Model of the far-right information overlay (R14) for what the player looks at or clicks: region, hemisphere, body
+ * Model of the far-right information overlay for what the player looks at or clicks: region, hemisphere, body
  * part, the ONE simulated action and its muscles (working / easing off; never the same muscle in both), a plain lead
  * sentence, a plain pathway, simulated vs known, the region's own short caveat, the longer explanation, general caveats
  * and citations (with their verified flags). Sources, in order: the BODY_MOTOR_MAP region (ns-bodymap), else the
  * movement-map left-arm action (binding), else generic text. With the crosshair on empty space the previous model is
  * kept and marked 'last'. `pulse` = { regionId, actionId } of the activity's running pulse (ns-app stepFrame out.pulse
  * regionId / regionActionId), so the card names the action that is actually simulated.
- * R558 (Messages 55 and 56; infoSettleStep): `settled` false = the look has not rested on the area under it yet, so
+ * R558 (infoSettleStep): `settled` false = the look has not rested on the area under it yet, so
  * the card stays what it was (the area switched on now, else the kept one); `ignore` = { areaId: ... } the areas the
  * look only crossed, which the "switched on now" card leaves out.
  * Pure: plain JSON out. `key` changes only when the subject changes (the renderer re-draws text only then).
@@ -3420,7 +3418,7 @@ export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, 
   const common = { heading: INFO_TEXT.heading, simulated: INFO_TEXT.simulated, known: INFO_TEXT.known, crownNote: INFO_TEXT.crownNote };
   const blank = { plain: '', regionCaveat: '', action: null };
   const levelOf = id => (id && regionActivity && Number.isFinite(regionActivity[id]) ? regionActivity[id] : 0);
-  // R558 (Messages 50 and 56: a learning tool; the panel says WHAT IS HAPPENING, not only what you look at). A reach
+  // R558 (a learning tool; the panel says WHAT IS HAPPENING, not only what you look at). A reach
   // key held (W, A, S, D) shows its own card: key, strip part, movement, muscles (ns-text reachInfoCard), unless the
   // area under the crosshair is itself switched on (then that area's card stays).
   const reachCard = live !== false && Array.isArray(reach) && reach.length && !(onArea && levelOf(g.regionId) > INFO_LIVE.gazeKeeps)
@@ -3432,9 +3430,9 @@ export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, 
       bodyPart: 'Left arm', agonists: [], antagonists: [], plain: '', pathway: '', known: '', explanation: '', caveats: [], citations: [],
       activity: top, activations: 0, card: reachCard };
   }
-  // R558 (Messages 48 and 56): the grip of a Space grasp shows its own card (key, strip parts, movement, muscles; ns-text
+  // R558: the grip of a Space grasp shows its own card (key, strip parts, movement, muscles; ns-text
   // graspInfoCard) while the hands close and while they open again, unless another area under the crosshair is itself
-  // switched on. (20 November 2026, evening, Message 204: both hands and both feet's toes, SPACE_GRIP.)
+  // switched on. (20 November 2026, evening: both hands and both feet's toes, SPACE_GRIP.)
   const gripCard = live !== false && grip && (grip.phase === 'close' || grip.phase === 'open') && typeof NT.graspInfoCard === 'function'
     && !(onArea && g.regionId !== GRIP_AREA_ID && levelOf(g.regionId) > INFO_LIVE.gazeKeeps) ? NT.graspInfoCard(grip) : null;
   if (gripCard) {
@@ -3444,10 +3442,10 @@ export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, 
       activity: levelOf(GRIP_AREA_ID), activations: 0, card: gripCard };
   }
   if (!onArea) {
-    // R558 (Messages 50 and 56): with the crosshair off the strip, the card of the area that is switched on NOW (by a
+    // R558: with the crosshair off the strip, the card of the area that is switched on NOW (by a
     // key, a click on a muscle, a held limb): the area the running pulse belongs to, else the strongest one. So every
     // activation names its strip part, movement and muscles without having to look at it.
-    // R558 (Messages 55 and 56): the brain's bare glass counts as off the strip here too (it had its own card first):
+    // R558: the brain's bare glass counts as off the strip here too (it had its own card first):
     // the area you looked at last keeps its card and its numbered movements while you look at the glass around it,
     // at your body or at the mirror body, so the number keys go on working there.
     // R558 (infoSettleStep): the same while the look has not rested on the area under it yet; and an area the look only
@@ -3476,7 +3474,7 @@ export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, 
         return { ...m, key: `${m.key}|live`, source: 'live' };
       }
     }
-    // R558 (Messages 55 and 56): the kept card of a body-map area is built afresh from the area and the state now (its
+    // R558: the kept card of a body-map area is built afresh from the area and the state now (its
     // live signal, and which of its numbered movements would move nothing now), with the movement it showed last.
     const lastRegion = last && last.mode === 'region' && last.region && bodyMap ? regionById(bodyMap, last.regionId) : null;
     if (lastRegion) {
@@ -3495,7 +3493,7 @@ export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, 
       return { ...last, key: `${last.key}|last`, viewed: 'last', activity: liveActivity, activations: liveActivations };
     }
     // R558 (hunt 3): the crosshair on the brain's bare glass behind your body (stepFrame tags the gaze coveredBy; a motor
-    // area there is looked at through the body since the lead decision refining Messages 33 and 34): not the glass card's
+    // area there is looked at through the body, by a later design decision): not the glass card's
     // "no motor area ... carry the brain".
     if (g.target === 'glass' && (g.coveredBy === 'own' || g.coveredBy === 'mirror')) {
       const own = g.coveredBy === 'own';
@@ -3561,12 +3559,12 @@ export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, 
   // "More detail"), built by ns-text from the same region, action and numbers.
   // R558 (hunt 2): a game-arm movement that would move nothing (infoActionAtEnd: an elbow already straight, a movement the
   // game arm has no joint for); the card says so. The forearm turns keep their own "already" words (rotationState), so
-  // the card's atEnd leaves them out. (20 November 2026, Message 206: a body movement always moves now.)
+  // the card's atEnd leaves them out. (20 November 2026: a body movement always moves now.)
   const armId = picked && leftArm ? (typeof picked.armActionId === 'string' ? picked.armActionId : picked.id) : null;
   const armRot = armId === 'pronation' || armId === 'supination';
   const atEnd = Boolean(picked) && !armRot && infoActionAtEnd(picked, { leftArm, armState, rotationState });
   const card = region ? NT.plainInfoCard({ region, action: picked, leftArm, activity, activations, citations, caveats: [...INFO_TEXT.caveats], rotationState, atEnd }) : null;
-  // R558 (Messages 55 and 56): the area's numbered movement list; `movesRegionId` is the area a number key acts on.
+  // R558: the area's numbered movement list; `movesRegionId` is the area a number key acts on.
   const moves = region ? infoMoves(region, { currentId: picked ? picked.id : null, leftArm, armState, rotationState }) : [];
   // R3-fix (SL-2): a forearm-turn card changes when the palm flips (its "already ... nothing moves" note).
   const rotKey = (picked && (picked.armActionId === 'pronation' || picked.armActionId === 'supination') && typeof rotationState === 'string' ? `|${rotationState}` : '') + (atEnd ? '|at-end' : '');
@@ -3602,11 +3600,11 @@ function frameFocus(strip, aspect, fovYDeg, frame) {
  * pose-independent reach interval: neither a pose-driven depth push (silhouette fit) nor a transient elbow action ever
  * shifts it. The horizontal anchor is fed back only for the A/D range or a viewport clamp, never for a pose. */
 /** R4-fix (review RP3): the start x (NDC) of the hand on PORTRAIT screens (aspect < 1). The landscape start x -0.3 lies
- * left of the portrait A/D range (390x844: -0.156 .. +0.371, 720x1280: -0.203 .. +0.401; round4/R4-arm-NOTES.md), where
+ * left of the portrait A/D range (390x844: -0.156 .. +0.371, 720x1280: -0.203 .. +0.401), where
  * the hand only fits at full reach, so W, S and A moved nothing from the start pose. -0.13 is just inside both ranges
- * (S then moves the hand 6.6-7 cm, A and D move it; W is at its far limit at 390x844 and moves 1.4 cm at 720x1280;
- * harness/run-R4-fix-2-reach), and the arm still covers little of the brain (-0.05 put the forearm across the left
- * half at 720x1280, viewed run-R4-fix-6-shots). Display choice. Until the first W/A/S/D press the hand keeps the start
+ * (S then moves the hand 6.6-7 cm, A and D move it; W is at its far limit at 390x844 and moves 1.4 cm at 720x1280),
+ * and the arm still covers little of the brain (-0.05 put the forearm across the left
+ * half at 720x1280, as viewed). Display choice. Until the first W/A/S/D press the hand keeps the start
  * x of the current aspect.
  * R558: that value (-0.13) was chosen before the whole-arm display. With it, a window taller than it is wide could not
  * start at all: the very first frame was refused (`bounded_display_bracket_not_found`, no camera distance shows the
@@ -3628,14 +3626,14 @@ export function portraitReachStartX(aspect) {
   }
   return T[T.length - 1][1];
 }
-/** R558 (genuine note R27): how far above the middle of the view the motor band's box is centred when the brain is
+/** R558: how far above the middle of the view the motor band's box is centred when the brain is
  * first framed (normalised device units: 1 = the top edge). 0.2 puts the leg areas, at the bottom of the band's U,
  * at about the middle of a 16:9 view (they sat about a fifth of the half height below it). Display choice, viewed in
- * the browser; the user gave no number. Since Messages 55 / 56 this is the rule only where brainFloorNdc gives no
- * floor (no pixel size yet). */
+ * the browser. Since the BRAIN_FLOOR rule (12 Nov) this is the rule only where brainFloorNdc
+ * gives no floor (no pixel size yet). */
 export const BRAIN_RAISE_NDC = 0.2;
-/** 18 November 2026 (user: "you are gazing diagonally downwards. You should be able to see your own shoulders and
- * stomach/abs"; a check: the strip's upper part was cut off by the top edge at the start look): the share of the usable
+/** 18 November 2026 (the look starts diagonally downward, with the player's own shoulders and belly in the picture;
+ * a check: the strip's upper part was cut off by the top edge at the start look): the share of the usable
  * width the motor strip spans at the start (ns-brain frameBrain motorFrac; its own default is 0.475). The brain is
  * drawn about half as wide as before, so with the look starting 36 degrees below level the whole strip is still
  * inside the top of the picture and the player's own front is seen around and under it. The price: every area is
@@ -3644,12 +3642,12 @@ export const BRAIN_RAISE_NDC = 0.2;
  * ns-camera EYE_DOLLY, so the shoulders, chest and belly are in the picture at a shallower look), which leaves room
  * above the mirror body's head for a strip a third larger: about 570 px across at 1600x900, face areas included,
  * all of it inside the picture (viewed at 1600x900 and 1280x720). */
-/* 18 November 2026, the owner ("a slightly wider and larger motor strip, which will probably also mean a larger
- * brain"): 0.33 -> 0.5: the strip is about 800 px across at 1600x900 (640 in the ninth upload, 400 in the tenth). */
+/* 18 November 2026 (a somewhat wider, larger motor strip, and with it a larger brain): 0.33 -> 0.5: the strip is
+ * about 800 px across at 1600x900 (640 in the ninth upload, 400 in the tenth). */
 /* 19 November 2026 (the brain a lot higher, package VIEW): 0.5 -> 0.46: the strip is about 700 px across at 1600x900,
  * the largest at which all of it, face areas included, stands above your hands and feet inside the picture. */
-/* 19 November 2026, later (the owner: "we have to make the [motor] strip far more obvious, probably a good deal larger and
- * far brighter and more colorful"): 0.46 -> 0.58: the strip is about 930 px across at 1600x900. Its outermost (face)
+/* 19 November 2026, later (the motor strip must be much more obvious: clearly larger, much brighter, with more
+ * colour): 0.46 -> 0.58: the strip is about 930 px across at 1600x900. Its outermost (face)
  * areas now start above the top edge; a look upward brings them in. */
 /* 19 November 2026, later (the brain turned half a turn; the mirror body toe to toe with you): 0.58 is now the LARGEST
  * share the strip may take. The strip is an n whose top (the leg areas) is pinned just under the top edge of the
@@ -3657,8 +3655,8 @@ export const BRAIN_RAISE_NDC = 0.2;
  * (BRAIN_FLOOR.startNdc), so on a 16:9 window the height decides: the strip comes out about 780 px across at 1600x900
  * (0.49 of the width; it was about 860 px of which the outer face areas were above the top edge) and about 850 px at
  * 1600x1000 (0.53). ALL of it is now inside the picture, face areas included. */
-/* 19 November 2026, later still (the owner: "let's center the motor strip on either side of the head of the mirror
- * body. So maybe we'll keep a bigger gap between the hemispheres."): 0.58 -> 0.64. The two halves of the brain are
+/* 19 November 2026, later still (the strip is centred on the mirror body's head, one half to each side of it, with
+ * a wider gap between the hemispheres): 0.58 -> 0.64. The two halves of the brain are
  * drawn 12 mm further apart (ns-brain-part HEMI_GAP), and this share is of the strip WITH that gap, so where the
  * window's width decides the size (4:3 and upright windows) each half keeps the size it had. On a 16:9 window the
  * height still decides (BRAIN_START, BRAIN_FLOOR): the strip is about 757 px across at 1600x900 (0.47 of the width),
@@ -3670,9 +3668,9 @@ export const BRAIN_START_MOTOR_FRAC = 0.64;
  * heights: they were set on pictures).
  *  topAimNdc  where the middle of the strip's box is aimed: above anything the box can reach, so the box ends against
  *             its ceiling (brainStartCeilNdc);
- *  headUpDeg, legShare  the ceiling's rule since the halves are drawn apart (the owner: "let's center the motor strip
- *             on either side of the head of the mirror body ... almost hair coming out of either side of the mirror
- *             body's head"): the mirror body's head stands IN THE GAP between the two inner ends of the strip (the
+ *  headUpDeg, legShare  the ceiling's rule since the halves are drawn apart (the strip is centred on the mirror
+ *             body's head, and its halves rise from that head to the left and the right almost like hair):
+ *             the mirror body's head stands IN THE GAP between the two inner ends of the strip (the
  *             leg areas, at the top of the n), level with their middle, and the two halves run outward and down from
  *             it. headUpDeg is where that head is in the start picture, as an angle above the brain's own direction
  *             seen from the eye; legShare is how far the middle of the leg areas lies below the strip's top, as a
@@ -3684,17 +3682,17 @@ export const BRAIN_START_MOTOR_FRAC = 0.64;
  *             picture as well (ns-brain frameBrain motorKeepPoints): the whole brain from the top of the strip to the
  *             eyeballs is 1.2 times as tall as the strip is wide, so the brain then has to be drawn far smaller (the
  *             strip about 480 px across at 1600x900 with the look starting 12 degrees down and BRAIN_FLOOR.startNdc
- *             -0.36; tried and seen, see the package notes), and with the mirror body toe to toe with you its legs
+ *             -0.36; tried and seen), and with the mirror body toe to toe with you its legs
  *             stand in front of the eyeballs. With false the brain's front, and so the eyeballs, are BEHIND YOUR OWN
  *             BODY in the start picture: they are seen from outside (E) and whenever the brain is lifted or carried. */
 export const BRAIN_START = Object.freeze({ topAimNdc: 0.85, headUpDeg: 10.4, legShare: 0.15, keepEyes: false });
 /** 24 November 2026 (round r32, CAM70; DESIGN-DECISIONS section 204): the same rule for the player-controlled camera
- * (ns-camera createPlayerCamera, from GitHub main: "The playing camera never follows the animated anatomy"; its eye view
- * stands 0.46 m further back than EYE_DOLLY's, level, "to leave room to raise either arm"). From further back the mirror
+ * (ns-camera createPlayerCamera, from GitHub main: that camera does not follow the animated anatomy; its eye view
+ * stands 0.46 m further back than EYE_DOLLY's, level, so that either arm can be raised). From further back the mirror
  * body, which is much nearer than the strip, rises against it: with headUpDeg 10.4 its head and shoulders stood in the
  * lower half of the leg areas, 3.5 % of the body behind a motor colour at 1600x900 and 4.7 % at 800x600 (the start
- * check allows 2.5 %: the owner, "center the motor strip on either side of the head of the mirror body ... almost hair
- * coming out of either side of the mirror body's head"), and the two "Belly and back" labels found no place clear of
+ * check allows 2.5 %: the strip is to stand at the two sides of the mirror body's head and rise from it almost like
+ * hair), and the two "Belly and back" labels found no place clear of
  * the body and were not drawn. headUpDeg 10.4 -> 11.6 raises the strip (on a 16:9 window it also grows, the floor
  * staying: about 754 px across at 1600x900 as the player sees it, 712 with 10.4; update 69's was 757): 0.7 % and 1.0 %
  * behind a motor colour, all eight labels drawn at 1600x900. Tried on pictures: 10.8 (2.2 % but 3.0 % at 800x600), 11.2
@@ -3721,8 +3719,8 @@ export function brainStartCeilNdc({ fovYDeg, floorNdc = BRAIN_FLOOR.startNdc, st
 /** The points the start framing would keep in the picture with the strip (BRAIN_START.keepEyes): the two eyeballs. */
 const BRAIN_START_KEEP = eyeKeepPoints();
 /**
- * R558 (user Messages 55 / 56, 12 Nov: "a lot easier to use and play and more intuitive", "a learning tool for people
- * learning motor neuroanatomy"): the brain sits ABOVE the mirror body instead of behind its head. At the start the
+ * R558 (12 Nov: the game is to be much easier and more intuitive to play, and to serve learners of motor
+ * neuroanatomy): the brain sits ABOVE the mirror body instead of behind its head. At the start the
  * mirror body's head covered the middle of the motor strip, which is where the leg, foot and toe areas are, so a
  * learner could not see or aim at them.
  *  mirrorFrameTopFrac  where the top of the mirror body's 9:16 arrow frame is at the start, as a share of the view
@@ -3738,17 +3736,16 @@ const BRAIN_START_KEEP = eyeKeepPoints();
  * This is a display choice with no anatomical meaning. When the mirror body is moved or the look changes the brain and
  * the body can overlap again, as before; the arrow planner still keeps every tip off the motor areas (ns-scene-three).
  */
-/* 18 November 2026 (the owner: "we want the motor strip, the middle bit, to be below our ankles, essentially, so that
- * the body is actually above the motor strip, even if that means parts of the body occlude parts of the motor strip.
- * And perhaps we do want a slightly wider and larger motor strip, which will probably also mean a larger brain"): the
- * brain no longer rests on the mirror body's head. It stands beyond and BELOW your feet, facing the start look, and
+/* 18 November 2026 (the strip's middle goes below the player's ankles, so that the body stands above the strip even
+ * where the body hides parts of it; the strip may be somewhat wider and larger, and the brain with it): the brain no
+ * longer rests on the mirror body's head. It stands beyond and BELOW your feet, facing the start look, and
  * startNdc is where the strip's lowest part (its middle: the leg and foot areas) lies in the start picture: a little
  * below the middle of the view, under your own ankles, seen between your legs; the strip's two arms rise on either
  * side of your legs, and the mirror body stands in the hollow between them, above your feet. Your legs and feet lie
  * in front of the strip and hide parts of it. The mirror-body rule above (mirrorFrameTopFrac, clearPx) is kept for
  * whoever passes startNdc: null. A display choice with no anatomical meaning. */
-/* 19 November 2026 (the owner: "Both the brain and mirror body are far too low. The brain should actually be a lot
- * higher, I was wrong about that before."): the brain stands ahead of you and above your feet again (the launcher's
+/* 19 November 2026 (the brain and the mirror body stood far too low; the brain goes much higher, which reverses
+ * the 18 November placement): the brain stands ahead of you and above your feet again (the launcher's
  * placement: 13 degrees below level), and startNdc -0.11 -> -0.18 is where the strip's lowest part lies in the
  * picture of THAT placement; in the start picture (the look 24 degrees down) it comes out a little above the middle,
  * just over your fingertips, with the mirror body's head directly under it. */
@@ -3768,14 +3765,14 @@ export function brainFloorNdc(size, { rule = BRAIN_FLOOR } = {}) {
   const floorPx = rule.mirrorFrameTopFrac * size.height - arrowHitHalfPx(tip).halfAlongPx - rule.clearPx;
   return Math.round(clamp(1 - 2 * floorPx / size.height, -0.85, 0.85) * 1e4) / 1e4;
 }
-/** R558 (genuine note R31): press on the brain or the mirror body and drag to turn it about its centre, "by how much we
- * drag". degPerPx: degrees turned per CSS px dragged (300 px sweeps a quarter turn of the mirror body; the brain stops
+/** R558: press on the brain or the mirror body and drag to turn it about its centre, in proportion to the drag.
+ * degPerPx: degrees turned per CSS px dragged (300 px sweeps a quarter turn of the mirror body; the brain stops
  * at its own orbit limits). The surface under the pointer follows the drag: drag right and the near side goes right.
  * noteSeconds: how long the plain line about a tapped muscle stays in the status card. Display choices. */
 export const DRAG_TURN = Object.freeze({ degPerPx: 0.3 });
-/** R558 (genuine note R27: the double-tap palm turn "is only happening in the hand. I want it to happen in all the
- * other limbs too ... the other hand and arm, and the other legs and feet, where you have the corresponding internal,
- * external rotation"). The left forearm's eased turn (palm down 0 .. palm up 1) now also drives, by the same share:
+/** R558 (the double-tap palm turn moved the left hand alone; it now reaches the other limbs too: the right hand and
+ * arm, and both legs and feet, each with the internal / external rotation that matches it).
+ * The left forearm's eased turn (palm down 0 .. palm up 1) now also drives, by the same share:
  *  - the RIGHT forearm's own radius-on-ulna turn toward palm up (the body rig's r_pronation, toward rSupinatedDeg);
  *  - both hips' external rotation about each thigh's long axis (hipExternalDeg at palm up), so the lower legs and feet
  *    swing with them. Forearm supination pairs with external (outward) rotation of the limb, pronation with the
@@ -3784,15 +3781,15 @@ export const DRAG_TURN = Object.freeze({ degPerPx: 0.3 });
  * turned as one rigid block. The angles are display choices inside commonly quoted active ranges (hip external
  * rotation about 40 to 45 degrees; the game uses far less, see below), not measured on this body, and no muscle force
  * or recruitment is implied. The
- * right shoulder has no rotation axis in this rig, so the right upper arm does not turn (stated in the notes). */
+ * right shoulder has no rotation axis in this rig, so the right upper arm does not turn. */
 // hipExternalDeg 10 (chosen for the old seated posture; to be revisited for the standing start posture): seated with the knees bent, external hip rotation swings each foot toward the other; at 28 degrees
 // the two lower legs crossed and the rigid foot meshes ran through each other (viewed in the browser), so the turn
 // is 10 degrees: at 14 the feet still met; at 10 they move toward each other and stay apart.
 export const LIMB_TURN = Object.freeze({ rSupinatedDeg: 25, hipExternalDeg: 10 });
-// R558 (Space dance, Message 2): LIMB_TURN no longer drives anything. The four limbs now turn in the Space dance, each
-// on its own (ns-dance.mjs: "simultaneously among all 4 limbs, though not coordinatively"), so the right forearm and the
+// R558 (Space dance): LIMB_TURN no longer drives anything. The four limbs now turn in the Space dance, each
+// on its own (ns-dance.mjs: all 4 limbs at the same time, but not in step with one another), so the right forearm and the
 // hips are no longer slaved to the left forearm's palm turn; an activation of a forearm area turns that forearm only.
-// The constant is kept for older tests and notes.
+// The constant is kept for older tests.
 
 /** R558 (Space dance): the game arm's rotation request from an activity state: the eased turn value, plus the upper
  * arm's explicit turn (ns-arm rotation.humeralDeg; the radius and the upper arm are then separate joints) once the dance
@@ -3813,7 +3810,7 @@ export const GIRDLE_FOLLOW_LIMIT_MM = 50;
  * pointer (checked in the browser for both items; an orbit name says which way the VIEW goes round the item). */
 export const DRAG_TURN_DIRS = Object.freeze({
   brain: Object.freeze({ right: 'left', left: 'right', down: 'forward', up: 'back' }),
-  // R558 (user Messages 45 and 46): an up / down drag on the mirror body tilts it, as on the brain: drag down brings its
+  // R558: an up / down drag on the mirror body tilts it, as on the brain: drag down brings its
   // top toward you ('forward', its top arrow), drag up tilts its top away ('back', its bottom arrow).
   mirror: Object.freeze({ right: 'left', left: 'right', down: 'forward', up: 'back' })
 });
@@ -4039,14 +4036,14 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     if (!state.viewport || state.viewport.aspect !== aspect || state.viewport.fovYDeg !== fov || !placement || (regionMode && (!brainFrame || !sameCentre || !samePx))) {
       placement = frameFocus(strip, aspect, fov, frame);
       if (regionMode) {
-        // R558 (genuine note R27: "move the whole brain up a bit ... so that where the right leg and left leg are, are
-        // more centered"): the framing centres the motor band BRAIN_RAISE_NDC above the middle of the view. The whole
+        // R558 (the whole brain sits a little higher, which brings the areas of the two legs nearer the middle of the
+        // view): the framing centres the motor band BRAIN_RAISE_NDC above the middle of the view. The whole
         // brain is placed by this one framing (areas, labels, hit geometry and arrows are all derived from it), so it
         // moves up rigidly; nothing moves inside the brain.
-        // R558 (Messages 55 / 56): once the pixel size is known the band instead rests on brainFloorNdc, just above the mirror
+        // R558: once the pixel size is known the band instead rests on brainFloorNdc, just above the mirror
         // body's top arrow tip, so the leg and foot areas are in the open and still the nearest areas to the middle of
         // the view. The floor is a pure function of the pixel size, which the re-frame test above already covers.
-        // 19 November 2026 (the brain turned half a turn; the owner: "the U becomes an inverted U, almost an N"): the strip
+        // 19 November 2026 (the brain turned half a turn, which turns the strip's U upside down, nearly an n): the strip
         // is now an n with the leg areas at its top, and the brain's front with the two eyeballs hangs below it. The
         // strip's top goes up to its ceiling just under the top edge (BRAIN_START), and its lower ends stay above the
         // floor, which is now the height of your own toes in the start picture; where the strip at its share of the width
@@ -4128,9 +4125,9 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
       if (!ev || !CONTROL_EVENT_TYPES.includes(ev.type)) fail('app_event', CONTROL_EVENT_HELP);
       if (ev.at !== undefined && !(Number.isFinite(ev.at) && ev.at >= 0)) fail('app_event', 'event.at must be finite seconds >= 0 into the frame');
     }
-    // R558 (Message 40): the limb turn ('turn' events) is what moves the game arm's palm turn now.
+    // R558: the limb turn ('turn' events) is what moves the game arm's palm turn now.
     const knownSpaceEvents = copyJson(commandEvents.filter(isTurnEvent));
-    // R558 (Message 48): the grip of a Space grasp closes the game arm's hand, so the preview steps it too.
+    // R558: the grip of a Space grasp closes the game arm's hand, so the preview steps it too.
     const knownGripEvents = copyJson(commandEvents.filter(ev => ev.type === 'grip'));
     const commandDt = displayViewport.commandDt;
     const wall = Number.isFinite(commandDt) && commandDt > 0 ? commandDt : 0, h = Math.min(wall, MAX_FRAME_DT);
@@ -4249,7 +4246,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
   // person: the eye's ray, exactly as in round 4).
   // R558 (hunt 3): prev is the previous frame's RAW classifier gaze (state.rawGaze), never the gaze after the object-pick
   // overrides, so an override that ends (your body moves off the crosshair) gives the area back under a still look.
-  // R558 (Messages 55 and 56): `fresh` (an area key just placed the look) classifies with no memory of the area looked
+  // R558: `fresh` (an area key just placed the look) classifies with no memory of the area looked
   // at before, so the classifier's boundary hysteresis cannot keep the old area under a look placed on its neighbour.
   function classify(prev, yaw, pitch, placement, reframed, viewKey, brain, camRay = null, fresh = false) {
     if (!fresh && sameClassifyInput(prev, yaw, pitch, reframed, viewKey)) {
@@ -4280,7 +4277,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
   function stepFrame(state, inputs, dt) {
     if (!state || typeof state !== 'object' || !state.reach || !state.activity) fail('app_state', 'state must come from initialState/stepFrame');
     const { yaw, pitch, axes: keyAxes = { x: 0, z: 0 }, events = [], aspect, gazeAt = 0, orbit = [], brainCentreNdc = null, viewportPx = null } = inputs || {};
-    // R558 (lead decision for Messages 2 and 12): while an item is held with Space, W/A/S/D move that item (keyAxes, to the
+    // R558 (design decision): while an item is held with Space, W/A/S/D move that item (keyAxes, to the
     // carry) and not the left hand (inputs.armAxes { x: 0, z: 0 }); without a grasp both are the keys.
     const axes = inputs && inputs.armAxes && Number.isFinite(inputs.armAxes.x) && Number.isFinite(inputs.armAxes.z) ? inputs.armAxes : keyAxes;
     if (!Number.isFinite(yaw) || !Number.isFinite(pitch)) fail('app_input', 'yaw and pitch must be finite radians');
@@ -4371,7 +4368,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     // to it afresh EVERY frame: the scene's picks (your body or the mirror body in front, an arrow tip) change while the
     // look stays still, so a cached overridden gaze would keep a newly uncovered area dead until the mouse moved.
     const prevRaw = state.rawGaze || null;
-    // R558 (Messages 55 and 56): an area key placed this look (inputs.gazeFresh): classified anew, like a look that moved.
+    // R558: an area key placed this look (inputs.gazeFresh): classified anew, like a look that moved.
     const gazeFresh = Boolean(inputs && inputs.gazeFresh === true);
     const rawCached = !gazeFresh && sameClassifyInput(prevRaw, cl.yaw, cl.pitch, reframed, viewKey);
     const rawGaze = classify(prevRaw, cl.yaw, cl.pitch, placement, reframed, viewKey, brain, aimIn ? aimIn.ray : camRay, gazeFresh);
@@ -4381,7 +4378,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     if (gaze.target === 'empty' && inputs && inputs.glassHit === true && !regionMode) gaze = { ...gaze, kind: 'glass', target: 'glass' };
     // R22 visible UI/mirror targets do not stimulate a brain area behind them. Actual glass remains graspable.
     const objectPick = inputs && inputs.objectPick ? inputs.objectPick : null;
-    // LEAD DECISION (refines Messages 33 and 34; reverses decision 45's cover rule): the look reaches a motor area
+    // DESIGN DECISION (refines controlTargets' rule; reverses decision 45's cover rule): the look reaches a motor area
     // THROUGH your own body and the mirror body (they stand in front of the strip by design; at the start your right
     // forearm covers part of the blue left-arm areas and the mirror's feet the foot areas). A body seen at the crosshair
     // (inputs.objectPick: the mirror body as target, or bodyInFront 'own') no longer turns a region gaze into glass or
@@ -4392,7 +4389,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     // the tip still owns ordinary pointer presses and Shift-click still reaches the area behind it.
     const steppedArea = gaze.target === 'region' && gaze.regionId === inputs?.keyboardAimId;
     if (objectPick && ((objectPick.blocked === 'orbit-arrow' && !steppedArea) || (objectPick.target === 'mirror' && gaze.target !== 'region'))) gaze = { ...gaze, target: 'empty', kind: 'empty', actionId: null, regionId: null, u: null, isLeftArm: false, hemisphere: null, point: null };
-    else if (bodySeen && gaze.target === 'region') { /* the look reaches the area behind the body (lead decision above) */ }
+    else if (bodySeen && gaze.target === 'region') { /* the look reaches the area behind the body (design decision above) */ }
     else if (objectPick && objectPick.target === 'brain' && gaze.target === 'empty') gaze = { ...gaze, target: 'glass', kind: 'glass' };
     // ... and the brain's bare glass behind your body or the mirror body is tagged the same way (the card then says which
     // body is in front, not "hold Space here to carry the brain" where Space chooses your limb).
@@ -4475,7 +4472,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     const a = act.state;
     const drives = activity.drives(a);
     const display = activity.displayDrives(a);
-    // 20 November 2026 (the owner, Message 206: "no permanent movements"): what is contracting and what is on its way
+    // 20 November 2026 (no movement is permanent): what is contracting and what is on its way
     // back (ns-actions motionView), plain data for checks. (The latch's faint hints on the actions that brought a held
     // part back are gone: nothing is held, and no antagonist lights up for a return.)
     const motion = typeof activity.motionView === 'function' ? activity.motionView(a) : null;
@@ -4492,11 +4489,11 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     }
     const actionMuscle = muscleDrives(binding, muscleIn);
     const armReach = typeof activity.reachOutputs === 'function' ? activity.reachOutputs(a) : null;
-    // R558 (Message 50): the shoulder muscles of each held reach key (ns-actions REACH_MUSCLES), at the key's display
+    // R558: the shoulder muscles of each held reach key (ns-actions REACH_MUSCLES), at the key's display
     // level. A and D share one unsigned level, so the side last held is kept while it fades.
     const reachXSign = axes && Number(axes.x) !== 0 ? Math.sign(Number(axes.x)) : (Number.isFinite(state.reachXSign) ? state.reachXSign : 0);
     const reachShow = a.wasd && typeof reachMuscleShow === 'function' ? reachMuscleShow(a.wasd, reachXSign) : [];
-    // R558 (Message 48): the grip of a Space grasp: 'close' while it holds, 'open' while the hand opens after it let go.
+    // R558: the grip of a Space grasp: 'close' while it holds, 'open' while the hand opens after it let go.
     const grip = a.graspHold === true ? 'close' : a.graspHold === false && a.openRemaining > 0 ? 'open' : null;
     // R3-fix (review SL-2): the forearm-turn display level of the pronator / supinator meshes (no catalog key in the
     // movement map, so they are tinted by mesh name; the same colour ramp; display only, never a pose input).
@@ -4518,7 +4515,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     let brainOut = nextReferenceBrain ? ReferenceGraph.translateBrainRecord(brainRawOut, nextReferenceBrain, initialBrainOrigin || [0, 0, 0]) : (viewOut === view ? brain : brainRawOut);
     const carried = nextReferenceBrain && objectPick ? ReferenceGraph.stepObjectCarry(state.objectCarry, { pick: objectPick, events: evs, gazeAt: Math.min(gazeAt, wall), axes: keyAxes, wallDt: wall, poseDt: h,
       origin: carryOrigin, look: gl, brainView: viewOut, brainTransform: brainRawOut.transform, brainCentre: brainOut.transform.pivotWorld, brainTranslation: nextReferenceBrain.translation, brainFrame, referenceOrigin: initialBrainOrigin || [0, 0, 0], viewport: { aspect, fovYDeg: fov, nearM: CAMERA.near },
-      // R558 (user Message 12: "moved to and around each other but not through"): the old certified rule kept every brain
+      // R558 (items can be brought up to and round one another, never through): the old certified rule kept every brain
       // point outside reach + clearance (2 m) of the eye, so the brain could never be brought up to your body. It is
       // replaced by the stop-at-contact rule applied after this step (the app's guardBrain: the brain never comes within
       // COLLIDE.clearanceM of your body or the mirror body, nor into your left hand's reach sphere, reachM about the eye).
@@ -4543,7 +4540,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     // start inside their A/D range, so every key moves the hand from the start pose).
     const keyed = Boolean(axes) && (Number(axes.x) !== 0 || Number(axes.z) !== 0);
     const reachIn = state.reachTouched === true ? state.reach : { ...state.reach, xNdc: reachStartXFor(aspect) };
-    // 19 November 2026 (ns-arm FREE_HAND; the owner: "We want full range of motion on all axes"): inputs.hand.free asks
+    // 19 November 2026 (ns-arm FREE_HAND; the aim: the whole range of movement on every axis): inputs.hand.free asks
     // for the hand at a place beside the shoulder instead of a place in the picture. The place is kept in state.hand
     // ({ rel: metres beside the shoulder in the chest's axes, side: the elbow's side }); it starts at FREE_HAND.startBodyM,
     // is moved level by the keys (W away along the look's heading, S back, A / D sideways) or set from
@@ -4577,11 +4574,11 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     const wristDeg = !wristReach ? 0 : freeIn ? clamp(FREE_HAND.wrist.degPerM * (Math.hypot(handWant[0], handWant[1], handWant[2]) - FREE_HAND.wrist.refM), -FREE_HAND.wrist.maxDeg, FREE_HAND.wrist.maxDeg) + 0 : wasdWristDeg(base, rotationReq);
     let pose = wristDeg !== 0 && pose0.joints && Number.isFinite(pose0.joints.wrist_flex)
       ? { ...pose0, joints: { ...pose0.joints, wrist_flex: pose0.joints.wrist_flex + wristDeg } } : pose0;
-    // 19 November 2026 (the owner: "as we look down, the fingers close ... as we look up, they expand ... for all fingers
-    // and toes at once"): inputs.handLook { close, open } (0..1) closes the left hand's fingers toward the fist, or
-    // opens and spreads them. Drawn only: no drive, no muscle light, nothing latched.
+    // 19 November 2026 (a look downward closes the fingers and a look upward spreads them, every finger and toe
+    // together): inputs.handLook { close, open } (0..1) closes the left hand's fingers toward the fist, or
+    // opens and spreads them. A drawing only: it drives nothing, lights no muscle and latches nothing.
     // 21 November 2026 (SEEMOVE, section 189): the look's pose is the place the hand's own movements start from (ns-actions
-    // lookHandPose, rule 'under'); it was "the more closed (or the more open) of the two", which cancelled every
+    // lookHandPose, rule 'under'); before, whichever pose was further closed (or further open) won, which cancelled every
     // straightening of the left hand from the lower half of its areas (LOOK_HAND has the measurement).
     {
       const hl = inputs && inputs.handLook;
@@ -4777,7 +4774,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
         reachMoved: { x: movedX, z: movedZ }, // R4-fix (RP3): the hand really moved this frame (net, key direction)
         marks: act.marks, restarts: act.restarts, dt: h, clock: { wallDt: wall, poseDt: h }, fovYDeg: fov,
         objectCarry: carried ? { ...carried.diagnostic, mirrorWorldCentre: carried.mirrorWorldCentre } : null, brainView: viewOut, brainParams: brainOut.params, brainTransform: brainOut.transform, pickParams: brain.params, brainFrame,
-        // R558 (Message 12): what blendBrainStep needs to take back part of this frame's brain move.
+        // R558: what blendBrainStep needs to take back part of this frame's brain move.
         brainStep: { origin: carryOrigin.slice(), keyMoveWorld: carried ? carried.brainMovementWorld.slice() : [0, 0, 0] },
         // 22 November 2026 (H9, ns-reference-graph BRAIN_BEHIND): the brain is behind you and the look is not turned to it
         brainBehind: Boolean(referenceGraph && initialBrainOrigin && nextReferenceBrain && nextReferenceBrain.pivotWorld)
@@ -5015,7 +5012,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     return null;
   }
 
-  /** R558 (Messages 55 and 56: easier to use; a learning tool): the look an AREA KEY steps to. The motor areas are small
+  /** R558 (easier to use; a learning tool): the look an AREA KEY steps to. The motor areas are small
    * and lie side by side, so the mouse alone needs a steady hand; an area key puts the crosshair on the NEXT area of the
    * walk (areaChain) in the key's direction on the screen, at a point of that area which the classifier really returns
    * for the ray the camera casts there. `rayForLook(look)` is the app's own crosshair ray for a controls look (head
@@ -5241,7 +5238,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
   }
 
   /**
-   * R558 (user Message 12: things "can be moved to and around each other but not through"). Keep only the share f
+   * R558 (things can be brought up to and round one another, never through). Keep only the share f
    * (0..1) of this frame's brain move: prev / next are the simulation states before and after one stepFrame, out its
    * output. Every source of brain movement is blended by the same share: the orbit (arrows, drag), the carried
    * placement (Space held: the brain follows the look; the grab is re-based so the look keeps carrying it from where it
@@ -5312,7 +5309,7 @@ const actionLabel = (binding, id) => {
 function triggerLabel(binding, bodyMap, tr) {
   const map = bodyMapOf(bodyMap);
   const region = tr && typeof tr.regionId === 'string' ? regionById(map, tr.regionId) : null;
-  // Round 3 (R17): the plain action name first (ns-bodymap plainLabel), then the plain region name.
+  // Round 3: the plain action name first (ns-bodymap plainLabel), then the plain region name.
   if (tr && typeof tr.actionId === 'string') {
     const plain = plainActionLabel(binding, map, tr.actionId, region ? region.id : null);
     if (plain && plain !== tr.actionId) return plain;
@@ -5357,7 +5354,7 @@ export function hudStatic({ binding = null, data = null, placeholder = false, sh
   return {
     banner: placeholder ? HUD_TEXT.placeholderBanner : '',
     title: `${HUD_TEXT.title} \u00b7 ${HUD_TEXT.brand}`,
-    // Round 3 (R17): the pinned movement-map qualifier (cortical_display_contract.minimum_qualifier_visible) stays
+    // Round 3: the pinned movement-map qualifier (cortical_display_contract.minimum_qualifier_visible) stays
     // visible VERBATIM, in brackets after a plain lead-in (no second copy of the same meaning).
     qualifier: q === HUD_TEXT.qualifier ? q : `${QUALIFIER_LEAD} (${q})`,
     control: HUD_TEXT.control,
@@ -5408,8 +5405,8 @@ export function elbowText(elbow) {
 }
 
 /** Text that changes per frame. frameMs smooths elapsed update work through render-call return, not CPU time or frame cadence. */
-/** R558 (user Messages 33 and 34: "You should be able to grasp-move items even if they are behind another item." ...
- * "Same for the other controls of course."): THE TARGETING RULE of every control (F, click, press-and-drag, the arrow
+/** R558 (an item that stands behind another item can still be grasped and moved, and the other controls reach it
+ * in the same way): THE TARGETING RULE of every control (F, click, press-and-drag, the arrow
  * tips). `layers` is the scene's controlLayersAt list along the crosshair (or free pointer) ray, nearest first: brain
  * entries (kind 'area' | 'glass' | 'outline'), own-body and mirror-body entries. Pure. Returns { front, behind }:
  *  - front: what you SEE there. The brain's clear glass (and the inside of its outline where no surface is hit) is
@@ -5423,7 +5420,7 @@ export function elbowText(elbow) {
  * An arrow tip (drawn on top of everything, ns-controls resolveArrowHit) is not in the list: the app puts it in front.
  * The reach-behind gesture (Shift held at the press, ns-controls REACH_CODES) acts on `behind`, or on `front` when an
  * arrow tip is in front.
- * LEAD DECISION (refines Messages 33 and 34): the LOOK reaches the motor strip through your own body and the mirror body
+ * DESIGN DECISION (refines the rule above): the LOOK reaches the motor strip through your own body and the mirror body
  * (the bodies stand in front of the strip by design), and every control acts on what the look names. So when a motor
  * area lies on the ray BEHIND a body part, the default (`front`) is that AREA (the brain: a click switches the area on,
  * F holds the brain, a drag turns it), and `behind` (the other item, which Shift reaches) is the body part IN FRONT of
@@ -5433,8 +5430,8 @@ export function elbowText(elbow) {
  * true and the ray meets the brain only as clear glass there (a classifier / mesh border), that glass entry stands in
  * for the area (kind 'area', regionId null, viaLook true). `seen` is what is SEEN (the first entry that is not clear
  * glass), for the look's overrides and the HUD's "behind your ..." words.
- * 18 November 2026 (SEE, owner 17 November: "fix it when limbs become invisible because they're blocked behind other
- * limbs"; ns-see): `hidden` is the limb hidden behind the body part seen there (ns-see seeHiddenEntry: another limb of the
+ * 18 November 2026 (SEE, a requirement of 17 November: a limb must not become invisible when other limbs stand in front
+ * of it; ns-see): `hidden` is the limb hidden behind the body part seen there (ns-see seeHiddenEntry: another limb of the
  * same body, drawn over it as a ghost). opts.ghost: the limbs LOCKED AWAY ([9] booleans by ghost code: hidden and hardly
  * seen anywhere in the picture; the scene's census). A locked-away limb's ghost (drawn filled) is what the player aims at
  * (ns-see seeTakesGhost): it becomes `front` (and `ghost`), and the body part seen in front of it is `behind` (Shift
@@ -5533,8 +5530,8 @@ export function stepSlowNotice(prev, frameMs, o = SLOW_NOTICE) {
 
 /** R558 (hunt 2): hudFrame's extra inputs for the "Looking at" line. arrowTip: the caption of the arrow tip under the
  * crosshair ('' = none). bodyPick: the muscle or bone seen at the crosshair (controlTargets' front: { source 'own' | 'mirror',
- * kind, name, bodyPart }, null = none or a motor area nearer) plus holdable (an own limb Space can hold). inFront (lead
- * decision refining Messages 33 and 34): the plain name of the body part seen in front of the motor area the look names
+ * kind, name, bodyPart }, null = none or a motor area nearer) plus holdable (an own limb Space can hold). inFront (design
+ * decision refining controlTargets' rule): the plain name of the body part seen in front of the motor area the look names
  * ('' = none), e.g. "your right forearm": the line then says "..., behind your right forearm". */
 export function hudFrame({ binding, state, out, brainHit = false, mirrorHit = false, frameMs = null, bodyMap = null, slowNote = '', arrowTip = '', bodyPick = null, inFront = '', spaceGrasp = 'none', rotationNote = true, brainSeenShare = null }) {
   const g = out.gaze;
@@ -5547,7 +5544,7 @@ export function hudFrame({ binding, state, out, brainHit = false, mirrorHit = fa
   const other = onOther ? regionById(bodyMapOf(bodyMap), g.regionId) : null;
   const pick = bodyPick && typeof bodyPick === 'object' && (bodyPick.source === 'own' || bodyPick.source === 'mirror') && typeof bodyPick.name === 'string' && bodyPick.name ? bodyPick : null;
   const grabbing = Boolean((out.objectCarry && out.objectCarry.held && out.objectCarry.target) || (out.brainView && out.brainView.grab && out.brainView.grab.active));
-  // R558 (Message 40): what Space holds ('brain' | 'mirror'; an own limb has its own line in the frame loop), whether the
+  // R558: what Space holds ('brain' | 'mirror'; an own limb has its own line in the frame loop), whether the
   // hold was kept by a tap (spaceGrasp 'kept': "tap Space to let go") or lasts while Space is down, and the limb turn.
   const heldItem = out.objectCarry && out.objectCarry.held && (out.objectCarry.target === 'brain' || out.objectCarry.target === 'mirror') ? out.objectCarry.target : grabbing ? 'brain' : null;
   const turnMode = a.dance && (a.dance.mode === 'step' || a.dance.mode === 'hold') ? a.dance.mode : null;
@@ -5556,7 +5553,7 @@ export function hudFrame({ binding, state, out, brainHit = false, mirrorHit = fa
   let gazeText, hover = '', caption = '';
   if (onStrip) {
     hover = plainActionLabel(binding, bodyMap, g.actionId, g.regionId);
-    // R558 (Messages 55 and 56): the line names the area, then the movement ("Left elbow · Bend left elbow").
+    // R558: the line names the area, then the movement ("Left elbow", a middle dot, "Bend left elbow").
     const stripArea = typeof g.regionId === 'string' ? regionById(bodyMapOf(bodyMap), g.regionId) : null;
     // (hunt of update 74, finding 8, a third review: while Space grips, a left-hand finger or thumb movement does not
     // start, gripRefuses: the line says the hand grips, not the movement)
@@ -5581,16 +5578,16 @@ export function hudFrame({ binding, state, out, brainHit = false, mirrorHit = fa
     gazeText = NT.gazeMuscleLine({ where: 'own', name: pick.name, kind: pick.kind, holdable: pick.holdable === true, gripped: pick.gripped === true });
     hover = pick.name;
   } else if (pick && pick.source === 'mirror') {
-    // R558 (hunt 2; Message 18): the mirror body's muscle by name (a click taps it), and which of your parts it mirrors.
+    // R558 (hunt 2): the mirror body's muscle by name (a click taps it), and which of your parts it mirrors.
     gazeText = NT.gazeMuscleLine({ where: 'mirror', name: pick.name, kind: pick.kind, part: NT.MIRROR_PART_NAMES[pick.bodyPart] || NT.MIRROR_PART_NAMES.other, gripped: pick.gripped === true });
     hover = pick.name;
   } else if (mirrorHit) gazeText = NT.gazeLine('mirror'); // R558: the literal reflection stands in front of the brain
   else if (g.target === 'glass') gazeText = HUD_TEXT.gazeGlass;
   else gazeText = brainHit ? HUD_TEXT.gazeBrain
     : HUD_TEXT.gazeEmpty;
-  // Lead decision (refines Messages 33 and 34): the look reaches an area through a body in front of it; the line says so.
+  // Design decision (refines controlTargets' rule): the look reaches an area through a body in front of it; the line says so.
   if ((onStrip || onOther) && typeof inFront === 'string' && inFront && typeof NT.gazeBehindLine === 'function') gazeText = NT.gazeBehindLine(gazeText, inFront);
-  // R558 (Messages 44 and 55, less text on the card): the forearm line shows while the limbs turn and for a few seconds
+  // R558 (less text on the card): the forearm line shows while the limbs turn and for a few seconds
   // after the forearm's state changes (rotationNote, the frame loop), not all the time; the Space hint lives in the
   // guide and the controls list.
   const rotation = rotationNote || turnMode ? NT.rotationLine(typeof out.rotationState === 'string' ? out.rotationState : '', { hint: false }) : '';
@@ -5623,10 +5620,10 @@ export function hudFrame({ binding, state, out, brainHit = false, mirrorHit = fa
       : out.pulse && out.pulse.residualDisplay > RESIDUAL_DISPLAY_MIN ? HUD_TEXT.pulseResidual : HUD_TEXT.pulseNone,
     trigger: marked ? NT.triggerLine(tr.seq, tr.source, triggerLabel(binding, bodyMap, tr)) : '',
     crosshairActive: onStrip || onOther || marked,
-    // R558 (Message 48): the grip ring round the crosshair while Space grips ('item': something is held; an own limb
+    // R558: the grip ring round the crosshair while Space grips ('item': something is held; an own limb
     // is added by the frame loop).
     crosshairHold: a.graspHold === true ? (grabbing ? 'item' : 'empty') : '',
-    // R558 (Message 40): what Space holds and how to let go; a double tap's step; the slow turn of a double tap held.
+    // R558: what Space holds and how to let go; a double tap's step; the slow turn of a double tap held.
     space: [grabbing ? (NT.HUD.holdingItem ? NT.HUD.holdingItem(heldItem, spaceGrasp === 'kept') : HUD_TEXT.grabbing)
       : turnMode === 'hold' ? HUD_TEXT.spaceHeld : turnMode === 'step' ? HUD_TEXT.turnStep : '', rotation]
       .filter(Boolean).join(' \u00b7 '),
@@ -5681,7 +5678,7 @@ export function shellReduce(s, ev) {
     case 'ready':
       if (s.mode !== 'loading') return s;
       if (s.autoPlay) return toPlaying({});
-      // 17 November 2026 (user: "I don't want a start page anymore"): the game begins as soon as it is ready. The
+      // 17 November 2026 (no start page any more): the game begins as soon as it is ready. The
       // instructions are one Esc away, and the page shows the main controls for its first five seconds by itself.
       // (A caller that still wants the old start page passes startPage: true; holdIntro then waits for the body.)
       if (ev.startPage !== true) return toPlaying({});
@@ -5692,7 +5689,7 @@ export function shellReduce(s, ev) {
       return s.mode === 'intro' && s.introHideAtMs !== null && at !== null && at >= s.introHideAtMs ? toPlaying({}) : s;
     case 'esc':
       if (s.autoPlay) return s;
-      // Round 3 (R3-player item 12, R6 "whenever you press Esc ... it shows the instructions"): Esc during the 2 s intro
+      // Round 3 (R3-player item 12, R6: a press of Esc always brings up the instructions): Esc during the 2 s intro
       // keeps the instructions up as the Esc page (paused) instead of closing them; Esc again resumes.
       if (s.mode === 'intro') return { ...s, mode: 'paused', introHideAtMs: null, unlockPausedAtMs: null };
       if (s.mode === 'playing') return { ...s, mode: 'paused', unlockPausedAtMs: null };
@@ -5757,7 +5754,7 @@ export function shellToastText(s, { dragLook = true } = {}) {
  * dropped the same day because every player then loaded the data. */
 export const EMAP_BUILD = Object.freeze({ onPress: true, afterFrames: 150, idleMs: 2, pressMs: 7, idleShare: 0.04, pressShare: 0.25 });
 
-/** R558 (genuine note R28): rows of the keyboard picture, top to bottom. A KeyboardEvent code ('KeyW', 'Space',
+/** R558: rows of the keyboard picture, top to bottom. A KeyboardEvent code ('KeyW', 'Space',
  * 'Escape') is a key the game uses: it is drawn lit, with its name and a short word. A single lower-case letter is a
  * neighbouring key drawn faint and blank, only so the lit keys sit where they do on a real keyboard (W above S, E right
  * of W, R right of E, Shift at the left end of the row below A). Every lit key is handled by ns-controls
@@ -5767,15 +5764,15 @@ export const KEYBOARD_PICTURE_ROWS = Object.freeze([
   // The words of the number row are written beside Esc, in the free space right above that row (at the end of the
   // number row itself they made the board wider than its card).
   Object.freeze({ row: 'esc', keys: Object.freeze(['Escape']), note: 'numWords' }),
-  // R558 (Messages 55 and 56): the number row, 1 to 9: the numbered movements on the information card (MOVE_CODES).
+  // R558: the number row, 1 to 9: the numbered movements on the information card (MOVE_CODES).
   Object.freeze({ row: 'num', keys: MOVE_CODES }),
   Object.freeze({ row: 'q', keys: Object.freeze(['q', 'KeyW', 'KeyE', 'KeyR', 't', 'y', 'u', 'i', 'o']) }),
-  // R558 (Message 40): F is no longer used (Space grasps), so it is drawn as a faint blank neighbour like G.
+  // R558: F is no longer used (Space grasps), so it is drawn as a faint blank neighbour like G.
   Object.freeze({ row: 'a', keys: Object.freeze(['KeyA', 'KeyS', 'KeyD', 'f', 'g', 'h', 'j', 'k']) }),
-  // R558 (Messages 33 and 34): Shift + a press reaches the item behind (ns-controls REACH_CODES; either Shift works).
+  // R558: Shift + a press reaches the item behind (ns-controls REACH_CODES; either Shift works).
   // (21 November 2026, EMAP: M, the electrical map, sits right of N in this row; ns-controls EMAP_CODE)
   Object.freeze({ row: 'z', keys: Object.freeze(['ShiftLeft', 'z', 'x', 'c', 'v', 'b', 'n', 'KeyM']) }),
-  // R558 (Messages 55 and 56): the left and right arrow keys step the look along the motor strip (AREA_CODES). They
+  // R558: the left and right arrow keys step the look along the motor strip (AREA_CODES). They
   // sit right of the space bar, as the arrow keys do on a keyboard. (25 November 2026: with the up and down arrow keys
   // between them, which turn the look, ns-controls LOOK_CODES)
   Object.freeze({ row: 'space', keys: Object.freeze(['Space', AREA_CODES[0], ...LOOK_CODES, AREA_CODES[1]]) })
@@ -5823,8 +5820,8 @@ export function arrowKeysClass(words) {
   // all Latin-1 text and the browser keeps it at one byte per character
   return /^[\s/\u2190\u2192\u2191\u2193]*[\u2190\u2192\u2191\u2193][\s/\u2190\u2192\u2191\u2193]*$/.test(String(words)) ? 'ns-keys-arrows' : '';
 }
-/** 19 November 2026 (EASE; the owner: "Things should be chunked together and those chunks should be spaced away from
- * each other"): the Esc page's control groups, built into `parent` from the text's `menu` table (ns-text SHELL.menu):
+/** 19 November 2026 (EASE; related controls are gathered into chunks, and the chunks stand apart from one
+ * another): the Esc page's control groups, built into `parent` from the text's `menu` table (ns-text SHELL.menu):
  * one framed chunk per group with its title, ONE picture of its keys (pad: the trackpad; wasd: W over A S D; space;
  * keys: the caps named in group.keys) and its short rows [what you do, what it does], then an optional note. DOM only
  * (createElement, textContent). Returns the root element (class ns-menu), or null without groups. */
@@ -5857,7 +5854,7 @@ export const SETTINGS_LIMITS = Object.freeze({ lookSensitivity: Object.freeze({ 
 export const QUALITY_SETTING_MODES = Object.freeze(['auto', 'high', 'low']);
 export const QUALITY_SETTING_LABELS = NT.QUALITY_LABELS;
 // R5-integrate-core (D15): bodyWorlds true = the outer muscles lifted a little (the default, the Esc-page setting).
-// R558 (user Message 37): crosshairCaption false = the name of what is under the crosshair is not drawn next to it; the
+// R558: crosshairCaption false = the name of what is under the crosshair is not drawn next to it; the
 // "Looking at" card (bottom left) always says it. The Esc page switches it on.
 export const SETTINGS_DEFAULTS = Object.freeze({ lookSensitivity: 1, invertY: false, faceView: 'off', quality: 'auto', bodyWorlds: true, crosshairCaption: false });
 
@@ -5868,7 +5865,7 @@ export function sanitizeSettings(raw) {
   const v = Number(src.lookSensitivity);
   let sens = Number.isFinite(v) ? clamp(v, L.min, L.max) : SETTINGS_DEFAULTS.lookSensitivity;
   sens = Math.round(Math.round(sens / L.step) * L.step * 100) / 100;
-  const faceView = 'off'; // R558 (R26): an old saved 'ghost' or 'inset' can no longer turn the floating face on
+  const faceView = 'off'; // R558: an old saved 'ghost' or 'inset' can no longer turn the floating face on
   const quality = QUALITY_SETTING_MODES.includes(src.quality) ? src.quality : SETTINGS_DEFAULTS.quality;
   return { lookSensitivity: clamp(sens, L.min, L.max), invertY: src.invertY === true, faceView, quality, bodyWorlds: src.bodyWorlds !== false, crosshairCaption: src.crosshairCaption === true };
 }
@@ -6209,7 +6206,7 @@ export async function loadInputs({ manifestUrl, packetBases, movementMapUrl, fet
   return { binding, assets, meshManifest: manifest, placeholder: false };
 }
 
-/** Default locations of the round-2 full-body packet (acquisition agent U0; status pending Root review). */
+/** Default locations of the round-2 full-body packet (acquisition U0; status pending Root review). */
 export const FULLBODY_DEFAULTS = Object.freeze({
   manifestUrl: '../../inputs/FULLBODY-MESH-MANIFEST.json',
   packetBase: '../../packets/bodyparts3d-fullbody-r1/'
@@ -6389,14 +6386,14 @@ export function startFaceStream({ manifestUrl = FACE_DEFAULTS.manifestUrl, packe
   });
 }
 
-/** R558 (user Message 20, builder FA): default locations of the BodyParts3D cranium-and-eyes packet (relative to the page). */
+/** R558 (builder FA): default locations of the BodyParts3D cranium-and-eyes packet (relative to the page). */
 export const HEAD_DEFAULTS = Object.freeze({
   manifestUrl: '../../packets/bodyparts3d-head-r1/HEAD-MESH-MANIFEST.json',
   packetBase: '../../packets/bodyparts3d-head-r1/'
 });
 
 /**
- * R558 (user Message 20, builder FA): the cranium-and-eyes packet stream, exactly as startFaceStream (pinned manifest
+ * R558 (builder FA): the cranium-and-eyes packet stream, exactly as startFaceStream (pinned manifest
  * checked before parsing, every file's bytes and sha256 before parsing, vertex count, finite vertices, laterality, bounds
  * equal to the manifest's and inside the head-and-neck registration box, the R15 deny check), with the head spec
  * (ns-assets PACKET_SPECS: kind bone only). The app starts it itself next to the face packet whenever a face stream is
@@ -6565,7 +6562,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   inv.type = 'checkbox';
   el('span', 'ns-shell-setting-label', invRow, text.invertY);
   const grpView = el('div', 'ns-shell-setgroup', form);
-  // R558 (R26): the "Face view" choice is gone with the floating own face it controlled.
+  // R558: the "Face view" choice is gone with the floating own face it controlled.
   // R4-integrator (D8): Picture quality: Auto / High / Low (ns-scene-three setQuality). Meaning never changes with it.
   const qualityRow = el('label', 'ns-shell-setting', grpView);
   el('span', 'ns-shell-setting-label', qualityRow, typeof text.quality === 'string' ? text.quality : 'Picture quality');
@@ -6608,9 +6605,9 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   else button('ns-shell-secondary ns-shell-guide-restart', guideRow, guideText.restart, 'guide-restart');
   el('p', 'ns-shell-guidehelp', grpGuide, guideText.escHelp);
 
-  // R558 (genuine note R28): a picture of where the keys are, on the start page and the Esc page.
+  // R558: a picture of where the keys are, on the start page and the Esc page.
   const keyboard = text.keyboard ? buildKeyboardPicture(doc, card, text.keyboard) : null;
-  // R558 (Messages 55 and 56: "a lot easier to use"): the Esc page opens with the SHORT steps and controls, the same
+  // R558 (easier to use): the Esc page opens with the SHORT steps and controls, the same
   // words as the start page, and this button swaps in the full words and back. Esc page only; a click on it never
   // resumes the game. A text without the two labels or the short lists keeps the full words (no button).
   const canShorten = typeof text.detailsMore === 'string' && text.detailsMore !== '' && typeof text.detailsLess === 'string' &&
@@ -6678,7 +6675,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   live.setAttribute('aria-live', 'polite');
   live.setAttribute('aria-atomic', 'true');
 
-  // Fallback far-right information panel (R14). Built lazily on the first setInfo call.
+  // Fallback far-right information panel. Built lazily on the first setInfo call.
   const firstOf = (list, n) => {
     const a = Array.isArray(list) ? list : [];
     return a.length > n ? `${a.slice(0, n).join(', ')} (+${a.length - n} more)` : a.join(', ');
@@ -6819,7 +6816,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     show(capture, !play.disabled && typeof onPlay === 'function' && typeof onPlayUnlocked === 'function');
     show(reload, mode === 'error');
     // R4-integrator (R4-load W8): while the body still streams in (introHideAtMs null) the 2 s timer has not started:
-    // the note says so and the timer bar waits (CSS animates it only with data-intro-timer="running").
+    // the mode note says so and the timer bar waits (CSS animates it only with data-intro-timer="running").
     const introWaiting = mode === 'intro' && !Number.isFinite(s.introHideAtMs);
     overlay.setAttribute('data-intro-timer', mode === 'intro' ? (introWaiting ? 'waiting' : 'running') : 'off');
     setText(modeNote, mode === 'intro' ? (introWaiting && typeof text.introNoteLoading === 'string' ? text.introNoteLoading : text.introNote) : mode === 'paused' ? text.pausedNote : '');
@@ -6896,7 +6893,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     /** R4-fix (M1): the Picture quality reload note ('' hides it). */
     setQualityNote: t => { const v = typeof t === 'string' ? t : ''; if (qualityNote.textContent !== v) qualityNote.textContent = v; qualityNote.hidden = v === ''; },
     setGuideHidden: h => { guideToggle.textContent = h === true ? guideText.show : guideText.hide; },
-    /** R558 (Message 7): the look-around hint's spot (CSS px: { left | right | centre, bottom, maxWidth, align }), or
+    /** R558: the look-around hint's spot (CSS px: { left | right | centre, bottom, maxWidth, align }), or
      * null for its usual place (the style sheet's). Changes only the toast's inline position and width. */
     /* 24 November 2026 (FOOT_LINE): `key` (the window's size) and `wide` (a landscape window: an upright one places the
      * hint by its top) are for the foot line: the hint as placed here, at a spot or at its usual place, is measured
@@ -6983,8 +6980,8 @@ export function shoulderSwing(liftDeg, outDeg) {
  *    shoulder's range is kept at the range's end (the keys never wind the place up past it); and the place never runs
  *    more than leadM ahead of where the hand is (a joint at its end, a place out of reach), so the other way answers
  *    at once.
- *  - 20 November 2026, night (review of updates 60 and 61, R3 / R10; sections 175 and 177, the owner's Message 206: "no
- *    permanent movements"): WITH a shoulder swing (the left shoulder area's movements) the swing is a contraction that
+ *  - 20 November 2026, night (review of updates 60 and 61, R3 / R10; sections 175 and 177: no movement stays for
+ *    good): WITH a shoulder swing (the left shoulder area's movements) the swing is a contraction that
  *    returns, so it never moves the kept place: without a key move the place is kept exactly; a key move is kept inside
  *    the shoulder's range on its own (unswung), and, while the swung place is inside the range (so the hand differs from
  *    it only by the arm's reach or a joint's end), is refused when it would take the place further ahead of the hand
@@ -7056,7 +7053,7 @@ export const QA_METHODS = Object.freeze(['setLook', 'key', 'click', 'step', 'pau
 export const SCENE_HOOKS = Object.freeze(['setBrainTransform', 'updateRegions', 'setFaceView', 'setInfo', 'setBody', 'updateBody',
   'bodyVisibility', 'orbitArrowAt', 'hoverOrbitArrow', 'setOrbitHandler', 'setMirrorView', 'mirrorState', 'setGlowLinks', 'glowLinkState', 'setLimbFlash']);
 
-/** Legend stops (CSS colours) from an ns-colors module, or null to keep LEGEND_STOPS. R558 (user Message 2): with the
+/** Legend stops (CSS colours) from an ns-colors module, or null to keep LEGEND_STOPS. R558: with the
  * per-area colours the bar shows the GLOW STRENGTH (glowStrengthLegendStops, at least 9 stops), else the older ramp. */
 export function legendStopsFromColors(colors, n = LEGEND_STOPS.length) {
   const glowBar = colors && typeof colors.glowStrengthLegendStops === 'function';
@@ -7092,7 +7089,7 @@ export function legendStopsFromColors(colors, n = LEGEND_STOPS.length) {
  *  - optionalModules: { colors, bodyMap, body } (or a function returning a promise of it) instead of
  *    loadOptionalModules(); loadBody({ fetchText, sha256Hex, bodyMap }) -> { entries, meshesById } (optional) builds
  *    the full body with ns-body buildBodyRig when both exist. A body failure is shown, not fatal (the arm still runs).
- *  - qa === true: returns `qa`, the deterministic QA API (QA_METHODS; round2/U4-app-NOTES.md).
+ *  - qa === true: returns `qa`, the deterministic QA API (QA_METHODS).
  * @returns {{ stop(), suspend(), resume(), status(), ready: Promise<{ ok: boolean, error?: string, frames?: number }>,
  *   inspect(options?): object, qa: object | null }}
  */
@@ -7209,7 +7206,7 @@ export function start(params = {}) {
 
   // Game shell and loop state. `tick` is installed by run() once the scene data exist.
   let settings = loadSettings(storage);
-  // R558 (R26): a setting saved by an older build may still say faceView 'ghost' or 'inset'. It was read as 'off' just
+  // R558: a setting saved by an older build may still say faceView 'ghost' or 'inset'. It was read as 'off' just
   // above; the stored copy is rewritten once here, so no later build or tab finds the retired value again.
   try {
     const stored = storage && typeof storage.getItem === 'function' ? storage.getItem(SETTINGS_KEY) : null;
@@ -7258,8 +7255,8 @@ export function start(params = {}) {
   const headAbsJoints = j => ({ neck_rot: j.neck_rot + (headRest ? headRest.neck_rot : 0), neck_flex: j.neck_flex + (headRest ? headRest.neck_flex : 0), trunk_flex: j.trunk_flex + (headRest ? headRest.trunk_flex : 0),
     ...(headRest && headRest.pelvic_tilt ? { pelvic_tilt: headRest.pelvic_tilt } : {}) });
   /** R558 (HEAD_LOOK): the neck / trunk angles of an activity state from the start posture (now: where the joint is this
-   * instant, springing included; goal: its place, where it returns after a contraction: 20 November 2026, Message 206,
-   * it was where the latch held it), and whether they moved since the last frame. */
+   * instant, springing included; goal: its place, where it returns after a contraction (since 20 November 2026; before
+   * that it was where the latch held it)), and whether they moved since the last frame. */
   // R558 (performance, hunt 2 code #7): the activity's joint targets (a full state check) are read once per activity
   // state (states are replaced, never changed in place), not again on every call.
   let headOffsAct = null, headOffsRead = null;
@@ -7329,12 +7326,12 @@ export function start(params = {}) {
     }
     return { regions, rows };
   }
-  /** R17 (owner, 17 November: "when you grasp-cursor, for the right hand to also grasp"): while Space holds or keeps a
+  /** R17 (17 November): while Space holds or keeps a
    * grasp the RIGHT hand closes too. rightGrip is its eased share (0 open .. 1 closed, GRIP_BOTH.perS per second); the
    * body pose takes it as the right hand's whole-hand closure (r_grasp), and moveGlow lights the right hand's area on
    * the strip (lh_hand) and the body map's own "Close right hand" muscles (lh_r_grasp) at GRIP_BOTH.level, on your
    * body and the mirror body. A display of the game's grip rule, not measured activity.
-   * 20 November 2026, evening (Message 204, SPACE_GRIP): the Space grip again, never a click, and all four limbs: the
+   * 20 November 2026, evening (SPACE_GRIP): the Space grip again, never a click, and all four limbs: the
    * toes of both feet curl with the hands (GRIP_FEET), so the toe areas (`feet`: each one's curl movements, the big toe
    * and the small toes) light with them at the same level; `areas` is every strip area the grip lights besides the
    * left hand's (which the activity lights through grasp_close). Colour-only, like the right hand's: no beam. */
@@ -7349,12 +7346,12 @@ export function start(params = {}) {
   let lostView = false, lostProbeAt = -Infinity; // LOOK_LOST: the picture is empty (the view turned away from everything)
   let brainSeen = null; // (22 November 2026, H9) the share of the brain's sample points in the picture (scene overlayObstacles)
   /**
-   * 19 November 2026 (the owner: "small details like when we grasp our left hand, our left toes and foot also grasp
-   * and flex, and same with the right"; "as we look down, the fingers close and the toes close more and more. And as
-   * we look up, they expand ... for all fingers and toes at once, collectively"). Display rules added to the drawn
+   * 19 November 2026: a hand's grip takes the toes and the foot of the same side with it: they curl and flex as
+   * the hand closes. The look's pitch closes every finger and toe more and more on the way down and opens them
+   * on the way up, all of them together. Display rules added to the drawn
    * pose (never targets of the activity: nothing is latched, and they are gone when the grip or the look is):
    *   toeDeg / halluxDeg / ankleDeg  with a hand's grip the small toes and the big toe of the same foot curl and the
-   *        foot points a little, by the grip's own eased share (20 November 2026, evening, Message 204: Space closes
+   *        foot points a little, by the grip's own eased share (20 November 2026, evening: Space closes
    *        both hands at once, so both feet curl together; a click closes neither)
    *   look  the look's pitch closes ALL the toes and the right hand's fingers from downFromDeg to downToDeg (handShare
    *        of a full fist at the bottom) and opens them from upFromDeg to upToDeg (toes lifted, fingers opened and
@@ -7362,16 +7359,16 @@ export function start(params = {}) {
    */
   const GRIP_FEET = Object.freeze({ on: true, toeDeg: 40, halluxDeg: 45, ankleDeg: -14,
     look: Object.freeze({ on: true, downFromDeg: -8, downToDeg: -75, upFromDeg: 8, upToDeg: 60, handShare: 0.85, toeLiftDeg: -25, halluxLiftDeg: -30, openDeg: 25, spreadDeg: 18 }) });
-  let leftGrip = 0; // the left side's share of the Space grip: the same as rightGrip since Message 204 (all four limbs at once)
+  let leftGrip = 0; // the left side's share of the Space grip: the same as rightGrip since 20 November 2026, evening (all four limbs at once)
   /**
-   * 19 November 2026 (the owner: "let's get rid of all zoom, pan, dolly effects and just have slight punch-in effects.
-   * And punch out as soon as activation stops"). While a movement is being switched on (the first holdS of its pulse:
+   * 19 November 2026: no zoom, pan or dolly effect is left, only a slight punch-in that ends with the activation.
+   * While a movement is being switched on (the first holdS of its pulse:
    * the drive of JOINT_LATCH) the lens is `amount` tighter, eased in over inS and out over outS; nothing else moves
    * the camera's lens or place by itself. Not under reduced motion. The scene applies the pulse to the active lens
    * after blending the eye and outside views. The centre ray stays fixed.
    */
-  // 20 November 2026, evening (the owner, Message 197: "Let's get rid of all zoom and punch-in effects, as they're really
-  // confusing"): off. The lens stays the same at every press; the code stays for the switch.
+  // 20 November 2026, evening (the zoom and punch-in effects were confusing: none is left): off. The lens stays the
+  // same at every press; the code stays for the switch.
   const PUNCH_IN = Object.freeze({ on: false, amount: 0.04, holdS: 0.3, inS: 0.045, outS: 0.11 });
   let punchNow = 0;
   let pausedPunchSeq = null;
@@ -7425,8 +7422,8 @@ export function start(params = {}) {
     if (punchNow < 1e-4) punchNow = 0;
   }
   /**
-   * R17 (owner, 17 November: "you've got to get the small details right, such as when you're moving the cursor around.
-   * That's naturally going to activate muscles of the shoulder, etc., muscles of the neck, etc."): every movement the
+   * R17 (17 November; the small details count: moving the cursor around works the muscles of the shoulder, of the
+   * neck and so on): every movement the
    * player causes lights what does it, in step with the movement (ns-move-glow: each moving joint feeds a channel with
    * its speed; the level is plain while moving and fades when still). Only the muscles of the direction moved light:
    * the body map's own action -> muscle lists (the same rows headActivity uses) and the left shoulder's reach-key
@@ -7442,7 +7439,7 @@ export function start(params = {}) {
   function moveGlow(base, dt, gripOn) {
     const h = dt > 0 ? Math.min(dt, 0.1) : 0;
     rightGrip = gripOn ? Math.min(1, rightGrip + GRIP_BOTH.perS * h) : Math.max(0, rightGrip - GRIP_BOTH.perS * h);
-    leftGrip = rightGrip; // (Message 204) one grip for all four limbs: both feet curl together
+    leftGrip = rightGrip; // one grip for all four limbs: both feet curl together
     moveCh.step(dt);
     if (!(rightGrip > 0) && moveCh.size === 0) return base;
     const g = { regions: base ? { ...base.regions } : {}, rows: base ? base.rows.slice() : [], reach: null };
@@ -7483,7 +7480,7 @@ export function start(params = {}) {
    * left, D swings in to the right). shoulderRows(displayDrives): reach-shaped rows for the swings shown now (their
    * shoulder muscles take the colour, as the keys' do); shoulderStripDrives(displayDrives, reachRows): the display
    * drives with each swing's marker lit as strongly as the reach row of its direction (the left arm moved by the look or
-   * the keys lights the movement it makes; Message 205: "That goes both ways"). Display values only. */
+   * the keys lights the movement it makes: the link holds in both directions). Display values only. */
   const SHOULDER_REACH = Object.freeze({ shoulder_flexion: 'forward', shoulder_extension: 'back', shoulder_abduction: 'left', shoulder_adduction: 'right' });
   const shoulderRows = dd => {
     let rows = null;
@@ -7520,7 +7517,7 @@ export function start(params = {}) {
    * becomes the one the next is measured from (21 November 2026, hunt H3). */
   function feedHeadMove(head, dt, byGame = false) {
     if (!head || !head.joints || !(dt > 0)) { movePrev.has = false; return; }
-    // (20 November 2026, Message 206: the look's own share only, lookShareOf: a movement's return feeds nothing)
+    // (20 November 2026: the look's own share only, lookShareOf: a movement's return feeds nothing)
     const own = lookShareOf(head);
     const cur = { rot: own.rot, flex: own.flex, twist: own.twist, sag: own.sag,
       yaw: head.look ? head.look.yaw / DEG : 0, pitch: head.look ? head.look.pitch / DEG : 0 };
@@ -7541,7 +7538,7 @@ export function start(params = {}) {
   const VIEW_HELD_NOTE_MS = 3500;
   let viewHeldUntilMs = 0;
   let lastGoodCam = null, viewKeptUntilMs = 0; // R558: the camera state of the last drawn frame; a refused change of view (E) is undone to it
-  // R558 (user Messages 2 and 12): the own limb held with Space ({ limb, targetMm, lastPitch } or null), the limb a
+  // R558: the own limb held with Space ({ limb, targetMm, lastPitch } or null), the limb a
   // press-and-drag turns and the body segment the press was on, the left arm's dial build-up, and the stop-at-contact
   // record (what stopped last and when, for the HUD and inspect()). A limb's dial turn is the body's own rotation joint
   // (the activity holds it, so Reset body puts it back).
@@ -7550,7 +7547,7 @@ export function start(params = {}) {
   // chooses it, nothing holds it), or null; the grip card names it instead of "Nothing is held".
   let spaceChoseLimb = null;
   let limbDragOf = null, limbDragDeg = 0, limbDragTold = false; // the tutorial's limb step (one report per drag)
-  // 19 November 2026 (the owner: "If we click on a limb, we now control that limb until we change the camera view"):
+  // 19 November 2026 (a click on a limb takes control of it, and a change of camera view ends that):
   // the own limb a CLICK took control of ('rightArm' | 'rightLeg' | 'leftLeg'), or null (ns-grasp LIMB_CLICK has the
   // reading and limbLatchAfter the rule). While it is set, W / A / S / D move that limb's end instead of the left arm
   // (latchKeys: the key grasp, alive only while a key is down, so no solve runs on a frame with no key), a
@@ -7654,8 +7651,8 @@ export function start(params = {}) {
   let clickChoiceBefore = 0; // (the limb chosen before the last single click: a double click steps from it)
   /** The limb the look carries: one Space holds, or (LIMB_CLICK.followsLook only) the one a click controls. */
   const carriedLimb = () => (limbGrasp && (limbGrasp.latched !== true || NsGrasp.LIMB_CLICK.followsLook === true) ? limbGrasp : null);
-  // 18 November 2026 (SMALL, audit S8; the owner, Note 57: "trackpad drag to move items essentially within the XY
-  // dimension"): the point of the brain the crosshair took it at, in the brain's own frame (null: not held that way).
+  // 18 November 2026 (SMALL, audit S8: a trackpad drag moves an item within the X-Y plane): the point of the
+  // brain the crosshair took it at, in the brain's own frame (null: not held that way).
   let brainHoldLocal = null;
   const brainPointLocal = p => {
     const T = current && current.out && current.out.brainTransform;
@@ -7667,7 +7664,7 @@ export function start(params = {}) {
   let collisionReportFn = null; // R558: set once the scene is up (inspect({ collision: true }))
   let selfContactReportFn = null; // 18 November 2026 (package CONTACT): inspect({ contact: true })
   let limbReportFn = null; // 19 November 2026 (LIMB_KEYS): inspect().limbs
-  // R558 (Messages 33 and 34): what the controls act on at the crosshair as last shown (plain data for inspect()).
+  // R558: what the controls act on at the crosshair as last shown (plain data for inspect()).
   let controlTargetsShown = null;
   let brainCueShown = null; // HUD74: the "Brain" ring's place and the search's counts (inspect().guideCue)
   const brainCueKeep = [], brainCueBusy = [], brainCueJoint = { x0: 0, y0: 0, x1: 0, y1: 0, weight: 8 }; // (the boxes that ring keeps off and the two bodies' boxes, refilled each frame it shows)
@@ -7679,11 +7676,11 @@ export function start(params = {}) {
   const outsideReach = NC.followReach();
   let outsideEntry = null;
   let viewRequests = 0; // E presses waiting for the frame loop; also owned by synchronous pause/lifecycle cancellation
-  // R558 (Messages 55 and 56): number-key presses (1 to 9) waiting for the frame loop, oldest first. Each asks for the
+  // R558: number-key presses (1 to 9) waiting for the frame loop, oldest first. Each asks for the
   // movement with that number in the list the information card shows (infoModel.moves); owned and cancelled like E.
   const moveRequests = [];
   const MOVE_REQUEST_LIMIT = 8;
-  // 18 November 2026 (SMALL, audit M3; Note 47): number keys that came up, and per number the movement its press started
+  // 18 November 2026 (SMALL, audit M3): number keys that came up, and per number the movement its press started
   // ({ regionId, actionId, downMs }): a short press is the whole movement, a held key stops it where it is (MOVE_HOLD).
   const moveUpRequests = [];
   const moveHeld = new Map();
@@ -7691,7 +7688,7 @@ export function start(params = {}) {
   let infoChosen = null;
   // When the look takes over the card (infoSettleStep): the area under the look, since when, and the areas only crossed.
   let infoLook = null;
-  // R558 (Messages 55 and 56): area-key presses (left / right arrow) waiting for the frame loop, oldest first; each asks
+  // R558: area-key presses (left / right arrow) waiting for the frame loop, oldest first; each asks
   // for the look to step to the next motor area along the strip (sim.areaStep). Owned and cancelled like E; a press
   // that could not be done within AREA_REQUEST_KEEP_MS (the view was still changing) is dropped, never done late.
   // 20 November 2026 (KEYSTEP): 4 s, was 1 s. A press also waits while a held neck or trunk movement moves the head
@@ -7713,8 +7710,8 @@ export function start(params = {}) {
   let areaWalk = null;
   let drawnWalkMarks = null;
   let areaNote = null; // The status card explains why the last arrow did nothing.
-  // R558 (Messages 55 and 56): what a number key just did when it was not the movement itself: { key: 'moveStill' (it
-  // moved nothing), n, untilMs }. The status card says so for a while. (20 November 2026, Message 206: no 'moveBack',
+  // R558: what a number key just did when it was not the movement itself: { key: 'moveStill' (it
+  // moved nothing), n, untilMs }. The status card says so for a while. (20 November 2026: no 'moveBack',
   // and no note that a held neck movement turned the head: nothing is held.)
   let moveNote = null;
   const MOVE_NOTE_MS = 5000;
@@ -7797,10 +7794,10 @@ export function start(params = {}) {
   // deliberately keeps that contract; this app owns only its independent orbit, not a second body controller.
   let mirrorView = NM.createMirrorState(), mirrorWired = false, mirrorApplied = null;
   let glowWired = false, glowData = null, glowRendered = null;
-  // 20 November 2026 (Message 206, for checks): the area levels drawn last frame (the activity's own plus the look's
+  // 20 November 2026 (for checks): the area levels drawn last frame (the activity's own plus the look's
   // head glow and the player's own movement), so a check can see that nothing lights while a movement returns.
   let areasShown = null;
-  // R558 (Message 2): the body muscles of one action at level 1 (ns-body bodyMuscleDrives), cached per action id and rig:
+  // R558: the body muscles of one action at level 1 (ns-body bodyMuscleDrives), cached per action id and rig:
   // they never change for a rig, and the glow links (and the antagonist hints) ask for them every frame.
   const actionDriveCache = { rig: null, map: new Map() };
   // R558 (Space dance): the body muscles of one dance link (its turning muscles by name, at level 1), cached per link key
@@ -7909,7 +7906,7 @@ export function start(params = {}) {
     const next = { thirdPerson: GUIDE_FEATURES.thirdPerson && Boolean(sceneFn('setCameraPose')),
       glow: GUIDE_FEATURES.glow && glowWired, mirror: GUIDE_FEATURES.mirror && mirrorWired && Boolean(bodyRig),
       jointAim: Boolean(playerCamera && bodyRig),
-      // R558 (Messages 55 and 56): the number-key goals need the numbered movement list on screen (only the scene's own
+      // R558: the number-key goals need the numbered movement list on screen (only the scene's own
       // information card draws it) and the number keys wired in the controls (the controls arrive after the first
       // body install, so this is asked again on a later refresh).
       moveKeys: GUIDE_FEATURES.moveKeys && Boolean(sceneFn('setInfo')) && Boolean(controlsApi) && typeof controlsApi.moveKey === 'function' };
@@ -7922,11 +7919,11 @@ export function start(params = {}) {
     guideFeatures = next;
   }
   function installBody(entries, meshesById, bodyToWorld, rig = null) {
-    // 20 November 2026 (ns-body NECK_SHEET; the owner: "it looks like there's a scarf around the neck"): the platysma is
+    // 20 November 2026 (ns-body NECK_SHEET; drawn, that sheet of muscle looked like a scarf on the neck): the platysma is
     // not drawn (it stays in the rig, the skin and the movement map; the scene skips a mesh without triangles)
     if (mods.body && typeof mods.body.leaveOutNeckSheet === 'function') { try { meshesById = mods.body.leaveOutNeckSheet(meshesById).meshesById; } catch { /* drawn as before */ } }
     callScene('setBody', bodyToWorld ? { entries, meshesById, bodyToWorld } : { entries, meshesById });
-    // R558 (Message 20): the outline groups (upper arm, forearm, hand, thigh, ...) come from the rig's segment membership.
+    // R558: the outline groups (upper arm, forearm, hand, thigh, ...) come from the rig's segment membership.
     if (rig && rig.meshSegment && sceneFn('setOutlineSegments')) { try { callScene('setOutlineSegments', rig.meshSegment); } catch { /* coarse groups stay */ } }
     // setBody installs its supplied initial frame. The next tick must reapply the ACTUAL fitted frame even if its
     // serialized value equals the last pre-stream value. No external/body-bridge matrix is invented here.
@@ -7941,7 +7938,7 @@ export function start(params = {}) {
     try { return mods.body.bodyWorldsLayers(rig, baked || null, { meshesById, extraBones: armBonesForLift }); } catch (err) { bodyLiftNote = errorText(err); return null; }
   };
   /** R558: after the body is in the scene, hand over the stack: the labels (setBodyLayers) and the lifted geometry
-   * (setBodyLift) at the current eased amount. On any error the body stays unlifted and the note says why. */
+   * (setBodyLift) at the current eased amount. On any error the body stays unlifted and bodyLiftNote says why. */
   function installBodyLift() {
     bodyLiftKey = null;
     bodyLiftReport = null;
@@ -7957,13 +7954,13 @@ export function start(params = {}) {
     }
   }
 
-  /** R558 (Messages 14 / 15): after the body (and its lift) is in the scene, register the right-hand muscles for
+  /** R558: after the body (and its lift) is in the scene, register the right-hand muscles for
    * per-vertex skinning (ns-body handSkinRecords -> scene setBodySkin), so each finger's tendons follow that finger. On
    * any error the hand stays rigid (as before) and handSkinNote says why (inspect().features.handSkin). */
   let bodyRigFrom = null;
   let handSkinReady = false, handSkinNote = null, skinSegmentsLast = null, skinPosedThisFrame = false;
-  // 21 November 2026 (EMAP, section 192; the owner: "let's try an electrical mapping view, like you see in functional
-  // neuroscience, connectomic live maps, dynamic maps"). The M key shows the nervous system as lines of light over the
+  // 21 November 2026 (EMAP, section 192: an electrical map view, in the manner of the live connectome maps of
+  // functional neuroscience). The M key shows the nervous system as lines of light over the
   // dimmed picture (ns-emap: the model; ns-emap-three: the drawing). emapOn: the player's choice, off at the start of
   // every session and kept through a pause and the E view; emapView: made at the first M press, its model built a few
   // milliseconds a frame (EMAP_BUILD), so nothing is added to the load and nothing is fetched for a player who never
@@ -7984,8 +7981,8 @@ export function start(params = {}) {
     } catch (err) { handSkinNote = errorText(err); }
   }
 
-  /** 20 November 2026 (package FACE, ns-face-move; the owner, Message 204: "make sure there's clear movement for each
-   * brain activation area"): the face movements move the face's muscles. The scene works the shapes out once from the
+  /** 20 November 2026 (package FACE, ns-face-move; each area of the brain that can be activated needs a movement
+   * that is plain to see): the face movements move the face's muscles. The scene works the shapes out once from the
    * drawn face (after the lift and the skin records); each pose then hands it the shapes' strengths from the face's
    * display joints (faceShapeNow). On any error the face only changes colour, as before, and faceMoveNote says why. */
   let faceMoveNote = null, faceMoveReady = false;
@@ -8297,8 +8294,8 @@ export function start(params = {}) {
     if (!lockedNow() && shellState.mode === 'paused' && shellState.unlockPausedAtMs !== null) nativeEscape.releasedUnlock = true;
   }
 
-  /** R558 (user Message 48: "the key R should replace the I key for information ... read information ... make sure that
-   * it starts off in that mode so you can see the information on the sides"). The information has three states, kept on
+  /** R558: R is the information key (it was I), and the game starts with the information showing in the cards at
+   * the sides. The information has three states, kept on
    * the app root as data-ns-read (CSS): 'read' (the start: the tidy side cards), 'more' (the cards with More detail open,
    * the whole card and the colour key) and 'off' (cards, colour key and guide hidden; a small chip says "R read
    * information"; the limits line at the top always stays). A More detail opened by a click (free mouse) counts as
@@ -8451,8 +8448,8 @@ export function start(params = {}) {
     try { callScene('setLimbFlash', null); } catch { /* a mark only */ }
     // 18 November 2026 (package CONTACT): every pushed joint went back with the activity; no recoil or push carries on
     if (selfContact && selfContact.model) { selfContact.recoil = null; selfContact.pushedLast = null; selfContact.B0 = null; selfContact.B0of = null; selfContact.lastOut = null; selfContact.lastBase = null; selfContact.prevAct = null; selfContact.touching = new Set(); contact.selfBlocked = false; }
-    // R558 (HEAD_LOOK; user, Message 6: "they need to be activated back into previous position or the whole thing
-    // reset"): the look IS the head, so the start posture includes the head facing straight ahead. Without this the
+    // R558 (HEAD_LOOK; what moved has to go back to where it was, or all of it is reset): the look IS the head,
+    // so the start posture includes the head facing straight ahead. Without this the
     // held neck / trunk offset was removed but the mouse look that had made up for it stayed: after a held "turn head
     // to the left" and looking back at the brain, Reset body swung the view 70 degrees away to the right (in one run
     // to a look of 110 left / 51 up). Now the mouse look goes back to the start look too, and the head jerks back to
@@ -8683,13 +8680,13 @@ export function start(params = {}) {
     view.setTimeout(go, 60);
   });
 
-  /** Info overlay (R14): build the model for the current gaze and hand it to the scene's panel, the HUD's, or the
+  /** Info overlay: build the model for the current gaze and hand it to the scene's panel, the HUD's, or the
    * shell fallback panel, only when its subject or displayed activity changes. */
   function updateInfo(binding, out, { travelling = false } = {}) {
     const pulseNow = out.pulse && out.pulse.regionId ? { regionId: out.pulse.regionId, actionId: out.pulse.regionActionId } : null;
-    // R558 (Messages 55 and 56): the movement a number key chose stays the card's movement while the look stays put.
+    // R558: the movement a number key chose stays the card's movement while the look stays put.
     if (infoChosen) infoChosen = infoChosenStep(infoChosen, { gaze: out.gaze, pulse: pulseNow });
-    // R558 (Messages 55 and 56): the card follows a look that RESTS on an area (or a click, a tap on a muscle, a number
+    // R558: the card follows a look that RESTS on an area (or a click, a tap on a muscle, a number
     // key), not every area the look crosses on its way to the body; the areas only crossed stay out of the live card.
     const act = simState && simState.activity ? simState.activity : null;
     const gazeAreaId = out.gaze && out.gaze.target === 'region' && typeof out.gaze.regionId === 'string' ? out.gaze.regionId : null;
@@ -8722,10 +8719,10 @@ export function start(params = {}) {
       pulse: pulseNow, chosen: infoChosen,
       rotationState: cardRotationEnd(out),
       // R558 (hunt 2): the game arm's own state, for what moves nothing on it (ns-guide armActionMoves). (20 November
-      // 2026, Message 206: no `still` / `back` lists from the activity any more: nothing is held.)
+      // 2026: no `still` / `back` lists from the activity any more: nothing is held.)
       armState: simState && simState.activity ? { elbowRad: simState.elbowRad, armJerk: simState.activity.armJerk || null } : null,
       reach: Array.isArray(out.reachShow) ? out.reachShow : null,
-      // R558 (Message 48): the grip of a Space grasp, what the grasp holds and how it is held (for "how to let go")
+      // R558: the grip of a Space grasp, what the grasp holds and how it is held (for the card's words on how to let go)
       grip: out.grip === 'close' || out.grip === 'open' ? {
         phase: out.grip,
         holding: limbGrasp ? limbGrasp.limb
@@ -8755,7 +8752,7 @@ export function start(params = {}) {
     try {
       // R281: finishBody can run before the first frame; initialize its shared caches before that early await.
       let brainKey = null, bodyKey = null, bodyDriveKey = null, guideView = 'first';
-      let bodyDrawnKey = null, reachSent = false; // R558 (Message 12): the drawn pose after the stop-at-contact check; the body's reach handed to the mirror plane
+      let bodyDrawnKey = null, reachSent = false; // R558: the drawn pose after the stop-at-contact check; the body's reach handed to the mirror plane
       // R4-integrator (D8): the saved Picture quality is known before the WebGL context exists (MSAA is decided then).
       // Under ?qa=1 the scene picks its own deterministic default (High on a real GPU), unless QA settings() set one.
       scene = createScene({ THREE, canvas, graphicsProfile: params.graphicsProfile, drawingBackend: params.drawingBackend, onOrbit: orbitHandler, ...(graphOptionPreflight ? { fovYDeg: graphOptionPreflight.fovYDeg } : {}), ...(qaEnabled ? {} : { quality: settings.quality }) });
@@ -8994,8 +8991,8 @@ export function start(params = {}) {
       const reducedAtStart = prefersReducedMotion();
       // R558: the activity holds absolute joint angles, so it needs the start posture's own angles (what a contraction
       // returns to, what Reset returns to, and the rest of joints no action moves, e.g. the hip spread) and its display
-      // limits. Under prefers-reduced-motion the joint spring is calmer (out and back with no overshoot or bounce:
-      // Message 206) and the arm eases slower. Explicit activityOptions win.
+      // limits. Under prefers-reduced-motion the joint spring is calmer (out and back with no overshoot or bounce)
+      // and the arm eases slower. Explicit activityOptions win.
       const latchOpts = {};
       const postureForLatch = bodyBaked || (mods.body && mods.body.DEFAULT_BODY_POSTURE) || null;
       if (postureForLatch && mods.body && typeof mods.body.bodyPostureAngles === 'function') latchOpts.bodyRest = mods.body.bodyPostureAngles(postureForLatch);
@@ -9044,7 +9041,7 @@ export function start(params = {}) {
       const gated = Object.freeze({
         ...base,
         keyUp: gripSources.keyUp,
-        // R558 (Messages 33 and 34): the options (o.behind: the press reached behind, Shift held; also on a Space grasp, Message 40) are passed on.
+        // R558: the options (o.behind: the press reached behind, Shift held; also on a Space grasp) are passed on.
         keyDown: (s, code, t, o) => {
           if (!shellIsPlaying(shellState)) return s;
           const next = gripSources.keyDown(s, code, t, o);
@@ -9064,7 +9061,7 @@ export function start(params = {}) {
         // A press behind an overlay is not recorded either (an arrow consumer must not see it after the resume).
         buttonDown: (s, t, o) => (shellIsPlaying(shellState) ? base.buttonDown(s, t, o) : s),
         click: (s, t, o) => (shellIsPlaying(shellState) ? base.click(s, t, o) : s),
-        // R558 (R31): a drag on the brain or the mirror body can only begin while playing.
+        // R558: a drag on the brain or the mirror body can only begin while playing.
         dragStart: (s, target, o) => (shellIsPlaying(shellState) && typeof base.dragStart === 'function' ? base.dragStart(s, target, o) : s),
         // The information key (ns-controls DETAIL_CODE, R) only while playing.
         toggleDetail: (s, t) => (shellIsPlaying(shellState) && typeof base.toggleDetail === 'function' ? base.toggleDetail(s, t) : s),
@@ -9072,11 +9069,11 @@ export function start(params = {}) {
         toggleEmap: (s, t) => (shellIsPlaying(shellState) && typeof base.toggleEmap === 'function' ? base.toggleEmap(s, t) : s),
         // R5-integrate-core (D18): the view key (E) only while playing; the camera decides in the frame loop (ns-camera).
         toggleView: (s, t) => (shellIsPlaying(shellState) && typeof base.toggleView === 'function' ? base.toggleView(s, t) : s),
-        // R558 (Messages 55 and 56): the number keys (ns-controls MOVE_CODES) only while playing; the frame loop decides.
+        // R558: the number keys (ns-controls MOVE_CODES) only while playing; the frame loop decides.
         moveKey: (s, n, t) => (shellIsPlaying(shellState) && typeof base.moveKey === 'function' ? base.moveKey(s, n, t) : s),
         // 18 Nov (SMALL, M3): a number key's release always passes (it only ends a held key's movement)
         moveKeyUp: (s, n, t) => (typeof base.moveKeyUp === 'function' ? base.moveKeyUp(s, n, t) : s),
-        // R558 (Messages 55 and 56): the area keys step the look only while playing (elsewhere the arrows scroll the page).
+        // R558: the area keys step the look only while playing (elsewhere the arrows scroll the page).
         areaKey: (s, d, t, o) => (shellIsPlaying(shellState) && typeof base.areaKey === 'function' ? base.areaKey(s, d, t, o) : s),
         // 25 November 2026 (ns-controls LOOK_KEY): the up and down arrows turn the look only while playing.
         lookKey: (s, d, t) => (shellIsPlaying(shellState) && typeof base.lookKey === 'function' ? base.lookKey(s, d, t) : s),
@@ -9094,19 +9091,19 @@ export function start(params = {}) {
       const bindOptions = { onDetail: () => toggleInfoDetail(), onEmap: () => toggleEmap(), onBeforeSafetyRelease: enforceInputCapacity,
         allowPointerCapture: () => false, acceptPointerLock: () => shellState.locked,
         arrowAt: (x, y) => shellIsPlaying(shellState) && !lockedNow() && usableArrowHitAt(x, y) !== null,
-        // R558 (R31; lead decision for Messages 2 and 12): what a new press would drag, at the pointer (free mouse) or at
+        // R558 (a design decision): what a new press would drag, at the pointer (free mouse) or at
         // the crosshair (x, y null: captured). The same pick as the Space grasp (itemAt: what is seen of your own limbs, the
         // brain and the mirror body; an arrow under the point is an arrow press), and while Space holds an item (held, or
         // kept by a tap) the press never starts a turn (holding comes first). A press on one of your limbs turns it like a
         // dial (applyLimbDial).
-        // R558 (Messages 33 and 34): behind (Shift held at the press) turns the item behind the one seen there.
+        // R558: behind (Shift held at the press) turns the item behind the one seen there.
         dragTargetAt: (x, y, behind = false) => {
           if (!shellIsPlaying(shellState) || !appliedSize || !sceneFn('controlLayersAt')) return null;
           // (hunt of update 74, finding 8, a review: a grip that holds nothing is no hold. A press then drags what a press
           // at any other time drags, so its click waits for the release and a drag presses nothing. The press clicked at
           // once and its drag turned the look, so a drag from a motor area pressed that area at its start.)
           const spaceHolds = cs && cs.space && cs.space.holding === true && (cs.space.grasp === 'held' || cs.space.grasp === 'kept');
-          // 19 November 2026 (the owner: "if we click whilst ... grasping, then we can do orbital shift at the same time"):
+          // 19 November 2026 (a click during a grasp turns the held thing in orbit, both at once):
           // a press while Space holds the brain or the mirror body turns that thing about itself for as long as the
           // button is down; W / A / S / D go on carrying it meanwhile. (Before, a press during a hold did nothing.)
           const carried = simState && simState.objectCarry && simState.objectCarry.held ? simState.objectCarry.target : null;
@@ -9232,7 +9229,7 @@ export function start(params = {}) {
               if (faceStream === faceJob) faceStream = null;
             }
           }
-          // R558 (user Message 20, builder FA): the BodyParts3D cranium and eyes join the same rig build (same stage as the
+          // R558 (builder FA): the BodyParts3D cranium and eyes join the same rig build (same stage as the
           // face). A missing or refused head packet is a plain note; the body and face go on without it. With the face
           // packet in, the scalp muscles that the new bones would cover (the atlases' skulls differ a little at the back)
           // are drawn lifted onto the new bone surface (ns-body conformMusclesToBones: a display choice, in memory only).
@@ -9431,7 +9428,7 @@ export function start(params = {}) {
         }
       }
 
-      // ---- R558 (genuine note R31): a tap on a body muscle switches on its motor area ----------------------------------
+      // ---- R558: a tap on a body muscle switches on its motor area -----------------------------------------------------
       // Which motor-map region action lists a muscle as a MOVER (the same lists that colour the muscles when the area
       // is switched on, read through ns-body bodyMuscleDrives, so the tapped muscle is one of those that light up).
       // A muscle on one side is routed to the brain half of the other side when both halves list it. A muscle no action
@@ -9470,7 +9467,7 @@ export function start(params = {}) {
             for (const [id, a] of inputs.binding.actions) if (a && a.roles && Array.isArray(a.roles.primary_drive_increase) && a.roles.primary_drive_increase.includes(pick.armKey)) { actionId = id; break; }
           }
           const n = String(pick.name || '').toLowerCase();
-          // R558 (Message 14): the little finger's own short flexor and opponens bend it; abductor pollicis brevis turns
+          // R558: the little finger's own short flexor and opponens bend it; abductor pollicis brevis turns
           // the thumb across the palm, abductor pollicis longus takes it back out (no movement-map key; by name).
           if (!actionId) actionId = /pronator/.test(n) ? 'pronation' : /supinator/.test(n) ? 'supination' : /palmaris/.test(n) ? 'wrist_flexion'
             : /digiti minimi brevis|opponens digiti minimi/.test(n) ? 'little_flexion' : /abductor pollicis brevis/.test(n) ? 'thumb_opposition'
@@ -9494,7 +9491,7 @@ export function start(params = {}) {
         const r = regionOf(hemiFor(side) + part) || regionOf('rh_' + part) || regionOf('lh_' + part);
         return r ? { regionId: r.id, actionId: null, regionOnly: true } : null;
       }
-      /** R558 (user Message 7): the brain's back arrow now sits at the bottom centre (the middle of the motor strip's
+      /** R558: the brain's back arrow now sits at the bottom centre (the middle of the motor strip's
        * frame's bottom side), where the look-around hint line was. In a landscape window the line moves just beside
        * the arrow: to its right (up to the information card), else to its left (up to the status card), else just
        * above it; it wraps onto more lines rather than shrink. A mirror body tip in the bottom row ends the line's room
@@ -9619,7 +9616,7 @@ export function start(params = {}) {
       let aimSeen = null, aimNow = { pointer: false, x: NaN, y: NaN, silent: false, arrivedFrom: undefined, ms: null }, aimRay = null;
       // 18 November (MAP): that muscle's own record and the area that moves it (the reverse link: "what controls this?")
       let crossSeen = null, crossRoute = null, crossRouteKey = '';
-      // ---- R558 (user Messages 33 and 34): what each control acts on (controlTargets) ---------------------------------
+      // ---- R558: what each control acts on (controlTargets) -----------------------------------------------------------
       /** Everything along the ray through CSS (x, y) as the controls see it: { arrow (the usable arrow tip there, drawn
        * on top: ns-controls resolveArrowHit), front, behind (controlTargets), mirror (the scene's carry data for the
        * mirror body), mirrorEnvelope } or null (no scene pick). */
@@ -9627,9 +9624,9 @@ export function start(params = {}) {
         if (!sceneFn('controlLayersAt') || !Number.isFinite(x) || !Number.isFinite(y)) return null;
         let L = null; try { L = callScene('controlLayersAt', x, y); } catch { L = null; }
         if (!L || !Array.isArray(L.layers)) return null;
-        // LEAD DECISION (refines Messages 33 and 34): at the crosshair the controls follow what the look names, so they ask
-        // the look's own classifier (state.rawGaze, before the overrides) whether a motor area is on this ray; elsewhere
-        // (a free pointer off the centre) the scene's area meshes decide.
+        // DESIGN DECISION (refines controlTargets' rule): at the crosshair the controls follow what the look names, so
+        // they ask the look's own classifier (state.rawGaze, before the overrides) whether a motor area is on this ray;
+        // elsewhere (a free pointer off the centre) the scene's area meshes decide.
         const raw = simState && simState.rawGaze && typeof simState.rawGaze === 'object' ? simState.rawGaze : null;
         // (24 November 2026, FREE_AIM: the look's classifier answers for the frame's aim, the pointer's place when it aims)
         const aimX = Boolean(appliedSize) && aimNow.pointer ? aimNow.x : appliedSize ? appliedSize.width / 2 : NaN, aimY = Boolean(appliedSize) && aimNow.pointer ? aimNow.y : appliedSize ? appliedSize.height / 2 : NaN;
@@ -9686,8 +9683,9 @@ export function start(params = {}) {
       /** A click that lands on a body muscle: { event, text } (event null for a bone: only the line is shown), or
        * { reachArea } for a reach-behind click on a motor area (the frame loop lets the look see that area for this
        * click), or null when the click is not on a body part (the ordinary brain click then applies). behind: the click
-       * reached behind (Shift held). Lead decision (refines Messages 33 and 34): a plain click on a motor area the look
-       * names behind a body part is the ordinary area click (controlTargets' front is the area); Shift taps that part. */
+       * reached behind (Shift held). Design decision (refines controlTargets' rule): a plain click on a motor area the
+       * look names behind a body part is the ordinary area click (controlTargets' front is the area); Shift taps that
+       * part. */
       function muscleTap(behind = false) {
         if (!sceneFn('controlLayersAt') || !appliedSize || !simState) return null;
         const { x, y } = pressXY();
@@ -9696,8 +9694,8 @@ export function start(params = {}) {
         if (!entry) return null;
         if (entry.item === 'brain') return behind && entry.kind === 'area' ? { reachArea: { regionId: entry.regionId || null }, pick: itemPick(entry, T) } : null;
         const pick = { ...entry.rec, distance: entry.distance };
-        // R558 (lead decision: "LEFT CLICK = activate whatever is under the crosshair ... and now a muscle on the own
-        // body"): a muscle is tapped where it is the target (controlTargets): what is seen where the look names no motor
+        // R558 (a design decision: the left click switches on what the crosshair is on, now a muscle of your own body
+        // too): a muscle is tapped where it is the target (controlTargets): what is seen where the look names no motor
         // area, or, with Shift, the body part in front of the area the look names (a plain click switches that area on).
         const where = pick.source === 'mirror' ? NT.MUSCLE_TAP.onMirror : NT.MUSCLE_TAP.onYou;
         if (pick.kind !== 'muscle') return { event: null, text: NT.muscleTapBoneLine(pick.name, where) };
@@ -9776,19 +9774,19 @@ export function start(params = {}) {
         return r.rested ? s.tip : null;
       }
 
-      // ---- R558 (user Messages 2 and 12): holding with Space, turning by drag, and keeping the three items apart ---------
+      // ---- R558: holding with Space, turning by drag, and keeping the three items apart ----------------------------------
       /** The own limb a body pick belongs to ('rightArm' | 'leftArm' | 'rightLeg' | 'leftLeg'), or null (your trunk,
        * neck or head, which cannot be held). The left arm's meshes are the game arm's (part 'arm'), plus the body's own
        * muscles on the left upper arm segment (they move with the game arm). */
       const segOfPick = p => (p && bodyRig && bodyRig.meshSegment && bodyRig.meshSegment[p.id] ? String(bodyRig.meshSegment[p.id].segment || '') : '');
-      /** R17 (owner, 17 November: "if you grab the mirror body by the torso, you're controlling the whole body. But then if
-       * you target, grasp, or click specific limbs, then you're controlling those limbs such as you would your own"): the
+      /** R17 (17 November: the mirror body taken by its trunk moves as a whole, and one of its limbs aimed at, held or
+       * clicked is controlled like your own limb): the
        * limb a body part belongs to, on your body or on the mirror body alike (the mirror body is your reflection: its
        * meshes are your meshes' twins, so the image of your right leg is the mirror body's right leg). null: the trunk,
        * neck or head. */
       const limbOfPick = p => (p && p.source === 'own' ? limbOfRec(p) : null);
-      // 19 November 2026 (the owner: "Forget about controlling individual elements of the mirror, just allow full control
-      // of the mirror body"): any part of the mirror body is the mirror body. A hold carries all of it and a drag turns
+      // 19 November 2026 (the mirror body is controlled only as a whole, never part by part): any part of the mirror
+      // body is the mirror body. A hold carries all of it and a drag turns
       // all of it; its limbs no longer stand for your own (R17, withdrawn). MIRROR_LIMBS_ARE_YOURS keeps the old rule's code.
       const MIRROR_LIMBS_ARE_YOURS = false;
       const mirrorLimbOf = e => (MIRROR_LIMBS_ARE_YOURS && e && e.item === 'mirror' && e.rec && e.rec.source === 'mirror' ? limbOfRec(e.rec) : null);
@@ -9803,8 +9801,8 @@ export function start(params = {}) {
         return null;
       }
       /** What a press at CSS (x, y) would hold (Space) or turn (drag): { target: 'limb', limb } | { target: 'brain', pick } |
-       * { target: 'mirror', pick } | null (pick: the scene pick the carry starts from). R558 (Messages 33 and 34): by
-       * default controlTargets' front: the motor area the look names means the brain, even behind a body part (lead
+       * { target: 'mirror', pick } | null (pick: the scene pick the carry starts from). R558: by
+       * default controlTargets' front: the motor area the look names means the brain, even behind a body part (a design
        * decision); otherwise what is SEEN there (the brain's clear glass is see-through, so your own limb or the mirror
        * body seen through it is taken, not the glass); an arrow tip there is an arrow press (null). behind (Shift held
        * at the press): the other item on the line of sight (the body part in front of that area, the item behind what
@@ -9832,9 +9830,9 @@ export function start(params = {}) {
       /** The frame's crosshair pick for the activity and the carry (stepFrame inputs.objectPick) from targetsAt: an arrow
        * tip ('orbit-arrow': no motor area is looked at through it), the brain or the mirror body SEEN there, or, when one
        * of your own body parts is seen, the item behind it with bodyInFront 'own'. A body seen in front of a motor area
-       * no longer hides that area from the look (lead decision refining Messages 33 and 34: stepFrame keeps a motor area
-       * the classifier finds); it still marks bare glass behind your body (the covered card) and stands for the mirror
-       * body where no area is behind it. bodyPick: the body part seen there (the HUD's "Looking at" line). */
+       * no longer hides that area from the look (a design decision refining controlTargets' rule: stepFrame keeps a
+       * motor area the classifier finds); it still marks bare glass behind your body (the covered card) and stands for
+       * the mirror body where no area is behind it. bodyPick: the body part seen there (the HUD's "Looking at" line). */
       function frameObjectPick(T, live) {
         if (!live) return { target: null, blocked: 'paused' };
         if (!T) return { target: null, blocked: 'unsupported-normal-scene-pick' };
@@ -9848,7 +9846,7 @@ export function start(params = {}) {
         const base = past ? itemPick(past, T) : null;
         return { ...(base || { target: null, blocked: null, mirrorEnvelope: T.mirrorEnvelope }), bodyInFront: 'own', bodyPick };
       }
-      /** R558 (Messages 33 and 34): the HUD's controls line for targetsAt T: what F and a press-and-drag take there (what
+      /** R558: the HUD's controls line for targetsAt T: what F and a press-and-drag take there (what
        * is seen) and how to reach the item behind (hold Shift as you press); while Shift is held (reach), what the press
        * will act on. '' when there is nothing to say. */
       /** A short plain key of a controlTargets entry for inspect(): item:kind[:limb][:regionId]. */
@@ -9864,7 +9862,7 @@ export function start(params = {}) {
         const raw = T.atCross && simState && simState.rawGaze && typeof simState.rawGaze === 'object' ? simState.rawGaze : null;
         const r = be && be.item === 'brain' && be.kind === 'area' && raw && raw.target === 'region' && typeof raw.regionId === 'string' ? regionOf(raw.regionId) : null;
         // The other item lies NEARER than the default one: the brain's clear glass in front of what you see (ahead), or
-        // (lead decision) the body part in front of the motor area the look names (inFront).
+        // (a design decision) the body part in front of the motor area the look names (inFront).
         const nearer = Boolean(be && T.front && !T.arrow && be.distance < T.front.distance);
         return NT.HUD.controlTargets({ front: T.arrow ? 'arrow' : nameOf(T.front), behind: nameOf(be), ahead: nearer && be.item === 'brain', inFront: nearer && be.item !== 'brain',
           area: r ? NT.plainTitle(r) : '', reach: reach === true, limbsChosen: LIMB_KEYS.on && LIMB_KEYS.view.hold === true }); // (WORDS2, hunt H10: Space on a limb chooses it)
@@ -9974,7 +9972,7 @@ export function start(params = {}) {
         movePrev.limb = limb; movePrev.joints = ids.map(id => J[id]);
       }
       /** Apply a held / turned limb's joints to the activity at once (they stay: the player placing the limb, which a
-       * contraction returns to, Message 206) and light the area of the joint that moved most. Returns true when something
+       * contraction returns to) and light the area of the joint that moved most. Returns true when something
        * changed. */
       function applyLimbJoints(joints, out, light = true) {
         const cur = simState && simState.activity && simState.activity.bodyJointTargets;
@@ -10009,10 +10007,10 @@ export function start(params = {}) {
         if (limb === 'leftArm') { limbGrasp = { limb, targetMm: null, lastPitch: cs.pitch, via }; return; }
         if (!canSolveLimbs() || !NsGrasp.LIMB_CHAIN[limb]) { limbGrasp = null; return; }
         const seg = segmentsFor(bodyPosed);
-        // No floor under a held limb (Messages 47 and 48: any position must be reachable): the joint limits and the
+        // No floor under a held limb (any position must be reachable): the joint limits and the
         // contact guard are what stop it. The earlier floor (a foot never below its rest height, a hand a little above
         // the invisible ground) went with the leg ground model.
-        limbGrasp = { limb, targetMm: NsGrasp.limbPoint(bodyRig, seg, limb, 'end'), lastPitch: cs.pitch, via }; // via 'mirror' (R17): taken on the mirror body
+        limbGrasp = { limb, targetMm: NsGrasp.limbPoint(bodyRig, seg, limb, 'end'), lastPitch: cs.pitch, via }; // via 'mirror': taken on the mirror body
       }
       /** LIMB_CLICK.followsLook only: take up the limb a click took control of, when nothing else is held. */
       function relatchLimb() {
@@ -10135,14 +10133,14 @@ export function start(params = {}) {
             try { callScene('setLimbFlash', { limb: limbFlash, level, ptsMm }); } catch { /* a mark only */ }
           }
         }
-        // 19 November 2026 (the owner: "we should have this obvious highlight feature for basically all the controls, so
-        // it's clear what they do"): CONTROL_GLOW, what lights for each control (ns-scene-three PART_GLOW lights the
+        // 19 November 2026 (nearly every control gets a plain highlight that shows what it does):
+        // CONTROL_GLOW, what lights for each control (ns-scene-three PART_GLOW lights the
         // limb's own muscles, on your body and on the mirror body):
         //   1 to 4, the double click, a click or Space on a limb   the whole chosen limb, for flashS (above)
         //   W / A / S / D                                          the hand or foot of the chosen limb, while a key is down
         //   Space                                                  both hands and both feet, while they are closed
         //   a press-and-drag (and the roll) on a limb              that whole limb, while the drag lasts
-        // (20 November 2026, evening, Message 204: the mouse or trackpad button lights no hand; it closes none.)
+        // (20 November 2026, evening: the mouse or trackpad button lights no hand; it closes none.)
         if (!sceneFn('setPartGlows')) return;
         const G = CONTROL_GLOW, glows = [];
         if (limbFlash && flashLevel > 0) glows.push({ limb: limbFlash, part: 'all', level: flashLevel });
@@ -10575,7 +10573,7 @@ export function start(params = {}) {
        * axes: the keys as the step used them. */
       /** HOLD_BODY: one frame of the right arm let go during a trunk movement (rightBack): its angles go back with the
        * trunk's return (holdArmBack) and are the ones from before the movement once the trunk is at rest; not while the
-       * view holds the right arm again. Unlit (a return, Message 206). */
+       * view holds the right arm again. Unlit (a return). */
       function stepArmBack(out, dt) {
         if (!rightBack) return;
         const act = simState && simState.activity;
@@ -10951,7 +10949,7 @@ export function start(params = {}) {
               // stayed: the limb is held as near its place as its joints allow, the solve's answer, and does not wait. Waiting,
               // it rode the trunk as one piece from that frame on: the right hand thrown 93 mm in one frame of a turn)
               beyond = holdWaitsBeyond(beyond, { trunkCarries, placeMovedSq: aa });
-              // 20 November 2026, evening (LIMBFREE; the owner: "The limb should never get stuck"). A waiting limb was
+              // 20 November 2026, evening (LIMBFREE: a limb must never stay stuck). A waiting limb was
               // picked up again only when its place passed within waitMm of it; a quick look back swept the place past
               // the limb between two frames and stopped far from it, and the limb then waited for ever (a leg left lifted
               // while the look was back at the start; nothing but the keys or Reset moved it). Now, once the place has
@@ -11534,7 +11532,7 @@ export function start(params = {}) {
       }
       /** 22 November 2026 (LIMBS2, ns-limb-pace PUSH_BACK): one frame of the limbs pushed during a trunk movement: their
        * joints' places go back with the trunk's return (pushBackStep) to the ones from before the first push, set as
-       * places only (limbPlace: a movement of the joint goes on), until all are home. Unlit (a return, Message 206).
+       * places only (limbPlace: a movement of the joint goes on), until all are home. Unlit (a return).
        * (22 November 2026, round r30, LIMBS3, ns-limb-pace PUSH_BACK chosenKept: a pushed limb that is chosen meanwhile
        * goes back too; what the player then does to it is carried into its way back, own. Before, it was dropped here and
        * the leg stayed 86 mm off its place.) */
@@ -11701,10 +11699,10 @@ export function start(params = {}) {
       /** One frame of a held limb: the look carries its end with it, left / right and up / down (19 November 2026: the
        * pointer always turns the look, and the held limb's end stays under the crosshair), W/A/S/D move it level (X and
        * Z: A / D sideways, W farther, S nearer), and the joint solve keeps every joint in range.
-       * R17 (owner: "if you ... target, grasp, or click specific limbs [of the mirror body], then you're controlling those
-       * limbs such as you would your own"): a limb taken on the MIRROR body (g.via 'mirror') is your own limb, and every
-       * direction is the one seen on the mirror body: the wanted movement of the limb's mirror image is taken back
-       * through the mirror body's own matrix to the movement of your limb that shows it. */
+       * R17 (a limb of the mirror body that you aim at, grasp or click is controlled as you control your own): a limb
+       * taken on the MIRROR body (g.via 'mirror') is your own limb, and every direction is the one seen on the mirror
+       * body: the wanted movement of the limb's mirror image is taken back through the mirror body's own matrix to the
+       * movement of your limb that shows it. */
       function stepLimbGrasp(dt, out, g = limbGrasp) {
         if (!g) return;
         // (keysOnly: the limb a click controls; the look does not carry it, ns-grasp LIMB_CLICK)
@@ -11744,14 +11742,11 @@ export function start(params = {}) {
         g.targetMm = offLen > lead ? r.endMm.map((v, i) => v + off[i] * lead / offLen) : want;
         applyLimbJoints(r.joints, out);
       }
-      /** 19 November 2026 (the owner: "when we click on a limb and go left and right, that gives us rotation of the limb.
-       * But if we go up and down with the cursor, that gives us extension / flexion of the limb. And we're talking about
-       * full range of motion here, according to how far we push it on the trackpad or mouse"). LIMB_DRAG: a press on one
-       * of your limbs and a drag: LEFT / RIGHT turns it about its own length (turnDegPerPx; the limb's dial joint, as
-       * before), UP bends it and DOWN straightens it (flexDegPerPx): the joint above the part pressed (a press on the
-       * upper arm or thigh moves the shoulder or hip; anywhere below it the elbow or knee), in proportion to the drag
-       * and through the joint's whole range. The left arm (its own rig) turns as before and comes nearer / reaches
-       * farther with up / down (reachMPerPx, inside the reach its fit allows). */
+      /** 19 November 2026. LIMB_DRAG: a press on one of your limbs and a drag: LEFT / RIGHT turns it about its own length
+       * (turnDegPerPx; the limb's dial joint, as before), UP bends it and DOWN straightens it (flexDegPerPx): the joint
+       * above the part pressed (a press on the upper arm or thigh moves the shoulder or hip; anywhere below it the elbow
+       * or knee), in proportion to the drag and through the joint's whole range. The left arm (its own rig) turns as
+       * before and comes nearer / reaches farther with up / down (reachMPerPx, inside the reach its fit allows). */
       const LIMB_DRAG = Object.freeze({ on: true, turnDegPerPx: 0.5, flexDegPerPx: 0.55, reachMPerPx: 0.0016,
         // 21 November 2026 (ELBOW): wrist: a press on the right hand (handSeg) bends the wrist with up / down and bends it
         // sideways with left / right (radial / ulnar), instead of the elbow and the forearm's turn (a press on the forearm
@@ -11796,7 +11791,7 @@ export function start(params = {}) {
         }
         const c = NsGrasp.LIMB_CHAIN[limb];
         if (!c || !canSolveLimbs()) return;
-        // 21 November 2026 (ELBOW; the owner: "We want full range of motion on all axes"): a press on the right HAND bends
+        // 21 November 2026 (ELBOW; the whole range of motion about every axis): a press on the right HAND bends
         // the wrist (up: toward the palm, down: back), through its whole range; the wrist had no control that places it
         // (only motor areas, whose movements return). The forearm and the upper arm are as before.
         if (limb === 'rightArm' && LIMB_DRAG.wrist && pressOnHand(drag.binding)) {
@@ -11872,8 +11867,8 @@ export function start(params = {}) {
         const L = limbLimits()[dial.joint] || (mods.body.BODY_JOINT_LIMITS && mods.body.BODY_JOINT_LIMITS[dial.joint]) || [-180, 180];
         const cur = Number.isFinite(held) ? held : Number.isFinite(bodyPosed[dial.joint]) ? bodyPosed[dial.joint] : 0;
         const next = clamp(cur + dial.sign * deg, L[0], L[1]);
-        // 18 November 2026 (SMALL, audit S9; Note 46: "if you use the cursor, you can manipulate the internal, external
-        // rotation"): the part of a forearm turn its range cannot take goes on into the upper arm's turn (upperDial), as
+        // 18 November 2026 (SMALL, audit S9; the pointer works the arm's internal and external rotation): the
+        // part of a forearm turn its range cannot take goes on into the upper arm's turn (upperDial), as
         // a real arm turns on from the shoulder once the forearm is fully palm up (or down). Before, the drag did nothing.
         const spill = !upper && c.upperDial ? deg - (next - cur) / dial.sign : 0;
         if (next === cur && !(Math.abs(spill) > 1e-6)) return;
@@ -11932,7 +11927,7 @@ export function start(params = {}) {
       const collideItems = () => { try { return sceneFn('collisionItems') ? callScene('collisionItems') : null; } catch { return null; } };
       const noteContact = (what, now) => { contact.stops++; contact.last = what; contact.untilMs = now + 1500; contact.fxPending = what; }; // fxPending: itemContactFx (18 November 2026)
       const gapTo = (it, others, cap = COLLIDE_CAP) => { let g = Infinity; for (const o of others) if (o) g = Math.min(g, NsCollide.minGap(it, o, cap)); return g; };
-      /** R558 (Message 12, hunt 2 look #1): how many of `list`'s items have a sphere centre in the glass brain's sealed
+      /** R558 (hunt 2 look #1): how many of `list`'s items have a sphere centre in the glass brain's sealed
        * inside (ns-collide solidGrid / insideSolid) with the brain at world matrix B; with `full`, how many centres. 0
        * without a solid. A move may never raise it: no point of either body ends up inside the brain. */
       const insideBrain = (items, B, list, full = false) => {
@@ -11967,7 +11962,7 @@ export function start(params = {}) {
         let mm; try { mm = callScene('mirrorMatrices'); } catch { return; }
         const keep = drawn => { mirrorDrawn = drawn; mirrorViewDrawn = mirrorView; };
         if (!mm || !mm.pipeline) { keep(null); return; }
-        // 19 November 2026 (ns-reference-graph CARRY_THROUGH; the owner: "through ourselves and through anything"): nothing stops it
+        // 19 November 2026 (ns-reference-graph CARRY_THROUGH: the mirror body goes through your body and all else): nothing stops it
         if (ReferenceGraph.CARRY_THROUGH === true) { keep(mm.drawn); return; }
         if (contact.skipGuards > 0 || !mirrorDrawn || sameMatrix(mm.drawn, mirrorDrawn)) { keep(mm.drawn); return; }
         const items = collideItems();
@@ -12289,8 +12284,8 @@ export function start(params = {}) {
         return { gapOf, gapsOf, solidWorseAt };
       }
       function guardBodyPose(prevTargets, targets, now) {
-        // 19 November 2026 (LIMBS_PASS_ITEMS; the owner: "We want full range of motion on all axes"; of the brain and the
-        // mirror body: "through ourselves and through anything"): your limbs no longer stop at the brain or the mirror
+        // 19 November 2026 (LIMBS_PASS_ITEMS; the whole range of motion about every axis; the brain and the mirror
+        // body go through your own body and all else): your limbs no longer stop at the brain or the mirror
         // body. The mirror body now stands toe to toe with you, and with the stop a leg could not be brought inward at
         // all: its foot was held at the mirror image's foot from the first degree.
         if (LIMBS_PASS_ITEMS) { contact.bodyBlocked = null; return { targets }; }
@@ -12345,8 +12340,8 @@ export function start(params = {}) {
         if (NsCollide.clearFraction(k => (k > 0 ? g.plain1 : g.plainWas())) < 1) return false;
         return !mover.solidWorseAt(S1);
       }
-      /** 18 November 2026 (package CONTACT, ns-contact; owner: "limb pushing limb effects"; "move one limb into another
-       * will obviously move the other limbs (passively)"): your own limbs against each other and the trunk, before the
+      /** 18 November 2026 (package CONTACT, ns-contact; a limb pushes a limb: a limb moved into another one moves
+       * that one passively): your own limbs against each other and the trunk, before the
        * stop at the brain and the mirror body (guardBodyPose). prev: the targets as last drawn; cur: this frame's (with the
        * display couplings); act: the activity's own angles this frame.
        *  - A limb that moved into a still one PUSHES it: the still limb's shoulder or hip gives way (NsContact solvePush,
@@ -12576,7 +12571,7 @@ export function start(params = {}) {
       /** How far in front of the eye (metres, along the body's forward axis) any part of your body can ever reach with
        * every joint inside its range: the legs and feet (hip, knee, ankle and toes over their ranges, sampled), the right
        * hand (shoulder and elbow), and the left hand's reach sphere (reachM about the eye). The mirror plane must stand in
-       * front of this, so that no reachable pose of your body ever meets its own reflection (Message 12). Cached: the rig,
+       * front of this, so that no reachable pose of your body ever meets its own reflection. Cached: the rig,
        * the start posture and the limits never change. Returns { foremostM, restForemostM, by } or null. */
       let reachForward = null;
       function bodyReachForward() {
@@ -12634,7 +12629,7 @@ export function start(params = {}) {
         const hand = (sh[0] - eyeW[0]) * fw[0] + (sh[1] - eyeW[1]) * fw[1] + (sh[2] - eyeW[2]) * fw[2] + armReachM + 0.05;
         const foremostM = Math.max(legs, arm, hand);
         // The same sphere (the shoulder as measured, the arm's length and the same few centimetres) is handed to the
-        // scene with the reach, so a turned or tilted mirror body stands back for its mirror image (Message 45).
+        // scene with the reach, so a turned or tilted mirror body stands back for its mirror image.
         reachForward = { foremostM, restForemostM: restF, by: foremostM === legs ? 'legs' : foremostM === arm ? 'right arm' : 'left hand reach', legsM: legs, rightArmM: arm, leftHandReachM: hand, armReachM,
           shoulderM: [sh[0], sh[1], sh[2]], handReachRadiusM: armReachM + 0.05 };
         return reachForward;
@@ -12669,7 +12664,7 @@ export function start(params = {}) {
           // The mirror image of your left hand's reach sphere: its gaps to your body, the brain and your own reach sphere.
           ...(() => { const ri = items.mirror ? reachImage(reach, items.mirrorMatrix) : null; return { imageReachOwnM: g(ri, items.own), imageReachBrainM: g(ri, items.brain), imageReachHandReachM: g(ri, reach) }; })(),
           reachForward: (() => { try { return bodyReachForward(); } catch (err) { return { error: errorText(err) }; } })(),
-          // R558 (Message 12, hunt 2 look #1): the check after every carry: sphere centres of each body in the glass brain's
+          // R558 (hunt 2 look #1): the check after every carry: sphere centres of each body in the glass brain's
           // sealed inside (ns-collide insideSolid; 0 is the rule), and how the solid was built.
           insideBrain: items.brainSolid ? { own: insideBrain(items, items.brainMatrix, [items.own], true), mirror: insideBrain(items, items.brainMatrix, [items.mirror], true), solidCells: items.brainSolid.inside, cellMm: items.brainSolid.cell } : null,
           lastMirror: contact.lastMirror || null, lookHeld: contact.lookHeld || 0, trunkStopped: contact.trunkStopped || 0,
@@ -12729,10 +12724,10 @@ export function start(params = {}) {
         // R5-integrate-core (D18): the E key's { type: 'view' } requests are counted here (the camera switch happens below).
         if (controlsApi && cs && typeof controlsApi.drainUiEvents === 'function') for (const ev of controlsApi.drainUiEvents(cs)) {
           if (ev && ev.type === 'view') viewRequests += 1;
-          // R558 (Messages 55 and 56): a number key asks for a numbered movement (decided below, once the frame is live).
+          // R558: a number key asks for a numbered movement (decided below, once the frame is live).
           else if (ev && ev.type === 'move' && Number.isInteger(ev.n) && moveRequests.length < MOVE_REQUEST_LIMIT) moveRequests.push(ev.n);
           else if (ev && ev.type === 'moveUp' && Number.isInteger(ev.n) && moveUpRequests.length < MOVE_REQUEST_LIMIT) moveUpRequests.push(ev.n); // 18 Nov (M3)
-          // R558 (Messages 55 and 56): an area key asks for a step of the look along the strip (done below, before the frame).
+          // R558: an area key asks for a step of the look along the strip (done below, before the frame).
           // (22 November 2026, LOOK2 second pass, ns-look-calm walkUiEvent: every held key repeat keeps the walk quiet,
           // also one the full queue throws away while the steps wait during a neck movement's swing: the walk took such
           // a wait for a lost key-up and switched on the block under the look with the key still down; a held area key
@@ -12779,7 +12774,7 @@ export function start(params = {}) {
         if (live) {
           // Actual elapsed wall time (monotonic performance clock; the rAF timestamp only as a fallback), or the QA
           // fixed clock in step(dtMs). A QA look injected before a fixed step is applied at the start of the step.
-          // R558 (Message 40): first the Space decisions that come from time alone (ns-controls tickSpace: a double tap
+          // R558: first the Space decisions that come from time alone (ns-controls tickSpace: a double tap
           // still held 0.25 s after its press goes on as the slow turn; a press that waited for a turn takes hold).
           if (typeof controlsApi.tickSpace === 'function') cs = controlsApi.tickSpace(cs, now);
           rawFrameEvents = [...carryRawEvents.splice(0), ...controlsApi.drainEvents(cs)];
@@ -12836,7 +12831,7 @@ export function start(params = {}) {
             const r = NC.toggleView(cam, { look: { yaw: cs.yaw, pitch: cs.pitch }, bodyToWorld: toggleFrame ? toggleFrame.bodyToWorld : camBodyToWorld, eyeBp: camBodyToWorld && anatomy ? anatomy.eyeBp : null, aimAt: aim, blocked: grabbing, geometryFraming: Boolean(wholeArmOption) });
             if (!r.changed) { if (grabbing) viewHeldUntilMs = now + VIEW_HELD_NOTE_MS; continue; }
             cam = r.state; togglesThisFrame++;
-            // 19 November 2026 (limbLatch: "until we change the camera view"): a limb taken by a click is let go here.
+            // 19 November 2026 (limbLatch lasts until the view is switched): a limb taken by a click is let go here.
             if (!LIMB_KEYS.on) setLimbLatch(NsGrasp.limbLatchAfter(limbLatch, { type: 'view' }));
             // R558 (followHead): one look in both views, so the pitch range does not change with E either.
             cs = controlsApi.setPitchLimits(cs, !wholeArmOption && cam.view === 'third' && NC.THIRD_PERSON.followHead !== true ? { minDeg: NC.THIRD_PERSON.minPitchDeg, maxDeg: NC.THIRD_PERSON.maxPitchDeg } : null);
@@ -12852,14 +12847,14 @@ export function start(params = {}) {
         }
         viewRequests = 0;
         if (live) cam = NC.stepCamera(cam, timing.dt, { reducedMotion: Boolean(playerCamera) || prefersReducedMotion() });
-        // R558 (R31): a click on a body muscle becomes that muscle's tap (its motor area is switched on) instead of a
+        // R558: a click on a body muscle becomes that muscle's tap (its motor area is switched on) instead of a
         // click on the brain; a click on a bone only says so. Other clicks are untouched.
         let tapped = null, ctlFrame = null; // ctlFrame: targetsAt at the crosshair, as the frame's attempt saw it
-        // R558 (Messages 33 and 34): a reach-behind click (Shift held) whose item behind is a motor area switches that
+        // R558: a reach-behind click (Shift held) whose item behind is a motor area switches that
         // area on: for this frame the look sees the area (reachPick, the brain as picked there, instead of what is in
         // front of it: stepFrame applies the overrides afresh to the classifier's own answer, state.rawGaze) and is placed
         // at the start of the frame and silent, so the click, which the activity applies to the area the look is on,
-        // finds it. Since the lead decision refining Messages 33 and 34 the look already reaches an area behind a body, so
+        // finds it. Since a later design decision the look already reaches an area behind a body, so
         // this is left for the rarer cases (Shift on an arrow tip over an area; an area the scene meshes see behind a body
         // where the look's classifier did not name one).
         // 19 November 2026 (LIMB_KEYS): a double click HELD goes on stepping through the limbs, slowly, for as long as
@@ -12924,8 +12919,8 @@ export function start(params = {}) {
           const throughCarried = Boolean(first && first.behind !== true && carriedItem && appliedSize) && clickBehindCarried(targetsAt(pressXY().x, pressXY().y), carriedItem);
           // (CARRIED_LOOK: the click repeats the movement under way; it taps no muscle the moving view brought under the crosshair)
           tapped = holdingLook && first && first.behind !== true ? null : throughCarried ? muscleTap(true) || { event: null, text: '' } : muscleTap(Boolean(first && first.behind === true));
-          // 19 November 2026 (the owner: "If we click on a limb, we now control that limb until we change the camera
-          // view"): a plain click on one of your own limbs takes control of it, or lets go of it when it was the
+          // 19 November 2026 (a clicked limb is the controlled limb until the view is switched): a plain click on
+          // one of your own limbs takes control of it, or lets go of it when it was the
           // controlled one; a click on nothing lets go (limbLatch; ns-grasp LIMB_CLICK). The click still names the
           // muscle and lights its area, but starts no movement of its own: the limb is now moved by the keys or a drag.
           // 19 November 2026 (LIMB_KEYS): the second of two quick clicks steps the chosen limb on (unless its press was
@@ -12956,8 +12951,8 @@ export function start(params = {}) {
           // (the double click's second click goes no further: the activity never sees it)
           if (dropClicks) timing = { ...timing, events: timing.events.filter(e => !(e && e.type === 'click')) };
         }
-        // R558 (Messages 55 and 56: "a lot easier to use and play and more intuitive"; "a learning tool for people learning
-        // motor neuroanatomy"): a number key does the movement with that number in the list the information card shows
+        // R558 (simpler and more intuitive to play; an aid for learners of motor neuroanatomy): a number key does
+        // the movement with that number in the list the information card shows
         // (infoModel.moves: the movements of the motor area looked at, or looked at last). It is the same activity event as
         // a tap on a muscle of that movement ('muscle': the area's ordinary pulse), so nothing new is claimed about the
         // brain. What you see is what the keys do: no list on the card (or the information hidden with R) = no effect.
@@ -13011,11 +13006,11 @@ export function start(params = {}) {
           }
           if (rel.length) timing = { ...timing, events: [...timing.events, ...rel] };
         }
-        // R558 (Messages 2, 12 and 40): a Space grasp (a hold or a tap; ns-controls SPACE_GESTURE) takes hold of what is
+        // R558: a Space grasp (a hold or a tap; ns-controls SPACE_GESTURE) takes hold of what is
         // under the crosshair: one of your own limbs, the brain or the mirror body (what is seen there; itemAt). Each press
         // is labelled with its target for the activity (brain grab) and the carry (brain / mirror); an own limb is held
         // here. A release lets go of all. (A double tap's 'turn' events go to the activity unchanged.)
-        // R558 (Messages 33 and 34): Shift + Space (behind) holds the item behind the one seen there.
+        // R558: Shift + Space (behind) holds the item behind the one seen there.
         if (live && timing.events.some(e => e && e.type === 'grasp')) {
           timing = { ...timing, events: timing.events.map(e => {
             if (!e || e.type !== 'grasp') return e;
@@ -13037,7 +13032,7 @@ export function start(params = {}) {
         // LIMB_CLICK.followsLook only: the limb a click took control of is held whenever Space holds nothing.
         else if (limbLatch && NsGrasp.LIMB_CLICK.followsLook === true && !limbGrasp && !(cs.space && cs.space.grasp !== 'none') && !(simState.objectCarry && simState.objectCarry.held)
           && !(simState.activity && simState.activity.brainGrab && simState.activity.brainGrab.active)) relatchLimb();
-        // R558 (Message 48: "you can't see the grasping action at all"): the left hand grips for as long as Space holds
+        // R558 (before, the grasp could not be seen at all): the left hand grips for as long as Space holds
         // or keeps a grasp (ns-controls SPACE_GESTURE grasp 'held' | 'kept'), whatever is under the crosshair, and opens
         // when the grasp lets go. The activity's graspHold is kept in step with the gesture here, every frame, by a
         // 'grip' event at the time of the press or release that changed it (so a tap on nothing, which the gesture
@@ -13091,7 +13086,7 @@ export function start(params = {}) {
           if (nj) for (const j of NECK_VIEW_JOINTS) if (Array.isArray(nj[j]) && nj[j][1] > 0) neckContracting = true;
           neckView = neckViewStep(neckView, headOffs ? headOffs.now : null, timing.dt, nvOn ? NECK_VIEW : NECK_VIEW_OFF, { contracting: neckContracting, smoothS: NECK_VIEW.smoothS, fovYDeg: holdFov() }); // (LIMBS2, H27: fovYDeg)
         }
-        // R558 (Messages 55 and 56: easier to use; a learning tool): an area key (left / right arrow) turns the look to the
+        // R558 (easier to use; a learning tool): an area key (left / right arrow) turns the look to the
         // next motor area along the strip, in the key's direction on the screen (sim.areaStep; the walk is ns-app
         // areaChain). A step shows the area and its number keys. Nothing is stepped while something is held; a step
         // waits while the view is still changing or a held neck / trunk movement is under way.
@@ -13176,19 +13171,19 @@ export function start(params = {}) {
             areaStepLast = record;
           }
         }
-        // R558 (Message 12, hunt 2 code #2): the look's trunk bend and chest turn (a steep or wide look) and a held trunk
+        // R558 (hunt 2 code #2): the look's trunk bend and chest turn (a steep or wide look) and a held trunk
         // bend are moves like any other. Before the frame, the head this look asks for is tested from the pose as drawn
         // (headMoveClear). When the look itself would bring your body into contact, the look is held where it was last
         // drawn (per direction first, learned for a moment like any held look); when a held trunk bend would, it stops at
         // the share that stays clear (the activity holds it there), so the camera, which rides on the head, and the drawn
         // body stay together. Nothing is tested while the head options do not change (an ordinary look).
-        // 19 November 2026 (the owner: "After I move the brain up, the camera view to locked down. The camera view should
-        // be free to move wherever it wants."): the LOOK is no longer held here. It was held whenever the head it asks for
+        // 19 November 2026 (with the brain carried up the view was stuck; the view must always be free to turn): the
+        // LOOK is no longer held here. It was held whenever the head it asks for
         // would bring your body, or your body's mirror image, nearer to the brain or the mirror body than the clearance; a
         // brain carried up against the mirror body made every look do that (the mirror image moves with your trunk), so
         // the view stood still until the brain was moved away again. Now only a held trunk bend that is still under way
         // stops, at the share that stays clear, and only when the look by itself is clear.
-        // 20 November 2026, night (R2; Message 206): only a trunk CONTRACTION stops, and it stops for the rest of its
+        // 20 November 2026, night (R2): only a trunk CONTRACTION stops, and it stops for the rest of its
         // contraction, then returns to its place (trunkContactStop: a 'contractStop', no longer a 'limbPose').
         if (live && headLookOn && headDrawn) {
           const offsNow = headOffs ? headOffs.now : null, asked = { yaw: cs.yaw, pitch: cs.pitch };
@@ -13359,7 +13354,7 @@ export function start(params = {}) {
               continue; // (a circle: no turn left, right, up or down from this drag)
             }
           }
-          // R558 (R31): turn the dragged item about its own centre by the px dragged. The near surface follows the
+          // R558: turn the dragged item about its own centre by the px dragged. The near surface follows the
           // pointer. The brain uses its ordinary orbit steps (and limits); the mirror body its own orbit.
           // (20 Nov review: after a circle has rolled the item, the drag is turned back by the roll: rollOrbitRequests)
           const yawDeg = dragTurn.dx * DRAG_TURN.degPerPx, pitchDeg = dragTurn.dy * DRAG_TURN.degPerPx;
@@ -13391,7 +13386,7 @@ export function start(params = {}) {
           if (togglesThisFrame > 0) arrowMute = { waiting: true, key: null };
           if (arrowMute.waiting && cam.progress === (cam.view === 'third' ? 1 : 0)) arrowMute = { waiting: false, key: pp && pp.via === 'crosshair' ? tipKey(hit) : null };
           if (arrowMute.key && pp && pp.via === 'crosshair') { if (tipKey(hit) === arrowMute.key) hit = null; else arrowMute = { waiting: false, key: null }; }
-          // R558 (Messages 33 and 34): while Shift is held a tip is not hovered (the press will reach what is behind it),
+          // R558: while Shift is held a tip is not hovered (the press will reach what is behind it),
           // and a press made with Shift held is never a tip press (the click, drag or F acts on what is behind the tip).
           if (cs.reach === true) hit = null;
           const btn = typeof controlsApi.buttonState === 'function' ? controlsApi.buttonState(cs) : { down: false, seq: 0 };
@@ -13431,9 +13426,9 @@ export function start(params = {}) {
           const hk = shown ? `${shown.target}:${shown.dir}:${shown.blocked || ''}` : '';
           if (hk !== arrowHoverKey) { arrowHoverKey = hk; try { callScene('setArrowHover', shown ? { target: shown.target, dir: shown.dir, blocked: shown.blocked || null } : null); } catch { /* highlight only */ } }
         }
-        // R558 (Messages 33 and 34; hunt 2 limit; Message 12, "not through"): what is SEEN at the crosshair (controlTargets:
+        // R558 (hunt 2 limit; not through what is in front): what is SEEN at the crosshair (controlTargets:
         // the brain's clear glass is see-through) goes to stepFrame (frameObjectPick); a motor area the look's classifier
-        // finds behind your own body or the mirror body is still looked at (lead decision refining Messages 33 and 34).
+        // finds behind your own body or the mirror body is still looked at (a later design decision).
         // The same answer serves the HUD's "Looking at" line and its controls line this frame. A reach-behind click on a
         // motor area (reachPick, above) lets the look see that area for its own frame.
         frameTimer.mark('input');
@@ -13547,10 +13542,10 @@ export function start(params = {}) {
           gazeAt: timing.gazeAt, orbit: orbitDirs, arrow: null, glassHit: brainHit === true,
           // R558 (HEAD_LOOK): a held neck / trunk action that swings the view is not the player looking somewhere: the
           // area the crosshair lands on is recorded silently (no activation without the player's own look or click).
-          // R558 (Messages 2 and 12): likewise while Space holds the mirror body or one of your limbs (not the left arm, which
+          // R558: likewise while Space holds the mirror body or one of your limbs (not the left arm, which
           // IS the reach): the look carries it, so the crosshair passing over motor areas switches nothing on (as for the
           // held brain, whose gaze the activity records silently); after the release only a NEW area under the crosshair acts.
-          // R558 (Messages 33 and 34): the look's one frame on the area behind, for a reach-behind click, is silent too: the
+          // R558: the look's one frame on the area behind, for a reach-behind click, is silent too: the
           // click switches the area on, the look itself starts nothing there.
           // 20 November 2026 (NECK_VIEW): and while the view swings with a neck movement and glides back.
           // 21 November 2026 (hunt H2): and on a frame on which the game itself turned the view (lookByGame).
@@ -13583,7 +13578,7 @@ export function start(params = {}) {
             // (LIMBS5 pass 2: also on a frame drawn while paused, which has no time: the hand stays where it was drawn)
             ...(NsPace.TRUNK_RIDE.on && !holdHand && !holdBusy() && !(cs.drag && cs.drag.binding && cs.drag.binding.limb === 'leftArm') ? { ride: { carry: trunkRideCarry } } : {}) } } : {}),
           // 19 November 2026: the left hand's fingers close as the look goes down and open as it goes up (GRIP_FEET.look,
-          // the left hand's share of the owner's Message 173), and the limb turn's side lights the game arm's flexors
+          // the left hand's share), and the limb turn's side lights the game arm's flexors
           // or extensors (TURN_SIDES)
           ...(GRIP_FEET.on && GRIP_FEET.look.on && live ? { handLook: (() => { const d = digitsForLook(cs.pitch / DEG, GRIP_FEET.look); return { close: d.close * GRIP_FEET.look.handShare, open: d.open }; })() } : {}),
           ...(turnSideArm ? { armDisplay: turnSideArm } : {})
@@ -13755,7 +13750,7 @@ export function start(params = {}) {
         } else if (usedOverride === firstOverride && firstOverride && reachBlock) displayRecovery.lastRecoveredBy = firstOverride.by;
         displayRecovery.lookLimited = Boolean(lookBlock); displayRecovery.reachLimited = Boolean(reachBlock);
         if (usedOverride && usedOverride.keepView) { viewKeptUntilMs = now + DISPLAY_RECOVERY.viewKeptNoteMs; displayRecovery.viewKept = (displayRecovery.viewKept || 0) + 1; }
-        // Review fix: the note says an area was switched on only if this step did so (a closed fist holds back the
+        // Review fix: the tap line says an area was switched on only if this step did so (a closed fist holds back the
         // finger areas, and that has its own line).
         if (tapped && tapped.text) {
           const act = attempted.step.state.activity, ev = tapped.event;
@@ -13791,7 +13786,7 @@ export function start(params = {}) {
           if (out.objectCarry.selectedThisFrame === 'mirror' && sceneFn('setMirrorCorrection')) { try { callScene('setMirrorCorrection', null); } catch { /* none held */ } }
           mirrorView = Object.freeze({ ...mirrorView, worldCentre: Object.freeze(out.objectCarry.mirrorWorldCentre.slice()) }); applyMirrorView();
         }
-        // R558 (Message 12): what moved this frame stops at contact (the mirror body first, then the brain against it), and
+        // R558: what moved this frame stops at contact (the mirror body first, then the brain against it), and
         // a held or turned own limb moves (its pose is checked with the rest of the body's below).
         let turningLimb = cs.drag?.binding?.limb || null;
         if (live) {
@@ -13964,15 +13959,14 @@ export function start(params = {}) {
           feedHeadMove(headShown, timing.dt, steppedTo !== null || lookByGame);
           feedLimbMove(out, timing.dt, turningLimb);
         }
-        // 20 November 2026, evening (the owner, Message 204: "right-click shouldn't lead to any grasping function. Let's
-        // just make spacebar grasping for all of the limbs at once"; it replaces Message 141's click for the right hand):
-        // the right hand, the toes and the feet close with the Space grip, as the left hand does (SPACE_GRIP). The mouse
-        // or trackpad button, left or right, closes nothing.
+        // 20 November 2026, evening (a right click grasps nothing; Space grasps with every limb at once; this replaces
+        // the earlier click for the right hand): the right hand, the toes and the feet close with the Space grip, as the
+        // left hand does (SPACE_GRIP). The mouse or trackpad button, left or right, closes nothing.
         const gripHeld = Boolean(live && simState.activity && simState.activity.graspHold === true);
         const headGlow = moveGlow(headActivity(headShown), timing.dt, gripHeld);
         // 18 November (the living brain): the grip of a Space grasp is not a movement switched on from the brain; while it
         // holds, the tissue round its areas only flushes faintly (no bloom, no ring).
-        // 18 Nov (SMALL, S7): both hands grip, so both hand areas are held; since Message 204 the toe areas as well.
+        // 18 Nov (SMALL, S7): both hands grip, so both hand areas are held; since 20 November 2026 the toe areas as well.
         if (sceneFn('setBrainLiveHeld')) callScene('setBrainLiveHeld', gripHeld ? GRIP_ALL_IDS : null);
         // The left shoulder's rows to draw: the reach keys' and the look's (the arm follows the look).
         // (BODYMAP: plus the left shoulder area's own swings, which colour the reach keys' shoulder muscles: shoulderRows)
@@ -13980,12 +13974,12 @@ export function start(params = {}) {
         if (sceneFn('setSettledRegions')) {
           const settled = [];
           if (headGlow) {
-            // 18 Nov (SMALL, S7; Note 17 "clear fluorescent glow correspondence"): the right hand's share of a Space grip
+            // 18 Nov (SMALL, S7; the glow must plainly match the grip): the right hand's share of a Space grip
             // is a grip like the left hand's, not a held posture: its key lights as the left hand's does.
             for (const [rid, v] of Object.entries(headGlow.regions)) if (!(out.regionActivity && out.regionActivity[rid] >= v) && !(GRIP_LIT_IDS.includes(rid) && rightGrip > 0)) settled.push(rid);
-            // R558 (hunt 3): a muscle's power-up start is keyed on its COLOUR area. The head-row muscles get the area their
-            // row lights as owner through colour-only glow links (headGlowLinks), but those are set after the body is
-            // shaded, so a muscle that begins to glow before it ever had an owner is first shaded on the fallback area of
+            // R558 (hunt 3): a muscle's power-up start is keyed on its COLOUR area. The head-row muscles are owned by the
+            // area their row lights, through colour-only glow links (headGlowLinks), but those are set after the body is
+            // shaded, so a muscle that begins to glow before any area owned it is first shaded on the fallback area of
             // its side for that one frame. While the head look drives a group, every area of that group that the player
             // has not switched on starts settled as well, so even that frame takes no fresh start on the neck pair. A
             // real click on such an area still charges it (not active -> active is an activation, and powerUpRecharge
@@ -13998,7 +13992,7 @@ export function start(params = {}) {
           }
           callScene('setSettledRegions', settled);
         }
-        // R558 (Message 50): the reach keys' shoulder muscles on the left arm, by mesh name, next to the palm-turn ones.
+        // R558: the reach keys' shoulder muscles on the left arm, by mesh name, next to the palm-turn ones.
         let armNames = out.rotationMuscles || null;
         if (Array.isArray(reachShown) && reachShown.length) {
           armNames = armNames ? { ...armNames } : {};
@@ -14025,8 +14019,8 @@ export function start(params = {}) {
             marks: out.marks // 22 November 2026 (section 191): this step's activation marks (a key is pressed for a click only)
           });
         }
-        // (R558, Message 6: faint hints on the areas whose action would bring a held joint back. 20 November 2026, the
-        // owner's Message 206: gone with the latch; nothing is held, and no antagonist lights up for a return.)
+        // (R558: faint hints on the areas whose action would bring a held joint back. 20 November 2026: gone with the
+        // latch; nothing is held, and no antagonist lights up for a return.)
         if (sceneFn('setRegionHints')) {
           const hintList = [];
           // 18 November (MAP, the reverse: "what controls this?"): the crosshair on a muscle shows the area that moves it.
@@ -14040,7 +14034,7 @@ export function start(params = {}) {
           // ns-body bodyMuscleDrives(activeActions): the activity's active non-arm region actions (ns-actions).
           const active = typeof sim.activity.activeBodyActions === 'function' ? sim.activity.activeBodyActions(simState.activity) : [];
           // R558: the activity's own absolute joint angles (out.bodyJointTargets: every joint where it is now: at its place,
-          // or contracting and returning, Message 206) over the start posture's angles; a fresh,
+          // or contracting and returning) over the start posture's angles; a fresh,
           // unfrozen object each frame (the Space dance's rotation joints are among the activity's own joints, R558).
           if (!bodyRestAngles && bodyBaked && typeof mods.body.bodyPostureAngles === 'function') bodyRestAngles = mods.body.bodyPostureAngles(bodyBaked);
           let targets = { ...(bodyRestAngles || {}), ...(out.bodyJointTargets || {}) };
@@ -14069,11 +14063,11 @@ export function start(params = {}) {
             if (down > 0) targets.r_grasp = Math.max(num('r_grasp'), GRIP_BOTH.closeDeg * K.handShare * down);
             else if (up > 0 && !(rightGrip > 0)) { targets.r_open = Math.max(num('r_open'), K.openDeg * up); targets.r_finger_spread = Math.max(num('r_finger_spread'), K.spreadDeg * up); }
           }
-          // R558 (Messages 47 and 48: every leg movement achievable and plain to see): a thigh lifted past the
+          // R558 (every leg movement achievable and plain to see): a thigh lifted past the
           // straight-knee limit is drawn with the knee giving way (ns-body passiveKneeAngles). No ground stops a leg: a knee
           // bends all the way and a hip extends below level (the earlier heel-on-the-ground model is retired).
           if (typeof mods.body.passiveKneeAngles === 'function') targets = mods.body.passiveKneeAngles(targets);
-          // R558 (Message 51): a fully extended elbow or knee is drawn slightly bent (ns-body softExtensionAngles).
+          // R558: a fully extended elbow or knee is drawn slightly bent (ns-body softExtensionAngles).
           // 25 November 2026 (each movement clearly visible): while a movement from the brain straightens it (ns-body
           // softBendRelease), half the bend fades with the movement, so "Straighten knee" and "Straighten right elbow"
           // are drawn straightening to 5 and 6 degrees, still slightly bent (never drawn fully straight), and back.
@@ -14095,7 +14089,7 @@ export function start(params = {}) {
           // 18 November 2026 (package CONTACT): a limb that moves into another pushes it (it gives way and stays), and stops
           // where nothing can give way (selfContactStep, ns-contact); then the stop at the brain and the mirror body below.
           // 19 November 2026: SELF_CONTACT_ON is false. As merged, a reach key swept the left arm through the legs and the
-          // push threw both legs and the right arm into poses nobody could bring back (seen by the lead in the browser).
+          // push threw both legs and the right arm into poses nobody could bring back (seen in the browser).
           // Limb-pushes-limb stays switched off, with its code and tests kept, until the push is rebuilt to be gentle.
           if (SELF_CONTACT_ON && selfContact && selfContact.model && live) {
             // 19 November 2026: the left arm follows the look, so a look alone swept it across the body and pushed the right
@@ -14199,7 +14193,7 @@ export function start(params = {}) {
           }
           let armFollow = null;
           try { armFollow = out.fit && out.fit.coupling && anatomy ? bodyFollowFromCoupling(out.fit.coupling, anatomy) : null; } catch { armFollow = null; }
-          // R558 (genuine note R27: the shoulder movement that follows your look "matches the mirror body also"). The
+          // R558 (the shoulder movement that follows your look must show on the mirror body as well). The
           // arm itself is already the same on both bodies (the mirror draws the very same arm matrices). What did not
           // follow was the body's own left shoulder girdle: the arm solver lifts the shoulder joint a little when you
           // look up (attachment.girdleShiftM) and carries it forward when the hand crosses the body (fit.girdle), but
@@ -14249,14 +14243,14 @@ export function start(params = {}) {
           const fittedBodyChanged = !BodyArmBridge.sameFittedBodyBridge(previousBodyArmBridge, bodyArmBridge);
           const key = `${JSON.stringify(targets)}|${bodyLayers ? amount : '-'}|${JSON.stringify(armFollow)}|${headShown ? JSON.stringify(headPoseOptions(headShown)) : '-'}`;
           // ns-body bodyMuscleDrives(active, { rig }): the rig carries the face packet's names (D20); the shoulder turners of the
-          // palm turn are max-merged in (R27).
-          // (R558, Message 6: the hinted opposing actions' muscles lit faintly here; gone with the latch, Message 206.)
+          // palm turn are max-merged in.
+          // (R558: the hinted opposing actions' muscles lit faintly here; gone with the latch.)
           // R558 (HEAD_LOOK): the neck and trunk muscles that hold the head and trunk where they are (headActivity).
           const headRows = headGlow ? headGlow.rows : [];
           // R558 (Space dance): the right arm's and the hips' turning muscles of the current direction, at each joint's
           // turning speed (ns-actions danceView bodyMuscleRows), on your body and the mirror body (shared drives).
           const danceRows = out.dance && Array.isArray(out.dance.bodyMuscleRows) ? out.dance.bodyMuscleRows : [];
-          // R558 (Message 50): the reach keys' chest and back muscles (pectoralis major, latissimus dorsi are body meshes).
+          // R558: the reach keys' chest and back muscles (pectoralis major, latissimus dorsi are body meshes).
           const reachRows = Array.isArray(reachShown) ? reachShown.filter(r => r.body.length)
             .map(r => ({ actionId: null, level: r.level, agonists: r.body, antagonists: [], stabilizers: [] })) : [];
           // 19 November 2026 (TURN_SIDES): the flexors (underside) or extensors (overside) the limb turn brings to face you
@@ -14270,7 +14264,7 @@ export function start(params = {}) {
             if (rot) { drives = { ...drives }; for (const [id, v] of Object.entries(rot)) if (!(drives[id] >= v)) drives[id] = v; }
           }
           const dkey = drives ? Object.keys(drives).sort().map(k => `${k}:${Math.round(drives[k] * 256)}`).join(',') : '';
-          // R558 (Message 12): the new pose stops where your body would touch the brain or the mirror body (or a limb its
+          // R558: the new pose stops where your body would touch the brain or the mirror body (or a limb its
           // own mirror image); while it is held back the request is tried again every frame (cheap while nothing moved).
           frameTimer.mark('other');
           const guarded = key !== bodyKey || fittedBodyChanged ? guardBodyPose(bodyPosed, targets, now) : null;
@@ -14287,7 +14281,7 @@ export function start(params = {}) {
             // kept the chest still and swung the pelvis and legs up instead, because the camera did not move with the head.)
             po.holdChest = false;
             if (headShown) Object.assign(po, headPoseOptions(headShown));
-            // R558 (Messages 14 / 15): with the right hand or wrist away from the start posture its muscles are skinned per
+            // R558: with the right hand or wrist away from the start posture its muscles are skinned per
             // vertex (installHandSkin), so the pose also hands the segment matrices to the scene.
             const T = guarded.targets;
             // 20 November 2026 (FACE): the face's muscles move with its display joints (before the pose, so a muscle skinned
@@ -14330,7 +14324,7 @@ export function start(params = {}) {
         }
         skinPosedThisFrame = false;
         if (contact.fxPending) itemContactFx(now); // 18 November 2026 (package CONTACT): the flash of an item contact
-        // R558 (Message 12): once the body is posed, tell the scene how far your body can ever reach, so the mirror plane
+        // R558: once the body is posed, tell the scene how far your body can ever reach, so the mirror plane
         // stands in front of every reachable pose (it is set again at once if it was nearer; only before any input).
         if (!reachSent && bodyPosed && sceneFn('setMirrorReach')) {
           let r = null; try { r = bodyReachForward(); } catch { r = null; }
@@ -14349,25 +14343,26 @@ export function start(params = {}) {
           // hand area drives; the scene draws no beam whose key is behind you or well outside the picture:
           // LIGHT_BEAM.keyInView in ns-links.mjs.)
           if (simState.objectCarry && simState.objectCarry.held === true && links.some(l => GRIP_HELD_IDS.includes(l.regionId))) links = links.map(l => (GRIP_HELD_IDS.includes(l.regionId) ? { ...l, line: false } : l));
-          // 22 November 2026 (browser hunt of update 64, H5; Message 206: a part going back shows no activity): once the
+          // 22 November 2026 (browser hunt of update 64, H5; a part going back shows no activity): once the
           // grip is let go, the light of the grip's own links (source 'space') only fades out, so it sends no beam (the
           // carry's rule above ended at the release, and the fading grip drew a beam for a few frames after every carry).
           else if (simState.activity && simState.activity.graspHold !== true && glowData.links.some(l => l.source === 'space')) {
             links = links.map(l => (glowData.links.some(g => g.source === 'space' && g.key === l.key) ? { ...l, line: false } : l));
           }
-          // (R558, Messages 2 + 6: the opposing actions' faint hint links; gone with the latch, Message 206.)
-          // R558 (Space dance, Messages 2 and 17): each turning limb's areas and turning muscles share their area's colour
+          // (R558: the opposing actions' faint hint links; gone with the latch.)
+          // R558 (Space dance): each turning limb's areas and turning muscles share their area's colour
           // (colour-only links: no line, since an area that dims at every turn would make its line flicker on and off).
           const danceIn = out.dance && Array.isArray(out.dance.links) ? out.dance.links : [];
           const danceLinks = danceIn.length ? glowLinksForScene(danceIn, { bodyDrives: link => danceBodyDrives(link) }).map(l => ({ ...l, line: false })) : [];
           // R558 (hunt 3): the head-look muscles (headGlowLinks), last: a real activation that drives a shared muscle more
           // strongly still owns it (assignMuscleAreas: the stronger drive wins, ties keep the earlier link).
           const headLinks = headGlowLinks(headGlow);
-          // R558 (Message 50): one link per held reach key, from the left shoulder area to that key's shoulder muscles (the
+          // R558: one link per held reach key, from the left shoulder area to that key's shoulder muscles (the
           // left-arm meshes by name, the chest and back meshes by id): they take the area's colour and a line joins them.
-          // 18 November (MAP, "calm: links appear for what is looked at or active"): only a held reach KEY draws its line;
-          // the arm following the look (headGlow.reach, every glance) colours its shoulder muscles without a line (the
-          // mirror body's line is no longer hidden behind the glass, and the line to your own body is drawn now too).
+          // 18 November (MAP, calm: a link shows only for what the look rests on or what is active): only a held reach
+          // KEY draws its line; the arm following the look (headGlow.reach, every glance) colours its shoulder muscles
+          // without a line (the mirror body's line is no longer hidden behind the glass, and the line to your own body
+          // is drawn now too).
           const keyReach = Array.isArray(out.reachShow) ? out.reachShow : [];
           const reachLinks = Array.isArray(reachShown) ? reachShown.map(r => ({ key: `reach:${r.dir}`, regionId: REACH_MUSCLES.areaId, level: r.level,
             armMuscleNames: r.arm, armMuscleKeys: [], bodyMeshIds: r.body.length ? danceBodyDrives({ key: `reach:${r.dir}`, muscles: r.body }) : {},
@@ -14375,10 +14370,10 @@ export function start(params = {}) {
           // 18 November (MAP): the soft link of the area the look rests on (to the part it moves, on both bodies), and the
           // reverse link from the area that moves the muscle under the crosshair to that muscle (ns-links).
           const mapLinks = [];
-          // 21 November 2026 (browser hunt of update 62, H4; the owner, Message 206: "in returning to its previous place,
-          // you won't see corresponding activity and muscle activation. It will just return"): the soft link of the area
+          // 21 November 2026 (browser hunt of update 62, H4; a part on its way back to its place shows no
+          // activity and no muscle activation: it only returns): the soft link of the area
           // the look rests on was made for the look that only ARMED an area (18 November, NsActions.LOOK_ARMS). Since a look
-          // switches the area on (LOOK_ARMS off, Message 148) that link took over the moment the contraction's own light
+          // switches the area on (LOOK_ARMS off) that link took over the moment the contraction's own light
           // ended, because the look still rested there: the same cone of light to the same muscles, as visible as the
           // contraction's, through the whole return and for as long as the look stayed. With the look switching areas on,
           // an area's link is its contraction's alone; the reverse link from a muscle under the crosshair stays.
@@ -14441,7 +14436,7 @@ export function start(params = {}) {
         // R558: the crosshair on the mirror body (it stands in front of the brain at the start) is named as such.
         const mirrorHit = Boolean(stepInputs && stepInputs.objectPick && stepInputs.objectPick.target === 'mirror');
         // R558 (hunt 2): the arrow tip under the crosshair (its caption: what a click does), and the muscle under the
-        // crosshair on your body or the mirror body (R558, Messages 33 and 34: the body part SEEN there, controlTargets'
+        // crosshair on your body or the mirror body (R558: the body part SEEN there, controlTargets'
         // front, asked once this frame for the look as well).
         let arrowTip = '';
         if (stepInputs && stepInputs.objectPick && stepInputs.objectPick.blocked === 'orbit-arrow') {
@@ -14480,7 +14475,7 @@ export function start(params = {}) {
         // (hunt of update 74, finding 8, a third review: a muscle whose tap starts a movement the Space grip refuses,
         // gripRefuses: the line says the hand grips, not that its area switches on)
         if (crossPick && crossRoute && gripRefuses(crossRoute.actionId, simState.activity)) crossPick = { ...crossPick, gripped: true };
-        // Lead decision (refines Messages 33 and 34): on a motor area the look reaches through a body part, that part is
+        // Design decision: on a motor area the look reaches through a body part, that part is
         // named ("..., behind your right forearm"): the body part SEEN there, nearer than the brain entry on the ray.
         const brainOnRay = ctlFrame ? [ctlFrame.front, ctlFrame.behind].find(e => e && e.item === 'brain') : null;
         const inFrontPick = live && onArea && seen && brainOnRay && ctlFrame.seen.distance < brainOnRay.distance ? ctlFrame.seen : null;
@@ -14492,14 +14487,14 @@ export function start(params = {}) {
         const reachE = live && cs && cs.reach === true && !reachHolding && ctlFrame && !ctlFrame.arrow ? pressEntry(ctlFrame, true).entry : null;
         const reachBody = reachE && (reachE.item === 'own' || reachE.item === 'mirror') && reachE.rec ? reachE : null;
         if (sceneFn('setGhostFocus')) { try { callScene('setGhostFocus', reachBody ? seeLimbOfGroup(reachBody.rec.group) : 0); } catch { /* display aid */ } }
-        // R558 (Message 40): how Space holds what it holds ('held' while down | 'kept' by a tap), for the "let go" words.
+        // R558: how Space holds what it holds ('held' while down | 'kept' by a tap), for the "let go" words.
         const spaceGrasp = cs && cs.space && typeof cs.space.grasp === 'string' ? cs.space.grasp : 'none';
-        // R558 (Messages 44 and 55): the forearm line shows for ROTATION_NOTE_SECONDS after the forearm's state changes.
+        // R558: the forearm line shows for ROTATION_NOTE_SECONDS after the forearm's state changes.
         const rotNow = typeof out.rotationState === 'string' ? out.rotationState : '';
         if (rotationSeen.state !== null && rotNow !== rotationSeen.state) rotationSeen.until = simState.t + ROTATION_NOTE_SECONDS;
         rotationSeen.state = rotNow;
         const model = hudFrame({ binding: inputs.binding, state: simState, out, brainHit, mirrorHit, frameMs, bodyMap, slowNote, arrowTip, bodyPick: crossPick, inFront, spaceGrasp, rotationNote: simState.t < rotationSeen.until, brainSeenShare: brainSeen });
-        // R558 (user Message 37): no caption next to the crosshair unless the player switched it on; the "Looking at" card says it.
+        // R558: no caption next to the crosshair unless the player switched it on; the "Looking at" card says it.
         if (settings.crosshairCaption !== true) model.hover = '';
         if (glowWired && glowData && glowData.links.length) model.note = [NT.GLOW.legend, model.note].filter(Boolean).join(' \u00b7 ');
         // R5-integrate-core (D18): in the view from behind, one plain line says where you are and how to go back.
@@ -14513,14 +14508,14 @@ export function start(params = {}) {
         const areaWords = areaNote ? NT.HUD[areaNote.key] : '';
         const areaFeedback = areaNote && now < areaNote.untilMs ? (typeof areaWords === 'function' ? areaWords(areaNote.dir) : areaWords) : '';
         if (areaFeedback) model.note = [areaFeedback, model.note].filter(Boolean).join(' \u00b7 ');
-        // R558 (Messages 55 and 56): a number key that moved nothing, or only brought the part back, says so (unless the
+        // R558: a number key that moved nothing, or only brought the part back, says so (unless the
         // "Try this" line is saying the same thing just now).
         if (moveNote && now >= moveNote.untilMs) moveNote = null;
         if (moveNote && typeof NT.HUD[moveNote.key] === 'function') {
           const sameAsGuide = moveNote.key === 'moveStill' && NG.guideView(guide, simState.t).text === NT.GUIDE.partial.numberKeyStill;
           if (!sameAsGuide) model.note = [NT.HUD[moveNote.key](moveNote.n), model.note].filter(Boolean).join(' \u00b7 ');
         }
-        // R558 (Messages 2, 12 and 40): what Space holds (and how to let go), and a plain word when a move stopped at contact.
+        // R558: what Space holds (and how to let go), and a plain word when a move stopped at contact.
         const spaceLimb = limbGrasp && limbGrasp.latched !== true ? limbGrasp.limb : null; // the limb Space holds
         if (spaceLimb && NT.HUD.holdingLimb) model.space = [NT.HUD.holdingLimb(spaceLimb, spaceGrasp === 'kept'), model.space].filter(Boolean).join(' \u00b7 ');
         else if (limbLatch && NT.HUD.controllingLimb) model.space = [NT.HUD.controllingLimb(limbLatch), model.space].filter(Boolean).join(' \u00b7 ');
@@ -14532,11 +14527,11 @@ export function start(params = {}) {
         model.crosshairAway = aimNow.pointer === true || aimNow.away === true;
         if (aimNow.pointer) model.crosshairActive = false;
         if (now < contact.untilMs && NT.HUD.contactStop) model.note = [NT.HUD.contactStop(contact.last), model.note].filter(Boolean).join(' \u00b7 ');
-        // R558 (R31): what the last tapped muscle switched on, in plain words, for a few seconds.
+        // R558: what the last tapped muscle switched on, in plain words, for a few seconds.
         if (muscleTapNote && simState.t < muscleTapNote.untilT) model.note = [muscleTapNote.text, model.note].filter(Boolean).join(' \u00b7 ');
         else muscleTapNote = null;
         if (displayRecovery.reachLimited && out.reachBlocked !== true && HUD_TEXT.reachBlocked) model.note = [HUD_TEXT.reachBlocked, model.note].filter(Boolean).join(' \u00b7 ');
-        // R558 (Messages 33 and 34): first under "Looking at": what F and a drag take here, and how to reach the item behind
+        // R558: first under "Looking at": what F and a drag take here, and how to reach the item behind
         // (hold Shift as you press); while Shift is held, what the press will reach. Not while something is held.
         const holdingNow = Boolean(carriedLimb() || (simState.objectCarry && simState.objectCarry.held) || (simState.activity && simState.activity.brainGrab && simState.activity.brainGrab.active));
         // (hunt of update 74, finding 8, a second review: what a click at the resting free pointer presses while something
@@ -14599,7 +14594,7 @@ export function start(params = {}) {
             const usablePx = u ? { x0: ((u.x0 + 1) / 2) * size.width, x1: ((u.x1 + 1) / 2) * size.width, y0: ((1 - u.y1) / 2) * size.height, y1: ((1 - u.y0) / 2) * size.height } : null;
             let obs = null; try { obs = sceneFn('overlayObstacles') ? callScene('overlayObstacles') : null; } catch { obs = null; }
             const arrowsPx = (obs && Array.isArray(obs.arrows) ? obs.arrows : []).map(a => ({ dir: a.dir, target: a.target, x0: a.x0 * size.width, y0: a.y0 * size.height, x1: a.x1 * size.width, y1: a.y1 * size.height }));
-            // R558 (Message 7): the brain's forward arrow sits at the top centre: the line goes just beside it.
+            // R558: the brain's forward arrow sits at the top centre: the line goes just beside it.
             const topArrowPx = arrowsPx.find(a => a.dir === 'forward' && a.target !== 'mirror') || null;
             // ... and, in a squarer window where no place beside it is clear of the motor areas, beside the bottom arrows
             // (the brain's, then the mirror body's), else just below one of them.
@@ -14627,7 +14622,7 @@ export function start(params = {}) {
             // and only in the top band of the view (GUIDE_TOP_BAND): looking down it wandered to the middle, over your legs.
             let bodies = null; try { bodies = sceneFn('bodyScreenBoxes') ? callScene('bodyScreenBoxes') : null; } catch { bodies = null; }
             const bodiesPx = bodies ? [bodies.own, bodies.mirror].filter(Boolean) : [];
-            // R558 (Message 31, symmetry): in the corner layout the chip's first place is centred under the brain frame's
+            // R558 (symmetry): in the corner layout the chip's first place is centred under the brain frame's
             // planned top tip (guideFloatSpot centreBelow), not beside it.
             const centreBelow = obs && obs.brainTopPlanPx ? obs.brainTopPlanPx : null;
             guideFloat = usablePx ? guideFloatSpot({ usable: usablePx, chipH, preferTop: look.pitch < GUIDE_PREFER_TOP_PITCH, prefer: guideChipLast, topCentreFirst: Boolean(cornerPx), centreBelow, beside: [topArrowPx, ...backArrowsPx], under: backArrowsPx,
@@ -14658,7 +14653,7 @@ export function start(params = {}) {
         let quietArgs = null; // (hunt of update 78, finding 9: what the tip was placed with, for a second placement below)
         if (quietUi) {
           if (!quietRoot) quietRoot = infoRoot();
-          // 19 November 2026 (EASE; the owner: "reader should be on by default"): the game starts at the SHORT reading
+          // 19 November 2026 (EASE; the reading aid is on from the start): the game starts at the SHORT reading
           // level ('read': one small card for the area looked at), and the tip and the prompt stay with it; only the
           // full cards ('more': the "Looking at" card, the long guide line, the colour key) take their place.
           const quietOn = shellIsPlaying(shellState) && Boolean(quietRoot) && quietRoot.getAttribute('data-ns-read') !== 'more';
@@ -14693,8 +14688,8 @@ export function start(params = {}) {
                 rotationState: cardRotationEnd(out) });
               const areaCss = mods.colors && typeof mods.colors.areaColorCss === 'function' ? mods.colors.areaColorCss(area.id) : ''; // 18 November (MAP)
               const overlap = lockedNow() && ctlFrame?.arrow && area.id === stepInputs?.keyboardAimId;
-              // 19 November 2026 (the owner: "go back to activation simply by cursor highlight. The number overview is very
-              // confusing and creates feedback delay"): the tip names the area and the ONE movement the look does there (no
+              // 19 November 2026 (an area is switched on by pointing at it alone, as before; the numbered overview
+              // confused and delayed the feedback): the tip names the area and the ONE movement the look does there (no
               // numbered list); number keys still do the area's other movements for whoever knows them.
               const tipAction = tipActionId(out.gaze, area.id, act ? act.gazeArea : null);
               const tipNow = Array.isArray(areaMoves) ? areaMoves.find(m => m && m.id === tipAction) || areaMoves.find(m => m && m.current) || null : null;
@@ -14709,7 +14704,7 @@ export function start(params = {}) {
             } else if (!crossPick && crossBrainPart && NT.BRAIN_PARTS && NT.BRAIN_PARTS[crossBrainPart]) tipModel = quietTipModel({ pick: { name: NT.BRAIN_PARTS[crossBrainPart], kind: 'part' } });
             else tipModel = quietTipModel({ pick: crossPick, arrow: '', // 18 November (MAP): a muscle's tip wears the colour of the area that moves it
               color: crossRoute && mods.colors && typeof mods.colors.areaColorCss === 'function' ? mods.colors.areaColorCss(crossRoute.regionId) || '' : '' });
-            // 18 November 2026 (SEE, brief: "Shift takes the leg - make that visible"): while Shift is held the tip names the
+            // 18 November 2026 (SEE: what Shift takes is shown): while Shift is held the tip names the
             // body part Shift reaches (the leg in front of the area looked at, the limb hidden behind the part seen).
             if (reachBody && !arrowTip) tipModel = quietTipModel({ pick: reachBody.rec });
             const carried = simState.objectCarry;
@@ -14969,7 +14964,7 @@ export function start(params = {}) {
         frames++;
         startPose.fresh = false; // a picture has now been shown at this window size (START_POSE_SEARCH)
         lastGoodCam = cam; // the camera state this drawn frame used (a refused change of view is undone to it)
-        // R558 (Message 40): tell the Space gesture what the game now holds and whether a limb turn still runs (only after
+        // R558: tell the Space gesture what the game now holds and whether a limb turn still runs (only after
         // a frame whose events were really applied: a skipped frame hands its events on). A tap that took nothing is then
         // forgotten, and a press made during a turn takes hold once the turn has ended.
         if (live && typeof controlsApi.noteSpace === 'function') {
@@ -14979,12 +14974,12 @@ export function start(params = {}) {
               || Boolean(act && act.brainGrab && act.brainGrab.active),
             turning: Boolean(act && act.dance && act.dance.mode)
           });
-          // 19 November 2026 (the owner: "movement should continue with head movement as well as item movement, just
-          // like it usually does. The head should not be locked. The POV, perspective of view, should not be locked."):
-          // the pointer ALWAYS turns the look, also while something is held (R17's hold-and-move mode, where the
-          // pointer moved the held thing and the view stood still, is withdrawn). A held brain or mirror body turns
-          // with the look about your eyes at its own distance (ns-reference-graph stepObjectCarry), a held limb's end
-          // follows it (stepLimbGrasp), so the held thing stays under the crosshair and is still there when you let go.
+          // 19 November 2026 (the head goes on moving while an item is moved, as it does otherwise; neither the head
+          // nor the point of view is locked): the pointer ALWAYS turns the look, also while something is held (R17's
+          // hold-and-move mode, where the pointer moved the held thing and the view stood still, is withdrawn). A held
+          // brain or mirror body turns with the look about your eyes at its own distance (ns-reference-graph
+          // stepObjectCarry), a held limb's end follows it (stepLimbGrasp), so the held thing stays under the crosshair
+          // and is still there when you let go.
         }
         current = { sim, data, state: simState, controls: cs, out };
         if (wholeArmOption && out.wholeArmFraming) {
@@ -15183,7 +15178,7 @@ export function start(params = {}) {
         // Which body parts are in view (ns-scene-three bodyVisibility; the face layer is drawn in its own pass).
         bodyVisibility: (() => { try { return sceneFn('bodyVisibility') ? callScene('bodyVisibility') : null; } catch { return null; } })(),
         render: info && info.render ? { calls: info.render.calls, triangles: info.render.triangles, frame: info.render.frame } : null,
-        // R558 (Message 20): the outline pass as the scene holds it (batch size, the last ID pass's draw calls and CPU ms).
+        // R558: the outline pass as the scene holds it (batch size, the last ID pass's draw calls and CPU ms).
         outline: (() => { try { return sceneFn('outlineState') ? callScene('outlineState') : null; } catch { return null; } })(),
         ghost: (() => { try { return sceneFn('ghostState') ? callScene('ghostState') : null; } catch { return null; } })(), // 18 November 2026 (SEE)
         faceMoves: (() => { try { return sceneFn('faceMoveState') ? callScene('faceMoveState') : null; } catch { return null; } })(), // 20 November 2026 (FACE)
@@ -15204,7 +15199,7 @@ export function start(params = {}) {
       // Input epochs: how often pending input was cancelled at a boundary, why, and what the last one dropped.
       inputCancellation: plainCopy(inputCancellation),
       areaStep: areaStepLast ? plainCopy(areaStepLast) : null,
-      // 20 November 2026 (Message 206): what is contracting and what is on its way back (ns-actions motionView). (It was
+      // 20 November 2026: what is contracting and what is on its way back (ns-actions motionView). (It was
       // `latch`: what the activity held and the opposite-action hints.)
       motion: current.out && current.out.motion ? current.out.motion : null,
       areasShown: areasShown ? Object.fromEntries(Object.entries(areasShown).filter(([, v]) => v > 0)) : null,
@@ -15224,8 +15219,8 @@ export function start(params = {}) {
         recovery: { refusedAttempts: displayRecovery.refusedAttempts, recoveredFrames: displayRecovery.recoveredFrames, skippedFrames: displayRecovery.skippedFrames,
           lastReason: displayRecovery.lastReason, lastRecoveredBy: displayRecovery.lastRecoveredBy, reasons: displayRecovery.reasons } } : null,
       regionHints: sceneFn('regionHintState') ? (() => { try { return callScene('regionHintState'); } catch { return null; } })() : null,
-      // R558 (Message 12): the gaps between your body, the brain and the mirror body, only on request.
-      // R558 (Messages 33 and 34): what F / click / drag act on at the crosshair (seen) and the item behind (Shift).
+      // R558: the gaps between your body, the brain and the mirror body, only on request.
+      // R558: what F / click / drag act on at the crosshair (seen) and the item behind (Shift).
       controlTargets: controlTargetsShown,
       guideCue: brainCueShown, // (HUD74: the tutorial's "Brain" ring: { placed, searching, at, counts })
       collision: options && options.collision === true ? (() => { try { return collisionReportFn ? collisionReportFn() : null; } catch (err) { return { error: errorText(err) }; } })() : undefined,

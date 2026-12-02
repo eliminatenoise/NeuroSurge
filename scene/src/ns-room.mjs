@@ -1,6 +1,6 @@
-/** NeuroSurge scene: THE ROOM (owner, 18 November 2026: "And perhaps something should be done about the endless black
- * space."; 11 November: "Everything should look clinical and surgical."; Message 24: "I liked the space black
- * background"; Message 25: "Contrast and high dynamic range are still visually key").
+/** NeuroSurge scene: THE ROOM (18 November 2026: the endless black space needs an answer; 11 November: the whole
+ * game looks clinical and surgical; the background stays space black, and contrast and a high dynamic range stay
+ * key to the look).
  *
  * The brain, your body and the mirror body used to hang in a flat black void. They now hang in a PLACE: a very large,
  * round, dark operating theatre seen out of focus. Far below there is a tiled floor with a soft pool of surgical light
@@ -23,10 +23,9 @@
  *
  * Under prefers-reduced-motion the light does not change at all (no beat, no answer to a movement).
  *
- * THE ABYSS (21 November 2026; the owner, Message 208, after Body update 63: "Background should still be more of an
- * abyss."; before it, Message 206: "let's make the background more of a black abyss, but still with a gradient",
- * Message 135: "not exactly pitch black, with the gradient changing as you go further or closer away", and Message 89:
- * "something should be done about the endless black space"). With ROOM.abyss.on (the default) there is no place any
+ * THE ABYSS (21 November 2026, after Body update 63: the background is to be more of an abyss still; before that: a
+ * black abyss that keeps a gradient, not quite pitch black, the gradient shifting as things come nearer or go away;
+ * and the endless black space was to be dealt with). With ROOM.abyss.on (the default) there is no place any
  * more: no floor, no pool of light on it, no wall, no horizon, no lamps and no shadows. The things hang in a deep black
  * (ROOM.abyss.black), and the only light in it is the faintly lit dark round them:
  *  - a soft glow close round the brain, the mirror body and your own body seen from outside (ROOM.abyss.glow: the
@@ -76,21 +75,21 @@ import { RAW_LOOK } from './ns-raw-look.mjs';
 export const ROOM = Object.freeze({
   floorY: -13, ceilY: 16, wallR: 260,
   centre: Object.freeze([0, -7.5]), bodyAt: Object.freeze([-0.04, -0.23, -0.53]),
-  // 19 November 2026 (the owner: "Let's have much darker blacks instead of ugly grays"): the darkest the room gets is
+  // 19 November 2026 (much darker blacks, with no dull greys in their place): the darkest the room gets is
   // now nearly black and neutral (0.0015, 0.0021, 0.0033 before: the old blue-black 0x05070b), and the lit air round
   // the brain and the bodies is halved (0.012 and 0.02 before), so what is left of the gradient is the floor's pool.
-  // 20 November 2026 (the owner, Messages 195 / 196: the look of the reference pictures "for everything"): in the raw
+  // 20 November 2026 (the look of the reference pictures goes on everything): in the raw
   // look (ns-raw-look RAW_LOOK.on) the darkest light is the pictures' near-black, RGB 18, 18, 22 (RAW_LOOK.room).
   black: RAW_LOOK.on ? RAW_LOOK.room : Object.freeze([0.0008, 0.0009, 0.0011]),
-  // 19 November 2026 (the owner: "Let's go back to far more black of a background, but with a little bit of a gradient.
-  // So not exactly pitch black, with the gradient changing as you go further or closer away"): the floor's pool of light
+  // 19 November 2026 (the background goes back to a far blacker one that keeps a slight gradient: not quite pitch
+  // black, the gradient shifting as things come nearer or go away): the floor's pool of light
   // is the gradient (brightest under you, fading with distance) at about a third of its strength (0.020, 0.040, 0.042
   // before); no tile lines, no lamps, a wall that is nearly black.
-  // (later, the owner: "Let's have much darker blacks instead of ugly grays": about a third again, and neutral instead
+  // (later, for much darker blacks with no dull greys: about a third again, and neutral instead
   // of blue-grey: 0.0065, 0.0105, 0.0125 before.)
-  // (20 November 2026, Message 206: in the raw look the pool is RAW_LOOK.roomPool, the gradient left over a near-black room)
+  // (20 November 2026: in the raw look the pool is RAW_LOOK.roomPool, the gradient left over a near-black room)
   pool: Object.freeze({ colour: RAW_LOOK.on && RAW_LOOK.roomPool ? RAW_LOOK.roomPool : Object.freeze([0.0028, 0.003, 0.0034]), radiusM: 19, amb: 0.05 }),
-  // 19 November 2026 (eye comfort; the owner liked a plain dark background): the tile lines are barely there (dark 0.55 before).
+  // 19 November 2026 (eye comfort; a plain dark background): the tile lines are barely there (dark 0.55 before).
   tile: Object.freeze({ sizeM: 3, groutM: 0.07, dark: 0 }),
   wall: Object.freeze({ colour: Object.freeze([0.0006, 0.0007, 0.0008]), heightM: 30, lobes: 7, uneven: 0.16 }),
   lamps: Object.freeze([Object.freeze([0.3, 4.9, 3.8, 1]), Object.freeze([-5, 9.3, 1.7, 0.75]), Object.freeze([-6.2, 5.1, 1.2, 0.6])]),
@@ -98,8 +97,8 @@ export const ROOM = Object.freeze({
   gloss: Object.freeze({ f0: 0.05, wall: 0.7 }),
   aura: Object.freeze({ colour: Object.freeze([0.72, 0.96, 1]), brain: Object.freeze([0.006, 0.4, 1]), mirror: Object.freeze([0.01, 0.9, 0]), body: Object.freeze([0.01, 0.9, 0]), radii: Object.freeze([7, 0.85, 0.85]) }),
   shade: Object.freeze({ brain: Object.freeze([8, 0.6]), brainK: 0.75, mirror: Object.freeze([4, 0]), body: Object.freeze([4, 0]) }),
-  // 18 November 2026 (SMALL, audit S23; the owner, Note 10: "If we imagine an invisible ground, the mirror body should be
-  // touching the same ground"): seen from outside, both bodies hung high above a tiled floor that read as THEIR ground.
+  // 18 November 2026 (SMALL, audit S23; the mirror body and your body stand on one unseen ground): seen from
+  // outside, both bodies hung high above a tiled floor that read as THEIR ground.
   // Under each body (its place on the floor, from the halo rows the scene gives: so it follows the mirror body wherever
   // it stands) the grout lines fade to `keep` within about `radiusM`, and the two bodies cast no floor shadow (shade
   // depth 0; the brain keeps its own): the floor reads as a distant room, not as ground under them. radiusM is about
@@ -108,7 +107,7 @@ export const ROOM = Object.freeze({
   // 19 November 2026 (plain look): the backdrop's light is steady (it swelled 0.3 with the beat and 0.4 with a movement).
   live: Object.freeze({ beat: 0, beatS: 0.11, active: 0, inS: 0.25, outS: 1.2 }),
   ditherLsb: 0.75,
-  // 21 November 2026 (the owner, Message 208: "Background should still be more of an abyss."): THE ABYSS (see the top
+  // 21 November 2026 (the background is to be more of an abyss still): THE ABYSS (see the top
   // of this file). on: no floor, wall, lamps or shadows are drawn; false: the room above, exactly as it was.
   //  black: the darkest the abyss gets (linear light), RGB about 2, 2, 2 on the screen (the room's `black` above is
   //    4, 4, 5 and stays the room's; the scene's clear colour under the backdrop is the same 2, 2, 2).
@@ -157,7 +156,7 @@ const AURA_KEYS = Object.freeze(['brain', 'mirror', 'body']);
  * drawn at full sharpness here (footM = 0) unless a footprint in metres is given. */
 export function roomLight(eye, dir, st = {}, o = ROOM, footM = 0) {
   const C = st.centre || o.centre, gain = Number.isFinite(st.gain) ? st.gain : 1, shade = st.shade || [], aura = st.aura || [];
-  if (isAbyss(o)) { // 21 November 2026 (Message 208): the black and the lit dark round the things, nothing else
+  if (isAbyss(o)) { // 21 November 2026: the black and the lit dark round the things, nothing else
     const K = o.abyss.black, col = [K[0], K[1], K[2]];
     auraInto(col, eye, dir, aura, o.abyss.glow, gain);
     farInto(col, eye, dir, aura[0], st.size ? st.size[0] : undefined, o.abyss, gain);
@@ -273,7 +272,7 @@ const auraRowsGlsl = rules => AURA_KEYS.map((key, i) => `	{ vec4 A = uRoomAura[ 
 /** The shader text of the room: `vec3 nsRoom( vec3 eye, vec3 dir )` (dir a unit vector) returns linear light. It reads
  * uRoom (centre x, centre z, gain, 0), uRoomShade[3] (x, z, radius, depth), uRoomAura[3] (x, y, z, 1; 0: none) and
  * uRoomAuraN[3] (world -> the thing's own measure, where its outline is at 1). The numbers are ROOM's.
- * 21 November 2026 (Message 208): with ROOM.abyss.on, the abyss: the black and the lit dark round the things only. It
+ * 21 November 2026: with ROOM.abyss.on, the abyss: the black and the lit dark round the things only. It
  * reads uRoom (z: the gain), uRoomAura[3], uRoomAuraN[3] and uRoomSize (the three things' radii, m; 0: none); the shade
  * rows and the centre are not read. */
 export function roomGlsl(o = ROOM) {

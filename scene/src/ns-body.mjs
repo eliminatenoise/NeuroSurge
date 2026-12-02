@@ -74,7 +74,7 @@ import { SEGMENTS as RIG_SEGMENTS, FOREARM_TWIST_CHAIN, FOREARM_TWIST_LEVELS, TW
 import { BODY_SHAPE, limbLengthField, trunkShapeField } from './ns-body-shape.mjs';
 export { BODY_SHAPE };
 
-/** Agreed non-left-arm joint ids (shared interface 2). R558 (Messages 14, 15 and 2: as many activation points as
+/** Agreed non-left-arm joint ids (shared interface 2). R558 (aims: as many activation points as
  * possible, left-right symmetry, full ranges of motion) adds the right hand's own digit joints (each finger and the
  * thumb on its own, finger spread, thumb opposition), right wrist side-to-side bend, ankle inversion / eversion, the big
  * toe on its own, trunk side bend and turn, neck side bend, jaw side shift, the swallow (hyoid lift) and three more
@@ -87,11 +87,11 @@ export const BODY_JOINT_IDS = Object.freeze([
   'ankle_inv_L', 'ankle_inv_R', 'hallux_flex_L', 'hallux_flex_R', 'trunk_side', 'trunk_rot', 'neck_side', 'jaw_side',
   'hyoid_elev', 'nose_wrinkle', 'upper_lip', 'lower_lip',
   'r_wrist_dev', 'r_thumb_flex', 'r_thumb_opp', 'r_index_flex', 'r_middle_flex', 'r_ring_flex', 'r_little_flex', 'r_finger_spread',
-  // R558 (Space dance, Message 2): the right upper arm's own internal / external rotation and each hip's rotation about
+  // R558 (Space dance): the right upper arm's own internal / external rotation and each hip's rotation about
   // the thigh's long axis (positive = external, outward, on both sides).
   'r_shoulder_rot', 'hip_rot_L', 'hip_rot_R',
-  // 18 November 2026 (the owner: "we want maximum posterior pelvic tilt with some degree of neck flexion so that you
-  // can look down upon your body"): the pelvis rolled under. A forward bend of the LOW back only (the five lumbar
+  // 18 November 2026 (aim: the pelvis tilted backward as far as it goes, with the neck bent a little, so that the eyes
+  // look down along the body): the pelvis rolled under. A forward bend of the LOW back only (the five lumbar
   // joints, BODY_JOINT_SHARES.pelvic_tilt), so the start posture can flatten and reverse the low back's hollow while
   // the rib-bearing spine stays straight. A posture term: no motor area moves it; trunk_flex still bends the whole
   // back from wherever this leaves it.
@@ -104,10 +104,10 @@ const lim = (lo, hi) => Object.freeze([lo, hi]);
 
 /**
  * Rig limits in degrees from the source (anatomical) pose, using the sign conventions of ns-bodymap JOINT_SEMANTICS.
- * R558 (Message 2: "all movements and motions should be to their maximum anatomically feasible range of motion but
- * never beyond"): each limit is the full commonly quoted adult ACTIVE range (AAOS 1965 "Joint Motion: Method of
- * Measuring and Recording" table, with the AMA Guides where AAOS gives none or the task brief asked for the wider
- * value), not a game-safe fraction. Basis per joint:
+ * R558 (every movement goes to the end of its anatomically possible range and never past it): each limit is
+ * the full commonly quoted adult ACTIVE range (AAOS 1965 "Joint Motion: Method of
+ * Measuring and Recording" table, with the AMA Guides where AAOS gives none or where the AMA's wider value is taken),
+ * not a game-safe fraction. Basis per joint:
  *   hip flexion 120 (AAOS; with a bent knee: HIP_KNEE_COUPLING caps it at 100 with a straight knee, the hamstrings'
  *     limit, and the game draws the knee giving way instead: passiveKneeAngles), extension 30 (AAOS; the map's
  *     extension action swings the thigh down and back to 20, inside it); abduction 45, adduction
@@ -118,8 +118,8 @@ const lim = (lo, hi) => Object.freeze([lo, hi]);
  *     50, extension 60, rotation 80 each way (AMA), side bend 45 each way (AAOS / AMA); jaw opening 30 deg of
  *     mandibular rotation (with the 0.25 mm/deg forward glide about 40 mm between the incisors, a usual adult
  *     maximum), jaw side shift 10 mm each way (a usual adult lateral excursion);
- *   right shoulder flexion 180, extension 60, abduction 180 (AAOS); 19 November 2026 (the owner: the right arm is
- *     "unable to cross the body, the torso"): the sideways angle also goes 45 the other way, ACROSS the body (AAOS
+ *   right shoulder flexion 180, extension 60, abduction 180 (AAOS); 19 November 2026 (the right arm could not
+ *     reach across the trunk): the sideways angle also goes 45 the other way, ACROSS the body (AAOS
  *     horizontal flexion 135 from the side line = 45 past straight forward), as far as the forward raise leaves room
  *     in front of the chest (COMBINED_RANGE.shoulder: none with the arm hanging at the side, where the trunk is in the
  *     way); elbow flexion 145 (between AAOS 150 and AMA 140;
@@ -163,32 +163,32 @@ export const BODY_JOINT_LIMITS = Object.freeze({
 });
 
 /**
- * 18 November 2026 (the owner: "when we mean underside, overside for the legs, really, the ankles and the feet should
- * be traveling the full 90 degrees either way"; earlier: "It's mainly the wrist and the ankle leading the movement, and
- * any elbow or knee movement and minimal shoulder and hip movement follows from there"; "make sure limbs can't be put
- * into impossible positions"). THE LEG TURN: one display joint per leg, leg_turn_L / leg_turn_R (degrees, positive =
- * the toes turn outward), that turns the leg about its own length as a graded twist:
+ * 18 November 2026 (aims: to show a leg's underside or its upper side, the ankle and the foot turn a full 90 degrees
+ * to either side; the wrist or the ankle leads a limb's turn, the elbow or the knee comes after it and the shoulder
+ * or the hip moves least; no limb can be put into a position that a body cannot reach). THE LEG TURN: one display
+ * joint per leg, leg_turn_L / leg_turn_R (degrees, positive = the toes turn outward), that turns the leg about its
+ * own length as a graded twist:
  *   the FOOT turns first, under the ankle (the foot's turn in and out happens below the ankle bone, at the subtalar
  *     and midtarsal joints: textbook; typical textbook range of the whole foot's adduction / abduction about 30 to 45
  *     degrees inward and 15 to 25 outward, Kapandji; 40 and 15 here);
- *   then the SHANK turns at the bent ("soft") knee (the knee has no axial turn when locked straight and about 30
- *     degrees inward / 40 outward when bent: typical textbook range, Kapandji; 30 and 20 here, and the game's
- *     straight knee is drawn slightly bent);
- *   then the THIGH turns in the hip, inside the hip's own range (hip_rot limits and the combined-range rule; 40
- *     inward, 35 outward here).
- * At the ends the three add up to 110 inward and 70 outward. This reference body's feet rest about 20 degrees toe-out
- * (the line from the ankle to the second toe's joint, read off the bones: 20.4 right, 19.5 left), so the foot's own
- * line ends 90 degrees inward and 90 degrees outward of straight ahead. The inward end asks each joint for the whole
- * of its textbook range at once, which is more than most people reach lying down: a display choice the owner asked
- * for, not a measured range. `lead`: the fraction of the turn over which each part makes its share (the foot leads).
- * With the foot's turn comes a little tipping of the sole (inward turn with inversion, outward with eversion: the
- * foot's combined "supination / pronation", textbook), `solePerFootTurn` of the foot's share, inside ankle_inv's limits;
- * and at the knee a few degrees of varus with the shank turned in and valgus with it turned out (`kneeSidePerShankTurn`;
- * the owner: "joint varus/valgus during rotation").
- * Toes: when both feet turn in, the forefeet reach toward each other; the thighs part by what keeps `toeGapMm` between
- * them (at most `partMaxDeg` each) and come back as the feet turn out again (the owner: "as long as ... the toes and
- * the front of the feet don't merge into each other"). `forefootReach`: the toe tips' distance from the ankle as a
- * multiple of the ankle-to-ball distance.
+ *   then the SHANK turns at the bent (soft) knee (a knee locked straight has no axial turn; a bent one turns about 30
+ *     degrees inward and 40 outward, the usual textbook range, Kapandji; 30 and 20 are used here, and the game draws
+ *     its straight knee slightly bent);
+ *   then the THIGH turns at the hip, within the hip's own range (the limits of hip_rot and the combined-range rule;
+ *     here 40 inward and 35 outward).
+ * At its two ends the three parts add up to 110 inward and to 70 outward. The feet of this reference body rest about
+ * 20 degrees toe-out (a line from the ankle to the joint of the second toe, read off the bones: 20.4 on the right,
+ * 19.5 on the left), so each foot's line ends at 90 degrees inward and at 90 degrees outward of straight ahead. At the
+ * inward end every joint gives its whole textbook range at the same moment, and that is more than most people can
+ * reach lying down: a choice made for the display, not a measured range. `lead`: for each part, the fraction of the
+ * whole turn over which it makes its share (the foot leads). A little tipping of the sole goes with the foot's turn
+ * (inversion with an inward turn, eversion with an outward one: the foot's combined "supination / pronation",
+ * textbook), `solePerFootTurn` times the foot's share and inside ankle_inv's limits; and the knee takes a few degrees
+ * of varus when the shank is turned in and of valgus when it is turned out (`kneeSidePerShankTurn`; a natural detail).
+ * Toes: with both feet turned in the two forefeet reach toward each other, so the thighs part by as much as keeps
+ * `toeGapMm` between them (`partMaxDeg` each at most) and come back when the feet turn out again (the toes and the
+ * forefeet of the two feet must never pass into each other). `forefootReach`: the toe tips' distance from the ankle
+ * as a multiple of the ankle-to-ball distance.
  */
 export const LEG_TURN = Object.freeze({
   restToeOutDeg: 20,
@@ -235,17 +235,17 @@ const FACE_FULL_DEG = 20;
  * about 1 to 2 cm, up and forward; 15 mm is a display choice inside that, not a measurement. */
 export const HYOID_LIFT = Object.freeze({ mm: 15, dir: Object.freeze([0, -0.45, 0.89]) });
 
-/** R558 (Message 2, "never beyond"): with the knee straight the hamstrings stop hip flexion at about 90-100 degrees (the
- * straight-leg limit; the brief's norm "about 90 with a straight knee", and the lead's straight-leg lift end of 100,
+/** R558 (no joint goes past its range): with the knee straight the hamstrings stop hip flexion at about 90-100 degrees (the
+ * straight-leg limit; a norm of about 90 for a straight knee, and a straight-leg lift that ends at 100,
  * 10 degrees off the ground in long sitting); with the knee bent the hip flexes to 120. The hip flexion actually drawn is capped at
  * straightKneeMaxDeg + (bentKneeMaxDeg - straightKneeMaxDeg) * min(1, knee flexion / fullAtKneeFlexDeg). A two-joint
  * muscle rule of thumb for display, not a measured hamstring length. */
 export const HIP_KNEE_COUPLING = Object.freeze({ straightKneeMaxDeg: 100, bentKneeMaxDeg: 120, fullAtKneeFlexDeg: 90 });
 
 /**
- * 18 November 2026 (user: "Think about the shoulders rolled forward and the back convexly curved"; "see all of the
- * front of the torso at once without the chest pumping out but depressed down/inwards"; "Almost full kyphosis/flexion
- * of the spine"): the spine is one stage per vertebra. [segment, joint] from the sacrum up: the segment is the
+ * 18 November 2026 (aims: rounded shoulders and a back that curves outward; the whole front of the trunk in view at
+ * one time, with the chest sunk down and in, not pushed out; the spine bent forward almost as far as it
+ * goes): the spine is one stage per vertebra. [segment, joint] from the sacrum up: the segment is the
  * vertebra ABOVE the joint. 'lumbar' is the fifth lumbar vertebra and 'thorax' the first thoracic vertebra (the names
  * the packets' hints and the rest of the game already use for the bottom and the top of the trunk: the neck and, through
  * the breastbone, both shoulder girdles hang from 'thorax'). Before, the five lumbar vertebrae were one rigid block
@@ -264,7 +264,7 @@ function vertebraSegment(region, n) {
   return n === 1 ? 'thorax' : `t${n}`;
 }
 /**
- * The rib cage is a linkage, not one block (same notes): each of the ribs 1 to 10 is its own segment, held at the back
+ * The rib cage is a linkage, not one block (same aims): each of the ribs 1 to 10 is its own segment, held at the back
  * by its vertebra and at the front by the breastbone ('sternum': manubrium, body and xiphoid process; the costal
  * cartilages are segments between a rib's front end and the breastbone). When the thoracic spine bends the ribs turn
  * on their vertebrae and close up at the front, and the breastbone sinks toward the pelvis: the chest caves instead of
@@ -277,7 +277,7 @@ const CARTILAGE_SEGMENTS = Object.freeze(['r', 'l'].flatMap(s => Array.from({ le
 // ribs under the shoulder blade, so the blade stays on the ribs when the upper back rounds or the trunk turns.
 const GIRDLE_BASES = Object.freeze(['r_gbase', 'l_gbase']);
 /**
- * 18 November 2026 (user: "No muscles or joints should be ... detached, dislocated"; with the kneecap on its track,
+ * 18 November 2026 (no muscle or joint may come apart or leave its socket; with the kneecap on its track,
  * PATELLA_TRACK, the tendon above it has to come down the front of the thigh bone and round its end with it): the
  * front thigh muscles' WRAP. The tissue of the four heads of the quadriceps within zoneMm above the knee pivot slides
  * toward the knee as the knee bends, the lowest the whole way the kneecap goes and the highest not at all (a straight
@@ -295,7 +295,7 @@ const GIRDLE_BASES = Object.freeze(['r_gbase', 'l_gbase']);
 // cent at the top of the zone stretched one edge of rectus femoris four times at a fully bent knee.
 export const QUAD_WRAP = Object.freeze({ zoneMm: 200, heightsMm: Object.freeze([15, 30, 45, 60]), easeMm: 12, fadeMm: 40 });
 /**
- * 18 November 2026 (the owner, 12 November: "the shoulder literally detaches ... and the socket rips open"; a check on
+ * 18 November 2026 (seen on 12 November: the shoulder came apart and its socket gaped open; a check on
  * 18 November: needles and a bare joint at the right shoulder). The muscles that run from the trunk and the shoulder
  * blade to the upper arm (deltoid, the chest muscle, latissimus, the cuff) were blended straight between the blade's
  * frame and the upper arm's. With the arm raised those two frames stand up to 150 degrees apart, and a straight blend
@@ -325,7 +325,7 @@ const THORAX_GROUP = Object.freeze([...SPINE_STAGES.slice(5).map(r => r[0]), 'st
 const spineShares = list => { const t = list.reduce((a, b) => a + b, 0); return Object.freeze(Object.fromEntries(SPINE_STAGES.map((r, i) => [r[1], list[i] / t]))); };
 
 /** How one agreed joint id is shared between rig joints (documented approximations, not measured kinematics). */
-/** 25 November 2026 (READMOVE): how far each right finger joint is already bent in the BodyParts3D source pose
+/** 25 November 2026 (section 219): how far each right finger joint is already bent in the BodyParts3D source pose
  * [MCP, PIP, DIP] (degrees, + = flexed): the angle between neighbouring bones' long axes (the principal axis of each
  * metacarpal's and phalanx's vertices) about the joint's own flex axis, measured on this body (index 11.8 / 19.0 /
  * 8.0; the joint centres alone give 11.7 / 15.6 / 11.5). BODY_JOINT_SHARES.finger straightens each joint by exactly
@@ -335,19 +335,19 @@ export const FINGER_SOURCE_BEND = Object.freeze({
   ring: Object.freeze([10.7, 14.7, 22.1]), little: Object.freeze([5.8, 12.1, 7.6])
 });
 export const BODY_JOINT_SHARES = Object.freeze({
-  // 18 November 2026 (user: "the back convexly curved", "Almost full kyphosis/flexion of the spine"): the trunk's bend,
+  // 18 November 2026 (aim: a back curved outward, bent forward almost as far as the spine goes): the trunk's bend,
   // side bend and turn are shared between all seventeen joints from the sacrum to the first thoracic vertebra
   // (SPINE_STAGES), in proportion to commonly quoted ranges per level (after White and Panjabi's tables, rounded, cited
   // from memory): flexion most at L4-S1 and the thoracolumbar junction and least between the rib-bearing vertebrae,
   // side bend fairly even. Flexion is weighted toward the thoracic spine (about a third lumbar, two thirds thoracic:
   // at the start posture's 70 degrees the low back flattens by about 25 and the upper back rounds by about 45), because
-  // it is the rounding of the upper back that carries the eyes over the chest ("almost full kyphosis ... for full
-  // view"). (Tried later, with flexion weighted to the low back and the thoracolumbar junction instead: the chest then
+  // it is the rounding of the upper back that carries the eyes over the chest (a nearly full forward curve, for a
+  // full view). (Tried later, with flexion weighted to the low back and the thoracolumbar junction instead: the chest then
   // takes less of the picture from the eyes but hides the belly behind it.) The side bend and the turn have their own
   // tables, below. Each table sums to 1, so trunk_flex / trunk_side / trunk_rot keep their meaning
   // and limits. Display shares on one reference body, not measured segmental motion. (Before: two hinges, at the
   // lumbosacral and thoracolumbar joints.)
-  // 18 November 2026, third pass (a check, and the owner again: "flat depressed chest not booby pumped out chest";
+  // 18 November 2026, third pass (a check against the aim: a flat, sunken chest, not one that is pushed out;
   // from the eyes the chest was a broad plate filling the lower 38 % of the picture and the legs were seen end-on):
   // the bend is now weighted to the LOW back, about two thirds lumbar and one third thoracic: at the start posture's
   // 80 degrees the low back gives 51 (the lordosis flattens and reverses, most at L4 to S1) and the rib-bearing spine
@@ -355,8 +355,8 @@ export const BODY_JOINT_SHARES = Object.freeze({
   // pass: [12, 10, 9, 8, 7 | 9, 9, 8, 6, 6, 6, 6, 6, 6, 6, 7, 7]) the whole rib cage lay back some 40 degrees under
   // the chin, so the eyes looked at the chest muscles from just above as at a table top; now the trunk rises more
   // steeply from the pelvis, the eyes are 42 cm above the hips instead of 37, the breastbone hangs more nearly
-  // upright below the chin, and belly, pelvis and thighs get a real share of the picture. (The earlier remark "hides
-  // the belly behind it" held for a head carried straight above the chest; the head is now carried forward as well,
+  // upright below the chin, and belly, pelvis and thighs get a real share of the picture. (The earlier remark that
+  // the chest hides the belly held for a head carried straight above the chest; the head is now carried forward as well,
   // HEAD_FORWARD.)
   trunk_flex: spineShares([16, 14, 13, 12, 10, 8, 6, 5, 4, 3, 3, 3, 3, 3, 3, 3, 3]),
   // 18 November 2026 (pelvic_tilt, see BODY_JOINT_IDS): the low back only, most at the lumbosacral joint and L4-L5,
@@ -378,10 +378,10 @@ export const BODY_JOINT_SHARES = Object.freeze({
   // Net digit angle n = (r_grasp - r_open) + the digit's own id (r_index_flex, ...; the thumb's r_thumb_flex) in degrees.
   // Per finger: flexion (n > 0) share, extension (n < 0) share, joint clamps [lo, hi], each angle a turn from the
   // source pose. R558 (every movement to its full feasible range): a full flexion n = 90 reaches MCP 90, PIP 104 (clamp
-  // 105) and DIP 85 (AAOS: MCP 90, PIP 100, DIP 90; the task brief: PIP 100-110, DIP 80-90). Thumb: MCP 50 (AAOS 50),
-  // IP 81 -> 80 (AAOS 80); n = -20 extends the IP 20 (AAOS IP hyperextension 20). The thumb CMC follows r_thumb_opp (+
-  // 0.35 of a positive whole-hand closure).
-  // 25 November 2026 (READMOVE, fault 1: "Open right hand" and each "Straighten" read as bending): a finger's
+  // 105) and DIP 85 (AAOS: MCP 90, PIP 100, DIP 90; the ranges aimed for: PIP 100-110, DIP 80-90). Thumb: MCP 50 (AAOS
+  // 50), IP 81 -> 80 (AAOS 80); n = -20 extends the IP 20 (AAOS IP hyperextension 20). The thumb CMC follows
+  // r_thumb_opp (+ 0.35 of a positive whole-hand closure).
+  // 25 November 2026 (section 219, point 1: "Open right hand" and each "Straighten" read as bending): a finger's
   // extension now ends STRAIGHT at all three joints, never past (the movement map's open_hand: "Stop before
   // hyperextension"). The source pose's fingers are not straight (FINGER_SOURCE_BEND), so each joint's extension clamp
   // is minus its own source bend, and the extension shares (MCP 1.0, PIP 1.3, DIP 1.5) bring every joint to that clamp
@@ -391,7 +391,7 @@ export const BODY_JOINT_SHARES = Object.freeze({
   // ended clawed: knuckle back, middle joint bent.
   finger: Object.freeze(Object.fromEntries(Object.entries(FINGER_SOURCE_BEND).map(([f, b]) => [f,
     Object.freeze({ mcp: [1.0, 1.0, -b[0], 90], pip: [1.16, 1.3, -b[1], 105], dip: [0.95, 1.5, -b[2], 85] })]))),
-  // 25 November 2026 (READMOVE, a check of the hand fix: "Extend right thumb" moved the tip 6.2 px from the eye, 3.6 on
+  // 25 November 2026 (section 219, a check of the hand fix: "Extend right thumb" moved the tip 6.2 px from the eye, 3.6 on
   // the mirror body). The start look's own closing of the hand (r_grasp 12.9) took 13 of the thumb's 20 degrees of
   // extension, so the straighten ended at net -7.1 with the IP 7 and the MCP 2 past the source pose. The extension shares
   // now bring the IP and the MCP to their own stops (20 and 10, unchanged) by net -7, as the fingers end straight by
@@ -476,7 +476,7 @@ export const BODY_SEGMENT_JOINT = Object.freeze({
 const SEG_INDEX = new Map(BODY_SEGMENTS.map((s, i) => [s, i]));
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Small vector / matrix helpers (self-contained so this module does not depend on files other owners are editing)
+// Small vector / matrix helpers (self-contained, so this module needs no other module for vector and matrix arithmetic)
 
 const DEG = Math.PI / 180;
 const UP = [0, 0, 1], DOWN = [0, 0, -1], ANT = [0, -1, 0], POST = [0, 1, 0], LEFTX = [1, 0, 0], RIGHTX = [-1, 0, 0];
@@ -878,7 +878,7 @@ function treePath(a, b) {
   return [...ca.slice(0, ca.indexOf(lca) + 1), ...cb.slice(0, cb.indexOf(lca)).reverse()];
 }
 
-// R558 (Message 14): the big toe is its own segment (r_hallux / l_hallux), so it curls and lifts on its own. Its two
+// R558: the big toe is its own segment (r_hallux / l_hallux), so it curls and lifts on its own. Its two
 // phalanges carry rig_hint r_toes / l_toes in the manifest; they are moved here by name. The big toe's long muscles
 // (flexor / extensor hallucis longus) end on it, so their distal attachment follows it (muscleCandidates).
 const HALLUX_BONE = /^(proximal|distal) phalanx of (right|left) big toe$/;
@@ -909,7 +909,7 @@ function boneSegmentFor(entry) {
 }
 
 /**
- * R558 (Message 32: "The far right base of the neck muscles ... above the clavicles" stuck out): exact-ID extra candidate
+ * R558 (the base of the neck muscles stood out on the far right, above the collar bone): exact-ID extra candidate
  * segments of a muscle whose packet hint misses a bone it lies on. The face packet hints the platysma thorax -> mandible
  * only, so the posture bake left it where it was while the shoulder girdle under its lower border moved with the arm
  * held forward (right clavicle up to 17 mm, scapula up to 39 mm): its lower lateral corner then stood up to 17 mm off the
@@ -939,7 +939,7 @@ const QUADRICEPS_RE = /\b(rectus femoris|vastus (lateralis|medialis|intermedius)
  */
 const EXPANSION_RE = /\bextensor (indicis|digiti minimi)\b/;
 /**
- * 18 November 2026 (user: "No muscles ... should be pointy ..., detached"; the range-of-motion sweep's new measure of
+ * 18 November 2026 (no muscle may stand out as a point or come loose; the range-of-motion sweep's new measure of
  * stretched edges: in the belly wall, edges of under a millimetre were drawn up to 105 mm long as soon as the trunk
  * was bent away from the source pose, a band of shards across the belly). Cause: the nearest-two-bones rule
  * (continuousSkinWeights) keeps the two nearest candidates less the third, which is steady only where one bone is
@@ -1016,8 +1016,8 @@ function muscleCandidates(entry) {
 const REFERENCE_PACKET = 'bodyparts3d-fullbody-r1';
 
 /**
- * 18 November 2026 (user: "see all of the front of the torso at once without the chest pumping out but depressed
- * down/inwards"; "the back convexly curved"): the rib-cage linkage. With one segment per thoracic vertebra a rib cannot
+ * 18 November 2026 (aims: the whole front of the trunk in view at one time, with the chest sunk down and in, not
+ * pushed out; a back that curves outward): the rib-cage linkage. With one segment per thoracic vertebra a rib cannot
  * simply ride its vertebra: the front ends of neighbouring ribs would pass through each other and tear off the
  * breastbone. So, as in a real chest, each rib 1 to 10 hangs between two things: its head and neck stay on its own
  * vertebra, its front end stays with the breastbone. Each linked segment has a few anchor points with a carrier segment
@@ -1359,7 +1359,7 @@ function estimateJoints(bone, boneMesh, warn) {
 }
 
 /**
- * 18 November 2026 (user: "No muscles or joints should be ... detached, dislocated"; the range-of-motion sweep: at a
+ * 18 November 2026 (no muscle or joint may come apart or leave its socket; the range-of-motion sweep: at a
  * fully bent knee the kneecap stood 21 mm farther from the shin, and the lower end of the front thigh muscle 32 mm):
  * the kneecap's track. A kneecap is held to the shin by the patellar ligament, which does not stretch, and it slides
  * down the groove at the front of the thigh bone and on between the two condyles as the knee bends. In this rig the
@@ -1530,7 +1530,7 @@ export function buildBodyRig(entries, meshesById = null, options = {}) {
   const list = [], excludedGenital = [];
   for (const e of entryList(entries)) {
     const terms = e.denyTerms;
-    if (terms.length) { excludedGenital.push(e.id); warn(`entry ${e.id} (${e.name}) is genital anatomy (${terms.join(', ')}); it is excluded (R15)`); }
+    if (terms.length) { excludedGenital.push(e.id); warn(`entry ${e.id} (${e.name}) is genital anatomy (${terms.join(', ')}); it is excluded`); }
     else list.push(e);
   }
 
@@ -1649,7 +1649,7 @@ export function buildBodyRig(entries, meshesById = null, options = {}) {
   const hipAxis = P('l_hip') && P('r_hip') ? sub(P('l_hip'), P('r_hip')) : LEFTX;
   for (const s of ['r', 'l']) {
     const kneeP = P(`${s}_knee`) || segC(`${s}_shank`);
-    // R558 (genuine note R27): `rot` is the thigh's own long axis, from the hip centre to the knee centre (pointing
+    // R558: `rot` is the thigh's own long axis, from the hip centre to the knee centre (pointing
     // down the limb). Turning about it is hip internal / external rotation, a different joint and axis from the
     // forearm's radius-on-ulna turn; the shank and foot follow because they hang from the thigh.
     // R558 (start posture with the limbs straight forward): `abd` is the front-to-back axis through the hip centre, at
@@ -1946,8 +1946,8 @@ function deepFreezeRig(v) {
 // Targets and posing
 
 /**
- * 18 November 2026 (user: "Make sure clicking of the muscles does not result in impossible ranges of motions and
- * dislocations"; "test all major ranges of motions for plausibility"): the COMBINED-RANGE RULE. BODY_JOINT_LIMITS
+ * 18 November 2026 (aims: stacked muscle clicks must not reach an impossible range or a dislocation, and every
+ * major range of motion is tested for plausibility): the COMBINED-RANGE RULE. BODY_JOINT_LIMITS
  * bounds every joint angle on its own, so stacked movements could reach positions no body reaches (the arm raised 180
  * AND lifted 135 sideways came out pointing down with the upper arm twisted half a turn). A joint's range in one
  * direction is narrower when a neighbouring movement is already at its end; each row below narrows ONE end of ONE
@@ -2092,7 +2092,7 @@ export function clampBodyJointTargets(targets = {}) {
     cut('r_shoulder_flex', Math.max(applied.r_shoulder_flex, sh.flexMin));
     cut('r_shoulder_rot', clamp(applied.r_shoulder_rot, sh.rot[0], sh.rot[1]));
   }
-  // R558 (Message 2): the hip flexes less with a straight knee (HIP_KNEE_COUPLING); reported like any other clamp.
+  // R558: the hip flexes less with a straight knee (HIP_KNEE_COUPLING); reported like any other clamp.
   const HK = HIP_KNEE_COUPLING;
   for (const S of ['L', 'R']) {
     const kneeFlex = Math.max(0, -applied[`knee_ext_${S}`]);
@@ -2116,12 +2116,12 @@ function checkRig(rig) {
 }
 
 /** Per-joint local rotations (rest frame, about each pivot) for the clamped targets. */
-/** R558 (genuine note R27): the optional coordinated limb turn that rides on the palm turn: { hipRotDegR, hipRotDegL }
+/** R558: the optional coordinated limb turn that rides on the palm turn: { hipRotDegR, hipRotDegL }
  * in degrees about each thigh's long axis (positive = the toes turn toward the subject's right: external rotation of
  * the right hip, internal rotation of the left). Kept inside LIMB_TURN_LIMIT_DEG, which lies within commonly quoted
  * active hip rotation (about 30 to 45 degrees each way); not measured on this body. null = no turn. */
 /**
- * 18 November 2026 (user: "Think about the shoulders rolled forward and the back convexly curved"): a rounded back
+ * 18 November 2026 (aim: rounded shoulders and a back that curves outward): a rounded back
  * comes with protracted shoulder girdles: the collar bone's outer end and the shoulder blade slide forward round the
  * rib cage. Each girdle (collar bone and shoulder blade, one rigid piece in this rig) turns about its sternoclavicular
  * joint by perTrunkFlex degrees per degree of trunk_flex, between minDeg (a back arched backward draws the shoulders
@@ -2138,8 +2138,8 @@ function checkRig(rig) {
 // knees: 0.3 degrees per degree of pelvic tilt, 15.5 degrees at the start posture.)
 export const SHOULDER_ROLL = Object.freeze({ perTrunkFlex: 0.2, perPelvicTilt: 0.3, minDeg: -4, maxDeg: 16 });
 /**
- * 18 November 2026, third pass (user: "flat depressed chest ... You should be able to see your own shoulders and
- * stomach/abs"; the lead: "the head carried further forward over the chest"): a slumped, rounded back comes with the
+ * 18 November 2026, third pass (aims: a flat, sunken chest, with the player's own shoulders and belly in view; the
+ * head held further forward, out over the chest): a slumped, rounded back comes with the
  * head carried FORWARD: the lower neck bends forward and the head tips back on the top of the neck by the same angle,
  * so the head keeps its direction and moves forward (and a little down) over the chest. The angle is perTrunkFlex
  * degrees per degree of trunk_flex (16 degrees at the start posture's 80: the eyes about 3 cm further forward), 0 with a
@@ -2148,7 +2148,7 @@ export const SHOULDER_ROLL = Object.freeze({ perTrunkFlex: 0.2, perPelvicTilt: 0
  * angles cancel), so the look's own arithmetic (ns-app headPoseForLook) still holds. A display coupling inside what a
  * neck does (forward head posture), not measured cervical kinematics.
  */
-// (18 November 2026, late, package FLAT; the owner: "The neck looks a little funny, sort of like a giraffe neck":
+// (18 November 2026, late, package FLAT; the neck looked too long, a thin stalk reaching forward:
 // perPelvicTilt 0.2 -> 0.08, so the slumped start posture carries the head 4.4 degrees forward instead of 11; the head
 // sits back over the shoulders and the neck no longer reaches forward as a long thin stalk on the mirror body and
 // from outside. The muscle-bulk package thickens the neck itself.)
@@ -2169,7 +2169,7 @@ function shoulderRollMatrix(rollDeg, joint, side) {
 }
 
 /**
- * 18 November 2026 (user: "you are gazing diagonally downwards"): in the reclined start posture the eyes are lowered in
+ * 18 November 2026 (aim: the gaze slants downward): in the reclined start posture the eyes are lowered in
  * the head by downDeg while the head is level or bowed; the lowering fades to nothing as the head tips back by
  * endAtHeadUpDeg (the look's own code: ns-app HEAD_LOOK eyeDownDeg, eyeDownForHead). Eyes lower about 40 degrees in the
  * head; 22 is a comfortable downward gaze. A display choice, not a measured gaze.
@@ -2187,8 +2187,8 @@ function checkLimbTurn(t) {
   return R === 0 && L === 0 ? null : { R, L };
 }
 /**
- * 18 November 2026 (the owner: "introduce subtle, natural, physiological details during movements, such as joint
- * varus/valgus during rotation"). Small coupled movements that come with a joint's own movement: display rules inside
+ * 18 November 2026 (aim: small natural details of physiology in each movement, such as a joint's slight varus or
+ * valgus as it rotates). Small coupled movements that come with a joint's own movement: display rules inside
  * the pose (never targets), each a share of an angle that is already there, each clamped inside the joint's own
  * limits and the combined-range rule, each exactly zero again when the movement is undone. Directions are textbook
  * (Kapandji, The Physiology of the Joints); the amounts are display choices, small enough to be felt more than seen,
@@ -2211,7 +2211,7 @@ export const JOINT_COUPLINGS = Object.freeze({
 /** The legs' turn as drawn (LEG_TURN, JOINT_COUPLINGS): per side { foot, shank, kneeSide, hipRot, abdExtra, headingOut }
  * in degrees. hipRot is the thigh's whole turn (hip_rot plus the turn's thigh share plus the high-flexion coupling),
  * kept inside the hip's range under the combined-range rule; abdExtra the thighs' parting plus the coupling. */
-/* 20 November 2026, evening (LIMBFREE; the owner: "The limb should never get stuck"): the thighs' parting used to be cut
+/* 20 November 2026, evening (LIMBFREE; no limb may ever get stuck): the thighs' parting used to be cut
  * off where it met the hip's sideways limit (min(spread, limit - lift)), so over the last few degrees of a lifted
  * thigh's sideways range the drawn leg did not move at all while the angle changed. The keys' joint solve, which feels
  * its way by small changes, found no way back from there (A could not bring a raised leg in again). The parting now
@@ -2270,7 +2270,7 @@ function localMatrices(rig, A, limbTurn = null) {
   // The rib-cage linkage's segments are placed by fit in worldSegments (linkMatrix); without it they ride their parents.
   for (const seg of LINKED_SEGMENTS) out[seg] = m4I();
   for (const seg of CLAVICLE_STRUTS) out[seg] = m4I(); // placed by fit after the girdles (worldSegments); without it they ride their girdle
-  // R558 (user, Message 1: "The cursor now will control head/neck movement"; the eye camera rides on the head). The head
+  // R558 (the cursor steers the head and neck; the eye camera rides on the head). The head
   // as a whole turns about the trunk's vertical (neck_rot) and then nods about its own turned side-to-side axis
   // (neck_flex), exactly the order of the camera's yaw and pitch, so the head points where the camera looks. Each joint
   // keeps its share of both angles: the lower neck (cervicothoracic) turns first and then bends; the skull joint takes
@@ -2335,7 +2335,7 @@ function localMatrices(rig, A, limbTurn = null) {
       out.r_girdle = J.r_sternoclavicular && g ? m4RotAbout(axis, g, J.r_sternoclavicular.point) : m4I();
       out.r_upperarm = angle > 1e-9 ? m4RotAbout(axis, angle - (J.r_sternoclavicular ? g : 0), gh.point) : m4I();
     }
-    // R558 (Space dance, Message 2): internal / external rotation about the humerus' own long axis (the shoulder centre to
+    // R558 (Space dance): internal / external rotation about the humerus' own long axis (the shoulder centre to
     // the elbow centre in the rest frame), turned first, so the swing above carries it and the arm keeps its direction.
     // About that downward axis a positive angle turns the front of the arm toward the subject's right: outward
     // (external rotation) for this right arm. Its elevation, and so the shoulder-blade share above, do not change.
@@ -2356,7 +2356,7 @@ function localMatrices(rig, A, limbTurn = null) {
     const cp = JOINT_COUPLINGS, r = combinedRange('r_wrist_dev', A);
     out.r_hand = m4Mul(rot('r_wrist', 'flex', A.r_wrist_flex - A.r_wrist_ext), rot('r_wrist', 'dev', clamp(A.r_wrist_dev - cp.wristUlnarPerFlex * A.r_wrist_flex + cp.wristRadialPerExt * A.r_wrist_ext, Math.min(r[0], A.r_wrist_dev), Math.max(r[1], A.r_wrist_dev))));
   }
-  // R558 (Messages 14 / 15): every digit has its own net angle: the whole-hand ids (r_grasp - r_open) plus the digit's
+  // R558: every digit has its own net angle: the whole-hand ids (r_grasp - r_open) plus the digit's
   // own id, so the right hand bends each finger and the thumb on its own, like the left game hand.
   const whole = A.r_grasp - A.r_open;
   const share = digitJointDeg;
@@ -2533,7 +2533,7 @@ function fittedMatrix(f, mats) {
 }
 
 /**
- * R5-pronation (user note 2026-11-08T23:43Z, R27: "the rest of the body will follow correspondingly"): the slight
+ * R5-pronation (2026-11-08: when the forearm turns, the rest of the body follows a little): the slight
  * follow of the upper trunk and the left shoulder girdle when the left forearm turns (ns-arm ROTATION_COUPLING; ns-arm
  * bodyFollowFromCoupling turns fitHand(...).coupling into this option). Display mechanics, not measured motion.
  *  - trunkTwistDeg: the thorax turns by this many degrees about the vertical (source +z) axis through trunkAxisBp (mm;
@@ -2591,8 +2591,8 @@ function applyArmFollow(rig, local, af) {
 }
 
 /**
- * R558 (user, Messages 1 and 2: the cursor turns the head and neck; "using anatomically feasible movements, with
- * anatomically feasible range of motion, you should still be able to see all body parts whilst looking around"). When
+ * R558 (the cursor turns the head and neck; while looking around the player can still see every body part, by
+ * movements and ranges of motion that the anatomy allows). When
  * a look goes past the neck's turning range the chest turns too: options.lookTwistDeg turns the thorax (and everything
  * it carries: neck, head, both shoulder girdles and the right arm) about the trunk's own long axis through the
  * thoracolumbar joint; + = toward the subject's left. The lumbar spine, pelvis and legs stay put, so the body keeps
@@ -2602,7 +2602,7 @@ function applyArmFollow(rig, local, af) {
  */
 export const LOOK_TWIST_LIMIT_DEG = 40;
 /**
- * R558 (same notes): the trunk bend that goes with the head (options.lookBendDeg, + = the head goes down) is a bend
+ * R558 (same aims): the trunk bend that goes with the head (options.lookBendDeg, + = the head goes down) is a bend
  * TOWARD where the head is turned (about the side-to-side axis turned by options.lookBendDirDeg about the vertical):
  * straight ahead a forward bend, to the side a sideways bend, between them both, shared like trunk_flex between the
  * lumbosacral and thoracolumbar joints. Bending toward the look keeps the head upright under the level eye camera;
@@ -2838,7 +2838,7 @@ export function poseBodyDetailed(rig, jointTargetsDeg = {}, options = {}) {
 }
 
 /**
- * R558 (user Messages 2 and 12): the drawn matrix (source rest mm -> drawn mm, column-major Float64Array) of every
+ * R558: the drawn matrix (source rest mm -> drawn mm, column-major Float64Array) of every
  * segment for these joint targets, WITHOUT the per-mesh work of poseBodyDetailed: the same clamping, anchor, baked keep
  * correction, limbTurn, holdChest, armFollow and external options, so a point carried by a segment lands exactly where
  * poseBodyDetailed's `segments` would put it. For the held-limb joint solve and the stop-at-contact test (cheap enough
@@ -2881,13 +2881,13 @@ export function bodyHeadFrame(rig, jointTargetsDeg = {}, options = {}) {
 }
 
 /**
- * R558 (Space dance; Messages 2 and 11): how far the two hips may turn before the feet touch, in the current leg
+ * R558 (Space dance): how far the two hips may turn before the feet touch, in the current leg
  * posture. The legs lie straight forward side by side (parallel, not spread), so turning both sets of toes inward
  * (internal rotation) brings the feet together; with bent knees turning them outward does. The game does not spread
  * the legs to make room: it limits the hip turn instead. For each direction it finds the largest EQUAL turn of both hips
  * (both inward, or both outward) at which the bone points of the two lower legs (shank, foot and toes: the rig's
  * voxel-downsampled bone clouds) stay at least boneGapMm apart; that gap leaves room for the muscles, tendons and other
- * drawn tissue over the bones (FEET_CLEARANCE; checked against the full posed meshes, see the build notes). A smaller
+ * drawn tissue over the bones (FEET_CLEARANCE; checked against the full posed meshes). A smaller
  * turn of one hip, or a turn the other way, only takes its foot further from the other one.
  *   boneGapMm      bone-to-bone gap kept between the two lower legs (mm)
  *   scanSteps      coarse steps over each direction's anatomical range, then bisectSteps halvings of the first failing step
@@ -3120,7 +3120,7 @@ export function hipRotationClearRange(rig, targets = {}, options = {}) {
  * options.nearest: 'index' (default, round 4) or 'scan' (every cloud point; same result, for the exactness test).
  */
 /**
- * R558 (Message 32: "The far right base of the neck muscles ... above the clavicles" stuck out): a muscle that spans the
+ * R558 (the base of the neck muscles stood out on the far right, above the collar bone): a muscle that spans the
  * neck (a head segment, cervical / skull / mandible, AND a trunk segment, thorax or a shoulder girdle, among its
  * candidates: the sternocleidomastoids, the platysmas, the descending trapezius and the levator scapulae) was posed as
  * ONE rigid piece, a least-squares fit between the head and the trunk. The mouse look turns the head all the time, and
@@ -3141,8 +3141,8 @@ const NECK_HEAD = new Set(['cervical', 'skull', 'mandible']), NECK_TRUNK = new S
 // muscles rigid did show (longissimus capitis through the levator scapulae by 14 mm at a 30 degree look, the
 // sternothyroid off the sternum, a scalenus through the levator scapulae by 5 mm), so those keep the per-vertex skin.
 const NECK_SKIN_RIGID = new Set(['FJ1526', 'FJ1526M', 'FJ1534', 'FJ1534M', 'FJ1539', 'FJ1539M', 'FJ1542', 'FJ1542M', 'zm-longus-colli-r', 'zm-longus-colli-l']);
-/* 17 November 2026 (user: "fix it when muscles essentially become detached, which is still a problem when they're moved
- * into certain ranges of motion"; "clicking of the muscles does not result in ... detachments of muscles"): the rule
+/* 17 November 2026 (aims: no muscle may come away from its bones when a joint is moved far through its range, and
+ * no click on a muscle may leave a muscle hanging loose): the rule
  * that was made for the neck now holds for EVERY muscle that crosses a joint (two or more candidate segments: 226 of
  * the 232 muscles, 819 thousand of 844 thousand vertices). Such a muscle used to be drawn as one rigid piece, a
  * least-squares fit between the bones it attaches to, so with a joint far from the start posture both of its ends
@@ -3196,7 +3196,7 @@ function wallSkinWeights(idx, segs, p, o = WALL_SKIN) {
   return { ia, ib, wa };
 }
 /**
- * 18 November 2026 (the owner: "fix it when muscles essentially become detached"; a check: the count of poses with a
+ * 18 November 2026 (aim: no muscle may come away from its bones; a check: the count of poses with a
  * muscle end over 8 mm off its bone had not moved). The ends that still left their bone at the hip are vertices of
  * the short deep muscles that lie on the pelvis at the socket's rim AND against the ball of the thigh bone under
  * them: the nearest-two rule gave the ball a share, and the ball turning in its socket dragged them off the pelvis by
@@ -3409,8 +3409,8 @@ export function anconeusPoseWeights(weights, flexDeg) {
 }
 
 /**
- * 21 November 2026 (ELBOW; the published list of what is not done: "the right elbow at its full bend still folds its
- * muscles"; the owner: "Any limited range of motion that's unnatural needs to be fixed"). THE RIGHT ELBOW'S SKIN AT A
+ * 21 November 2026 (ELBOW; the published list of what is not done named the right elbow, whose muscles still fold
+ * at its full bend; any unnaturally limited range of motion is to be mended). THE RIGHT ELBOW'S SKIN AT A
  * DEEP BEND. Looked at offline in close pictures of the elbow posed with the game's own rig and skin records (bent 90,
  * 120 and 145 degrees, palm up and palm down), three faults, each with its own rule here:
  *   tailMm   the far ends of the forearm's muscles kept a share of the upper arm's frame (the two-influence weights
@@ -3553,7 +3553,7 @@ export function bodySkinWeights(rig, meshId, restPositions, options = {}) {
   const avail = (info.candidates || []).filter(s => clouds[s]);
   if (avail.length < 2) return null;
   if (neckSkinnedMuscle(info, meshId)) {
-    // R558 (Message 32): the neck muscles' continuous weights (the bake uses the same: bakeSkinWeights).
+    // R558: the neck muscles' continuous weights (the bake uses the same: bakeSkinWeights).
     const c = continuousSkinWeights(rig, p, avail, info.skin || null);
     if (!c) return null;
     const n = p.length / 3, w0 = new Float32Array(n), w1 = new Float32Array(n);
@@ -3657,7 +3657,7 @@ export function rForearmTwistMap(T, f, out) {
   return out;
 }
 
-/** R558 (Messages 14 / 15): the right-hand muscles a single rigid matrix cannot carry once the digits move on their own:
+/** R558: the right-hand muscles a single rigid matrix cannot carry once the digits move on their own:
  * every muscle whose candidate segments include the right hand or a right digit (the long finger and thumb muscles, the
  * wrist muscles and the hand's own muscles and muscle sets). */
 const HAND_SKIN_RE = /^r_(hand|thumb_(mc|pp|dp)|(index|middle|ring|little)_(pp|mp|dp))$/;
@@ -3666,7 +3666,7 @@ export const HAND_SKIN_JOINTS = Object.freeze(['r_wrist_flex', 'r_wrist_ext', 'r
   'r_index_flex', 'r_middle_flex', 'r_ring_flex', 'r_little_flex', 'r_finger_spread',
   // R558 (R_FOREARM_TWIST): the right forearm's turn and the elbow bend its muscles per vertex too.
   'r_pronation', 'r_elbow_flex',
-  // R558 (Message 32): the neck muscles (neckSkinnedMuscle) follow the head's turn, nod and side bend and the jaw.
+  // R558: the neck muscles (neckSkinnedMuscle) follow the head's turn, nod and side bend and the jaw.
   'neck_rot', 'neck_flex', 'neck_side', 'jaw_open', 'jaw_side']);
 /**
  * Skin records for the scene's setBodySkin: Map(element id -> { src (source positions, Float32Array), i0, i1, w0, w1 })
@@ -3680,7 +3680,7 @@ export function handSkinRecords(rig, meshesById, options = {}) {
   for (const m of rig.muscles) {
     const info = rig.meshSegment[m.id];
     // R558: and every right forearm muscle that reaches the radius, for the continuous twist (R_FOREARM_TWIST); and
-    // (Message 32) every muscle that spans the neck (neckSkinnedMuscle).
+    // every muscle that spans the neck (neckSkinnedMuscle).
     if (!info || !((info.candidates || []).some(s => HAND_SKIN_RE.test(s) || s === 'r_radius') || neckSkinnedMuscle(info, m.id))) continue;
     const mesh = get(m.id), p = positionsOf(mesh);
     if (!p) continue;
@@ -3831,7 +3831,7 @@ export function bodyMuscleDrives(activeActions, options = {}) {
 }
 
 /**
- * R5-pronation (R27): the LEFT body muscles lit by the left forearm turn. byName is ns-actions rotationOutputs(state)
+ * R5-pronation: the LEFT body muscles lit by the left forearm turn. byName is ns-actions rotationOutputs(state)
  * .muscles ({ 'pectoralis major': 0.6, ... }: name fragment -> 0..1 simulated display level; the left-arm view-model
  * meshes are lit from the same object by the scene's updateMuscles). Returns { meshId: level } for every left-side body
  * muscle whose name contains a fragment (case-insensitive), e.g. the three parts of the left pectoralis major for the
@@ -3854,7 +3854,7 @@ export function rotationBodyDrives(byName, options = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Rest postures. R558 (genuine note of 11 November 2026, "start with the limbs fully straight out"): the game now starts
+// Rest postures. R558 (11 November 2026: the start has every limb held out fully straight): the game now starts
 // in the 'open' posture, standing with every limb straight and spread. The older 'seated' posture stays available.
 //
 // Round 3 (R3-body) history, why the body used to sit: from the first-person eye of the upright BodyParts3D body the chest (anterior surface about y = -214 mm)
@@ -3868,13 +3868,13 @@ export function rotationBodyDrives(byName, options = {}) {
 /**
  * Rest postures in degrees from the BodyParts3D source pose (same ids and signs as BODY_JOINT_LIMITS / ns-bodymap
  * JOINT_SEMANTICS; missing ids are 0). Display choices inside ordinary adult ranges of motion, not measured on anyone.
- *  - 'open' (DEFAULT_BODY_POSTURE, R558 as corrected by the user: "out straight forward front facing", "an invisible
- *    ground ... flat", and "all the limbs straight out like a stick (perpendicular from the torso), instead of the
- *    suggestive spread eagle pose"): every limb straight FORWARD, at right angles to the trunk. The body sits upright
+ *  - 'open' (DEFAULT_BODY_POSTURE, R558 as corrected: the limbs point straight ahead, the body rests on an unseen
+ *    level ground, and each limb is held out like a stick, at right angles to the trunk, in place of the earlier
+ *    spread-out pose): every limb straight FORWARD, at right angles to the trunk. The body sits upright
  *    on an invisible flat ground with both legs straight out in front, side by side ("long sitting": hips flexed 90
  *    deg, knees, ankles and toes straight). Each leg is swung only 6 deg out to its own side (hip abduction): in the
  *    source pose the thighs slope inward to the knees, and 6 deg makes them run parallel, so the knees stay about a
- *    hip width apart instead of nearly touching ("The knees/thighs of the legs should not be so close together")
+ *    hip width apart instead of nearly touching (the knees and thighs are not to lie so near each other)
  *    without any spread. The right arm points straight forward at shoulder height
  *    (shoulder flexed 90 deg, elbow, wrist and fingers straight), the forearm turned fully palm down (160 of 160 deg,
  *    80 deg past thumb-up, the same full pronation as the left game arm's start, for left-right symmetry). The left arm is
@@ -3884,7 +3884,7 @@ export function rotationBodyDrives(byName, options = {}) {
  *    inside ordinary adult ranges of motion, not a measured pose.
  *  - 'seated' (the default until R558): sitting upright on an ordinary seat, thighs level to slightly rising toward the
  *    knees (hips flexed 95 deg), lower legs reaching a little forward (knees flexed 45 deg) with relaxed ankles (15 deg
- *    toes-down). Chosen from rendered candidates and a body-only ID-buffer scan (round3/R3-body-NOTES.md): with the
+ *    toes-down). Chosen from rendered candidates and a body-only ID-buffer scan: with the
  *    knees bent 55-70 deg the knees hide most of the feet from the eye; hips at 95 instead of 85 deg show the kneecaps
  *    on 0.105 % instead of 0.066 % of the far-down view.
  *    Right arm (round 4, R4-body): the forearm rests forward at the side of the body, as if on an armrest (none is
@@ -3893,24 +3893,24 @@ export function rotationBodyDrives(byName, options = {}) {
  *    curled 20 deg. Why: the round-3 arm (shoulder 5 / 12, elbow 40, turn 85) let the hand hang beside the right knee,
  *    about 59 deg below eye level, so at a far-right look the hand only came into view at a 25 deg downward look
  *    (half the hand; 27.5 deg for 90 %). Resting forward at elbow height it is about 44 deg below eye level and comes
- *    into view at 10 deg (half) / 12.5 deg (90 %), measured in the game with its own camera, trunk turn and HUD
- *    (round4/R4-body-NOTES.md). A forearm resting ON the thigh was measured too: this rig has no shoulder rotation or
+ *    into view at 10 deg (half) / 12.5 deg (90 %), measured in the game with its own camera, trunk turn and HUD.
+ *    A forearm resting ON the thigh was measured too: this rig has no shoulder rotation or
  *    adduction below 0, so the forearm stays in the shoulder's plane, beside the thigh about 90 mm above it, and the hand
  *    stays about 52 deg below eye level (in view only at an 18 deg downward look); it would look like floating.
  *  - 'anatomical': the source pose itself (standing, arms at the sides, palms forward): every angle 0.
  */
 export const BODY_POSTURES = deepFreezeRig({
   anatomical: {},
-  // 17 November 2026 (user: "someone who is leaning laid back in a really leaning laid back chair ... can see
-  // everything at the front of their body from the chin down all at once, shoulders, chest and everything"; "Torso
-  // should be declining back in an invisible imaginary decline sofa"; "the shoulders rolled forward and the back
-  // convexly curved"; "see all of the front of the torso at once without the chest pumping out but depressed
-  // down/inwards"; "full neutral hip extension. The bend is from the back and not the hips"): the body lies back as on
+  // 17 November 2026 (aims: the view of a person lying far back in a deep reclining chair, who sees the whole front of
+  // the body below the chin at one glance, shoulders and chest included; the trunk leans back as if on an unseen
+  // reclining sofa; rounded shoulders and a back that curves outward; the whole front of the trunk in view at one
+  // time, with the chest sunk down and in, not pushed out; the hips straight and neutral, with the bend coming from
+  // the back and none of it from the hip joints): the body lies back as on
   // a declined sofa with the upper back curled up. The hips are NEUTRAL (0: the thighs in line with the pelvis), and
-  // the pelvis and legs lie level on the ground. All of the bend is in the back and neck ("Almost full kyphosis /
-  // flexion of the spine for full view").
+  // the pelvis and legs lie level on the ground. All of the bend is in the back and neck (a nearly full forward
+  // curve of the spine, for a full view).
   // 18 November 2026, first build (superseded by the note above `open` below: trunk 70, neck 20, eyes lowered) (the same
-  // notes, read again with a spine that bends at every vertebra; SPINE_STAGES): trunk 60 of
+  // aims, applied again with a spine that bends at every vertebra; SPINE_STAGES): trunk 60 of
   // its 80 degrees and neck 30 of its 50 (17 November: 68 and 22). The trunk's 60 is shared by BODY_JOINT_SHARES: the
   // low back flattens by about 22 degrees and the upper back rounds by about 38, one even curve from the sacrum to the
   // neck. With the bend moved up the back and into the neck the eyes sit OVER the chest instead of behind a steep one:
@@ -3921,8 +3921,8 @@ export const BODY_POSTURES = deepFreezeRig({
   // The head keeps its place (the bake keeps the skull), so the body lies out ahead of the eyes, chin to toes. The
   // right arm is raised 54 from the trunk so it still points level forward. No sofa is drawn. A display choice inside
   // the joints' ranges (trunk 80 forward, neck 50), not a measured pose.
-  // 18 November 2026, later (user, after seeing the game: "I want flat depressed chest not booby pumped out chest. And
-  // you are gazing diagonally downwards. You should be able to see your own shoulders and stomach/abs"): trunk 70 of
+  // 18 November 2026, later (after the game was seen running: the chest is to be flat and sunken, not pushed out, the
+  // gaze slants downward, and the player's own shoulders and belly are in view): trunk 70 of
   // its 80 and neck 20 (still 90 together: the pelvis and legs lie level), and the eyes are lowered in the head
   // (POSTURE_EYES below). The game starts with the look 34 degrees below level: the head is bowed 12 of them (the neck
   // at 32 of its 50) and the eyes do the other 22. With the chin no longer pressed down (the neck was at its 50) the
@@ -3937,11 +3937,11 @@ export const BODY_POSTURES = deepFreezeRig({
   // is closed and the hand is in the picture on the thigh. (Tried 25 forward with the elbow at 55: seen from the side
   // the forearm pointed up into the air.) The game starts with the look 36 degrees below level (the head bowed 14 of
   // them, the eyes 22).
-  // 18 November 2026, the owner after seeing the rounded back ("maybe I was wrong about the spinal flexion. I think we
-  // need to go into spinal extension ... while still leaning quite a bit back"; "we want maximum posterior pelvic tilt
-  // with some degree of neck flexion so that you can look down upon your body"; "minimal elbow and knee flexion
-  // initially, although they must still look naturalistic, but yet be fully extended out"; "we start the game in an
-  // underside view of the limbs"): slumped back on a sofa. The PELVIS is rolled under as far as it goes (pelvic_tilt
+  // 18 November 2026, after the rounded back was seen (new aims: the spine extended instead of flexed, with the
+  // trunk still leaning well back; the pelvis tilted backward as far as it goes, with the neck bent a little, so that
+  // the eyes look down along the body; at the start the elbows and knees bend very little, so the limbs are
+  // stretched right out and still look natural; the game opens on the underside of the
+  // limbs): slumped back on a sofa. The PELVIS is rolled under as far as it goes (pelvic_tilt
   // 55: all of the forward bend sits in the low back, most of it at the lumbosacral joint), the rib-bearing spine is
   // straight to slightly extended (trunk_flex -5) and leans back about 35 degrees from upright, and the neck is bent
   // forward 40 (of its 50) so the eyes look down the body. 55 - 5 + 40 = 90: the legs still lie level under an upright
@@ -3951,15 +3951,15 @@ export const BODY_POSTURES = deepFreezeRig({
   // along the body toward the knees: the right upper arm 37 degrees forward of the leaning trunk, the elbow 8 (soft,
   // not locked), the forearm palm UP (r_pronation 0, the limb turn's open end); the knees keep their soft 10
   // (EXTENSION_SOFT_BEND). A display choice inside the joints' ranges, not a measured pose.
-  // 18 November 2026 (the owner: "we start the game in an underside view of the limbs"; "minimal elbow and knee
-  // flexion initially, although they must still look naturalistic, but yet be fully extended out"): the right palm up
+  // 18 November 2026 (the game opens on the underside of the limbs; elbows and knees bend very little at the
+  // start, so the limbs are stretched right out and still look natural): the right palm up
   // (r_pronation 0) and both legs at the limb turn's underside end (leg_turn 25: the feet 45 degrees outward, a V;
   // ns-dance LEG_TURN_ENDS, DANCE_UNDERSIDE), the
-  // knees soft (6 degrees), the elbow 8. The legs 7 degrees apart each (12 in the eleventh upload; the owner: "they're
-  // probably a little too wide at the moment, the ankles"): the feet still clear each other on the overside.
+  // knees soft (6 degrees), the elbow 8. The legs 7 degrees apart each (12 in the eleventh upload, where the ankles
+  // stood a little too far apart): the feet still clear each other on the overside.
   // 18 November 2026, late (the whole arm turns over in the limb switch, ns-dance ARM_TURN): the right upper arm starts
   // at the underside end of its own turn (r_shoulder_rot 35 outward), with the palm up.
-  // 20 November 2026 (the owner: "Let's make the limbs longer"; ns-body-shape BODY_SHAPE): the arms are drawn about 1.19
+  // 20 November 2026 (longer limbs; ns-body-shape BODY_SHAPE): the arms are drawn about 1.19
   // times as long, and at 37 degrees their hands rose into the motor strip in the start picture (your fingertips over the
   // face areas, the mirror body's hands over the leg and trunk areas, whose labels then had no place). The upper arm
   // now starts 33 degrees forward of the trunk and 5 out (37 and 8 before): the hands lie a little lower and nearer the
@@ -3968,16 +3968,17 @@ export const BODY_POSTURES = deepFreezeRig({
   // hands clear of the strip, but the mirror body's hands then lay against its own side arrows, and turning the mirror
   // body and back re-planned its up arrow a pixel aside: tests/browser-mirror-compass.mjs failed); 30 the same; 33 with
   // 8 out (the mirror body's hands on the edge of the arm areas: the start check's limit exactly).
-  // 25 November 2026 (each brain area's movement must be clearly visible and recognisable): two movements ended where
-  // the start posture already had the part, at the joint's own stop: "Clench the jaw" (jaw closed) and "Turn right palm
-  // up" (palm right up). They could only strike the stop, which threw the part the other way first (the jaw opened 12
-  // degrees, the palm turned 29 toward palm down) and drew nothing under reduced motion. A resting body is not at those
-  // stops: at rest the lips are closed with the teeth a few millimetres apart (the jaw's rest position), and a relaxed
-  // forearm rests a part-turn short of full supination (its resting position is roughly 10 to 35 degrees of supination
-  // short of the end; both from standard clinical texts, cited from memory, not measured). So the jaw rests 3 degrees
-  // open (about 4 mm between the incisors with the rig's forward glide, the lips still together) and the right forearm
-  // 20 degrees short of palm up (still palm up: 60 of its 80 degrees of supination; the left forearm the same,
-  // ns-actions ROTATION.restShare). Both movements now go the named way first and return, under reduced motion too.
+  // 25 November 2026 (aim: every brain activation area shows a plain movement, and the kind of movement can be told
+  // for each area): two movements ended where the start posture already
+  // had the part, at the joint's own stop: "Clench the jaw" (jaw closed) and "Turn right palm up" (palm right up). They
+  // could only strike the stop, which threw the part the other way first (the jaw opened 12 degrees, the palm turned 29
+  // toward palm down) and drew nothing under reduced motion. A resting body is not at those stops: at rest the lips are
+  // closed with the teeth a few millimetres apart (the jaw's rest position), and a relaxed forearm rests a part-turn
+  // short of full supination (its resting position is roughly 10 to 35 degrees of supination short of the end; both from
+  // standard clinical texts, cited from memory, not measured). So the jaw rests 3 degrees open (about 4 mm between the
+  // incisors with the rig's forward glide, the lips still together) and the right forearm 20 degrees short of palm up
+  // (still palm up: 60 of its 80 degrees of supination; the left forearm the same, ns-actions ROTATION.restShare). Both
+  // movements now go the named way first and return, under reduced motion too.
   open: { pelvic_tilt: 55, neck_flex: 40, trunk_flex: -5, hip_abd_L: 7, hip_abd_R: 7, knee_ext_L: -6, knee_ext_R: -6, leg_turn_L: 25, leg_turn_R: 25, r_shoulder_flex: 33, r_shoulder_abd: 5, r_elbow_flex: 8, r_pronation: 20, r_shoulder_rot: 35, jaw_open: 3 },
   seated: {
     hip_flex_L: 95, hip_flex_R: 95, knee_ext_L: -45, knee_ext_R: -45, ankle_dorsi_L: -15, ankle_dorsi_R: -15,
@@ -3985,7 +3986,7 @@ export const BODY_POSTURES = deepFreezeRig({
   }
 });
 /**
- * R558 (user Message 51: "let's have the extended arm and legs, you know, slightly bent. Not perfectly straight"): the
+ * R558 (an extended arm or leg is drawn with a slight bend, never perfectly straight): the
  * DRAWN right elbow and both knees keep a small bend at full extension, the way a relaxed limb is rarely locked
  * straight. drawn bend = sqrt(bend^2 + min^2): `min` degrees at a fully extended joint, within 1 degree of the joint's
  * own angle from about 4 x min on, smooth in between (no step when a joint starts to bend) and never past the joint's
@@ -3995,10 +3996,10 @@ export const BODY_POSTURES = deepFreezeRig({
  * one of these joints, part of the bend fades with it (softBendRelease, 25 November 2026): `moveRelease` is the share of
  * the bend such a movement takes away at its end, and `releaseFallPerS` how fast the bend may come back when the
  * movement is cut short (easeSoftRelease). moveRelease 0.5: the straightened knee is drawn 5 degrees bent at the
- * movement's end and the right elbow 6, still slightly bent, never drawn fully straight. (Tried: 1, drawn straight
- * there for about 0.65 s; refused: a straightened knee or elbow stays slightly bent. Also weighed: a more bent start
- * posture, which would keep the whole bend at the end; refused: the start posture keeps the elbows and knees almost
- * fully extended, BODY_POSTURES.open.)
+ * movement's end and the right elbow 6, still a little bent and not quite straight. (Tried: 1, drawn straight
+ * there for about 0.65 s; refused, because an extended limb is never drawn quite straight. Also weighed: a more bent
+ * start posture, which would keep the whole bend at the end; refused, because the start posture of 18 November has
+ * the elbows and knees bent very little and the limbs stretched right out, BODY_POSTURES.open.)
  */
 export const EXTENSION_SOFT_BEND = Object.freeze({ elbowDeg: 12, kneeDeg: 10, moveRelease: 0.5, releaseFallPerS: 10 });
 /** The joints EXTENSION_SOFT_BEND draws with a soft bend (0 = straight for each). */
@@ -4018,15 +4019,16 @@ export function softExtensionAngles(angles, o = EXTENSION_SOFT_BEND, release = n
   return out;
 }
 /**
- * 25 November 2026 (every brain area's movement must be clearly visible; a play-through of update 78 found "Straighten
- * left / right knee" moving the foot 5 px at 1600x900): those movements and "Straighten right elbow" end at the joint's
- * full extension, which the soft bend above draws at its `min`, so the knee's 6 degrees of straightening from the start
- * posture were drawn as 1.7 (11.7 to 10) and the elbow's 8 as 2.4 (14.4 to 12). While a movement from the brain drives
- * such a joint to full extension, the soft bend now fades in proportion to how far the movement has come, by
- * EXTENSION_SOFT_BEND.moveRelease of it at the movement's end (half: the knee is drawn 5 degrees bent there, the elbow
- * 6, never straight), and the bend comes back as the movement returns, so the drawn joint travels from its drawn rest
- * (11.7 for the knee, 14.4 for the elbow) to 5 or 6 and back, inside its own range. At rest, and wherever the keys, a
- * drag or the limb turn put the joint, the soft bend stays whole.
+ * 25 November 2026 (aim: every brain activation area shows a plain movement; a
+ * play-through of update 78 found "Straighten left / right knee" moving the foot 5 px at 1600x900): those movements and
+ * "Straighten right elbow" end at the joint's full extension, which the soft bend above draws at its `min`, so the
+ * knee's 6 degrees of straightening from the start posture were drawn as 1.7 (11.7 to 10) and the elbow's 8 as 2.4
+ * (14.4 to 12). While a movement from the brain drives such a joint to full extension, the soft bend now fades in
+ * proportion to how far the movement has come, by EXTENSION_SOFT_BEND.moveRelease of it at the movement's end (half:
+ * the knee is drawn 5 degrees bent there, the elbow 6, never straight), and the bend comes back as the
+ * movement returns, so the drawn joint travels from its drawn rest (11.7 for the knee, 14.4 for the elbow) to 5 or 6
+ * and back, inside its own range. At rest, and wherever the keys, a drag or the limb turn put the joint, the soft bend
+ * stays whole.
  * note: the activity's bodyJerk note for the joint [end angle, seconds left, side]; place: where the joint returns to
  * (bodyGoal); pos: where the joint is now (bodyPos); straightDeg: the joint's full extension. Returns 0..1 for
  * softExtensionAngles' release: 0 when no movement drives the joint to full extension or it has no room (it shows its
@@ -4042,7 +4044,7 @@ export function softBendRelease(note, placeDeg, posDeg, straightDeg = 0) {
  * a fall no faster than o.releaseFallPerS a second. A movement's own return falls slower than that (about 3 a second at
  * most), so it is drawn exactly; but when the player takes hold of the limb during the movement (the keys, a drag, a
  * Space carry: the activity's limbPose ends the movement) the release drops to 0 at once, and the soft bend would come
- * back in one frame, a jump of up to 5 degrees at the knee (no flicker is allowed). It eases back over about 0.1 s
+ * back in one frame, a jump of up to 5 degrees at the knee (flicker is not allowed). It eases back over about 0.1 s
  * instead. Pure. */
 export function easeSoftRelease(prev, next, dt, o = EXTENSION_SOFT_BEND) {
   const n = Number.isFinite(next) ? clamp(next, 0, 1) : 0, p = Number.isFinite(prev) ? clamp(prev, 0, 1) : 0;
@@ -4052,8 +4054,8 @@ export function easeSoftRelease(prev, next, dt, o = EXTENSION_SOFT_BEND) {
 }
 
 /**
- * R558 (user Messages 47 and 48: every leg movement must be achievable and plain to see; "it's really hard to get the
- * legs to ... extend the hip"): the knee to DRAW for a thigh lifted past where a straight knee lets it go.
+ * R558 (every leg movement must be achievable and plain to see; the legs were very hard to bring into hip
+ * extension): the knee to DRAW for a thigh lifted past where a straight knee lets it go.
  * HIP_KNEE_COUPLING stops hip flexion at straightKneeMaxDeg while the knee is straight (the hamstrings). Instead of
  * holding the thigh back there, the drawn knee gives way just far enough for the hip to reach the angle it was asked
  * for: knee flexion >= (hip - straightKneeMax) / (bentKneeMax - straightKneeMax) x fullAtKneeFlexDeg. That is how a
@@ -4091,7 +4093,7 @@ export function passiveKneeAngles(angles, hk = HIP_KNEE_COUPLING) {
  * armrest rest): "bend right elbow" then ends where it ended in round 3 (40 + 80), with the hand about 265 mm from the
  * eye, instead of about 164 mm at 145 deg, where the hand fills the lower corner of the view.
  * 'open' keeps the same 110 deg hip-flexion cap (the thigh and belly meshes are the same ones).
- * R558 audit (Message 2): these are the only caps below BODY_JOINT_LIMITS, and each keeps its documented mesh reason
+ * R558 audit: these are the only caps below BODY_JOINT_LIMITS, and each keeps its documented mesh reason
  * (the 110 deg thigh lift; the seated 120 deg elbow). Hip extension follows the rig limit (-30, AAOS). With a straight
  * knee HIP_KNEE_COUPLING (applied in clampBodyJointTargets) would hold the hip at 100, below the 110 cap; the game
  * draws the knee bending with the lift instead (passiveKneeAngles), so the thigh reaches the cap.
@@ -4108,7 +4110,7 @@ export const BODY_POSTURE_LIMITS = deepFreezeRig({
 /** The posture the game uses (R558 decisions 21 and 22: limbs straight forward, sitting on an invisible flat ground;
  * it replaces decision D4, seated, and the first R558 standing star). */
 export const DEFAULT_BODY_POSTURE = 'open';
-/** Plain-language posture lines for the HUD / Esc page (R17). */
+/** Plain-language posture lines for the HUD / Esc page. */
 export const BODY_POSTURE_TEXT = Object.freeze({
   open: 'Your body is slumped back as on a sofa (none is drawn): pelvis rolled under, upper back straight and leaning back, head bowed, legs and arms stretched out, palms up. Your chest, belly, arms and legs lie in view in front of the brain.',
   seated: 'Your body sits still (no chair is drawn). Your right forearm rests forward, as if on an armrest. Look down to see your chest, lap, knees and feet. Look right and a little down to see your right arm.',
@@ -4468,7 +4470,7 @@ function boundsOf(p) {
 const bakeWeightCache = new WeakMap();
 
 /**
- * R558 (Message 32: "No muscles should arbitrarily be pointy and stick out"): the posture bake skins a muscle that spans
+ * R558 (no muscle may jut out as a stray point): the posture bake skins a muscle that spans
  * a joint the start posture bends (the hips and the right shoulder at 90 degrees, the girdle that follows the arm) with
  * two bones per vertex and inverse-square distance weights. Those weights change steeply where a vertex's distances to
  * the two bones cross (and their gradient jumps along the bones' medial lines), and at a 90 degree bend a weight step of
@@ -4557,7 +4559,7 @@ function bakeSkinWeights(rig, id, p, avail, near, useCache, indices = null) {
   const hit = byId ? byId.get(id) : null;
   if (hit && hit.p === p && hit.avail === avail.join(',') && (id !== 'FJ1485' || hit.indices === indices)) return hit;
   if (neckSkinnedMuscle(rig.meshSegment[id], id)) {
-    // R558 (Message 32): the neck muscles' continuous weights, exactly as bodySkinWeights gives them to the scene's skin.
+    // R558: the neck muscles' continuous weights, exactly as bodySkinWeights gives them to the scene's skin.
     const c = continuousSkinWeights(rig, p, avail, rig.meshSegment[id].skin || null);
     if (c) {
       const out = { p, avail: avail.join(','), ...c, tf: null, indices, ...anconeusSkinDeltas(rig, id, p, indices, avail, c) };
@@ -4606,7 +4608,7 @@ function bakeSkinWeights(rig, id, p, avail, near, useCache, indices = null) {
  * square distance), so it bends with the joint instead of sliding off as one rigid piece would. Other muscles move
  * rigidly. Hand `meshesById` of the result to the scene (setBody) instead of the source meshes, and pose with
  * poseBody(rig, targets, { baked }) so the matrices are relative to this geometry.
- * Genital anatomy is never baked (R15): only meshes the rig knows are returned, and buildBodyRig excludes genital
+ * Genital anatomy is never baked: only meshes the rig knows are returned, and buildBodyRig excludes genital
  * entries.
  * @param meshesById Map | object id -> { positions, indices, ... } (the source meshes; they are not modified)
  * @param options { posture = DEFAULT_BODY_POSTURE, keep = 'skull', nearest = 'index' }: `keep` is the segment that
@@ -4680,7 +4682,7 @@ export function bakeBodyPosture(rig, meshesById, { posture = DEFAULT_BODY_POSTUR
             }
           }
           if (eShare) elbowCreaseClamp(positions, null, v => eShare[v], elbowPlaneOf(er, eU, eF), angles.r_elbow_flex);
-          // R558 (Message 32): the bake's displacement from the rigid rest fit, smoothed (BAKE_SMOOTH), except for the
+          // R558: the bake's displacement from the rigid rest fit, smoothed (BAKE_SMOOTH), except for the
           // muscles the scene skins per vertex. The correction is kept for the lifted copy (bakeLiftedPositions).
           if (BAKE_SMOOTH.passes > 0 && !sceneSkinnedMuscle(info, id) && mesh.indices) {
             const d = new Float32Array(p.length);
@@ -4756,7 +4758,7 @@ export function bodyRootAnchor(rig, baked = null) {
 }
 
 
-/* R558 (performance, user Message 42): the body is re-posed on most frames (the head and the left arm follow the look),
+/* R558 (performance): the body is re-posed on most frames (the head and the left arm follow the look),
  * but most of its segments do not move from one pose to the next. bakedDelta is a pure function of the matrices of the
  * segments a mesh uses, so its last result is kept per mesh and returned again while every one of those matrices is
  * exactly (element for element) what it was in the previous pose; a bone's matrix is worked out once per segment instead
@@ -4820,8 +4822,8 @@ function bakedDelta(rig, baked, id, info, world, mats, mode) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Round 5 (R5-body, D15): Body Worlds layers
 //
-// The user (2026-11-08T21:54Z): "make the superficial muscles slightly detached. Gunther von Hagens style body worlds, so
-// that we can see into the deep muscles."
+// The aim (2026-11-08): the outer muscles stand a little way off the body, in the manner of Gunther von Hagens' Body
+// Worlds exhibits, so that the deep muscles under them can be seen.
 //
 // R183: anatomical qualification comes from exact-ID bounded regional source records
 // (ns-regional-layers.mjs; R175/R130/R135 pins), with scope/head/part caveats intact.
@@ -4876,11 +4878,11 @@ export const BODY_LAYER_PIECE_TEXTBOOK = Object.freeze({
 export const BODY_LAYER_RULE = Object.freeze({
   metric: 'topExposure: mean share of the muscle\'s own silhouette that is front-most, over its best quarter of 128 directions (source pose, 1 mm pixels)',
   superficialAtLeast: Object.freeze({ S: 0.3, I: 0.6, D: 0.9 }),
-  // 0.15 (3 to about 12 mm in this body), not 0.2: viewed and measured (round5/R5-body-NOTES.md), 0.2 pushed the external
+  // 0.15 (3 to about 12 mm in this body), not 0.2: viewed and measured, 0.2 pushed the external
   // obliques far enough over the lap that the first-person look-down lost belly contrast (e2e S35); 0.15 keeps it.
   offset: Object.freeze({ perCubeRootMm: 0.15, minMm: 3, maxMm: 15 }),
   peel: 'about the end nearest the first attachment; at peel 1 the far end lifts by one more offset',
-  // Viewed (round5/R5-body-NOTES.md): peel 1 fans the knee and ankle tendons out; 0.5 keeps the lift readable and tidy.
+  // Viewed: peel 1 fans the knee and ankle tendons out; 0.5 keeps the lift readable and tidy.
   peelDefault: 0.5
 });
 
@@ -4937,10 +4939,10 @@ export function bodyLayerRecord(id) {
 // ---------------------------------------------------------------------------------------------------------------------
 // R558: the Body Worlds stack with anchored ends
 //
-// The user (2026-11-11): "a Gunther Von Hagens Body Worlds radially (direction, not bone) elevated muscles stack so
-// that deep muscles are clearly visible through and under slightly floating superficial ones. That does not mean
-// transparency effects to muscles and bones." And: "make sure tendon insertions and origins are still accurate and
-// there, even if that means they are much much longer than they otherwise would be."
+// The aim (2026-11-11): a stack of muscles in the manner of Gunther von Hagens' Body Worlds exhibits. The outer
+// muscles float a little way off the body, each lifted in a radial direction (outward from an axis; the radius bone
+// is not meant), so the deep muscles show under them and between them. Muscles and bones stay opaque: nothing is
+// made see-through. Every tendon keeps its true origin and insertion, even where that draws it far longer than it is.
 //
 // The round-5 display moved every qualified outer muscle with ONE rigid matrix (3 to 15 mm and a small peel). That
 // was too small to read as a stack, and a rigid move takes both ends of the muscle off the bone. It is replaced here
@@ -4977,7 +4979,7 @@ export function bodyLayerRecord(id) {
 // (neither ligament is a mesh in the packet). An end with no bone under it (a tendon ending in an aponeurosis, or on
 // a bone this build does not have) falls back to pinning the last 6% of the muscle's length where it is.
 //
-// Round 3 adds the display FILL (the user: "The muscles should be full, filled-out and plumpy."): at full amount
+// Round 3 adds the display FILL (aim: muscles that look full, plump and well filled out): at full amount
 // EVERY muscle, lifted or not, is also drawn a little fuller, its surface moved outward along its smoothed normal by
 // at most a few millimetres per region and at most a share of the local radius (stackFillOffsets), never on the
 // anchored ends. The drawn gap between two storeys is the lift difference less the two fills, so it stays under 20 mm
@@ -4993,10 +4995,10 @@ export const BODY_STACK_RULE = Object.freeze({
   // FDS: "second of three flexor display layers"; SOLEUS: "deep to gastrocnemius, above deep posterior group";
   // ADDUCTOR_HAND: "palmar adductor layer before interossei" (the catalogue's own relative_depth words).
   intermediateRuleIds: Object.freeze(['FDS', 'SOLEUS', 'ADDUCTOR_HAND']),
-  // Every gap is at or below 20 mm ("slightly floating"). The middle level floats at half of it. Round 3: the neck is a
+  // Every gap is at or below 20 mm (a slight float). The middle level floats at half of it. Round 3: the neck is a
   // region of its own (a slim neck under a 30 mm trunk lift looked like a collar standing off it); the forearm gap is
   // smaller, because its outer muscles are slim and a large radial lift parts them into strands with bone between.
-  // Round 4 (Message 18: "anatomical realism and accuracy ... doesn't necessarily have to have a bodybuilder look"):
+  // Round 4 (aim: a realistic, anatomically accurate body, which need not look like a bodybuilder's):
   // the gaps are smaller (were trunk 30, neck 14, upper arm 20, forearm 11, hand 7, thigh 30, shank 22, foot 8). A
   // 30 mm trunk lift drew the pectorals as mounds that hid the thighs from the eye and the deltoid as a balloon; at
   // these values the outline stays close to an adult body and the storeys read through partings, not through bulk.
@@ -5015,7 +5017,7 @@ export const BODY_STACK_RULE = Object.freeze({
   // Round 4: on the left game arm, the LIFT fades out where the forearm twist skinning turns neighbouring vertices by
   // different angles and where the elbow / wrist blends shear them (see armTwistFade); the fill stays (armStackLift).
   armTwistFade: Object.freeze({ slope: 8, joint: 1 }),
-  // R558 (user Message 30: "The bone tips probably shouldn't be so spikey"): on a finger or a toe a tendon lies on its
+  // R558 (the tips of the bones are not to look spiky): on a finger or a toe a tendon lies on its
   // bones. Past the knuckles the hand and foot gaps (5 and 6 mm) floated the long finger and toe tendons that far off
   // phalanges only 8 to 10 mm thick, and each tendon then dived back down to its anchored insertion on the distal
   // phalanx: drawn tendon-white, that dive was a hooked sliver standing off every fingertip and toe tip (the claws and
@@ -5035,12 +5037,12 @@ export const BODY_STACK_RULE = Object.freeze({
   // ramp a muscle can get (searchMm at least, maxMm for a muscle with its own distShare; see anchoredStackLift).
   ramp: Object.freeze({ lengthShare: 0.1, minGaps: 1, maxMm: 70, bellyMm: 25, distShare: 0.5, searchMm: 36 }),
   direction: Object.freeze({ constantBelowDeg: 60, radialAboveDeg: 120, minRadialMm: 2 }),
-  // Round 3, the display FILL (user: "The muscles should be full, filled-out and plumpy."): every muscle, lifted or
+  // Round 3, the display FILL (aim: muscles that look full, plump and well filled out): every muscle, lifted or
   // not, is drawn slightly fuller by moving its surface outward along the smoothed surface normal (stackFillOffsets):
   // at most mm[region], and at most radiusShare x the local radius of the surface, so a thin tendon swells by a
   // fraction of its own thickness while a belly gets the full amount. 0 on the attachment ends, full after endRampMm.
   // head = muscles posed with the skull or the jaw. A display choice, never measured anatomy.
-  // Round 4 (Message 18 refines Message 9: full and natural, not inflated): the caps are about a third of round 3's
+  // Round 4 (the aim made more exact: full and natural, not inflated): the caps are about a third of round 3's
   // (trunk 3, neck 2.5, head 1.2, upper arm 3.5, forearm 3, hand 1.5, thigh 4, shank 3.5, foot 1.5). Because the
   // amount is min(cap, radiusShare x local radius), a strand or tendon thinner than cap / radiusShare (about 2 to 3 mm)
   // still gets exactly the round-3 amount, so the forearm and shin do not turn stringy again; only the broad bellies,
@@ -5068,7 +5070,7 @@ export const BODY_STACK_RULE = Object.freeze({
   axisOf: Object.freeze([
     ['FJ1418', 'Right gluteus maximus', 'r_leg'], ['FJ1418M', 'Left gluteus maximus', 'l_leg']
   ].map(([id, name, axis]) => Object.freeze({ id, name, axis, basis: 'hip muscle behind the hip joint: lifted radially from the thigh axis' }))),
-  // Round 4 (Message 18): exact-ID rows that tune one muscle's lift, display choices with the reason in basis.
+  // Round 4: exact-ID rows that tune one muscle's lift, display choices with the reason in basis.
   //   gapScale   multiplies its gap
   //   distShare  replaces ramp.distShare for it (1 = the lift grows across the whole muscle: a sheet reflected off
   //              its bed from its origin, highest at its free border)
@@ -5084,14 +5086,14 @@ export const BODY_STACK_RULE = Object.freeze({
     ...['FJ1447:Clavicular part of right pectoralis major', 'FJ1464:Sternocostal part of right pectoralis major', 'FJ1446:Abdominal part of right pectoralis major',
       'FJ1447M:Clavicular part of left pectoralis major', 'FJ1464M:Sternocostal part of left pectoralis major', 'FJ1446M:Abdominal part of left pectoralis major'
     ].map(s => s.split(':')).map(([id, name]) => Object.freeze({ id, name, gapScale: 0.25, distShare: 1,
-      // 18 November 2026 (the owner: "flat depressed chest not booby pumped out chest"): gapScale 0.8 -> 0.25. The sheet
+      // 18 November 2026 (aim: a flat, sunken chest, not one that is pushed out): gapScale 0.8 -> 0.25. The sheet
       // stood up to 12.8 mm off the muscles under it at its free border, which is half of what made the chest two
       // mounds (the other half was the muscle's own depth: flattenChest); now 4 mm, a thin parting.
       basis: 'reflected from its origin on the sternum and clavicle like a dissected sheet, but only a thin parting high (the chest is drawn flat): low near the midline, highest at the free lower outer border over serratus anterior' })),
     ...[['FJ1452', 'Right external oblique'], ['FJ1452M', 'Left external oblique']].map(([id, name]) => Object.freeze({ id, name,
       smooth: Object.freeze({ innerMm: 50, outerMm: 85, cellMm: 4, reachMm: 24, blurMm: 10 }),
       basis: 'the atlas sculpts the segments of rectus abdominis into the front of this sheet (the anterior rectus sheath); that relief is drawn shaved down to a smooth surface within about 50 to 85 mm of the midline, so the sheath does not read as a rectus abdominis ("six-pack"); when the real rectus abdominis is loaded (missing-muscles-r1) the part of the sheet in front of it is not drawn at all (openRectusSheath: the sheath opened, as in a dissection)' })),
-    // 18 November 2026 (the owner: "some muscles have become detached and are sticking out, such as around the hips"):
+    // 18 November 2026 (seen: muscles had come loose and stood out from the body, around the hips for one):
     // with the stack drawn again (shaveReliefPosed) the buttock's full 20 mm thigh gap, lifted radially from the thigh's
     // axis, drew the gluteus maximus as a shell hanging off the hip, its lower border a flap under the buttock and its
     // upper border a free edge with a dark gap under it (seen from below and from the side).
@@ -5100,8 +5102,8 @@ export const BODY_STACK_RULE = Object.freeze({
     ...[['FJ1595', 'Right sternocleidomastoid'], ['FJ1573', 'Left sternocleidomastoid']].map(([id, name]) => Object.freeze({ id, name, region: 'neck',
       basis: 'neck muscle from the mastoid to the sternum and clavicle: the neck gap along its whole length, so its lower end does not stand off as a hood' }))
   ]),
-  // R558 (Message 32: "No muscles should arbitrarily be pointy and stick out. The far right base of the neck muscles do,
-  // above the clavicles."): exact-ID rows of a muscle that the stack does not lift but that the atlas draws OVER muscles it
+  // R558 (no muscle may jut out as a stray point; the base of the neck muscles did, on the far right, above the collar
+  // bones): exact-ID rows of a muscle that the stack does not lift but that the atlas draws OVER muscles it
   // does lift. Without this the lifted muscle came out THROUGH the thin sheet lying on it (measured on the start posture:
   // the sternocleidomastoid by up to 7.3 mm over 411 vertices of the platysma, the descending trapezius by up to 14.3 mm
   // just above the clavicle), and what was left of the sheet stood off as flat, pointed scraps at the base of the neck.
@@ -5116,7 +5118,7 @@ export const BODY_STACK_RULE = Object.freeze({
   ].map(([id, name, on]) => Object.freeze({ id, name, on: Object.freeze(on),
     basis: 'the platysma is the outermost sheet of the neck: it lies on the sternocleidomastoid, on the infrahyoid strap muscles and, above the clavicle, on the anterior border of the trapezius, all of which the stack lifts' }))),
   carryRule: Object.freeze({ reachMm: 5, coverMm: -1, marginMm: 0.6, spreadMm: 3, rampPasses: 6 }),
-  // R558 (Message 32): the whole display offset of every drawn muscle (lift + fill + carry, from the baked geometry) is
+  // R558: the whole display offset of every drawn muscle (lift + fill + carry, from the baked geometry) is
   // smoothed over its welded surface by `passes` neighbour means at the end. The parts of it change from one vertex to
   // the next by rule (the per-vertex radial direction, the fill's curvature cap, a cover cap that tucks a vertex in while
   // its neighbour just outside coverMm keeps its fill), and single vertices stood out of their neighbourhood as needles
@@ -5362,15 +5364,15 @@ export function openRectusSheath(meshesById, rule = RECTUS_SHEATH_OPENING) {
 }
 
 /**
- * 20 November 2026 (the owner, Message 200: "Let's ensure that the human neck looks natural. Right now it looks like
- * there's a scarf around the neck."). The scarf was the PLATYSMA, the thin sheet that runs in the skin of the neck from
+ * 20 November 2026: the neck of the human body must look natural, and it looked as if a scarf had been wound round
+ * it. The scarf was the PLATYSMA, the thin sheet that runs in the skin of the neck from
  * the lower jaw over the collar bones onto the upper chest. In the source model it is one smooth sheet; in the game's
  * reclined start posture the neck is bent forward 40 of its 50 degrees (BODY_POSTURES.open), the chin comes down
  * toward the chest and the front of the neck is a third of its height: the sheet, carried by the jaw at its top and by
  * the chest at its foot, folds into a crumpled band along the jaw and a thicker one round the root of the neck, over
  * the sternocleidomastoids and the strap muscles, in a lighter tone than the muscles round it. Seen on both bodies and
  * from outside, at every look; with the neck straight (a check only) it is a smooth sheet again. A sheet squashed to a
- * third of its height has to fold whatever its skin weights, and a cut-out middle would be a torn sheet (Message 183).
+ * third of its height has to fold whatever its skin weights, and a cut-out middle would be a torn sheet.
  * Like an anatomical ecorche, which takes the platysma off with the skin, the bodies are now drawn WITHOUT it
  * (drawn: false): the neck shows the two sternocleidomastoids running down to the breastbone and the strap muscles
  * between them. The platysma stays in the rig, the posture bake, the skin records and the movement map (it is still
@@ -5399,8 +5401,8 @@ export function leaveOutNeckSheet(meshesById, rule = NECK_SHEET) {
 }
 
 /**
- * 18 November 2026 (the owner, three times: "without the chest pumping out but depressed down/inwards"; "I want flat
- * depressed chest not booby pumped out chest"): the chest muscles are drawn FLAT. The source model's pectoralis major
+ * 18 November 2026 (the chest must not bulge forward; it is to lie flat, pressed down and inward): the chest muscles
+ * are drawn FLAT. The source model's pectoralis major
  * is a deep, athletic muscle: over the middle of each side of the chest it stands 20 to 26 mm (at most about 40 mm)
  * off its own rib-side surface, and seen from the eyes the two sides read as two mounds with the breastbone between.
  * Here every part of pectoralis major, both sides, is thinned toward the ribs:
@@ -5427,7 +5429,7 @@ export const CHEST_FLATTEN = Object.freeze({
     ['FJ1447', 'Clavicular part of right pectoralis major'], ['FJ1464', 'Sternocostal part of right pectoralis major'], ['FJ1446', 'Abdominal part of right pectoralis major'],
     ['FJ1447M', 'Clavicular part of left pectoralis major'], ['FJ1464M', 'Sternocostal part of left pectoralis major'], ['FJ1446M', 'Abdominal part of left pectoralis major']
   ].map(([id, name]) => Object.freeze({ id, name }))),
-  // (18 November 2026, the owner: "even if that means you're a little flat-chested"; a check: from the eyes the chest
+  // (18 November 2026: a body that looks slightly flat-chested is accepted; a check: from the eyes the chest
   // was still two slabs either side of the breastbone in a groove: 0.4 -> 0.25. Measured the same way as above: the
   // sternocostal part is on average 11.5 mm deep where the source has 20.7 (0.56; at most 23 where the source has 42),
   // the clavicular part 11.1 where it has 15.0, the abdominal part 2.5 where it has 6.5. The numbers in the note above
@@ -5437,7 +5439,7 @@ export const CHEST_FLATTEN = Object.freeze({
   cellRad: 0.05, cellMm: 6, fillPasses: 3, smoothCells: 2, smoothPasses: 3,
   fade: Object.freeze({ fromMm: 120, toMm: 158 }),
   hold: Object.freeze({ fromMm: 2, toMm: 14, bones: Object.freeze([['FJ3362', true], ['FJ3290', false], ['FJ3178', false]].map(r => Object.freeze(r))) }),
-  basis: 'display choice (the owner asked for a flat, sunken chest): pectoralis major drawn at about half of the source model\'s depth, thinned toward its own rib-side surface; not measured anatomy'
+  basis: 'display choice (a flat, sunken chest): pectoralis major drawn at about half of the source model\'s depth, thinned toward its own rib-side surface; not measured anatomy'
 });
 export function flattenChest(meshesById, rule = CHEST_FLATTEN) {
   if (!(meshesById instanceof Map)) return { meshesById, report: null };
@@ -5622,10 +5624,9 @@ export function closeBellyMidline(meshesById, rule = BELLY_MIDLINE) {
 // 18 November 2026 (package BULK): a trained body, the same on your body, the mirror body and the left game arm.
 //
 /**
- * The owner, 18 November: "perhaps we should go bulkier with the muscles, especially for the limbs ... more of a
- * bodybuilder aesthetic"; "the arms and legs shouldn't look small either"; "We actually want wider wrists, wider
- * ankles, wider feet, wider hands, wider forearms, wider forelegs"; "Maybe you also need a thicker neck too";
- * "Undeveloped muscles need work, such as the abdomen". The source model (BodyParts3D) is an averagely built body.
+ * The aim, 18 November: bulkier muscles, most of all on the limbs, toward a bodybuilder's build; arms and legs that
+ * do not look small; wider wrists, ankles, feet, hands, forearms and lower legs; a thicker neck; and more relief on
+ * the muscles that read as undeveloped, the abdomen first. The source model (BodyParts3D) is an averagely built body.
  * BODY_BULK is a PROPORTION CHANGE of that model, done once on the rest meshes before the rig (so your body, the mirror
  * body, picking, the skin weights, the bake and the layer lift all get the same shape), as a few smooth spatial rules
  * rather than muscle-by-muscle patches:
@@ -5646,7 +5647,7 @@ export function closeBellyMidline(meshesById, rule = BELLY_MIDLINE) {
  *        tuberosities keep their place) to `widen` by `widenTo` and goes on to `wrist`
  *        at the wrist / ankle. The hand is scaled in its own width (`width`) and thickness (`thick`, faded out over
  *        the fingers, which get their bulk from the digit pads of DIGIT_PADS); the foot in its width (about the line
- *        from the ankle to the toes) and a little in its thickness (about its own mid-height). The two sides of a
+ *        from ankle to toes) and a little in its thickness (about its own mid-height). The two sides of a
  *        joint get the same factor there, so wrist, ankle and the joints of the hand and foot stay closed; the rig's
  *        joint centres are found afterwards from the widened bones.
  *  2. NECK: the muscles that span the neck move away from the cervical spine (axis from the cervicothoracic to the
@@ -5656,7 +5657,7 @@ export function closeBellyMidline(meshesById, rule = BELLY_MIDLINE) {
  *     three parts (the shoulder cap), the descending trapezius (the slope from the ear to the shoulder), and rectus
  *     abdominis, which also gets its tendinous intersections and segments (ABDOMEN_RELIEF).
  *  The chest is left as flattenChest made it. Display choice that departs from the source model on purpose, to be told
- *  to the player honestly (factors in the report and in DESIGN notes); not a measured physique. Returns
+ *  to the player honestly (factors in the report and in DESIGN-DECISIONS.md); not a measured physique. Returns
  *  { meshesById (a new Map; changed meshes get new position arrays), report }.
  */
 export const BODY_BULK = Object.freeze({
@@ -5674,7 +5675,7 @@ export const BODY_BULK = Object.freeze({
     foot: Object.freeze({ width: 1.16, thick: 1.06, ankleBlendMm: Object.freeze([-25, 15]) })
   }),
   neck: Object.freeze({ bulk: 0.3, reachMm: Object.freeze([62, 92]), along: Object.freeze([-0.4, -0.05, 0.85, 1.15]), lobes: Object.freeze([Object.freeze([90, 0.25, 60]), Object.freeze([180, 0.2, 70])]), front: 0.65 }),
-  basis: 'display choice (the owner asked for a bodybuilder build, wider forearms, wrists, hands, shins, ankles and feet, a thicker neck): a proportion change of the source model by smooth rules, not a measured physique'
+  basis: 'display choice (a bodybuilder build, wider forearms, wrists, hands, shins, ankles and feet, a thicker neck): a proportion change of the source model by smooth rules, not a measured physique'
 });
 const BULK_ARM_SEGS = /^(r|l)_(upperarm|armwrap|forearm|radius|hand|thumb_(mc|pp|dp)|(index|middle|ring|little)_(pp|mp|dp))$/;
 const BULK_LEG_SEGS = /^(r|l)_(thigh|patella|quad\d|shank|foot|toes|hallux)$/;
@@ -5991,7 +5992,7 @@ export function thickenMuscle(p, idx, row, side, rule = MUSCLE_THICKEN) {
 }
 
 /**
- * ABDOMEN_RELIEF (BODY_BULK 3, the owner: "Undeveloped muscles need work, such as the abdomen"): rectus abdominis
+ * ABDOMEN_RELIEF (BODY_BULK 3: the abdomen is one of the muscles that looked undeveloped): rectus abdominis
  * thicker, in its segments. The packet's rectus abdominis already carries its tendinous intersections (shallower bands
  * across it) and a midline groove; they read weakly because the muscle is thin. Here its thickness above its own deep
  * surface (an elliptical tube round the trunk, CHEST_FLATTEN.axis, cells cellRad x cellMm) is multiplied by
@@ -6077,8 +6078,8 @@ export function abdomenRelief(p, side, cuts, rule = ABDOMEN_RELIEF) {
 }
 
 /**
- * DIGIT_PADS (18 November 2026, the owner: "fingers and toes should never be spiky like knives, but potentially even
- * chunky"; 11 November: "No muscles should arbitrarily be pointy and stick out"). On this skinless body a finger or toe
+ * DIGIT_PADS (18 November 2026: a finger or a toe must never look like a blade, and it may even be thick;
+ * 11 November: no muscle may end in a point or jut out without a reason). On this skinless body a finger or toe
  * is bare bone with thin tendon strips; from the eyes the hands and feet read as claws. Each phalanx gets a rounded
  * SLEEVE of soft tissue (in a body: the fibrous flexor sheath and its pulleys, the fat pads of the palm side, the pulp of
  * the tip; drawn in the white tendon tone): a closed tube round the bone's own long axis (its principal axis), its
@@ -6091,8 +6092,8 @@ export function abdomenRelief(p, side, cuts, rule = ABDOMEN_RELIEF) {
  * bones: [{ id, name, segment, positions }]; distal: unit direction toward the tips; palmar: unit palm / sole direction.
  */
 export const DIGIT_PADS = Object.freeze({
-  // 19 November 2026 (the owner: "for the fingertips, make sure the fingertips are still bony, so they actually should
-  // be skinnier when they're away from the finger joints and chunkier towards the joints, and including the tip"):
+  // 19 November 2026 (the fingertips stay bony: a finger is thinner between its joints
+  // and thicker at the joints and at the tip):
   // on: false = no sleeves are made; the finger and toe BONES show, with their own shape (a thin shaft between a thick
   // base and head, and the tuft at the tip). The sleeves of 18 November made every digit one even sausage.
   on: false,
@@ -6194,7 +6195,7 @@ export function bulkBody(entries, meshesById, rule = BODY_BULK, shape = BODY_SHA
   if (!(meshesById instanceof Map)) return { meshesById, report: null };
   const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
   const list = entryList(entries), groups = new Map();
-  const flatChest = new Set(CHEST_FLATTEN.rows.map(r => r.id)); // the chest stays as flattenChest made it (the owner: flat)
+  const flatChest = new Set(CHEST_FLATTEN.rows.map(r => r.id)); // the chest stays as flattenChest made it (flat)
   for (const e of list) {
     if (flatChest.has(e.id)) continue;
     const g = bulkMembership(e);
@@ -6458,9 +6459,9 @@ export function shapeBody(entries, meshesById, rule = BODY_SHAPE) {
 }
 /** 'right index finger pad' from 'distal phalanx of right index finger' (the digit pads' plain names). */
 /**
- * MUSCLE_SWELL (18 November 2026, the owner: "and ensure naturalistic stacking deformation during muscle contraction";
- * 11 November: the Body Worlds stack "so that deep muscles are clearly visible through and under slightly floating
- * superficial ones"). A muscle that contracts shortens and its belly swells; what lies over it is lifted. The data for
+ * MUSCLE_SWELL (18 November 2026: the stack has to deform in a natural way while a muscle contracts; 11 November:
+ * the Body Worlds stack, where the superficial muscles float a little and the deep ones show clearly through and
+ * beneath them). A muscle that contracts shortens and its belly swells; what lies over it is lifted. The data for
  * that, baked once per muscle (pure; the scene adds the displacement after its per-vertex skinning, along each vertex's
  * posed normal, and the game drives the amounts):
  *  - own[v] (mm at full swell): k x belly x thickness on the muscle's OUTER surface (its normal points away from the
@@ -6648,7 +6649,7 @@ export function digitPadName(boneName) {
   const m = /phalanx of (right|left) (.+)$/.exec(String(boneName || '').toLowerCase());
   return m ? `${m[1]} ${m[2]} pad` : 'digit pad';
 }
-/** The factors in plain numbers (for the report, the notes and the lead). */
+/** The factors in plain numbers (for the report of bulkBody and bulkArmAssets). */
 export function bulkFactors(rule = BODY_BULK) {
   const r2 = x => Math.round(x * 100) / 100;
   return {
@@ -6737,7 +6738,7 @@ export function bulkArmAssets(armMap, roleOf, rule = BODY_BULK, shape = BODY_SHA
 
 /** R558 (builder AN): the plain sided name of a missing-muscles packet id ('right gracilis', 'left latissimus dorsi'),
  * only when the producer catalogue does not know the id (as bodyStackClass), else null. The renderer gives it to
- * ns-colors muscleToneKey as the source name, so both sides of a packet muscle share one tone (Message 15), including
+ * ns-colors muscleToneKey as the source name, so both sides of a packet muscle share one tone, including
  * the right levator scapulae, whose left twin (FJ1532M) is a catalogue muscle of the left shoulder girdle. */
 export function bodyPacketMuscleName(id) {
   if (typeof id !== 'string' || regionalLayerQualification(id).id !== null) return null;
@@ -7017,7 +7018,7 @@ function stackMeshAnchors(p, bone, midline, capMm, hold = null) {
   return { n, lengthMm: L, anchor, d, anchored: count, clean, reach: [lo / BINS, 1 - hi / BINS], heldShare: hold ? hold.lengthShare : 0, capMm };
 }
 
-/** R558 (Message 30): rig segments that carry finger, thumb and toe PHALANGES (body rig and left-arm rig names; the
+/** R558: rig segments that carry finger, thumb and toe PHALANGES (body rig and left-arm rig names; the
  * metacarpals and metatarsals ride the hand / thumb_mc / foot segments and are not digits). */
 export const STACK_DIGIT_SEGMENT = /^(?:[lr]_)?(?:thumb_pp|thumb_dp|index_|middle_|ring_|little_|toes$|hallux$)/;
 /** The lift factor on the digits (BODY_STACK_RULE.digits) as a function (x, y, z) -> 0..1, or null without digit
@@ -7108,7 +7109,7 @@ function stackChainGap(chain, t) {
  */
 function anchoredStackLift(muscles, bones, chainFor, digitBones = null) {
   const R = BODY_STACK_RULE, capMm = Math.max(R.ramp.maxMm, R.ramp.minGaps * Math.max(...Object.values(R.gapMm)));
-  const digitAt = stackDigitFade(digitBones); // R558 (Message 30): BODY_STACK_RULE.digits
+  const digitAt = stackDigitFade(digitBones); // R558: BODY_STACK_RULE.digits
   const bone = bones && typeof bones.near === 'function' ? bones : stackBoneIndex(bones, R.anchor.boneMm, R.anchor.boneSampleMm);
   const groups = new Map(), byId = Object.create(null), units = Object.create(null), unavailable = [], lifted = new Map(), anchorDist = new Map();
   for (const m of muscles) {
@@ -7205,7 +7206,7 @@ function anchoredStackLift(muscles, bones, chainFor, digitBones = null) {
           }
         }
         if (inward) { const q = legKeep(dx, dy, dz); dx = q[0]; dy = q[1]; dz = q[2]; }
-        const lift = gap[v] * w * (digitAt ? digitAt(x, y, z) : 1); // R558 (Message 30): none on a finger or toe
+        const lift = gap[v] * w * (digitAt ? digitAt(x, y, z) : 1); // R558: none on a finger or toe
         out[i] = x + lift * dx; out[i + 1] = y + lift * dy; out[i + 2] = z + lift * dz;
         const moved = inward ? lift * Math.hypot(dx, dy, dz) : lift;   // a leg's inward part may have shortened it
         if (moved > maxLift) maxLift = moved;
@@ -7226,8 +7227,8 @@ function anchoredStackLift(muscles, bones, chainFor, digitBones = null) {
 }
 
 /**
- * The display FILL of one muscle mesh (BODY_STACK_RULE.fill; the user: "The muscles should be full, filled-out and
- * plumpy."): an outward offset per vertex along the smoothed surface normal,
+ * The display FILL of one muscle mesh (BODY_STACK_RULE.fill; the aim: rounded, well-filled, plump muscles): an
+ * outward offset per vertex along the smoothed surface normal,
  *   offset(v) = weight(v) x min(mm(v), radiusShare x r(v)) x normal(v),
  * where r(v) = 1 / (2 |H(v)|) is the local radius of the surface from its mean curvature H (a tube of radius r has
  * H = 1/(2r), a flat sheet H = 0). So a thin tendon or the rounded rim of a sheet swells by a fraction of its own
@@ -7444,7 +7445,7 @@ function stackCoverCaps(list) {
 }
 
 /**
- * R558 (Message 32): the CARRY of one muscle A on the muscles under it (BODY_STACK_RULE.carry / carryRule). Pairs are
+ * R558: the CARRY of one muscle A on the muscles under it (BODY_STACK_RULE.carry / carryRule). Pairs are
  * found in the SOURCE frame (the atlas): a vertex of A whose nearest base vertex lies within reachMm and on whose outer
  * side it lies (signed distance along the base's outward normal above coverMm) is a covering vertex. In the DRAWN frame
  * (lift and fill done) it must lie at least marginMm outside that base vertex's drawn tangent plane; the shortfall is its
@@ -7631,8 +7632,8 @@ function stackShaveRelief(p, weight, { cellMm = 4, reachMm = 24, blurMm = 10 } =
 }
 
 /**
- * 18 November 2026 (the owner: "some muscles have become detached and are sticking out, such as around the hips. This
- * needs to be fixed for all muscles"). stackShaveRelief reads "how far forward" as -y, which holds in the SOURCE frame
+ * 18 November 2026 (muscles had come loose and stood off the body, those round the hips among them; the fix has to
+ * cover every muscle). stackShaveRelief reads "how far forward" as -y, which holds in the SOURCE frame
  * (the atlas body stands upright) and held in the drawn frame while the start posture sat upright. Since the reclined
  * start posture (trunk 68, later 80 degrees, the pelvis rolled under 55) it read the lying belly as a relief of tens of
  * millimetres and pushed the lower front of the external oblique, over the hip, up to 97 mm along -y. The scene refuses
@@ -7855,7 +7856,7 @@ export function bodyWorldsLayers(rig, baked = null, { meshesById = null, extraBo
       filled.push(f.id);
       byId[f.id].fillMm = Math.round(maxMm * 10) / 10;
     }
-    // R558 (Message 32): the carry (BODY_STACK_RULE.carry): a sheet the atlas draws over lifted muscles rides on them,
+    // R558: the carry (BODY_STACK_RULE.carry): a sheet the atlas draws over lifted muscles rides on them,
     // after every lift and fill is known, so a lifted muscle never comes out through it.
     for (const f of fillList) {
       const row = stackRuleRow(BODY_STACK_RULE.carry, f.id), drawnA = positions.get(f.id), srcA = positionsOf(getMesh(f.id));
@@ -7872,7 +7873,7 @@ export function bodyWorldsLayers(rig, baked = null, { meshesById = null, extraBo
       byId[f.id].carryMm = Math.round(maxMm * 10) / 10;
       byId[f.id].carriedVertices = vertices;
     }
-    // R558 (Message 32): the display offset smoothed over each muscle's surface (BODY_STACK_RULE.displaySmooth).
+    // R558: the display offset smoothed over each muscle's surface (BODY_STACK_RULE.displaySmooth).
     if (BODY_STACK_RULE.displaySmooth.passes > 0) for (const f of fillList) {
       const drawn = positions.get(f.id), bakedMesh = baked ? baked.meshesById.get(f.id) : getMesh(f.id), src = positionsOf(getMesh(f.id));
       const base = bakedMesh && bakedMesh.positions, ix = (bakedMesh && bakedMesh.indices) || (getMesh(f.id) && getMesh(f.id).indices);
@@ -7978,7 +7979,7 @@ export function armStackLift(muscles, bones, pivots) {
   const P = k => (pivots && Array.isArray(pivots[k]) ? pivots[k] : null);
   const chain = stackChain('l_arm', [P('shoulder'), P('elbow'), P('wrist'), P('middle_mcp')], ['upperarm', 'forearm', 'hand'], { limb: true });
   const A = BODY_STACK_RULE.anchor, bone = stackBoneIndex([...(bones || [])].filter(b => positionsOf(b)), A.boneMm, A.boneSampleMm);
-  // R558 (Message 30): no lift on the fingers and the thumb (BODY_STACK_RULE.digits), from the arm rig's digit bones.
+  // R558: no lift on the fingers and the thumb (BODY_STACK_RULE.digits), from the arm rig's digit bones.
   const digitBones = [...(bones || [])].filter(b => positionsOf(b) && typeof b.segment === 'string' && STACK_DIGIT_SEGMENT.test(b.segment));
   const lift = anchoredStackLift(muscles || [], bone, () => chain, digitBones.length ? digitBones : null);
   // Round 3: every arm muscle also gets the display fill (stackFillOffsets), on top of its lift when it has one.
@@ -8154,13 +8155,13 @@ export function syncBodyInstance(target, source) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Round 5 (R5-body, D20): optional extra body packets (the face and chewing muscles)
 //
-// BodyParts3D 4.0 has no facial-expression or chewing muscles. The user chose (2026-11-09) to download only those meshes
+// BodyParts3D 4.0 has no facial-expression or chewing muscles. The choice (2026-11-09) was to download only those meshes
 // from an openly licensed atlas (R5-face: packet face-muscles-r1, share-alike meshes; the game code stays CC0). This
 // module loads such a packet generically (manifest URL, packet base, expected manifest sha256, a sha256 per file) and
 // adds its muscles to the rig. They are posed with the skull (rig_hint 'skull'), and the jaw muscles (rig_hint
 // ['skull', 'mandible']) follow the mandible during jaw actions through the same two-nearest-bone weights and rigid fit
 // as every other muscle. Nothing of the base packet changes: bones (and so every joint) come from the base packet.
-// The exact manifest entry format is in round5/R5-body-NOTES.md ("Face packet format").
+// The exact manifest entry format is what validateExtraBodyManifest below checks.
 
 /** The face packet the game looks for (relative URLs; expectedManifestSha256 is pinned once R5-face delivers it). */
 export const FACE_MUSCLE_PACKET = Object.freeze({
@@ -8180,7 +8181,7 @@ const EXTRA_MAX_BYTES = 16 * 1024 * 1024;
  * Validate an extra packet manifest. Refuses (throws ns:body_packet) a manifest that is not an object with assets, a
  * packet id mismatch, an id clash with baseIds, a path outside meshes/<id>.obj, a missing sha256/bytes, a kind other
  * than muscle or bone, a rig_hint outside EXTRA_PACKET_HINTS, a laterality that disagrees with the centroid side, and
- * any genital anatomy (R15). Returns { packet, entries: frozen snapshots in manifest order (source_packet set) }.
+ * any genital anatomy. Returns { packet, entries: frozen snapshots in manifest order (source_packet set) }.
  */
 export function validateExtraBodyManifest(manifest, { packet = null, baseIds = [] } = {}) {
   const bad = msg => { throw new Error(`ns:body_packet: ${msg}`); };
@@ -8210,7 +8211,7 @@ export function validateExtraBodyManifest(manifest, { packet = null, baseIds = [
     const cx = vec(a.centroid) ? a.centroid[0] : (a.bounds_min[0] + a.bounds_max[0]) / 2;
     if (a.laterality === 'left' && !(cx > 0)) bad(`${id}: a left-sided entry needs centroid x > 0 (subject left is +x)`);
     if (a.laterality === 'right' && !(cx < 0)) bad(`${id}: a right-sided entry needs centroid x < 0 (subject right is -x)`);
-    if (genitalAnatomyTerms(a).length) bad(`${id}: genital anatomy is never loaded (R15)`);
+    if (genitalAnatomyTerms(a).length) bad(`${id}: genital anatomy is never loaded`);
     const name = typeof a.name === 'string' && a.name ? a.name : typeof a.embedded_source_name === 'string' ? a.embedded_source_name : '';
     if (!name) bad(`${id}: name (plain anatomical name with its side, e.g. "left zygomaticus major") is required`);
     out.push(Object.freeze({ ...a, sha256: a.sha256.toLowerCase(), source_packet: pid, rig_hint: Array.isArray(hint) ? Object.freeze([...hint]) : hint, name }));
@@ -8279,7 +8280,7 @@ export function mergeBodyPackets(base, ...extras) {
       const id = e && (e.element_id || e.id);
       if (!id) throw new Error(`ns:body_packet: ${label} has an entry without element_id`);
       if (seen.has(id)) throw new Error(`ns:body_packet: ${id} appears twice`);
-      if (genitalAnatomyTerms(e).length) throw new Error(`ns:body_packet: ${id} is genital anatomy (R15)`);
+      if (genitalAnatomyTerms(e).length) throw new Error(`ns:body_packet: ${id} is genital anatomy`);
       seen.add(id);
       entries.push(e);
       const m = get(id);
@@ -8292,7 +8293,7 @@ export function mergeBodyPackets(base, ...extras) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// No genital anatomy (R15: "no genitalia. Obviously.")
+// No genital anatomy (R15: none is ever loaded, rigged, posed or drawn)
 //
 // The packets hold no genital meshes (checked by tests/unit/R3-body-genital.test.mjs over both manifests and every OBJ
 // header). This deny-list is defence in depth: buildBodyRig refuses such entries (so bakeBodyPosture never returns
@@ -8344,7 +8345,7 @@ export function genitalAnatomyTerms(entryOrName) {
   return [...new Set(entryNames(entryOrName).flatMap(genitalTermsIn))];
 }
 
-/** Split manifest entries into the ones to keep and the genital ones to drop (R15). Accepts an array or a manifest. */
+/** Split manifest entries into the ones to keep and the genital ones to drop. Accepts an array or a manifest. */
 export function excludeGenitalAnatomy(entries) {
   const raw = Array.isArray(entries) ? entries : entries && Array.isArray(entries.assets) ? entries.assets : [];
   const kept = [], excluded = [];
@@ -8357,7 +8358,7 @@ export function excludeGenitalAnatomy(entries) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// R558 (user Message 20, builder FA): scalp muscles drawn ON the completed skull
+// R558 (builder FA): scalp muscles drawn ON the completed skull
 
 /**
  * Display choices for conformMusclesToBones. The Z-Anatomy face packet was fitted to the BodyParts3D frontal, temporal and

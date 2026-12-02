@@ -1,6 +1,6 @@
-/** The curved back of 18 November 2026 (user: "the shoulders rolled forward and the back convexly curved"; "see all of
- * the front of the torso at once without the chest pumping out but depressed down/inwards"; "Almost full
- * kyphosis/flexion of the spine"): the trunk bends at every vertebra, the rib cage is a fitted linkage, the shoulder
+/** The curved back of 18 November 2026 (shoulders rolled forward and a convex back; the whole front of the trunk in
+ * view at once, the chest sunk down and in rather than pushed out; the spine flexed nearly to full
+ * kyphosis): the trunk bends at every vertebra, the rib cage is a fitted linkage, the shoulder
  * girdles roll forward with a bent back. These cases load the game's own body from disk (tools/load-body.mjs) and
  * check the rig's arithmetic: that the shares add up, that every frame stays a rotation, that the bones the linkage
  * joins stay together in the start posture, and that the look's bend has the room the reclined posture leaves it.
@@ -169,7 +169,7 @@ test('a rounded back carries the head forward without changing where it points',
   assert.equal(body.headForwardDeg(0), 0);
   assert.equal(body.headForwardDeg(-25), 0);
   const hfNow = body.headForwardDeg(rest.trunk_flex, body.HEAD_FORWARD, rest.pelvic_tilt || 0); // (later: the pelvis roll counts too)
-  // (18 November 2026, late: the owner found the neck "like a giraffe neck": the start posture now carries the head
+  // (18 November 2026, late: the neck looked as long as a giraffe's: the start posture now carries the head
   // only a few degrees forward, was 8 or more)
   assert.ok(hfNow >= 2 && hfNow <= 6);
   const rotOf = S => { const T = S.thorax, K = S.skull, o = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) o.push(T[4 * r] * K[4 * c] + T[4 * r + 1] * K[4 * c + 1] + T[4 * r + 2] * K[4 * c + 2]); return o; };

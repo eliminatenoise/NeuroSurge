@@ -1,6 +1,6 @@
 /** Holding, letting go and the arrows (22 November 2026, browser hunt of update 64, H5 to H9; DESIGN-DECISIONS 196).
- * The owner's rules these cases pin: only what the player switches on lights up, and a part going back shows no light
- * (Message 206); performance first, nothing that makes the game stutter; an item that did not move keeps its arrows. */
+ * The design rules these cases pin: only what the player switches on lights up, and a part going back shows no light;
+ * performance first, nothing that makes the game stutter; an item that did not move keeps its arrows. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

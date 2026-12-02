@@ -1,7 +1,7 @@
 /** The two halves of the brain drawn apart (19 November 2026).
  *
- * The owner: "let's center the motor strip on either side of the head of the mirror body. So maybe we'll keep a bigger
- * gap between the hemispheres. So it looks like almost hair coming out of either side of the mirror body's head."
+ * The design aim: the motor strip stands centred to the left and right of the mirror body's head, so the gap between
+ * the hemispheres is made wider. The strip then reads almost like hair that grows from both sides of that head.
  *
  * WHAT THIS IS. A display choice with no anatomical meaning. Every mesh of a cerebral half is moved `eachMm` straight
  * away from the midline (the left half toward +x, the right half toward -x; BodyParts3D atlas millimetres), so the gap

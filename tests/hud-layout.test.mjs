@@ -1,6 +1,6 @@
 /** 20 November 2026 (package HUD, browser hunt H2-3 to H2-8): labels, tips and cards that covered each other.
  * Pure software checks on supplied values and on the style sheets' text; no browser. The pictures that show the
- * layouts themselves are made with the browser harness (the scenario list is in the package notes). */
+ * layouts themselves are made with the browser harness. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -117,7 +117,7 @@ test('a required label takes a place on the picture rather than vanish beside a 
   assert.equal(r2.shown, false);
 });
 
-// 27 November 2026 (READMOVE; a check of the label fix of 25 November: the labels were laid out afresh after every pose
+// 27 November 2026 (section 219; a check of the label fix of 25 November: the labels were laid out afresh after every pose
 // change, so the "Face and neck" pair jumped 13 px at the hold of movements whose hand was nowhere near it and back after
 // the return). labelsKeptStill: a label moves after a pose change only when a body now covers it, or when it had been
 // pushed aside and its own place is free again.

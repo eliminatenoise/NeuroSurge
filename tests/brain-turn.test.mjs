@@ -1,13 +1,13 @@
 /** The brain turned half a turn, and the two eyeballs with their nerves at its front (19 November 2026).
  *
- * The owner: "invert the brain altogether so that the motor strip changed direction. But to make clear the direction of
- * the body, let's also include eyeballs with nerves connected to the brain."; "turning it 180 degrees, such that the U
- * becomes an inverted U, almost an N. Lowercase n, that is."; "the eyeballs will be at the bottom."
+ * The brain is turned upside down so that the motor strip runs the other way, and eyeballs with nerves joined to the
+ * brain show which way the body faces. The turn is 180 degrees: the U shape becomes an upside-down U, close to a
+ * lowercase n, with the eyeballs at the bottom.
  *
  * Pure numbers and rules: the drawn axes of the turned brain (ns-brain BRAIN_VIEW.spinDeg, frameBrain,
  * brainViewTransform), the two fit rules added for the new start picture (motorCeilNdc, motorKeepPoints), the words that
  * name a side, and the eyeball / nerve meshes (ns-brain-eyes) against the atlas's own brain and eye meshes in the
- * source packets. No browser, no pixels (the pictures are in the package notes). Nothing here is biological evidence:
+ * source packets. No browser, no pixels (the pictures are not part of these tests). Nothing here is biological evidence:
  * the eyeballs are an illustration of the brain's facing and say so.
  * Run: node --test tests/brain-turn.test.mjs
  */
@@ -153,8 +153,8 @@ test('the start framing: the top of the n ends against its ceiling and its lower
 });
 
 test('the ceiling puts the middle of the leg areas at the height of the mirror body\'s head, whatever decides the strip\'s size', () => {
-  // The owner: "let's center the motor strip on either side of the head of the mirror body ... almost hair coming out
-  // of either side of the mirror body's head." The head's height is a fixed angle above the brain's own direction
+  // The motor strip is centred on the two sides of the mirror body's head, rising from them almost like hair. The
+  // head's height is a fixed angle above the brain's own direction
   // (the mirror body is the literal reflection and the look is the launcher's; neither moves for this).
   const R = BRAIN_START, tanHalf = Math.tan(27 * Math.PI / 180), head = Math.tan(R.headUpDeg * Math.PI / 180) / tanHalf;
   assert.ok(R.headUpDeg > 5 && R.headUpDeg < 15 && R.legShare > 0.1 && R.legShare < 0.2);
@@ -402,7 +402,7 @@ test('the meshes are sound and light: closed tubes, outward, under five thousand
     assert.ok(inward <= 8, `${inward} triangles face inward`);
     total += m.triangles;
   }
-  // "a few thousand triangles more at most": the nerves were 1 160 triangles as plain tubes
+  // a budget of at most a few thousand more triangles for the nerves: as plain tubes they were 1 160 triangles
   const nerves = NE.buildNerves().triangles;
   assert.ok(nerves > 2000 && nerves < 3400, `${nerves} triangles in the nerves`);
   assert.ok(total < 5000, `${total} triangles`);
@@ -413,7 +413,7 @@ test('they are named, and nothing more: no motor area, no words about what they 
   assert.deepEqual([...E.parts], ['eyeball', 'nerve']);
   assert.equal(NT.BRAIN_PARTS.eyeball, 'Eyeball');
   assert.equal(NT.BRAIN_PARTS.nerve, 'Optic nerve');
-  // 20 November 2026 (the owner: "Through the gap, you should be able to peak into the brain's inner structures"): the
+  // 20 November 2026 (the gap lets the player look into the inner structures of the brain): the
   // same list also names the inner parts seen through the opening between the halves (ns-brain-gap), and nothing more:
   // bare names, two or three words, no words about what they do.
   assert.deepEqual(Object.keys(NT.BRAIN_PARTS).slice(0, 2), ['eyeball', 'nerve']);

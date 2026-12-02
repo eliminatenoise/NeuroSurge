@@ -1,11 +1,11 @@
-// 25 November 2026 (READMOVE, fault 3; a browser hunt of Body update 78, finding 5; every brain area's movement must be
-// clearly visible), in Chromium at 1600x900, the eye view at the start.
+// 25 November 2026 (section 219, point 3; a browser hunt of Body update 78, finding 5; the rule: every area of the brain
+// shows a clear movement), in Chromium at 1600x900, the eye view at the start.
 // "Straighten left knee" and "Straighten right knee" moved the foot 5 px and "Straighten right elbow" the hand 8 px: the
-// soft bend (ns-body EXTENSION_SOFT_BEND) drew the knee's 6 degrees of straightening as 1.7 and the elbow's 8 as 2.4.
-// While such a movement drives the joint to full extension half the soft bend now fades with it (ns-body
-// softBendRelease, drawn in ns-app), so the joint is still drawn slightly bent at the movement's end (a straightened
-// knee or elbow is never drawn fully straight). Checked for the three, normal and reduced motion, from the game's own
-// drawn joints and bones (inspect({ bonePx })), projected with the game's own view-projection:
+// soft bend (ns-body EXTENSION_SOFT_BEND) drew the knee's 6 degrees of straightening as 1.7 and the elbow's 8
+// as 2.4. While such a movement drives the joint to full extension half the soft bend now fades with it (ns-body
+// softBendRelease, drawn in ns-app), so the joint is still drawn slightly bent at the movement's end (an extended limb
+// is never drawn quite straight). Checked for the three, normal and reduced motion, from the game's own drawn joints
+// and bones (inspect({ bonePx })), projected with the game's own view-projection:
 //   - at rest the joint is drawn with its soft bend (the knee at 11.7, the elbow at 14.4);
 //   - its own movement starts, and the drawn joint first goes toward straight and is never drawn more bent than at rest;
 //   - at the movement's end it is drawn within 0.5 degrees of half its soft bend (the knee 5, the elbow 6), never

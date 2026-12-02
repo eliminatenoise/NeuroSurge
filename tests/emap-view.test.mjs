@@ -1,6 +1,6 @@
 /** The electrical map's view, built with three.js in Node (22 November 2026, DESIGN-DECISIONS section 192; after an
  * independent check): its meshes, the motor areas drawn again in their own colour, a throw inside the frame step that
- * switches the map off and hides every mesh instead of leaving the dark ground; and the owner's rule that no point
+ * switches the map off and hides every mesh instead of leaving the dark ground; and the rule that no point
  * brightens and darkens more than about three times a second, on the sum of a lit route's two lanes and the traffic,
  * and where the cord's two strands lie in one pixel. */
 import test from 'node:test';
@@ -146,7 +146,7 @@ function litSum(model, areaIds, points, seconds) {
   return out;
 }
 
-test('the owner\'s rule on a lit route: the command\'s lane, the report\'s lane and the traffic together brighten and darken a point at most three times a second, along a nerve and at every level of the cord where its two strands lie in one pixel, for pairs of areas on both sides', () => {
+test('the flicker rule on a lit route: the command\'s lane, the report\'s lane and the traffic together brighten and darken a point at most three times a second, along a nerve and at every level of the cord where its two strands lie in one pixel, for pairs of areas on both sides', () => {
   const model = buildEmap(INPUTS);
   // a nerve of the right leg while the left half's knee area is held: both lanes lit, steady after the front has passed
   const knee = 'lh_knee', rec = model.areas[model.areaIndex.get(knee)];

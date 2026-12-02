@@ -206,7 +206,7 @@ html, body {
      own colour, explained by the family chips. The renderer writes the same stops inline. */
   background: linear-gradient(to right, #242227, #363437, #8c8a88, #a7a5a2, #bdbab7, #d0cdca, #e1deda, #f1ede9, #fffcf7);
 }
-/* R558 (user Message 2): one chip per area colour family (blues left arm, oranges right arm, purples left leg, yellows
+/* R558: one chip per area colour family (blues left arm, oranges right arm, purples left leg, yellows
    right leg, greens belly and back, pinks face and neck, grey moves nothing). The chip background (the family's shades)
    is written inline from ns-colors areaFamilySwatchCss. Kept visible in body views too: the muscles glow in these
    colours. */
@@ -226,7 +226,7 @@ html, body {
 }
 @media (min-aspect-ratio: 1/1) {
   .ns-hud .ns-panel-legend { width: min(var(--ns-info-col-px), var(--ns-info-col-vw)); }
-  /* R558: fits the free bottom-left corner under the motor areas. R558 (user Message 31, symmetry): exactly as wide as
+  /* R558: fits the free bottom-left corner under the motor areas. R558 (symmetry): exactly as wide as
      the information card in the bottom-right corner (.ns-infopanel, INFO_PANEL.colPx / cornerVw), so the two corner
      cards mirror each other (same width, same 12 px side and bottom margins); was min(280px, 17.5vw). */
   .ns-hud .ns-panel-info { width: min(var(--ns-info-col-px), var(--ns-info-corner-vw)); }
@@ -443,7 +443,7 @@ html, body {
 .ns-crosshair-v { top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; }
 .ns-crosshair-active .ns-crosshair-h,
 .ns-crosshair-active .ns-crosshair-v { background: var(--ns-accent); }
-/* R558 (Message 48): the grip ring. It closes round the crosshair while Space grips: white on nothing, the accent
+/* R558: the grip ring. It closes round the crosshair while Space grips: white on nothing, the accent
    colour while something is held (ns-scene-three crosshairHold). */
 .ns-crosshair::before {
   content: "";
@@ -537,15 +537,15 @@ html, body {
   text-align: center;
   white-space: nowrap;
   /* R4-access proposal (wired by R4-integrator): a warm neutral that matches the warm-grey other areas (KEY_COLORS). */
-  /* R558 ("brain labels should be a little more transparent"): one step lower fill and edge (was 0.62 / 0.32); the
+  /* R558 (slightly more transparent brain labels): one step lower fill and edge (was 0.62 / 0.32); the
      words keep full strength and their dark shadow so they stay readable over the glass. */
   color: #e2ddd4;
   background: rgba(8, 10, 18, 0.46);
   border: 1px solid rgba(212, 204, 188, 0.26);
   text-shadow: 0 1px 2px #05070b;
 }
-/* Polish: the arm labels are the strong labels (cyan pill, matching the cyan left-arm territory outline). R558 ("match
-   on both sides"): the right-arm label on the other half wears the same pill, and the pill is one step more see-through
+/* Polish: the arm labels are the strong labels (cyan pill, matching the cyan left-arm territory outline). R558 (alike on
+   both halves): the right-arm label on the other half wears the same pill, and the pill is one step more see-through
    (fill 0.92 -> 0.72, halo 0.18 -> 0.14). */
 .ns-region-label-arm {
   font-size: 12.5px;
@@ -562,7 +562,7 @@ html, body {
 .ns-region-label[data-hover="true"] { color: #fff3a0; border-color: #fff3a0; }
 .ns-region-label-arm[data-hover="true"] { color: #05161b; background: #fff3a0; border-color: #fff3a0; }
 
-/* Far-right information overlay (R14). Never takes pointer events; long content is clipped, not scrolled. */
+/* Far-right information overlay. Never takes pointer events; long content is clipped, not scrolled. */
 .ns-infopanel {
   position: absolute;
   right: var(--ns-gap);
@@ -617,7 +617,7 @@ html, body {
 .ns-infopanel-rows dt::after { content: "  "; white-space: pre; }
 .ns-infopanel-rows dd { display: inline; margin: 0; overflow-wrap: break-word; }
 .ns-infopanel-rows dd::after { content: ""; display: block; margin-bottom: 2px; }
-/* R558 (Messages 55 and 56: easier to play; a learning tool): the area's movements, each with the number key (1 to 9)
+/* R558 (easier to play; a learning tool): the area's movements, each with the number key (1 to 9)
    that does it. The movement shown now is marked (its muscles are the rows below); one already at its end says so. */
 .ns-infopanel-moves-heading { margin: 5px 0 3px; padding-top: 5px; border-top: 1px solid var(--ns-surface-line); font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ns-label); }
 .ns-infopanel-moves-heading[hidden],
@@ -830,7 +830,7 @@ html, body {
 .ns-hud summary:focus-visible, .ns-hud a:focus-visible,
 .ns-infopanel summary:focus-visible, .ns-infopanel a:focus-visible { outline: 3px solid #7cc4ff; outline-offset: 2px; }
 
-/* ==== R5-integrate-core: R5-access colour and text-contrast rules (round5/access/proposed-glow-text.css, accepted).
+/* ==== R5-integrate-core: R5-access colour and text-contrast rules.
    While a glow link is shown the scene sets data-ns-glow="on" on <html>: the translucent HUD boxes a link can pass behind
    get a darker backdrop (ns-colors GLOW.textBackdropMinAlpha 0.78), so their text keeps 4.5:1 over a link core. With no
    link shown nothing changes. */
@@ -848,8 +848,8 @@ html[data-ns-glow="on"] .ns-scene-overlay[data-ns-brain-in-view="false"] .ns-inf
 /* A light 3D compass arrow can sit behind an orientation label such as "Back (posterior)": 0.66 keeps 4.5:1 (R5-access). */
 .ns-orient { background: rgba(5, 7, 11, 0.66); }
 
-/* ==== R4-access (D9) round4/access/proposed-narrow-text.css, BLOCK 1 only (R4-integrator: recommended and tested at
-   390x844). BLOCK 2 (wider portrait screens) is not applied: on long cards it pushes More detail into the panel's
+/* ==== R4-access (D9): the narrow-screen text rules, BLOCK 1 only (recommended and tested at 390x844). BLOCK 2
+   (wider portrait screens) is not applied: on long cards it pushes More detail into the panel's
    bottom fade at 720x1280. It must stay at the END of this file (it overrides the portrait rules above). */
 /* BLOCK 1 (recommended; tested at 390x844): no visible text below 12 px, main reading lines 13 px. */
 @media (max-width: 600px) {
@@ -904,10 +904,10 @@ html[data-ns-glow="on"] .ns-scene-overlay[data-ns-brain-in-view="false"] .ns-inf
 
 
 
-/* ---- R558 (genuine note R28): the keyboard picture on the start page and the Esc page --------------------------------
+/* ---- R558: the keyboard picture on the start page and the Esc page ---------------------------------------------------
    Lit keys are the keys the game uses; faint blank keys only show where those sit on a keyboard. System sans-serif
    (inherited). The sizes follow the view width, so the picture stays readable from a phone-sized window to a wide one. */
-/* R558 (user Message 31, symmetry): the start / Esc page's action buttons (Resume, Reset body, Reset brain view) sit as
+/* R558 (symmetry): the start / Esc page's action buttons (Resume, Reset body, Reset brain view) sit as
    one row centred in the card, on the same centre line as the keyboard picture below (one class stronger than the
    launcher sheets' .ns-shell-actions, which left-aligned them). */
 .ns-shell-root .ns-shell-actions { justify-content: center; }
@@ -916,14 +916,14 @@ html[data-ns-glow="on"] .ns-scene-overlay[data-ns-brain-in-view="false"] .ns-inf
 .ns-kbd-title { grid-column: 1 / -1; margin: 0 0 2px; }
 .ns-kbd-board { display: grid; gap: calc(var(--k) * 0.16); justify-items: start; }
 .ns-kbd-row { display: flex; gap: calc(var(--k) * 0.16); }
-/* R558 (Messages 55 and 56): the number row; the 1 key sits half a key left of Q, as on a real keyboard. Its words
+/* R558: the number row; the 1 key sits half a key left of Q, as on a real keyboard. Its words
    are written once, beside Esc in the free space right above it (the row stays narrower than the Q row). */
 .ns-kbd-row-num { padding-left: 0; }
 .ns-kbd-row-esc { align-items: center; }
 .ns-kbd-rownote { margin-left: calc(var(--k) * 0.5); max-width: calc(var(--k) * 11); font-size: max(10px, calc(var(--k) * 0.28)); font-weight: 600; line-height: 1.2; color: #cfe9f5; }
 .ns-kbd-row-q { padding-left: calc(var(--k) * 0.7); }
 .ns-kbd-row-a { padding-left: calc(var(--k) * 1.05); }
-.ns-kbd-row-z { padding-left: 0; } /* R558 (Messages 33 and 34): the wide left Shift starts the row, as on a real keyboard */
+.ns-kbd-row-z { padding-left: 0; } /* R558: the wide left Shift starts the row, as on a real keyboard */
 .ns-kbd-row-space { padding-left: calc(var(--k) * 3.1); }
 .ns-kbd-key { box-sizing: border-box; flex: 0 0 calc(var(--k) * 1.42); height: var(--k); border-radius: 7px;
   border: 1px solid rgba(232, 238, 245, 0.13); border-bottom-width: 3px; background: rgba(232, 238, 245, 0.025); }
@@ -932,13 +932,13 @@ html[data-ns-glow="on"] .ns-scene-overlay[data-ns-brain-in-view="false"] .ns-inf
 .ns-kbd-name { font-size: calc(var(--k) * 0.4); font-weight: 800; letter-spacing: 0.02em; }
 .ns-kbd-word { font-size: max(10px, calc(var(--k) * 0.26)); font-weight: 600; color: #cfe9f5; white-space: nowrap; }
 .ns-kbd-key.ns-kbd-key-space { flex-basis: calc(var(--k) * 4.6); }
-/* R558 (Messages 55 and 56): the arrow keys right of the space bar, a little apart from it as on a keyboard. 25 November
+/* R558: the arrow keys right of the space bar, a little apart from it as on a keyboard. 25 November
    2026: four of them (left, up, down, right; the up and down keys turn the look) and a shorter space bar, so the row
    stays inside the Q row's width (3.1 + 4.6 + 0.4 + 4 keys and gaps = 14.42 key heights against 14.76). */
 .ns-kbd-key.ns-kbd-key-arrowleft { margin-left: calc(var(--k) * 0.4); }
 .ns-kbd-key.ns-kbd-key-escape { flex-basis: calc(var(--k) * 1.6); }
 .ns-kbd-key.ns-kbd-key-shiftleft { flex-basis: calc(var(--k) * 2.6); }
-/* R558 (Message 55): one column (title, drawing, then the three lines at the pad's full width). Beside the drawing the
+/* R558: one column (title, drawing, then the three lines at the pad's full width). Beside the drawing the
    lines had about 80 px and broke after every word. */
 .ns-kbd-pad { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; min-width: 0; }
 .ns-kbd-pad-title { font-weight: 700; font-size: 13px; color: #f2f6fa; }
@@ -971,7 +971,7 @@ html[data-ns-glow="on"] .ns-scene-overlay[data-ns-brain-in-view="false"] .ns-inf
   .ns-app:not([data-ns-unfold="true"]) .ns-infopanel:not(:has(.ns-infopanel-detail[open])) { max-height: var(--ns-info-short-maxvh); overflow: hidden; display: flex; flex-direction: column; }
   .ns-app:not([data-ns-unfold="true"]) .ns-infopanel:not(:has(.ns-infopanel-detail[open])) > * { flex: none; }
   .ns-app:not([data-ns-unfold="true"]) .ns-infopanel:not(:has(.ns-infopanel-detail[open])) :is(.ns-infopanel-simulated, .ns-infopanel-known, .ns-infopanel-caveat, .ns-infopanel-caveats, .ns-infopanel-citations, .ns-infopanel-activations) { display: none; }
-  /* R558 (Messages 44, 50 and 56, a learning tool): the compact card KEEPS its teaching rows (key, strip part,
+  /* R558 (a learning tool): the compact card KEEPS its teaching rows (key, strip part,
      movement, muscles), each as a small label over one short line, so a player always reads which part of the strip
      drives which movement through which muscles. The long honesty lines stay inside the opened card. */
   .ns-infopanel-rows dt { display: block; margin-top: 5px; }
@@ -983,7 +983,7 @@ html[data-ns-glow="on"] .ns-scene-overlay[data-ns-brain-in-view="false"] .ns-inf
   .ns-app:not([data-ns-unfold="true"]) .ns-infopanel:not(:has(.ns-infopanel-detail[open])) :is(.ns-infopanel-plain, .ns-infopanel-explanation) { flex: 0 1 auto; min-height: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .ns-app:not([data-ns-unfold="true"]) .ns-infopanel[data-ns-lead="whole"]:not(:has(.ns-infopanel-detail[open])) .ns-infopanel-plain { -webkit-line-clamp: unset; } /* (UI3, INFO_WHOLE) */
   .ns-app:not([data-ns-unfold="true"]):not(:has(> .ns-scene-overlay[data-ns-brain-in-view="false"])):not(:has(.ns-infopanel-detail[open])) .ns-hud .ns-panel-legend { visibility: hidden; }
-  /* R558 (Messages 44 and 48): the short card shows each part whole or leaves it out. ns-scene-three fitInfoCard tries
+  /* R558: the short card shows each part whole or leaves it out. ns-scene-three fitInfoCard tries
      the card with everything and, while it runs over, marks one more part to leave out (data-ns-trim): 1 the lead
      sentence, 2 the signal path, 3 the muscles that work the other way, 4 the muscles that pull. The opened card
      always shows every part. */
@@ -1008,9 +1008,9 @@ html[data-ns-glow="on"] .ns-scene-overlay[data-ns-brain-in-view="false"] .ns-inf
    clamp ended "Simulated: textbook muscle roles shown at a made-up level. Nothin…"; the stages make the room) */
 .ns-infopanel[data-ns-card="key"] :is(.ns-infopanel-simulated, .ns-infopanel-caveat) { -webkit-line-clamp: unset; }
 
-/* R558 (user Message 48, the R key: "read information ... make sure the information isn't such an eyesore ... and
-   make sure that it starts off in that mode"). The app root carries the information state (ns-app setInfoRead):
-   no attribute or "read" = the tidy side cards (the start), "more" = More detail and the colour key open,
+/* R558 (the R key, for reading information: the information must be easy on the eye, and the game starts in this
+   reading state). The app root carries the information state (ns-app setInfoRead):
+   no attribute or "read" = the side cards in tidy form (the start), "more" = the colour key and More detail open,
    "off" = cards, colour key and guide hidden. The limits line at the top always stays. A small key prompt in the
    card's corner says what R does next; while the information is hidden a chip in the same corner says how to bring
    it back. */
@@ -1024,7 +1024,7 @@ html[data-ns-glow="on"] .ns-scene-overlay[data-ns-brain-in-view="false"] .ns-inf
 .ns-app[data-ns-read="off"] .ns-hud .ns-panel-info,
 .ns-app[data-ns-read="off"] .ns-hud .ns-panel-legend { display: none !important; }
 
-/* ---- R558 (Messages 55 and 56): an easier Esc page -------------------------------------------------------------------
+/* ---- R558: an easier Esc page ----------------------------------------------------------------------------------------
    The Esc page opens with the short steps and controls; this row holds the button that swaps in the full words. */
 .ns-shell-detailrow { display: flex; justify-content: flex-start; margin: 2px 0 0; }
 .ns-shell-detailrow[hidden] { display: none; }

@@ -1,5 +1,5 @@
 /** The shading normals of the decimated body meshes, evened out (ns-detail smoothNormalField; 18 November 2026, the
- * owner: "far more detail on everything"). Pure geometry on small made-up meshes. */
+ * aim: much finer detail everywhere). Pure geometry on small made-up meshes. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { smoothNormalField, NORMAL_SMOOTH } from '../scene/src/ns-detail.mjs';

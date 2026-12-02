@@ -2,7 +2,7 @@
    17 November 2026: no start page and no loading page. */
 
 /* The loading picture covers the game canvas until the game has drawn its first frame, then fades out over it.
-   21 November 2026 (the owner, Message 208: "Background should still be more of an abyss."): before its own first
+   21 November 2026 (the background is to be a deeper abyss than it was): before its own first
    frame it shows the abyss as the page behind it does (.ns-app below: the black of ns-room ROOM.abyss.black, RGB 2, 2,
    2, a few steps lighter in the middle; it was the old blue-black #05070b, flat), so the first paint, the canvas and
    the loading picture's first frame follow each other without a step. */
@@ -24,7 +24,7 @@
    low in the middle) with the loading bar; the game's canvas is held back and then fades in over that same backdrop,
    so loading and playing are one picture. (Under reduced motion neurosurge.css stops the fade: the game is there at
    once.)
-   21 November 2026 (Message 208, the abyss): the page's very first paint, before the loading picture is there, was this
+   21 November 2026 (the abyss): the page's very first paint, before the loading picture is there, was this
    backdrop in the old room's greys (RGB 27, 33, 36 in the middle, 15, 19, 22 at the edges: a grey flash before a black
    picture). It is now the abyss too: its black, a few steps lighter in the middle, where the loading picture then
    shows the lit dark round its brain and bodies (about 11 there, 2 at the edges). */
@@ -90,8 +90,8 @@ body:has(.ns-load) .ns-assembly-static p, body:has(.ns-load) .ns-assembly-static
 .preview-note { transition: opacity 0.6s ease; }
 
 /* The main controls: W A S D, E, R, Space, and the trackpad with its click, in two panels either side of the middle
-   of the picture. 19 November 2026 (the owner: "the controls switch off halfway through. And the controls should stay
-   visible the entire time while loading"): it stays for as long as the game loads. When the game is ready the
+   of the picture. 19 November 2026 (the card used to go out partway through the load; it must be on screen for the
+   whole of the load): it stays for as long as the game loads. When the game is ready the
    launcher adds ns-keys-leave, and the card fades --ns-keys-ms later (the launcher sets that so the card has been up
    for at least five seconds in all). */
 .ns-keys {

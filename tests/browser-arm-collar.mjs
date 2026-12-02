@@ -1,13 +1,13 @@
 // Runs the normal preview in Chromium. The Node, Playwright and Chromium settings match browser-limb-controls.mjs.
 //
-// 20 November 2026, evening (the owner: "ensure, especially with the right arm, that muscles do not become transparent
-// under certain angles, because in previous versions, if you hold the arm up in certain angles, muscles will disappear
-// and turn transparent. That shouldn't be happening."; DESIGN-DECISIONS section 172). The eye view's collar box
-// (ns-scene-three EYE_COLLAR) used to cut away whatever of your own body came into the column over the collar: a right
-// hand held up over the head, the deltoid by the neck. This test carries the right arm up beside and over the head and
-// looks round and down, and reads after every step what the picture drops (inspect().scene.organs.neck.draw, a QA read
-// switched on by globalThis.__nsLimbDraw): no vertex of your body may be cut and no muscle of either body culled while
-// on screen. It also checks that the arm really went into the box (else it would prove nothing).
+// 20 November 2026, evening (no muscle, above all around the right arm, may turn see-through or vanish at some
+// angles, as muscles did in earlier versions when the arm was held up; DESIGN-DECISIONS section 172). The eye view's
+// collar box (ns-scene-three EYE_COLLAR) used to cut away whatever of your own body came into the column over the
+// collar: a right hand held up over the head, the deltoid by the neck.
+// This test carries the right arm up beside and over the head and looks round and down, and reads after every step what
+// the picture drops (inspect().scene.organs.neck.draw, a QA read switched on by globalThis.__nsLimbDraw): no vertex of
+// your body may be cut and no muscle of either body culled while on screen. It also checks that the arm really went
+// into the box (else it would prove nothing).
 import assert from 'node:assert/strict';
 import {captureMouse} from './capture-mouse.mjs';
 import { once } from 'node:events';

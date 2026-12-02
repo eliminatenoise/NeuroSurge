@@ -1,7 +1,6 @@
-/** The neck of 20 November 2026 (the owner: "Let's ensure that the human neck looks natural. Right now it looks like
- * there's a scarf around the neck. And let's ensure, certainly in first person view and all other views, neck movement
- * is exaggerated, so you can see it's moving up and down, left and right, extension, flexion, etc."). Pure checks: the
- * platysma left out of the drawn meshes (ns-body NECK_SHEET). No browser, no anatomy validation. */
+/** The neck of 20 November 2026 (the aims: a natural-looking neck, where the drawn one looked wrapped in a scarf; and
+ * neck movement exaggerated in every view, so that bending forward and back and turning to each side can be seen).
+ * Pure checks: the platysma left out of the drawn meshes (ns-body NECK_SHEET). No browser, no anatomy validation. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -1,7 +1,7 @@
 /** Touching muscles always told apart (21 November 2026, DESIGN-DECISIONS section 188).
  *
- * The owner, Messages 195 and 202: "more clear contrast and differentiation between muscle groups"; "each muscle group
- * ... should have its own sort of shading system, such that muscles next to each other can be obviously told apart".
+ * The aims: a clearer contrast between the muscle groups, and a shading for each group that lets neighbouring muscles
+ * be told apart at a glance.
  * Measured on the screen, three lightness steps left clusters of four or five touching muscles of one group drawn nearly
  * equal, and the shade floor joined every dark muscle in the deepest shade. Now each muscle also takes a warm step (a
  * quieter or fuller rose at the same lightness), the steps are given out from the muscles seen side by side as well as

@@ -1,6 +1,6 @@
-/** Joints that stay together through their whole range (18 November 2026; user: "Make sure clicking of the muscles does
- * not result in impossible ranges of motions and dislocations and detachments of muscles"; "No muscles or joints should
- * be pointy (unless naturally so), detached, dislocated"): the combined-range rule of the clamp, the kneecap's track
+/** Joints that stay together through their whole range (18 November 2026: a click on muscles never gives an impossible
+ * range of motion, a joint out of place or a muscle come loose; no muscle or joint is pointed (unless it is by nature),
+ * loose or out of place): the combined-range rule of the clamp, the kneecap's track
  * and the front thigh muscles' wrap. The cases load the game's own body from disk (tools/load-body.mjs). They establish
  * what the rig computes on this one reference body, never how a real joint moves. */
 import test from 'node:test';
@@ -474,8 +474,8 @@ test('the right anconeus keeps its attachment weights and eases into the deep be
   }
 });
 
-// 21 November 2026 (ELBOW; the published list of what is not done: "the right elbow at its full bend still folds its
-// muscles"): ns-body ELBOW_SKIN, shared by the bake, skinBodyPositions and the scene's processor skin.
+// 21 November 2026 (ELBOW; the published list of what is not done said that the right elbow, bent fully, still folded
+// its muscles): ns-body ELBOW_SKIN, shared by the bake, skinBodyPositions and the scene's processor skin.
 test('the right elbow\'s skin at a deep bend: shares cut away from the joint, shared vertices turned about its axis, the two sides kept apart', () => {
   const E = body.ELBOW_SKIN, er = body.elbowRigOf(rig);
   assert.ok(E.on && er && E.tailMm[0] < E.tailMm[1] && E.spin > 0 && E.spin < 1 && E.clamp.fromDeg < E.clamp.toDeg);

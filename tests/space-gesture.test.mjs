@@ -1,6 +1,6 @@
-/** The Space gestures of the R558 controls (user Message 40 and 46): hold Space = take hold while held; tap Space = take
- * hold and keep it (the next press lets go); double tap = one inward / outward turn step of all limbs; double tap and
- * keep holding = the turn goes on, slowly, until the key is let go.
+/** The Space gestures of the R558 controls: hold Space = take hold while held; tap Space = take hold and keep it (the
+ * next press lets go); double tap = one inward / outward turn step of all limbs; double tap and keep holding = the
+ * turn goes on, slowly, until the key is let go.
  * Controls and its math dependency only: no App, scene, model, browser or native fixture. Every time below is a supplied
  * number on one made-up timeline (the reducer reads only the times it is given); no clock is replaced. These cases
  * establish the queued GAME records only, never physical key timing, pixels or biology.

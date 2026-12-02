@@ -1,6 +1,6 @@
-/** The circling gesture (ns-app CIRCLE_ROLL, 20 November 2026; the owner: "a great big circling motion, clockwise or
- * anti-clockwise ... whilst clicking ... we can turn it clockwise or anti-clockwise"): a drag that goes round rolls the
- * brain or the mirror body about the line from the eye. Drag samples here are made-up inputs to the pure rules. */
+/** The circling gesture (ns-app CIRCLE_ROLL, 20 November 2026; a wide circle drawn with the button held, either way
+ * round, turns the thing that way round): a drag that goes round rolls the brain or the mirror body about the line
+ * from the eye. Drag samples here are made-up inputs to the pure rules. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { circleRollStep, CIRCLE_ROLL } from '../scene/src/ns-app.mjs';

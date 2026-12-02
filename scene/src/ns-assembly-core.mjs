@@ -1,6 +1,6 @@
 /** NeuroSurge loading picture ("assembly"): while the game's files load, the bones, the muscles and the parts of the
  * brain are drawn as they arrive, each one flying into its place, so the player watches the body and the brain come
- * together instead of reading a loading page (user note of 17 November 2026).
+ * together instead of reading a loading page (17 November 2026).
  *
  * This is a PICTURE OF THE LOADING, nothing more. It draws the same atlas files the game loads (the bytes the game
  * fetched, parsed a second time here with a small reader of its own), in the atlas' own standing posture, with plain
@@ -21,8 +21,8 @@ import { buildEyeballs, buildNerves } from './ns-brain-eyes.mjs';
 import { BODY_SHAPE, limbLengthField, trunkShapeField } from './ns-body-shape.mjs';
 import { RAW_LOOK, patchRawShaders } from './ns-raw-look.mjs';
 
-/** 20 November 2026 (the owner: "Let's make the limbs longer", "a smaller and much flatter chest essentially, and a more
- * observable bottom torso"). The game draws its body with longer limbs and a flatter chest (ns-body-shape BODY_SHAPE, on
+/** 20 November 2026 (longer limbs; a smaller, much flatter chest, and a lower trunk that is easier to see).
+ * The game draws its body with longer limbs and a flatter chest (ns-body-shape BODY_SHAPE, on
  * the rest meshes); the picture draws the atlas's bones and muscles the same way, so the body that comes together is
  * the body the game then shows: a part of a limb (the table's `limb` and `chain`, ns-assembly assemblyPartsTable) is
  * made longer by its limb's field, and every bone and muscle goes through the trunk rule. A muscle that also lies on the
@@ -53,8 +53,8 @@ export function assemblyShapedPositions(p, place, shape = BODY_SHAPE) {
   return q;
 }
 
-/** 20 November 2026 (the owner, 19 November: "this also means on the loading page, you'll also see the eyes come
- * together and connect to the brain"). Once the brain's strip has lit (or could not be lit), the two eyeballs and their
+/** 20 November 2026 (from 19 November: the loading picture shows the eyes too, coming together and joining
+ * the brain). Once the brain's strip has lit (or could not be lit), the two eyeballs and their
  * optic nerves, built by the game's own builders (ns-brain-eyes buildEyeballs / buildNerves, the same illustration the
  * game draws), come in last: the eyeballs fly in from far apart, in front of the brain and below it, and close on
  * their places while the nerves come up under the brain to meet them; each flashes as it lands, like every other part.
@@ -72,7 +72,7 @@ export const ASSEMBLY_KINDS = Object.freeze({
   bone: 0xe8dfc8, muscle: 0xb2343c, eye: 0xf4f1ea, brain: 0xe0a39c, strip: 0xff4f9a, vessel: 0xa3161d
 });
 
-/** 20 November 2026 (the owner, Message 196: "New look for everything not just body"): in the raw look (ns-raw-look
+/** 20 November 2026 (the new look is for everything, not for the body alone): in the raw look (ns-raw-look
  * RAW_LOOK.on) the picture's models are drawn in the game's raw light (patchRawShaders, no tone curve) and its bodies in
  * the game's raw colours: the ivory bone and the reference pictures' rose red (RGB 196, 92, 88) for the outer muscles,
  * a step darker for each deeper storey as before; the cortex in the game's own crown pink (ns-brain-ink BRAIN_FLESH).
@@ -110,7 +110,7 @@ export const ASSEMBLY_TIER_COLOURS = Object.freeze({
 
 /** Layout numbers (millimetres, degrees, seconds). The brain is drawn a second time, larger and tipped toward the
  * viewer, above the mirror body: the same arrangement as the game's first view (brain above, mirror body below).
- * 18 November 2026 (PKG-LOAD: "The mirror body builds the same way at its place, a beat behind your own body"): your
+ * 18 November 2026 (PKG-LOAD: the mirror body is built the same way where it stands, a beat after your own body): your
  * own body stands in front, nearer the viewer, turned with its back to the viewer, and the mirror body facing it is its
  * literal reflection in a vertical plane half way between them, as in the game (the game's mirror body is a 1:1
  * reflection). The viewer looks over your own body's shoulder, from behind and a little above, at the mirror body and
@@ -131,7 +131,7 @@ export const ASSEMBLY = Object.freeze({
   // the same ones for a caller that passes none), so the backdrop does not jump when the game takes over.
   // (18 November 2026, late: the game's first view is now 54 degrees, 52 down: the launcher's numbers, package FLAT)
   room: Object.freeze({ fovYDeg: 54, pitchDeg: -25.5, eye: Object.freeze([0, 0.11, -0.04]), mirrorZ: -2.06 }),
-  // 21 November 2026 (the owner, Message 208: "Background should still be more of an abyss."; ns-room ROOM.abyss): there
+  // 21 November 2026 (the background is to be more of an abyss still; ns-room ROOM.abyss): there
   // is no room behind the parts any more. The backdrop is the game's abyss, seen by THIS picture's own viewer: the same
   // black, with the same faintly lit dark round this picture's own brain and two bodies (their middles are the layout's
   // above; their sizes for the glow, as balls: brainMm about the drawn brain's half width, bodyMm half a body's
@@ -216,8 +216,8 @@ export function meshNormalsAndCentre(positions, indices) {
 
 const easeOut = u => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
 
-/** The loading picture's brain beats, as an exposed brain does in surgery (user note of 17 November 2026: "a beating
- * reacting brain as you would see in neurosurgery"): a heartbeat-shaped swell (a quick rise, a slower fall with a small
+/** The loading picture's brain beats, as an exposed brain does in surgery (17 November 2026: the brain beats and
+ * reacts like one seen in an operation): a heartbeat-shaped swell (a quick rise, a slower fall with a small
  * second bump) on a slow rise and fall like breathing. Returns { beat: 0..1, breath: -1..1 } for a time in seconds.
  * A display rhythm for a picture; nothing is measured. Pure. */
 export const BRAIN_BEAT = Object.freeze({ beatS: 0.92, breathS: 4.4, swell: 0.014, breathSwell: 0.008 });
@@ -303,8 +303,8 @@ export function createAssemblyView({ THREE, canvas, width, height, pixelRatio = 
     if (!m) { m = rawMaterial(base[kind].clone()); m.color.setHex(hex); if (name === 'ventricles') { m.roughness = 0.25; } tierBase.set(key, m); }
     return m;
   };
-  // 18 November 2026 (PKG-LOAD: the brain is built "out to the cortex and the motor strip ... then the strip's areas
-  // lighting in their colours"): once both precentral gyri are in, the picture asks the game's own modules for the
+  // 18 November 2026 (PKG-LOAD: the brain builds up to its cortex and motor strip, after which the strip's areas
+  // light one by one in their colours): once both precentral gyri are in, the picture asks the game's own modules for the
   // motor areas on them (ns-brain segmentMotorStrips with the game's body map, ns-bodymap BODY_MOTOR_MAP, and the game's
   // area colours, ns-colors areaColor), loaded only then, and the areas light one after another from the medial end of
   // the strip to the Sylvian end, each in its own colour (STRIP_LIGHT.sweepS), glowing with the beat. If that fails the

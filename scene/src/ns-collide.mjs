@@ -1,6 +1,6 @@
-/** NeuroSurge scene: keeping your body, the glass brain and the mirror body apart (R558, user Message 12: "Ensure that
- * your body, the brain and the mirror do not touch or collide so adjust their initial starting locations and ensure
- * that they can be moved to and around each other but not through").
+/** NeuroSurge scene: keeping your body, the glass brain and the mirror body apart (R558: the three never touch or
+ * collide; their start places are set for that, and they can be brought up to and round one another but never
+ * through one another).
  *
  * Pure maths, no DOM, no Three. Every item is a set of SPHERES that cover the item's drawn vertices:
  *   - a sphere table is built ONCE per mesh geometry, in the geometry's own coordinates: the vertices are put into a
@@ -37,7 +37,7 @@
  *  armBonePadM: the left game arm's muscles are skinned on the CPU every frame, so the arm is covered by its BONES
  *    plus this pad for the muscle around them (the upper arm and forearm bellies lie within about 4 cm of the bone).
  *  bisectSteps: bisection steps of clearFraction (2^-7 of a frame's move: well under a millimetre for any key move).
- *  brainSolidCellMm: cell size (brain source mm) of the brain's solid (solidGrid; R558, Message 12). 2 mm: the sealed
+ *  brainSolidCellMm: cell size (brain source mm) of the brain's solid (solidGrid; R558). 2 mm: the sealed
  *    inside of the shipped brain meshes holds about 76,000 cells (0.6 L of the source brain), built in about 0.1 s.
  */
 export const COLLIDE = Object.freeze({
@@ -607,7 +607,7 @@ export function clearFraction(test, { clearance = COLLIDE.clearanceM, steps = CO
   return lo;
 }
 
-/* ------------------------------------------------------------------ the way, not only the end (R558, Message 12) */
+/* ------------------------------------------------------------------------------ the way, not only the end (R558) */
 
 /**
  * How far (world metres) any point of `item` can travel when it moves from matrix `from` to matrix `to` the way
@@ -678,7 +678,7 @@ export function walkFraction(gapAt, travelM, options = {}) {
   return walkMove(gapAt, travelM, options).share;
 }
 
-/* ------------------------------------------------------------------ the glass brain as a solid (R558, Message 12) */
+/* ------------------------------------------------------------------------------ the glass brain as a solid (R558) */
 
 /**
  * A solid of the glass brain: the brain's meshes are open surface patches (gyri), so "inside" is not a ray parity.

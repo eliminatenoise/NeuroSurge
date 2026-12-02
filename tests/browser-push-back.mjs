@@ -1,4 +1,4 @@
-// 25 November 2026 (a browser hunt of Body update 78, finding 7; no permanent movements: a pushed limb goes back), in
+// 25 November 2026 (a browser hunt of Body update 78, finding 7; the rule: no movement is permanent), in
 // Chromium at 1600x900, the eye view at the start. A movement from the brain of the CHOSEN limb pushes another limb out
 // of its way; once the movement has returned, the pushed limb is back where it was (its end within 1 mm, its joints'
 // places within 0.1 degree), and so is the chosen limb itself (its places within 0.05 degree). On update 80: with the left

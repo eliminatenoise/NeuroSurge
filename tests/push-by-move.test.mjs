@@ -1,6 +1,6 @@
 /** A limb pushed by a movement from the brain of the chosen limb goes back with that movement (25 November 2026; a
  * browser hunt of Body update 78, finding 7: with your left arm chosen, "Swing left arm in across the body" left the left
- * leg 26 mm off its place until Reset body; no permanent movements: a pushed limb goes back). Pure checks of
+ * leg 26 mm off its place until Reset body; the rule: no movement is permanent). Pure checks of
  * ns-limb-pace PUSH_BACK byMove (pushMoverMove, pushBackAfter's `by`) and of the way back stepped on the game's own
  * activity (ns-actions), as ns-app stepPushBack steps it. They establish what this display rule computes; nothing here
  * says anything about a real limb. */

@@ -1,8 +1,8 @@
-/** The trained build (18 November 2026, package BULK; the owner: "bulkier with the muscles, especially for the limbs ...
- * a bodybuilder aesthetic"; "wider wrists, wider ankles, wider feet, wider hands, wider forearms, wider forelegs";
- * "fingers and toes should never be spiky like knives, but potentially even chunky"; "naturalistic stacking deformation
- * during muscle contraction"). The cases check the rules of ns-body BODY_BULK, DIGIT_PADS and MUSCLE_SWELL on made-up
- * shapes and on the game's own body loaded from disk; they establish what the display rules compute, never a real body. */
+/** The trained build (18 November 2026, package BULK: bulkier muscles, above all on the limbs, for a bodybuilder's
+ * look; broader wrists, ankles, feet, hands, forearms and lower legs; fingers and toes never sharp like blades, if
+ * anything thick; muscles that bunch up naturally as they contract). The cases check the rules of ns-body BODY_BULK,
+ * DIGIT_PADS and MUSCLE_SWELL on made-up shapes and on the game's own body loaded from disk; they establish what the
+ * display rules compute, never a real body. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -74,7 +74,7 @@ test('digit pads: a closed rounded sleeve round each phalanx that reaches past i
   pos.push(0, 0, -26);
   const pads = B.digitPadMeshes([{ id: 'X', name: 'distal phalanx of right index finger', segment: 'r_index_dp', positions: Float32Array.from(pos) }], { distal: [0, 0, -1], palmar: [0, -1, 0] }, { ...B.DIGIT_PADS, on: true });
   assert.equal(pads.length, 1);
-  // 19 November 2026 (the owner: bony fingertips, thin shafts and thick ends): the game makes no sleeves any more
+  // 19 November 2026 (bony fingertips, thin shafts and thick ends): the game makes no sleeves any more
   assert.equal(B.DIGIT_PADS.on, false);
   assert.equal(B.digitPadMeshes([{ id: 'X', name: 'distal phalanx of right index finger', segment: 'r_index_dp', positions: Float32Array.from(pos) }], { distal: [0, 0, -1], palmar: [0, -1, 0] }).length, 0);
   const { positions: P, indices: I } = pads[0];

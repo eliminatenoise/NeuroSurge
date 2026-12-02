@@ -1,5 +1,5 @@
-/** NeuroSurge mesh packs (19 November 2026; the owner: "Game should not take long to load at all. Minutes are a
- * liability. Perhaps game is way too big at the moment").
+/** NeuroSurge mesh packs (19 November 2026; the aim: the game loads quickly. A wait of minutes is a liability, and
+ * the download was probably far too big).
  *
  * The game's anatomy is 691 OBJ text files (about 166 MB; the published host serves them uncompressed, one request
  * each). The game reads only the vertex positions and the triangles of each file. A mesh pack holds exactly that for

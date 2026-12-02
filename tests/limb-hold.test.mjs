@@ -1,7 +1,7 @@
-/** The chosen limb held by the view, and every limb's whole range (19 November 2026; the owner: "that becomes the main
- * limb you're controlling with all the control keys and the camera view ... with the wrist staying in the same view,
- * which is roughly 3/4 up"; "the wrist/ankle being 3/4 up the height of the frame and staying there"; "We want full
- * range of motion on all axes"; "the right arm ... unable to cross the body"). Pure checks of the picture-place
+/** The chosen limb held by the view, and every limb's whole range (19 November 2026: the chosen limb is the one the
+ * keys and the camera view both drive, its wrist kept at one place in the picture, about three quarters up the frame;
+ * the wrist or ankle stays at that height; every joint has its whole range about every axis; the right arm can reach
+ * across the body). Pure checks of the picture-place
  * arithmetic, of the free hand's range rule (ns-arm FREE_HAND), of the right shoulder's range across the body
  * (ns-body) and of the limb solve on the game's own body loaded from disk (tools/load-body.mjs). They establish what
  * these rules compute on this one reference body. How the limbs look and feel was tried in the browser; nothing here
@@ -23,25 +23,24 @@ const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 /** A place beside the shoulder from its direction angles (ns-arm's convention) and distance. */
 const place = (elevDeg, planeDeg, d) => [-Math.cos(planeDeg * DEG) * Math.sin(elevDeg * DEG) * d, -Math.cos(elevDeg * DEG) * d, -Math.sin(planeDeg * DEG) * Math.sin(elevDeg * DEG) * d];
 
-// (19 November 2026, later still: the set height, three quarters up the picture, is gone at the owner's word:
-// "Disregard that rule". The look still carries the limb and the keys still move it.)
+// (19 November 2026, later still: the set height, three quarters up the picture, is dropped. The look still carries
+// the limb and the keys still move it.)
 test('the view holds the chosen limb: the look carries it, the keys move it far, and it has no set height in the picture', () => {
   const V = LIMB_KEYS.view;
   assert.equal(V.hold, true);
-  assert.equal(V.lookCarries, true, 'the pointer moves the chosen limb with the view (the owner: "controlling with all the control keys and the camera view")');
-  assert.equal(V.frameUp, null, 'the owner, later: "Perhaps the problem ... is the 3/4 height rule. Disregard that rule"');
+  assert.equal(V.lookCarries, true, 'the pointer moves the chosen limb with the view');
+  assert.equal(V.frameUp, null, 'the end has no set height in the picture: the three-quarter rule is gone');
   assert.ok(V.bandUp > 0.3 && V.bandUp < 0.9, 'the end may move up and down in the picture before the view turns');
   assert.ok(V.band > 0.3 && V.band < 0.9, 'the end may move left and right in the picture before the view turns');
-  assert.ok(V.speedMps >= 0.5, 'far more forward and far more back: at least half a metre a second');
+  assert.ok(V.speedMps >= 0.5, 'the keys move the end fast out and back: at least half a metre a second');
   assert.ok(V.leadM > 0 && V.leadM <= 0.05 && V.levelM >= V.leadM);
   // where the look carries the place beyond the joints the limb waits (it does not take the nearest pose it can reach)
   assert.ok(V.waitMm >= 20 && V.waitMm <= 80 && V.waitShare > 0 && V.waitShare < 1);
   assert.equal(LIMBS_PASS_ITEMS, true, 'the brain and the mirror body do not stop a limb');
 });
 
-// 19 November 2026 (the owner: "when we're doing WS ... we want the limbs to move in a straight line from between
-// proximal and distal joints ... Whilst A and D ... are really moving between medial and lateral, so abduction,
-// adduction").
+// 19 November 2026 (W and S move the limb's end in a straight line through its proximal and distal joints; A and D
+// move it between medial and lateral, in abduction and adduction).
 test('W and S move a limb\'s end along the line from its root; A and D swing it round the root with its reach unchanged', () => {
   assert.equal(LIMB_KEYS.view.keys, 'limb');
   const root = [0.2, 1.2, 0.1], right = [1, 0, 0], place = [0.3, 0.9, -0.4];
@@ -240,11 +239,11 @@ test('each leg and the right arm cover a great distance, and the solve works wit
 // 20 November 2026, afternoon (a hunt: after A had swung the right arm across the chest, one 0.12 s tap of S threw the
 // hand 21 cm, mostly sideways). A frame of the keys takes the solve's answer only as far as the keys' own way goes
 // (keyMost) and not when it leaves that way by more than keyOffDeg (ns-app limbKeyFollow, used in stepLimbHold).
-// 20 November 2026, evening (LIMBFREE; the owner, Message 207: "there are ranges of motions where the limbs get stuck.
-// The limb should never get stuck"): restated. A move more than keyOffDeg off the keys' way used to wait in every case;
-// where the joints cannot keep to the line at all (an arm straight up beside the head, a straight leg lifted high and
-// out) that left a limb with no key that moved it. Now a move up to keyFarDeg off is taken too, slowly (its part
-// across the way at most keyLatFar x the way); only one that goes nowhere the keys' way, or backwards, waits.
+// 20 November 2026, evening (LIMBFREE: no part of a limb's range may leave it stuck): restated. A move more than
+// keyOffDeg off the keys' way used to wait in every case; where the joints cannot keep to the line at all (an arm
+// straight up beside the head, a straight leg lifted high and out) that left a limb with no key that moved it. Now a
+// move up to keyFarDeg off is taken too, slowly (its part across the way at most keyLatFar x the way); only one that
+// goes nowhere the keys' way, or backwards, waits.
 test('a frame of the keys: never further than the keys go, never thrown sideways, and only a move that goes nowhere the keys\' way waits', () => {
   const V = LIMB_KEYS.view, from = [0.1, 0.2, 0.3], way = [0, 0, -0.01];
   assert.ok(V.keyMost >= 1 && V.keyMost <= 1.5 && V.keyOffDeg > 45 && V.keyOffDeg < 75);
@@ -337,7 +336,7 @@ function driveKeys(limb, q0, ax, az, frames, spin = false, memo = {}) {
   return { q, end, travel: nrm(sub(end, e0)), fastest, waited, widest, swings };
 }
 
-// 20 November 2026, evening (LIMBFREE; the owner: "The limb should never get stuck"): restated. Across the chest the
+// 20 November 2026, evening (LIMBFREE: a limb is never left stuck): restated. Across the chest the
 // joints cannot bring the hand in along its line (the upper arm's own turn is not theirs to change), and S used to
 // wait there (it moved the hand under 3 mm). Now S curls the hand in as the joints allow: slowly, never faster than the
 // keys, its sideways part never more than keyLatFar x the keys' way a frame.
@@ -365,8 +364,8 @@ test('S on the right arm across the chest curls the hand in slowly instead of th
   assert.ok(d.travel > 400, `D swings it ${d.travel.toFixed(0)} mm`);
 });
 
-// 21 November 2026 (ELBOW; the published list of what is not done: "with the right arm across the chest, S leaves the
-// hand where it is"; the owner: "We want full range of motion on all axes"; ns-grasp LIMB_CHAIN spin). The keys' solve
+// 21 November 2026 (ELBOW; the published list of what is not done said S did not move the hand of a right arm laid
+// across the chest; every joint has its whole range about every axis; ns-grasp LIMB_CHAIN spin). The keys' solve
 // may now turn the upper arm about its length (weighted, and only round a bent elbow), so S draws a hand across the chest
 // in toward the shoulder as a person does, turning the upper arm inward.
 test('S on the right arm across the chest draws the hand in to the shoulder when the keys may turn the upper arm; a straight arm is never turned', () => {
@@ -392,8 +391,8 @@ test('S on the right arm across the chest draws the hand in to the shoulder when
   const a = driveKeys('rightArm', start, -1, 0, 90, true);
   assert.ok(Math.abs(a.q.r_shoulder_rot - start.r_shoulder_rot) < 0.5, `A with a straight arm leaves the turn at ${a.q.r_shoulder_rot.toFixed(1)}`);
   assert.ok(a.q.r_shoulder_abd < -15, 'and still brings it across the body');
-  // from the start, where the shoulder's own joints keep the hand on its line, S turns nothing (Message 186: W and S do
-  // not turn the limb)
+  // from the start, where the shoulder's own joints keep the hand on its line, S turns nothing (W and S do not turn
+  // the limb)
   const f = driveKeys('rightArm', start, 0, -1, 90, true);
   assert.ok(Math.abs(f.q.r_shoulder_rot - start.r_shoulder_rot) < 2, `S from the start leaves the upper arm's turn at ${f.q.r_shoulder_rot.toFixed(1)}`);
   assert.ok(f.q.r_elbow_flex > 120, 'and still folds the arm');
@@ -402,9 +401,9 @@ test('S on the right arm across the chest draws the hand in to the shoulder when
   assert.ok(w.travel > 250 && w.q.r_elbow_flex < 40, `W lets it out ${w.travel.toFixed(0)} mm, the elbow to ${w.q.r_elbow_flex.toFixed(0)}`);
 });
 
-// 21 November 2026, evening (FIX63; a review of Body update 63, finding C1: the across test "also fires for an ordinary
-// hanging or backward right arm, so S turns the upper arm about 45 to 50 degrees inward there"; the owner, Message 186:
-// W and S do not turn the limb). ns-grasp LIMB_CHAIN across.elbowMm: the turn's leave is given only with the upper arm
+// 21 November 2026, evening (FIX63; a review of Body update 63, finding C1: the across test also caught a right arm
+// that simply hung or reached back, and S then turned its upper arm some 45 to 50 degrees inward; W and S do not turn
+// the limb). ns-grasp LIMB_CHAIN across.elbowMm: the turn's leave is given only with the upper arm
 // itself brought across (the elbow toward the body's other side of the shoulder).
 test('S on a hanging or backward right arm, and A on an arm out to the side, leave the upper arm\'s turn alone: the keys\' turn is only for an upper arm brought across', () => {
   const A = G.LIMB_CHAIN.rightArm.spin.across;
@@ -491,8 +490,7 @@ test('the keys\' leave to turn the upper arm ends when the hand is out past the 
   assert.equal(m3.spinTurn, null);
 });
 
-// ---- 20 November 2026, evening (LIMBFREE; the owner, Message 207: "there are ranges of motions where the limbs get
-// stuck. The limb should never get stuck") -------------------------------------------------------------------------------
+// ---- 20 November 2026, evening (LIMBFREE: no pose in a limb's range may leave it stuck) ------------------------------
 const KEYS4 = [['W', 0, 1], ['S', 0, -1], ['A', -1, 0], ['D', 1, 0]];
 const moves = (limb, q, frames = 6) => Object.fromEntries(KEYS4.map(([k, ax, az]) => [k, driveKeys(limb, q, ax, az, frames).travel]));
 test('no pose of a leg or the right arm is a trap: from every pose on a grid through their ranges at least two keys move the end', () => {
@@ -586,8 +584,8 @@ test('the marks of the controls: the limb itself lights, by part, and every outl
   for (const k of ['keys', 'hand', 'drag', 'steady']) assert.ok(CONTROL_GLOW[k] > 0.3 && CONTROL_GLOW[k] <= 1, k);
 });
 
-// 20 November 2026, evening (the owner: "now right-click shouldn't lead to any grasping function. Let's just make
-// spacebar grasping for all of the limbs at once"): the Space grip closes and lights all four limbs; nothing else does.
+// 20 November 2026, evening (the right mouse button no longer grasps; Space grasps with all the limbs at once): the
+// Space grip closes and lights all four limbs; nothing else does.
 test('the Space grip is all four limbs at once, each hand and foot lit with its forearm or shank', async () => {
   const { CONTROL_GLOW, SPACE_GRIP, spaceGripGlows } = await import(path.join(repo, 'scene/src/ns-app.mjs'));
   assert.deepEqual([...SPACE_GRIP.limbs].sort(), [...LIMB_KEYS.order].sort(), 'every limb the number keys know grips');

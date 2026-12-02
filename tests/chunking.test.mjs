@@ -1,5 +1,5 @@
-/** Visual chunking (19 November 2026: "Things should be chunked together and those chunks should be spaced away from
- * each other"): the groups every overlay is built from. Pure software checks on supplied values; no browser. */
+/** Visual chunking (19 November 2026: related things are grouped, and the groups stand apart with space between
+ * them): the groups every overlay is built from. Pure software checks on supplied values; no browser. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTROLS_CARD_CHUNKS, controlsCardLabel, showControlsCard } from '../scene/src/ns-controls-card.mjs';
@@ -20,7 +20,7 @@ test('the five-second controls card is four chunks: the W A S D pyramid, the E R
   assert.deepEqual(keys, ['W', 'A', 'S', 'D', 'E', 'R', 'Space']);
   for (const k of all(card, e => e.tagName === 'KBD')) { let p = k.parentNode; while (p && !hasClass(p, 'ns-ctl-chunk')) p = p.parentNode; assert.ok(p, `${k.textContent} sits inside a chunk`); }
   const words = all(card, e => hasClass(e, 'ns-ctl-word')).map(e => e.textContent);
-  // 20 November 2026 (the owner: "Let's just make spacebar grasping for all of the limbs at once"): Space's word is
+  // 20 November 2026 (Space makes all the limbs grasp together): Space's word is
   // 'grip' (it was 'hold'); a click presses.
   assert.deepEqual(words, ['move', 'view', 'info', 'grip'], 'one short word with each chunk (one per key for the pair)');
   assert.match(controlsCardLabel(), /W A S D move; E view; R info; Space grip; trackpad: move to look, click to press, drag to turn\./);

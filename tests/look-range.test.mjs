@@ -1,8 +1,8 @@
-/** The look's range since 17 November 2026 (user: "make sure the neck has extreme range of motion, so any part of
- * the body is available from first person view", together with "does not result in impossible ranges of motions"):
- * past the end of the neck's and chest's turn the eyes turn the rest of the way, so the look reaches all the way round
- * while the drawn neck and chest stay inside their own ranges. Pure angle checks on ns-app's head functions; no
- * browser, no anatomy validation (the ranges are the game's own display choices). */
+/** The look's range since 17 November 2026 (the aims: the neck turns very far, so the eye view can show any part of
+ * the body, and no joint is drawn beyond a possible range): past the end of the neck's and chest's turn the eyes turn
+ * the rest of the way, so the look reaches all the way round while the drawn neck and chest stay inside their own
+ * ranges. Pure angle checks on ns-app's head functions; no browser, no anatomy validation (the ranges are the game's
+ * own display choices). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

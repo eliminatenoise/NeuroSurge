@@ -1,4 +1,4 @@
-// 26 November 2026 (READMOVE, fault 4; a browser hunt of Body update 78, finding 6: "Pull left foot up" was about 27
+// 26 November 2026 (section 219, point 4; a browser hunt of Body update 78, finding 6: "Pull left foot up" was about 27
 // square px at the start view against "Curl left big toe" at 1476; a 7 px grid of the strip met no place for 7 of 142
 // movements). Each movement of an area is picked in its own place (ns-bodymap ACTION_PLACES): an equal share of the area
 // as drawn at the start view, cut across the gyrus on the point's source y (the lips and the throats along the strip).
@@ -120,7 +120,7 @@ test('on the atlas brain every place lies on its area: at least 5 mm2 of strip s
   assert.ok(smallest >= 5, `smallest place ${at}: ${smallest.toFixed(1)} mm2`);
 });
 
-// 27 November 2026 (READMOVE): placeRegionMarkers returned null because MARKERS still lists "relax_release", which the body
+// 27 November 2026 (section 219): placeRegionMarkers returned null because MARKERS still lists "relax_release", which the body
 // map no longer has (since R558), so the game drew the legacy left-arm dots, laid out by the |x| fraction: most stood on
 // a neighbouring area's place (the thumb's bend on the neck's). Now every MARKERS action the map has gets a dot inside
 // its own movement's place.

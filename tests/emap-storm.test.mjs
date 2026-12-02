@@ -1,7 +1,7 @@
-/** The electrical map's live scan and storms (22 November 2026, DESIGN-DECISIONS section 192, part 3; the owner: "I
- * mean like a live brain scan map where you have electrical wire, electrical storm activity going everywhere"): the
- * pure parts, with the model built from the repository's files and the nerve data. The owner's rule that no point
- * brightens and darkens faster than about three times a second is checked on the curves of light themselves. */
+/** The electrical map's live scan and storms (22 November 2026, DESIGN-DECISIONS section 192, part 3: a live map of
+ * brain activity, with electrical wiring and storms of activity spreading through it): the pure parts, with the model
+ * built from the repository's files and the nerve data. The rule that no point brightens and darkens faster than
+ * about three times a second is checked on the curves of light themselves. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -128,7 +128,7 @@ function curves(S, seconds, points, extra = null) {
   return out;
 }
 
-test('the owner\'s rule on the scan: no point of the brain brightens and darkens more than about three times a second, through a minute of storms', () => {
+test('the rule on the scan: no point of the brain brightens and darkens more than about three times a second, through a minute of storms', () => {
   const S = createStorms({ regions: model.scanRegions, links: model.scanLinks, seed: 11 });
   const pts = [];
   for (const r of model.scanRegions) for (let j = 0; j < r.pts.length / 3; j += 3) pts.push([r.pts[3 * j], r.pts[3 * j + 1], r.pts[3 * j + 2]]);
@@ -139,7 +139,7 @@ test('the owner\'s rule on the scan: no point of the brain brightens and darkens
   assert.ok(hot > 0.55, `storms reach the hot colours (${hot.toFixed(2)})`);
 });
 
-test('the owner\'s rule on the wires: the traffic passes a point at most 1.1 times a second, a front along a fibre brightens a point once and settles, the cord volley passes once', () => {
+test('the rule on the wires: the traffic passes a point at most 1.1 times a second, a front along a fibre brightens a point once and settles, the cord volley passes once', () => {
   for (let id = 0; id < 400; id += 7) for (const cls of ['brain', 'body', 'bundle']) {
     const T = trafficOf(id, cls), c = [];
     assert.ok(T.hz <= 1.1 + 1e-9 && T.hz >= 0.5);

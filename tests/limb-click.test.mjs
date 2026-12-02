@@ -1,8 +1,8 @@
-/** A click on one of your own limbs takes control of it until the camera view is changed (19 November 2026; the owner:
- * "If we click on a limb, we now control that limb until we change the camera view"). The reading is ns-grasp
- * LIMB_CLICK and the rule for WHICH limb is controlled is limbLatchAfter: the keys move the controlled limb, the look
- * stays free, and control ends with E, with a look away, and with a click on the limb again or on nothing (ns-app
- * setLimbLatch / stepLimbLatch). Pure software state only. No browser, no pixels, nothing biological.
+/** A click on one of your own limbs takes control of it until the camera view is changed (19 November 2026). The
+ * reading is ns-grasp LIMB_CLICK and the rule for WHICH limb is controlled is limbLatchAfter: the keys move the
+ * controlled limb, the look stays free, and control ends with E, with a look away, and with a click on the limb again
+ * or on nothing (ns-app setLimbLatch / stepLimbLatch). Pure software state only. No browser, no pixels, nothing
+ * biological.
  * Run: node --test tests/limb-click.test.mjs
  */
 import test from 'node:test';
@@ -36,7 +36,7 @@ test('changing the view (E) and Reset body end it', () => {
   assert.equal(limbLatchAfter('rightLeg', { type: 'view' }), null);
   assert.equal(limbLatchAfter('leftLeg', { type: 'reset' }), null);
 });
-test('"until we change the camera view": the look turned away from where the limb was clicked or last moved ends it', () => {
+test('until the camera view changes: the look turned away from where the limb was clicked or last moved ends it', () => {
   assert.equal(LIMB_CLICK.followsLook, false, 'the look is free: it does not carry a clicked limb');
   assert.ok(LIMB_CLICK.lookAwayDeg >= 15 && LIMB_CLICK.lookAwayDeg <= 27, 'more than a tremble of the pointer, less than half the picture (a 54-degree lens)');
   assert.equal(limbLatchAfter('leftLeg', { type: 'look', awayDeg: LIMB_CLICK.lookAwayDeg - 1 }), 'leftLeg');
@@ -63,9 +63,9 @@ test('the player is told which limb and what moves it, in a few words', () => {
   }
 });
 // 19 November 2026, later: this test said that a held or controlled right arm is solved inside a cap (sideways lift 0 to
-// 80, forward raise -25 to 105) "that draws whole". The owner has since withdrawn that: "there's problems with some
-// limbs, such as the right arm having a full range of motion, especially when you go left all the way and it's unable
-// to cross the body"; "We want full range of motion on all axes". The caps are gone; the body's own ranges rule.
+// 80, forward raise -25 to 105) "that draws whole". That has since been withdrawn: the caps kept some limbs from their
+// full range (the right arm, swung fully left, could not cross the body), and every axis now gets its full range. The
+// caps are gone; the body's own ranges rule.
 test('a held or controlled limb is solved in the body\'s own ranges: no caps of its own any more', async () => {
   const { holdLimits, LIMB_HOLD_LIMITS } = await import('../scene/src/ns-grasp.mjs');
   assert.deepEqual(Object.keys(LIMB_HOLD_LIMITS), [], 'no joint is capped for a held limb');

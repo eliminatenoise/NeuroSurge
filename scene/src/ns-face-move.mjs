@@ -1,12 +1,12 @@
 /** Face movements you can see (20 November 2026).
  *
- * The owner (Message 204): "make sure there's clear movement for each brain activation area. And you can clearly
- * identify what type of movement it is for each area." Before this module the face areas' movements (brow, eyelids,
- * nose, mouth corner, lips) only changed the colour of the face muscles: no part of the face moved.
+ * The design aim: every brain activation area shows a clear movement of its own, and the player can tell which kind
+ * of movement each one is. Before this module the face areas' movements (brow, eyelids, nose, mouth corner, lips)
+ * only changed the colour of the face muscles: no part of the face moved.
  *
  * WHAT THIS IS. The face is drawn from the face packet's muscle meshes (no skin). Each face movement now moves the
  * vertices of those muscles the way that movement pulls them, exaggerated so it reads on the mirror body held near
- * (Message 154: "as exaggerated and obvious as possible within reason"):
+ * (as large and as plain to see as it reasonably can be):
  *   browUp        the forehead muscle (frontalis) shortens toward its fixed top edge: the brows and the upper ring of
  *                 the eye muscle go up, the forehead bunches into ridges;
  *   frown         the frown muscles (corrugator, procerus) pull the inner brows down and toward each other, and bunch;
@@ -47,7 +47,7 @@
  *  fullDeg: the face display joints' full amplitude (ns-body FACE_FULL_DEG): a shape is whole at |joint| = fullDeg.
  *  otherCorner: the leading side's partner gets this share of a one-sided smile or pull-down.
  *  minMm: displacements under this (and normal changes under minN) are left out of the lists.
- *  21 November 2026 (SEEMOVE: "shapes strong enough to read on a 40 px face", the mirror body's at the start distance):
+ *  21 November 2026 (SEEMOVE: each shape must read on a face 40 px tall, the mirror body's at the start distance):
  *  the in-picture amounts about a quarter larger (brows up 13 -> 16 mm, a smile's corner 13 up / 8 out -> 15 / 10, a
  *  corner down 13 -> 16, the lips stretched 9.5 -> 12, an upper lip 9 -> 11.5, a lower lip 9 -> 11.5, frown, wide eyes,
  *  nose and nostrils likewise; closing the eyes is whole already): at the far end of what a face does, on purpose.

@@ -1,16 +1,16 @@
-/** The view under a held trunk or neck movement (user Messages 1, 55 and 56: the head jerks with the neck areas; the
- * game has to be easier to use; a learning tool). A held trunk bend (the trunk area: bend forward / lean back) moves the
- * trunk under the head and the neck takes up the difference, so the view keeps its direction and stays on the area. A
- * held neck movement still moves the head and the view with it, and the status card then says so.
+/** The view under a held trunk or neck movement (the head jerks with the neck areas; the game has to be easier to
+ * use; a learning tool). A held trunk bend (the trunk area: bend forward / lean back) moves the trunk under the head
+ * and the neck takes up the difference, so the view keeps its direction and stays on the area. A held neck movement
+ * still moves the head and the view with it, and the status card then says so.
  * Pure parts are checked here: ns-app headPoseForLook (the head's direction, the neck and the trunk for a look and
  * offsets: a trunk or neck movement under way), headLookRange (the look range that goes with them). No scene, model,
  * browser or native fixture. These cases establish angles and list contents only, never pixels, timing or biology; the
  * angle limits are the game's own simplified ranges.
- * 20 November 2026 (the owner, Message 206: "no permanent movements ... it will contract, then return to its previous
- * place"): headGoalTaken and headBackKey (the status card's line that a HELD neck movement had turned the head, and the
- * number key that brought it back, from ns-actions latchView().back) and their three lines in ns-text are gone with
- * the latch. Their cases are restated below: a neck movement now contracts and returns by itself, so there is no held
- * head, no bring-back key and no such line.
+ * 20 November 2026 (no movement is permanent: a part contracts and then goes back to where it was): headGoalTaken and
+ * headBackKey (the status card's line that a HELD neck movement had turned the head, and the number key that brought it
+ * back, from ns-actions latchView().back) and their three lines in ns-text are gone with the latch. Their cases are
+ * restated below: a neck movement now contracts and returns by itself, so there is no held head, no bring-back key and
+ * no such line.
  * Run: node tests/head-hold.test.mjs (no arguments).
  */
 import assert from 'node:assert/strict';
@@ -135,7 +135,7 @@ check('a held neck movement moves the head, and the view stays on the look', () 
   near(both.bendDeg, -25, 1e-9, 'trunk with both held');
 });
 
-// 20 November 2026 (Message 206): real activations of the neck and trunk areas, followed until they have returned.
+// 20 November 2026: real activations of the neck and trunk areas, followed until they have returned.
 const neckCase = { ran: false, why: '' };
 try {
   const A = createActivity();
@@ -183,6 +183,6 @@ check('the held-head line and its bring-back key are gone with the latch', () =>
 const failed = results.filter(r => !r.passed);
 process.stdout.write(JSON.stringify({
   suite: 'head-hold', module: target.href, cases: results.length, failed: failed.length, results,
-  scope: 'pure head, neck and trunk angles for a look with offsets, the look range, and (Message 206) that a neck or trunk movement returns by itself with no bring-back line; no pixels, timing or biology'
+  scope: 'pure head, neck and trunk angles for a look with offsets, the look range, and that a neck or trunk movement returns by itself with no bring-back line; no pixels, timing or biology'
 }, null, 2) + '\n');
 if (failed.length) process.exitCode = 1;

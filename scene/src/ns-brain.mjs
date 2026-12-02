@@ -177,7 +177,7 @@ export const CROWN_NOTE = 'visible crown may be premotor (BA6); M1 (BA4) lies la
  * u values serve only the legacy single-band path (no segmentation). Region mode picks the left-arm actions at the body
  * map's own places (26 November 2026: ns-bodymap ACTION_PLACES; regionActionAt) and draws the dots inside them
  * (placeRegionMarkers). The values are the left-arm actions' positions in the activation-point
- * layout of the |x| fraction (R558, Message 14), the coordinate this legacy path still uses. */
+ * layout of the |x| fraction (R558), the coordinate this legacy path still uses. */
 export const MARKERS = Object.freeze([
   ['grasp_close', 0.40657],
   ['relax_release', 0.41691],
@@ -219,7 +219,7 @@ export const MARKER_OCTAHEDRON = Object.freeze({
 });
 /** A vertex counts as visible from above when no strip triangle lies more than this above it on its vertical. */
 export const MARKER_VISIBILITY_TOL_MM = 0.25;
-/** 27 November 2026 (READMOVE): the margins (mm round the dot's centre, widest first) placeRegionMarkers tries to keep on
+/** 27 November 2026 (section 219): the margins (mm round the dot's centre, widest first) placeRegionMarkers tries to keep on
  * the dot's own movement's place: 3 and 2.2 dot radii, the radius of a dot whose movement runs (MARKER_GEOMETRY), then
  * less, for the narrow places (the hand area's "Close left hand" is a slanting band about 1.4 mm across on the atlas
  * brain: the dot is then put on its middle). */
@@ -667,9 +667,9 @@ export function placementForFocus(focusPositions, viewport = {}) {
 /** Default band framing: fill = projected half-extent of the band in the limiting dimension (NDC). Viewports with
  * aspect < compactAspect use compactFill, which leaves room for the compact top/bottom HUD (ns-scene-three HUD_LAYOUT).
  * The 6 m distance keeps the nearest brain point >= 2 m from the camera at these fills (giant-brain near plane).
- * A2-render R1: fill raised from 0.66 / 0.58 to 0.85 / 0.75 so the looked-at strip fills most of the screen (user
- * requirement); the crosshair still lands on the band's top surface at yaw = pitch = 0 (frameBand aimOnBand). The
- * R2 history values are kept in BAND_FRAME_R2 for A/B checks. */
+ * A2-render R1: fill raised from 0.66 / 0.58 to 0.85 / 0.75 so the looked-at strip fills most of the screen; the
+ * crosshair still lands on the band's top surface at yaw = pitch = 0 (frameBand aimOnBand). The R2 history values
+ * are kept in BAND_FRAME_R2 for A/B checks. */
 export const BAND_FRAME = Object.freeze({ fill: 0.85, compactFill: 0.75, compactAspect: 1.45, distance: 6 });
 /** The previous (framing/HUD repair R2) default, retained for comparison only. */
 export const BAND_FRAME_R2 = Object.freeze({ fill: 0.66, compactFill: 0.58, compactAspect: 1.45, distance: 6 });
@@ -926,9 +926,9 @@ export function fieldIntensities(uValues, drives, out) {
 // focalRadiusMm; without marker positions the radial factor is 1).
 //   activity(u, p) = clamp01(broadGain * sum_a d_a broad_a + focalGain * sum_a d_a focal_a)
 // With equal drives the argmax over actions of broadGain*broad_a + focalGain*focal_a is still actionForU(u): the focal
-// term is non-zero only for the region owner, and the broad term peaks at the nearest u. Every value is a simulated,
-// unitless display drive; the focal emphasis marks the selected control region near its representative point and is
-// NOT a measured focus or a unique cortical point.
+// term is non-zero only for the action whose region holds u, and the broad term peaks at the nearest u. Every value
+// is a simulated, unitless display drive; the focal emphasis marks the selected control region near its
+// representative point and is NOT a measured focus or a unique cortical point.
 
 /** Two-scale display field constants (broadGain + focalGain = 1, so a full drive peaks at 1 on its marker). */
 export const ACTIVITY_FIELD = Object.freeze({ broadSigmaU: FIELD_SIGMA, broadGain: 0.6, focalGain: 0.4, focalRadiusMm: 2.8, focalEdgeU: 0.006 });
@@ -1351,7 +1351,7 @@ export const STRIP_MESH_IDS = freezeR2({ right: 'FJ1801', left: 'FJ1800' });
 
 /** Strip mesh kinds: 'precentral' (a primary convexity strip; the first one per hemisphere takes the along-gyrus
  * coordinate and defines that hemisphere's |x| range), 'strip' (any further convexity piece, parameterised with the
- * primary's |x| range), 'paracentral' (a medial-wall mesh, e.g. a paracentral lobule added by the acquisition agent; only
+ * primary's |x| range), 'paracentral' (a medial-wall mesh, e.g. an added paracentral lobule; only
  * its motor part is used, see MEDIAL_WALL). */
 export const STRIP_KINDS = freezeR2(['precentral', 'strip', 'paracentral']);
 
@@ -1371,8 +1371,8 @@ export const MEDIAL_WALL = freezeR2({ bandMm: 4.5, minFacing: 0.5, motorMarginMm
  * left-arm region (action uCentre). R558 (strip audit round 2): both hysteresis widths were 0.01 / 0.004 in the old |x|
  * fraction (about 0.6 / 0.25 mm of |x|); one unit of v is about 2.7 times longer on the gyrus (about 0.006 v per mm along
  * it on FJ1801 / FJ1800), so they are 0.004 / 0.0015 now, the same distances on the brain as before. */
-// sliceHalfS (20 November 2026, the owner, Message 206: the strip "completely segmented, so it's a bunch of slice blocks
-// with a little bit of gap in between"): the half-width (strip coordinate) of the gap the renderer draws where two
+// sliceHalfS (20 November 2026: the strip is cut right through into separate slice blocks with a small gap from each
+// to the next): the half-width (strip coordinate) of the gap the renderer draws where two
 // areas meet (ns-scene-three REGION_SLICE); a gaze point inside it takes no area (classifyRegionGaze: 'glass'). 0.001: the
 // gap is cut out of the first and the last movement's share of an area (regionActionAt splits the core), and the
 // narrowest shares are 0.0036 (the hip's six movements); at 0.003 the first hip movement kept a sixth of its share and
@@ -1548,7 +1548,7 @@ function lateralityRange(pos, hemisphere, what, tolMm) {
   return { lo, hi };
 }
 
-/** Owner of strip coordinate s among `list` (normalised regions): the region whose extent contains s with the nearest
+/** Owner of the strip coordinate s in `list` (normalised regions): the region whose extent contains s with the nearest
  * extent centre (ties: lower order, then lower index); with no containing extent, the region with the nearest extent
  * edge if within gapTolU; else null. Exported for tests and for renderers that shade per fragment. */
 export function regionOwnerAt(list, s, gapTolU = SEGMENT_DEFAULTS.gapTolU) {
@@ -1631,8 +1631,8 @@ export const ALONG_GYRUS = freezeR2({ tipMm: 3, tol: 1e-8, maxIter: 4000, minCot
  * toes back on the medial wall (5 to 8 mm2 left on the crest, from 824). The medial-wall rule (the toes' place) is
  * unchanged. Display layout, not a measured border. */
 export const CREST_COMPRESS = freezeR2({ crestFloor: 0.0279, crestTop: 0.135, gamma: 0.56 });
-/** 20 November 2026 (the owner, Message 204: "make sure there's clear movement for each brain activation area"; the
- * lead's BODYMAP audit: the toe areas of both halves lay on the medial wall, facing the gap between the halves, and in
+/** 20 November 2026 (each brain activation area has to give a movement that is plain to see; the BODYMAP audit: the
+ * toe areas of both halves lay on the medial wall, facing the gap between the halves, and in
  * some 6 000 looks from the start view one spot of one toe movement was hit): the medial end of the strip is TURNED UP
  * OVER THE TOP EDGE. The toe block now runs from the depth of the medial wall over its dorsal margin onto the crest of the
  * convexity, where it faces the player, and the rest of the strip follows in the same order (toes, ankle, knee, hip ...).
@@ -1670,8 +1670,8 @@ export function crestStripS(v, turn = MEDIAL_TURN) {
 }
 
 /**
- * 22 November 2026 (LOOK2; hunt of update 64 H20: "The leg blocks and the upper black block at the top of the strip have
- * jagged, stair-stepped borders"). crestStripS is strongly bent below crestTop (infinitely steep at crestV), and it
+ * 22 November 2026 (LOOK2; hunt of update 64 H20: the borders of the leg blocks and of the upper black block at the
+ * strip's top were jagged, in steps). crestStripS is strongly bent below crestTop (infinitely steep at crestV), and it
  * was applied per VERTEX: the strip coordinate went to the screen as a per-vertex value interpolated in straight lines
  * over triangles of about 2.4 mm (12 to 27 px at the start view), so every border in the leg stretch ran straight
  * inside a triangle and turned at its edges: steps the size of a triangle, at any pixel density (16 to 26 degrees a mm
@@ -1717,12 +1717,12 @@ export function crestStripGlsl(name = 'nsCrest', turn = MEDIAL_TURN) {
 }
 
 /**
- * 22 November 2026 (UI4; the hunt of update 64, H20, and what section 198 left: "the purple Left leg block still
- * waves"). The leg blocks lie in the first one or two rings of triangles next to the medial wall, where the along-gyrus
- * v is pinned to 0 on the vertices of whole medial triangles: a staircase. Several block borders cross one triangle
- * there, as parallel straight lines, and all of them turn at its edges, where the field's gradient jumps from one
- * triangle to the next (most where the staircase steps). Measured on the atlas strips (work probe, the borders' turn in
- * the surface's own plane, on the crest that faces up): 11.6 to 12.0 degrees a mm with 11 to 13 kinks sharper than
+ * 22 November 2026 (UI4; the hunt of update 64, H20, and what section 198 left: the border of the purple Left leg block
+ * was still wavy). The leg blocks lie in the first one or two rings of triangles next to the medial wall, where the
+ * along-gyrus v is pinned to 0 on the vertices of whole medial triangles: a staircase. Several block borders cross one
+ * triangle there, as parallel straight lines, and all of them turn at its edges, where the field's gradient jumps from
+ * one triangle to the next (most where the staircase steps). Measured on the atlas strips (the borders' turn in the
+ * surface's own plane, on the crest that faces up): 11.6 to 12.0 degrees a mm with 11 to 13 kinks sharper than
  * 45 degrees over the leg borders, against 5 to 9 degrees a mm and none to 3 kinks for the arm and face borders far from
  * the wall. STRIP_DRAWN: the strip coordinate that is DRAWN and PICKED per point (the area shader's nsS and
  * classifyRegionGaze) comes, in the leg stretch, from vertex values that keep the gradient as even as they can from
@@ -1962,10 +1962,10 @@ export function alongGyrusCoordinate(positions, indices, medialVertex, { tipMm =
  * hemisphere's PRIMARY precentral mesh that is the along-gyrus coordinate v (alongGyrusCoordinate: 0 at the medial-wall
  * edge, 1 at the ventral tip next to the Sylvian fissure, level lines across the gyrus); on further convexity pieces and
  * paracentral meshes it is (|x| - lo) / (hi - lo) with the primary's |x| range. Convexity triangles take
- * s = u and the owner among the regions applying to that hemisphere (hemisphere === h or 'both') by regionOwnerAt.
+ * s = u and the owning region among those applying to that hemisphere (hemisphere === h or 'both') by regionOwnerAt.
  * Medial-wall triangles (MEDIAL_WALL) take s = mLo + (mHi - mLo) * (1 - w), with w = medial depth 0 (dorsal margin) ..
- * 1 (deepest medial strip point) and [mLo, mHi] the union of that hemisphere's medialSurface extents, and the owner
- * among the medialSurface regions (if the map has none, the convexity rule applies to them too).
+ * 1 (deepest medial strip point) and [mLo, mHi] the union of that hemisphere's medialSurface extents, and the owning
+ * region among the medialSurface regions (if the map has none, the convexity rule applies to them too).
  *
  * Returns { kind: 'ns-motor-segmentation', version: 1, mapVersion, caveats, citations, warnings, options, regions
  * (normalised, each with triangleCount, areaMm2, byHemisphere: { right|left: { triangleCount, areaMm2, anchor, normal,
@@ -2221,7 +2221,7 @@ export function segmentMotorStrips(strips, bodyMap, {
     kind: 'ns-motor-segmentation', version: 1, mapVersion: v.version, caveats: v.caveats, citations: v.citations, warnings: freezeR2([...v.warnings, ...extraWarnings]),
     options: freezeR2({ gapTolU, hysteresisU, hysteresisActionU, medialTurn: turn ? freezeR2({ sTop: turn.sTop, crestV: turn.crestV }) : null }),
     regions: outRegions, regionById: new Map(outRegions.map(r => [r.id, r])),
-    // 27 November 2026 (READMOVE, VIEW_PLACES): the places fitted to the view now (fitViewPlaces; set by the renderer;
+    // 27 November 2026 (section 219, VIEW_PLACES): the places fitted to the view now (fitViewPlaces; set by the renderer;
     // empty: the table's), and a count of the fits for the caches that follow them
     viewFit: { places: new Map(), serial: 0 },
     hemispheres: freezeR2(hemispheres), parts, unassigned, strips: stripTables, coverage: freezeR2(coverage),
@@ -2341,12 +2341,12 @@ function leftArmRegionFor(seg, armActionId, u) {
 }
 
 /**
- * 27 November 2026 (READMOVE; a check of the places of 26 November: they were cut once, on the start view's picture at
- * 1600x900, so after one press of the brain's "back" arrow 22 movements had no pixel left in the picture and 30 less
- * than a tenth of their area; after two, three could not be reached from any look, and "forward" was alike; at the start
+ * 27 November 2026 (section 219; a check of the places of 26 November: they were cut once, on the start view's picture at
+ * 1600x900, so one press of the brain's 'back' arrow left 22 movements without a pixel in the picture and 30 with under
+ * a tenth of their area; two presses left three out of reach of every look, and 'forward' was alike; at the start
  * view the area labels also hid three places wholly). The places FITTED TO THE VIEW: each time the brain's view settles
  * after a change (a turn of the brain, a carry, the other view, a new window size), every area of two or more movements
- * is cut again into equal shares of its surface as seen from the camera then, in the picture and past its edges (so
+ * is cut again into equal shares of its surface as seen from the camera then, inside the picture and beyond it (so
  * that every place keeps its share whichever way the look turns), each place also showing at least 0.4 of an equal share
  * of the part that is in the picture uncovered by an area label (balancedCuts); the
  * cut runs on the point's source y (across the gyrus) or along the strip, whichever shows every place in the picture,
@@ -2363,15 +2363,15 @@ function leftArmRegionFor(seg, armActionId, u) {
  *    (lowered together with floorAll where both cannot be had);
  *  showsMin: of two cuts that show every place by at least this (as floorSeen), the one whose every place can be pointed
  *    at is taken;
- *  seenPxMin: (28 November 2026, a check: after one press of "back" the toe areas lay mostly above the picture's top edge,
+ *  seenPxMin: (28 November 2026, a check: after one press of 'back' the toe areas lay mostly above the picture's top edge,
  *    and the cut that gave every place its share of the whole area left "Lift right toes" and "Lift left toes" 71 and 72
- *    square px in the picture, of 1242 and 1155 drawn; the brief asks no place under about 150 square px at 1600x900)
+ *    square px in the picture, of 1242 and 1155 drawn; the aim is no place under about 150 square px at 1600x900)
  *    the least a place has in the picture (square CSS px at 1600x900, in proportion to the picture's area; never more
  *    than seenShareMax of an equal share of the part of its area in the picture; a label over it counts, as the picker
  *    still picks there: what matters is the picture's edge). The cuts are made both ways
  *    (balancedCuts seenFirst), and the one taken gives every place leastShare of its area, then a spot in the picture to
  *    point at, then seenPxMin, before the shares of the whole area (fitViewPlaces);
- *  leastShare: every place's least share of its area, past the picture's edges too (a tenth, as the brief asks, and a
+ *  leastShare: every place's least share of its area, past the picture's edges too (a tenth, the required share, and a
  *    margin for the cells' coarseness: the picker's pixels gave a place cut at a tenth 9.3 %);
  *  dotGapPx: the least gap between two left-arm dots' centres where there is room (CSS px; a dot is about 9 px across at
  *    1600x900, 15 lit);
@@ -2868,7 +2868,7 @@ export function validPlaces(p, n) {
 /** The place of each action of `region` on its axis (pure): { axis, cuts, bounds: [[lo, hi] per action, in list order]
  * }, the first lo and the last hi at the area's drawn range (the places themselves run on past it: a point beyond the
  * range belongs to the first or the last action), or null when the region has no valid places. `viewPlaces` (27
- * November 2026, READMOVE: the places fitted to the view now, fitViewPlaces; viewPlacesOf) stands in for the region's
+ * November 2026, section 219: the places fitted to the view now, fitViewPlaces; viewPlacesOf) stands in for the region's
  * own table places when it is valid. */
 export function regionPlaces(region, viewPlaces = null) {
   const acts = region && region.actions, p = acts && viewPlaces && validPlaces(viewPlaces, acts.length) ? viewPlaces : region && region.places;
@@ -2894,7 +2894,7 @@ export function regionActionPlace(region, actionId, viewPlaces = null) {
  * every area of two or more actions) picks by them: on axis 'y' by the point's source y (`y`, mm), on axis 's' by its
  * strip coordinate s; the action being looked at (`activeActionId`) is kept within PLACE_HOLD of its own place. Equal
  * shares of the area as drawn at the start view (display control rule, not a cortical location).
- * `places` (27 November 2026, READMOVE): the places fitted to the view now (viewPlacesOf), in place of the table's.
+ * `places` (27 November 2026, section 219): the places fitted to the view now (viewPlacesOf), in place of the table's.
  * Without places, or on axis 'y' with no point y given (a caller without a point), the rules before: left-arm regions
  * pick, among their actions that have a marker dot (the 12 MARKERS actions), the one whose representative position
  * (the map's action uCentre, else its legacy MARKERS u) is nearest to the gaze u (the active action keeps the gaze within
@@ -2980,7 +2980,7 @@ export function placeRegionMarkers(seg, { visibilityTolMm = MARKER_VISIBILITY_TO
   const arm = seg.regions.filter(r => r.isLeftArm && r.hemisphere === 'right' && !r.medialSurface);
   const at = new Map(), regionOf = new Map();
   for (const r of arm) for (const a of r.actions) if (a.armActionId !== null && Number.isFinite(a.uCentre)) { at.set(a.armActionId, a.uCentre); regionOf.set(a.armActionId, r); }
-  // (27 November 2026, READMOVE: a MARKERS action the body map no longer has gets no dot. "relax_release" left the map in
+  // (27 November 2026, section 219: a MARKERS action the body map no longer has gets no dot. "relax_release" left the map in
   // R558, and this returned null for the whole set, so region mode drew the legacy dots, laid out by the |x| fraction u:
   // some stood over a neighbouring area. The map's own left-arm actions keep their dots.)
   const present = MARKERS.filter(mk => at.has(mk.actionId));
@@ -3017,7 +3017,7 @@ export function placeRegionMarkers(seg, { visibilityTolMm = MARKER_VISIBILITY_TO
   const off = viewpoints.offsetsMm, hMid = viewpoints.heightsMm[Math.floor(viewpoints.heightsMm.length / 2)];
   for (const [dx, dy] of [[off, 0], [-off, 0], [0, off], [0, -off]]) eyes.push([ax + dx, ay + dy, az + hMid]);
   const firstHit = (o, d) => { const h = rayStripTable(o, d, S); if (!h) return null; const k = h.tri, w = 1 - h.b1 - h.b2; return { ri: S.triRegion[k], u: w * U[I[3 * k]] + h.b1 * U[I[3 * k + 1]] + h.b2 * U[I[3 * k + 2]], y: o[1] + h.t * d[1] }; };
-  // (27 November 2026, READMOVE: and the look's own rule, classifyRegionGaze without dots, which owns each point by its
+  // (27 November 2026, section 219: and the look's own rule, classifyRegionGaze without dots, which owns each point by its
   // strip coordinate and leaves the drawn gaps between areas glass, must give the action's area and the action: the
   // triangle's own area alone let the elbow's bend dot stand in the gap at the elbow area's edge on the atlas brain)
   const regionId = ri => seg.regions[ri].id;
@@ -3040,7 +3040,7 @@ export function placeRegionMarkers(seg, { visibilityTolMm = MARKER_VISIBILITY_TO
     for (let t = 0; t < m; t++) if (S.triRegion[t] === ri && cact[t] === actionId) mine.push(t);
     const inside = t => (nbr[t].length ? nbr[t].filter(q => S.triRegion[q] === ri && cact[q] === actionId).length / nbr[t].length : 0);
     const vis = mine.filter(visible).sort((a, b) => (inside(b) - inside(a)) || (far(a) - far(b)) || (a - b));
-    // (27 November 2026, READMOVE: of the candidates that pass the view check, the one with the widest margin round it
+    // (27 November 2026, section 219: of the candidates that pass the view check, the one with the widest margin round it
     // on its own movement's place is taken: looked at straight down, the eight points of a ring of MARKER_MARGIN_MM round
     // its centre pick the action too, the widest ring first. The first that passed was often at the place's edge: in the
     // start view 12 of the 49 pixels round "Spread left fingers"' dot were the little finger's area.)
@@ -3110,7 +3110,7 @@ function regionResult(kind, extra) {
   };
 }
 
-/** 27 November 2026 (READMOVE, fitViewPlaces): regionOwnerAt over one owner list as a table (pure): the owner can change
+/** 27 November 2026 (section 219, fitViewPlaces): regionOwnerAt over one owner list as a table (pure): the region can change
  * only at an extent's edge, gapTolU past it, or halfway between two centres, so it is worked out once between each two of
  * those and looked up by halving. Returns (s) => the region or null; the same as regionOwnerAt but exactly at a change. */
 export function ownerRuns(list, gapTolU = SEGMENT_DEFAULTS.gapTolU) {
@@ -3129,13 +3129,13 @@ export function ownerRuns(list, gapTolU = SEGMENT_DEFAULTS.gapTolU) {
   };
 }
 
-/** 27 November 2026 (READMOVE): where a strip point lies, by the look's own rule with no hold (shared by
+/** 27 November 2026 (section 219): where a strip point lies, by the look's own rule with no hold (shared by
  * classifyRegionGaze and fitViewPlaces, so that the places are fitted to what is picked): `point` (source mm) at the
  * barycentric weights b1, b2 of triangle k of strip table S (the triangle's second and third corners). Returns { u (the
  * strip coordinate as drawn, the crest bent per point), s (the assignment coordinate: u, or the medial depth on the
  * medial wall), surface, medialRule (truthy on the medial wall), owners (the hemisphere's owner lists), pointOwner (the
- * owner of s, or null), gap (true in the drawn gap between two blocks, sliceHalfS of s each side) }. `ownerOf(list, s)`
- * stands in for regionOwnerAt (fitViewPlaces: ownerRuns, the same owners by a table). Pure. */
+ * region that owns s, or null), gap (true in the drawn gap between two blocks, sliceHalfS of s each side) }.
+ * `ownerOf(list, s)` stands in for regionOwnerAt (fitViewPlaces: ownerRuns, the same owners by a table). Pure. */
 function stripPointAt(seg, S, k, b1, b2, point, sliceHalfS, ownerOf = null) {
   const I = S.indices;
   const ia = I[3 * k], ib = I[3 * k + 1], ic = I[3 * k + 2];
@@ -3164,9 +3164,9 @@ function stripPointAt(seg, S, k, b1, b2, point, sliceHalfS, ownerOf = null) {
     const w0 = (md.zTop - point[2]) / (md.zTop - md.zBottom), w = w0 < 0 ? 0 : w0 > 1 ? 1 : w0;
     s = md.sLo + (md.sHi - md.sLo) * (1 - w);
   }
-  // R558: the region is the owner of the gaze POINT's strip coordinate (the segmentation's own rule per point instead
-  // of per triangle centre), as the renderer draws the areas per fragment (ns-scene-three REGION_BORDER); a point in a
-  // map gap keeps its triangle's assignment, as drawn.
+  // R558: the region is the owner of the gaze POINT's strip coordinate (the segmentation's own rule per
+  // point instead of per triangle centre), as the renderer draws the areas per fragment (ns-scene-three REGION_BORDER);
+  // a point in a map gap keeps its triangle's assignment, as drawn.
   const pointList = owners ? (medialRule ? owners.medial : owners.all) : null;
   const own = ownerOf || ((list, x) => regionOwnerAt(list, x, seg.options.gapTolU));
   const pointOwner = pointList ? own(pointList, s) : null;
@@ -3238,9 +3238,9 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
   if (best) {
     const S = bestS, k = best.tri;
     const point = add(o, scale(d, best.t));
-    // (27 November 2026, READMOVE: stripPointAt, shared with fitViewPlaces, so that the places are fitted to what is picked)
+    // (27 November 2026, section 219: stripPointAt, shared with fitViewPlaces, so that the places are fitted to what is picked)
     const { u, s, surface, medialRule, owners, pointOwner, gap } = stripPointAt(seg, S, k, best.b1, best.b2, point, sliceHalfS);
-    // 20 November 2026 (Message 206): the gap the renderer draws between two blocks takes no area
+    // 20 November 2026: the gap the renderer draws between two blocks takes no area
     if (gap) return regionResult('glass', { hemisphere: S.hemisphere, u, s, surface, meshId: S.id, point, t: best.t, via: 'gap' });
     let ri = pointOwner && Number.isInteger(pointOwner.index) ? pointOwner.index : S.triRegion[k];
     if (activeRegionId !== null && owners) {
@@ -3258,7 +3258,7 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
     }
     const region = seg.regions[ri];
     // (26 November 2026, ns-bodymap ACTION_PLACES: an area's places across the gyrus are cut on the point's source y)
-    // (27 November 2026, READMOVE: the places fitted to the view now, when there are any; fitViewPlaces)
+    // (27 November 2026, section 219: the places fitted to the view now, when there are any; fitViewPlaces)
     const act = regionActionAt(region, u, s, { activeActionId, hysteresisU, hysteresisActionU, y: point[1], places: viewPlacesOf(seg, region) });
     const list = medialRule ? owners.medial : owners ? owners.all : [];
     return regionResult('region', {
@@ -3282,7 +3282,7 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
 /** Brain view constants.
  *  tiltDeg 25: the default view is overhead (looking down the superior axis, anterior toward the top of the screen)
  *    tilted 25 deg about the screen's left-right axis so the anterior brain comes toward the camera (viewpoint above
- *    and in front). Measured on FJ1801 + FJ1800 with an ID-buffer at 16:9 (regionVisibility; notes U2a-brain): the
+ *    and in front). Measured on FJ1801 + FJ1800 with an ID-buffer at 16:9 (regionVisibility): the
  *    picked area of the lateral face territory (u 0.8 .. 1) rises from about 180 px per hemisphere at 0 deg to about
  *    815 px at 25 deg (x4.5), and the whole visible strip by about 30 %, because the lateral precentral gyrus runs
  *    forward and down and its crown faces antero-laterally. Beyond about 30 deg the gain flattens while the view
@@ -3298,13 +3298,13 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
  *    reachM + clearanceM from the camera for every orbit within the limits and every grab carry.
  *  grabPitchLimitDeg: the carried brain's elevation is clamped to +- this.
  *
- * Round 3 (R3-brain, design decision D1 "optimal overview"; evidence in round3/R3-brain-NOTES.md):
+ * Round 3 (R3-brain, design decision D1 "optimal overview"):
  *  framing 'brain' (new default): frameBrain fits the WHOLE brain's silhouette (all brain meshes, both hemispheres),
  *    not just the two strips, into the usable screen area (free of the far-right info column / portrait bottom band
  *    and the top limits line), so the brain reads as a whole brain seen from above (front at the top, the midline gap,
  *    front and back ends visible) while the motor belt stays as wide as that allows. The round-2 rule (both strips
  *    fill 0.85 of the view, which overflowed the brain's glass far beyond the screen) is kept as framing 'strips'.
- *  tiltDeg 35 (was 25): see the notes' tilt sweep (the lateral-most face regions of BOTH hemispheres become reachable
+ *  tiltDeg 35 (was 25): found by a tilt sweep (the lateral-most face regions of BOTH hemispheres become reachable
  *    at the default orbit, the motor belt faces the player more, the view still reads as overhead with the front up).
  *  facing true: the brain's default orientation is defined relative to the line of sight from the player to the
  *    brain centre (yaw/pitch toward it), not to the straight-ahead axis. The brain sits left of the screen centre (it
@@ -3316,24 +3316,24 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
  *    below this (D1 c/d: comfortable looks). On a 16:9 screen with the 70 deg vertical FOV a 40 deg yaw reaches only
  *    NDC |x| <= 0.674 (the horizontal FOV is about 102 deg), so this limits the usable width.
  *  arrowGapFrac / arrowSizePx / refHeightPx: room kept beside the silhouette for the orbit arrows: a gap of this
- *    fraction of the view width ("a centimetre or a few", D1 d: 2-6 %) plus the button (arrowSizePx CSS px; the view
+ *    fraction of the view width (one centimetre up to a few, D1 d: 2-6 %) plus the button (arrowSizePx CSS px; the view
  *    height in CSS px is refHeightPx when the caller does not pass viewportPx).
  *  topReservePx: the always-visible limits line at the top of the view.
  *  centreShare: when frameBrain gets no usableNdc it infers the usable area from centreNdc with the ns-app
  *    brainCentreForPanel convention (centre = share x the free area's centre offset). Pass usableNdc to avoid it.
  *  arrowsOnScreen false: the forward / back arrows may sit just beyond the top / bottom screen edge (a look of at most
  *    comfortDeg reaches them), so the brain can be about 25 % larger on a 16:9 screen; true keeps all four arrows inside
- *    the view at the default look (smaller brain). Evidence for both in the notes.
- *  R3-fix (review F1 / B1, decision recorded in round3/FIX-REPORT.md): fit 'belt' (default) sizes the brain by the
+ *    the view at the default look (smaller brain).
+ *  R3-fix (review F1 / B1): fit 'belt' (default) sizes the brain by the
  *    MOTOR BELT, not the whole outline: the belt (both precentral strips) spans beltFrac (0.62: D1(b) asks >= 0.6) of the usable width,
  *    its centre sits beltCentreShare (0.4) of the way from the screen centre (the crosshair) toward the usable area's
  *    centre, and vertically as close to the crosshair as the brain allows: the back of the brain stays inside the usable
  *    area and at most frontCropMax (0.12) of the brain's on-screen height may pass the top edge (the front end is cut by
- *    at most that much; D1(a) "most of the front end"). When that limit binds (wide screens: the usable height is what
+ *    at most that much; D1(a) wants most of it seen). When that limit binds (wide screens: the usable height is what
  *    limits a front-up brain), the belt is as wide as the limit allows. fit 'brain' is the round-3 whole-outline fit.
  *    (Round 3 kept tilt 35 with frontCropMax 0.12: the smallest tilt at which all 44 regions stayed reachable within
  *    40 deg on nine screens with the eye about 0.8 brain lengths from the brain centre; superseded by R4-view below.)
- * R4-view (round-4 decision D5 "framing with less perspective"; evidence in round4/R4-view-NOTES.md):
+ * R4-view (round-4 decision D5 "framing with less perspective"):
  *  perspectiveK 6: the brain is drawn as an eye perspectiveK times farther away would see it through a perspectiveK
  *    times zoom (about 4.4 brain lengths instead of 0.8 at 16:9), so its on-screen size is unchanged and the near-eye
  *    perspective that hid the back of the brain and the lateral slivers is gone. It is done by squashing the brain
@@ -3342,18 +3342,16 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
  *    the silhouette are those of the real brain seen from afar. (Moving the brain k times farther AND scaling it by k
  *    is a similarity about the eye and changes nothing on screen; that is what aimDistance and the clearance scale-up
  *    already do.) Lighting: the scene's normals become those of the squashed shape (flatter shading) unless it uses
- *    view.rotation for normals (wiring in the notes).
+ *    view.rotation for normals.
  *  tiltDeg 0 (was 35): straight overhead, front up. With the far eye this keeps all 44 regions within 40 deg at the
  *    default orbit on all nine screens (worst 31.7 deg at 1280x720) and shows BOTH the front and the back end and the
  *    lobes behind the motor strip; any forward tilt hides the back end again (0.52 of its top-down share at 5 deg).
  *  frontCropMax 0.03 (was 0.12): at most 3 % of the brain's height may pass the top edge, so the front end stays
  *    visible. On height-bound screens (16:9, 21:9) the belt is then 0.54 / 0.35 of the usable width (round 3: 0.62 /
- *    0.40): the lead's D5 order puts "both ends visible" above "belt >= 0.60" and no framing found meets both there.
+ *    0.40): decision D5 puts "both ends visible" above "belt >= 0.60" and no framing found meets both there.
  *    (Round-4 values kept as BRAIN_VIEW_R4 for comparison: frameBrain(seg, { ...BRAIN_VIEW_R4 }).)
- * R5-bigbrain (round 5; the user's note of 2026-11-08T23:40Z, requirement R25: "make the brain much larger so that the
- * motor areas take up more of the focus of the screen. In fact, the motor areas should fill most of the screen. But of
- * course you'll be able to move around and see the rest of the brain and drag it around."; lead thresholds and the
- * measurements in round5/R5-bigbrain-NOTES.md):
+ * R5-bigbrain (round 5, 2026-11-08, requirement R25: the brain is drawn much bigger, so the motor areas hold the eye
+ * and cover most of the screen, while the player can still look around, see the brain's other parts and drag it):
  *  fit 'motor' (new default): the MOTOR AREAS (the motor belt: every motor region of both hemispheres) are framed, not
  *    the whole brain. The belt's box is centred on motorCentreNdc (the crosshair, [0, 0]) and sized so that its part
  *    inside the usable area spans motorFrac of the usable width, capped so that (a) the belt's two lateral ends stay
@@ -3364,8 +3362,8 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
  *    rule "both ends visible" (D5 priority 2); looking around, the orbit arrows and Space-drag show the rest.
  *    beltFit then reports { fit: 'motor', motorFrac, beltWidthFrac (inside the usable width), beltCentreNdc, limiting,
  *    endsOffNdc { front, back, left, right } (how far the outline passes each usable edge, NDC, <= 0 = inside) }.
- *    R558 (motor strip fills the view; the user: "should take up the entire view from top to bottom of screen and left
- *    to right of screen ... so there is more cursor area for fine motor control"): motorFrac 0.82 -> 1, the look limit
+ *    R558 (motor strip fills the view: all of it, from the screen's top to its bottom and from its left to its right,
+ *    which leaves the cursor more room for fine motor control): motorFrac 0.82 -> 1, the look limit
  *    motorEdgeDeg 40 -> 80 (it no longer binds on a normal window) and a side gap of motorSideFrac of the view width
  *    (0.015) on each side, so in a window that is width-limited the left-most and right-most motor area end 1.5 % of
  *    the width from the screen edges; a very wide window is height-limited instead (motorMarginPx off the top and the
@@ -3376,19 +3374,19 @@ export function classifyRegionGaze(rayOriginSrc, rayDirSrc, seg, {
  *    The flat screen stretches the picture towards its edges, so the outer areas gain little look angle and the
  *    middle ones most (1600x900: the median area grows from about 4.8 to 9.3 degrees of look across; the thinnest
  *    slivers at the outer ends stay under 1 degree wide).
- *    R558 (user Message 43, 12 Nov: "The brain is far too big, it should only take up 50% of the width of the panorama
- *    screen view"): motorFrac 1 -> 0.475, so the WHOLE brain (its outline is a little wider than the motor belt) spans
+ *    R558 (12 Nov: the brain was much too large and is to span only 50 % of the panorama view's width):
+ *    motorFrac 1 -> 0.475, so the WHOLE brain (its outline is a little wider than the motor belt) spans
  *    about half the width of a 16:9 view at the start; this supersedes the fill-the-view rule above.
- *    R558 (user Messages 55 / 56, 12 Nov: "a lot easier to use and play", "a learning tool for people learning motor
- *    neuroanatomy"): motorFloorNdc (default null = no floor; ns-app brainFloorNdc gives it for every window size). The
+ *    R558 (12 Nov: the game is to be much easier to use and play, and to teach motor neuroanatomy to those who study
+ *    it): motorFloorNdc (default null = no floor; ns-app brainFloorNdc gives it for every window size). The
  *    belt's box stays ABOVE this height of the view (NDC, +1 = the top edge), so the leg and foot areas at the bottom
  *    of the belt's U are not hidden behind the mirror body's head; with the box centred on the floor it rests on it,
  *    and when the belt at motorFrac is taller than the room between the floor and the top line it is made smaller
  *    (limiting 'height'; measured at 1920x1080: the belt 801 px = 0.88 of its motorFrac size = 42 % of the width, the
  *    whole brain about 45 % of the width).
  *  fit 'belt' (round 3 / 4) and fit 'brain' (round 3) stay available with their options.
- * R558 (the user's note of 2026-11-10: "the highlighted motor areas look far too low in the brain to be anatomically
- * realistic, the brain is probably too narrow"; measurements in DESIGN-DECISIONS.md, decision 13):
+ * R558 (2026-11-10: the lit motor areas sat much too low in the brain's picture for real anatomy, and the brain
+ * seemed too narrow; measurements in DESIGN-DECISIONS.md, decision 13):
  *  What was wrong. With the 110 degree view and the motor areas filling the screen, the eye sat about 0.7 brain lengths
  *    from the brain centre (about 65 mm above the top of a 180 mm brain, in the brain's own scale). From that close the
  *    drawn outline is only the horizon of the dome: the back of the brain shrank to a thin rim just below the motor
@@ -3418,10 +3416,9 @@ export const BRAIN_VIEW = freezeR2({
   motorFrac: 0.475, motorEdgeDeg: 80, motorMarginPx: 6, motorSideFrac: 0.015, motorCentreNdc: freezeR2([0, 0]),
   motorFloorNdc: null, perspectiveK: 20, pictureAxis: 'view', spinDeg: 180
 });
-/* 19 November 2026 (the owner: "it would be much better from a control standpoint, ease of use standpoint, and learning
- * standpoint if we were to invert the brain altogether so that the motor strip changed direction"; "turning it 180
- * degrees, such that the U becomes an inverted U, almost an N. Lowercase n, that is"; "the eyeballs will be at the
- * bottom"). spinDeg is a turn of the drawn brain about the axis from its top toward the player, applied before the
+/* 19 November 2026 (the whole brain is inverted, which reverses the motor strip, for better control, ease of use and
+ * learning: turned by 180 degrees, the strip's U is an upside-down U, close to a lowercase n, with the eyeballs at the
+ * bottom). spinDeg is a turn of the drawn brain about the axis from its top toward the player, applied before the
  * tilt and the orbit. 180 (the game): the brain's FRONT is toward the BOTTOM of the picture and its RIGHT half is on
  * the LEFT of the picture, as on someone who faces you. The right half moves the left side of the body, so the areas
  * for your left arm and leg are on your left, over your own left arm, and the strip is an n: the leg areas at the top
@@ -3440,8 +3437,8 @@ export const BRAIN_VIEW_R4 = freezeR2({ fit: 'belt', tiltDeg: 0, perspectiveK: 6
  * frameBrain(seg, { ...BRAIN_VIEW_R3 }). */
 export const BRAIN_VIEW_R3 = freezeR2({ tiltDeg: 35, perspectiveK: 1, pictureAxis: 'centre', frontCropMax: 0.12, spinDeg: 0 });
 
-/* 19 November 2026 (the owner: "let's center the motor strip on either side of the head of the mirror body. So maybe
- * we'll keep a bigger gap between the hemispheres."): the game draws the two halves of the brain a little apart. That
+/* 19 November 2026 (the motor strip is centred with one half on each side of the mirror body's head, which takes a
+ * wider gap between the two hemispheres): the game draws the two halves of the brain a little apart. That
  * is done once on the loaded meshes, before this module sees them (ns-brain-part HEMI_GAP, applied in ns-app), so
  * everything here (the areas, the framing, the picker, the outline) works on the parted brain and needs no rule of
  * its own for the gap. */
@@ -3846,7 +3843,7 @@ function sphereDirections(n) {
   return out;
 }
 
-/** brainOutlinePoints defaults: support directions (all vertices are used; see the notes for the accuracy sweep). */
+/** brainOutlinePoints defaults: support directions (all vertices are used). */
 export const OUTLINE = freezeR2({ directions: 1024, beltDirections: 256, blockSize: 64 });
 
 /**
@@ -4212,10 +4209,10 @@ function frameWholeBrain(strips, {
     }
     return converged;
   };
-  // R5-bigbrain (R25): motor-first fit (see BRAIN_VIEW fit 'motor'). The belt box is centred on motorCentreNdc and its
-  // part inside the usable area spans motorFrac of the usable width, capped by the lateral look limit (motorEdgeDeg), the
-  // screen (motorMarginPx) and the usable height; the outline may leave the screen (the ends are shown by looking, the
-  // orbit arrows and Space-drag).
+  // R5-bigbrain (requirement R25): motor-first fit (see BRAIN_VIEW fit 'motor'). The belt box is centred on
+  // motorCentreNdc and its part inside the usable area spans motorFrac of the usable width, capped by the lateral look
+  // limit (motorEdgeDeg), the screen (motorMarginPx) and the usable height; the outline may leave the screen (the ends
+  // are shown by looking, the orbit arrows and Space-drag).
   let motorInfo = null;
   const solveMotor = () => {
     const Uw = U.x1 - U.x0, [cxT, cyT] = motorCentreNdc, target = motorFrac * Uw;
@@ -4224,7 +4221,7 @@ function frameWholeBrain(strips, {
     // The belt stays inside the usable width (R558: in landscape the whole view, less motorSideFrac of the width on each
     // side; in portrait above the bottom band) and within the lateral look limit; its centre is as near
     // motorCentreNdc as that allows.
-    // R558 (Messages 55 / 56): with motorFloorNdc the belt also stays above that height (see BRAIN_VIEW).
+    // R558: with motorFloorNdc the belt also stays above that height (see BRAIN_VIEW).
     // 19 November 2026 (motorCeilNdc): the height the belt's top (and the kept points) may reach, in place of the usable
     // top less the margin. It may pass 1 a little: this picture is the one seen from the eye, and a camera that stands
     // back from the eye (ns-camera EYE_DOLLY) draws it smaller, so a top just over 1 here is still under the top edge there.
@@ -4359,8 +4356,8 @@ export function brainViewTransform({ frame, orbitYaw = 0, orbitPitch = 0, orbitR
   const spin = spinOf(frame);
   const K = Number.isFinite(frame.perspectiveK) && frame.perspectiveK > 0 ? frame.perspectiveK : 1;
   const u0 = frame.squashAxis && frame.squashAxis.length === 3 && Array.prototype.every.call(frame.squashAxis, Number.isFinite) ? frame.squashAxis : null;
-  // 20 November 2026 (orbitRoll, the owner: "a great big circling motion, clockwise or anti-clockwise ... we can turn it
-  // clockwise or anti-clockwise"): a turn about the default line of sight (the squash axis, or the line from the eye to
+  // 20 November 2026 (orbitRoll: a large circling movement, clockwise or anti-clockwise, turns the brain that way): a
+  // turn about the default line of sight (the squash axis, or the line from the eye to
   // the brain's centre), DEGREES, positive clockwise as the player sees it. It is applied after the orbit and before the
   // squash and the carry, so it turns the brain in the picture about its own centre; it commutes with the squash (the
   // same axis). 0 gives the transform as before bit for bit.
@@ -4494,7 +4491,7 @@ export function projectedStripBounds(seg, view, { aspect, fovYDeg = 70, yaw = 0,
 /** Orbit arrow anchors (NDC) a small gap OUTSIDE the strips' projected bounds, NOT attached to the brain: 'forward'
  * above (the anterior is toward the top), 'back' below, 'left' / 'right' at the sides, each at the middle of its side
  * and clamped into [-limit, limit] so the buttons stay clickable when the brain is large or partly off-screen.
- * gapNdc ~0.05 is "a centimetre or a few centimetres" off the brain on a laptop screen. Returns { forward, back, left,
+ * gapNdc ~0.05 is about one to a few centimetres off the brain on a laptop screen. Returns { forward, back, left,
  * right: { x, y, clamped } } or null when the strips are not in front of the camera. */
 export function orbitArrowAnchors(bounds, { gapNdc = 0.05, limit = 0.93 } = {}) {
   if (!bounds || !Number.isFinite(bounds.x0) || !Number.isFinite(bounds.x1) || !Number.isFinite(bounds.y0) || !Number.isFinite(bounds.y1)) return null;
@@ -4800,14 +4797,15 @@ export function regionVisibility(seg, view, { width = 320, height = 180, fovYDeg
  * until Reset body) become slightly more opaque and shift shade toward `activatedShade`; left-arm regions carry a
  * distinct cyan identity tint and an outline, all other body-part regions a neutral warm-grey tint (alternating
  * lightness by order so neighbours read apart). Activity itself is the shared ns-colors emissive glow. */
-// R4-polish (R11c, R4-player 2.1): the switched-on fill change was too faint to "see which parts of the brain you've
-// activated" (0.7 % of pixels changed after 55 marks). It is now clearly visible and still slight (the unit tests keep
-// the "slightly" bound: under +0.25 opacity per first switch-on): opacity 0.30 -> 0.54 (was 0.44; cap 0.64, was 0.52)
-// and a shade shift of 0.34 toward the warm switched-on shade (was 0.24). The gold edge is unchanged. Evidence: round4/POLISH.md (14-marks before/after), e2e S15 / S44.
+// R4-polish (R11c, R4-player 2.1): the switched-on fill change was too faint for the player to tell which brain areas
+// had been switched on (0.7 % of pixels changed after 55 marks). It is now clearly visible and still slight (the unit
+// tests keep the "slightly" bound: under +0.25 opacity per first switch-on): opacity 0.30 -> 0.54 (was 0.44; cap 0.64,
+// was 0.52) and a shade shift of 0.34 toward the warm switched-on shade (was 0.24). The gold edge is unchanged.
+// Evidence: 14 marks, before and after; e2e S15 / S44.
 export const REGION_STYLE = freezeR2({
-  // R558 (genuine note R32, "clearer"): the motor areas are more solid at rest (0.3 -> 0.56), so their folds and
+  // R558 (the motor areas are to be clearer): the motor areas are more solid at rest (0.3 -> 0.56), so their folds and
   // borders read as tissue rather than as a tint on the glass. A switched-on area is still only a little more solid
-  // than a resting one (0.56 -> 0.68, at most 0.78), as R8 asked ("slightly ... more opaque").
+  // than a resting one (0.56 -> 0.68, at most 0.78; requirement R8: only slightly more opaque).
   restOpacity: 0.56, activatedOpacity: 0.68, activatedOpacityMax: 0.78, activatedOpacityPerExtra: 0.025,
   activatedShadeMix: 0.34,
   activatedShade: freezeR2([0.88, 0.80, 0.62]),

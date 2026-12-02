@@ -1,10 +1,9 @@
 /** NeuroSurge: the ELECTRICAL MAP, the pure model (21 November 2026, section 192).
  *
- * The owner, 21 November: "Let's continue working on the neurosurge game. And let's try an electrical mapping view, like
- * you see in functional neuroscience, connectomic live maps, dynamic maps." And on 20 November: "a connectomic activity
- * map, or ... a functional neuroscience map where we can actually see activity, color-coded ... electrical storms and
- * electrical activity and neural activity and networks and pathways ... throughout the entire body, from brain to body
- * and body to brain. And then we can tie that to muscle contraction."
+ * The design aim (20 and 21 November): an electrical mapping view in the manner of the live, dynamic maps of
+ * functional neuroscience and of the connectome. Activity shows in colour as it happens: storms of electrical and
+ * neural activity on networks and pathways through the whole body, from the brain out to the body and from the body
+ * back to the brain, tied to the contraction of the muscles.
  *
  * WHAT THE PLAYER GETS (the M key; ns-controls EMAP_CODE). The picture goes dim and the nervous system appears over it
  * as fine lines of light: fibres from every block of the motor strip down through the brain to the brainstem, a cord
@@ -105,7 +104,7 @@ export const EMAP = freeze({
   // (22 November 2026, part 3: the links of the areas rest at 0.3 instead of 0 (they carry traffic now), the network's
   // fibres: bundle and local; later the same day, after a checker: links 0.15, bundle and local 0.2)
   idle: freeze({ fibre: 0.62, twig: 0.6, tail: 0.5, sens: 0.3, link: 0.15, net: 0.4, bundle: 0.2, local: 0.2, bridge: 0.25, cord: 1.25, root: 0.8, trunk: 1, branch: 0.7 }),
-  /** 22 November 2026 (part 3; the owner: "electrical wire, electrical storm activity going everywhere"): the network's
+  /** 22 November 2026 (part 3; the aim: electrical wires and storms of activity running everywhere): the network's
    * fibres in the brain. Every link of the wiring data is drawn as a bundle of `fibres` fine fibres, each from its own
    * point of the two regions' surfaces (fanned at the ends) through the link's middle, a little apart there (bundleMm);
    * a link with no station of its own and no crossing bends through a middle point sunk toward its half's middle by

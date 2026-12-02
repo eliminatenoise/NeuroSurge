@@ -1,4 +1,4 @@
-/** The words that say which motor area the look is on (user Messages 55 and 56: easier to follow; a learning tool
+/** The words that say which motor area the look is on (design aims: easier to follow; a learning tool
  * for motor neuroanatomy): the "Looking at" line names the area and then its movement (ns-text gazeLine), and the
  * card's line under the title names the part of the strip and the half of the brain the area is drawn on (ns-text
  * areaTag), in the words of the labels on the brain.

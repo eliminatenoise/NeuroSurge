@@ -1,9 +1,9 @@
-/** NeuroSurge: the vessels of the brain (18 November 2026, package VESSELS). Pure ES module (browser and Node): no DOM,
- * no Three.js; the scene turns what it returns into meshes (ns-scene-three setBrainVessels).
+/** NeuroSurge: the vessels of the brain (18 November 2026, package VESSELS). Pure ES module for the browser and for
+ * Node, with no DOM and no Three.js; the scene turns what it returns into meshes (ns-scene-three setBrainVessels).
  *
- * Owner, 18 November: "And let's get the vascularity right, especially with the cerebral veins and etc. and for all
- * other items as well." Earlier: "Everything must be anatomically correct and accurate, brain included"; "a beating
- * reacting brain as you would see in neurosurgery"; "clinical", not gory or bloody.
+ * The design aim (18 November): correct blood vessels, the veins of the brain above all, and the same care for the
+ * other parts of the body. Earlier aims that hold here: the anatomy is accurate everywhere, the brain too; the brain
+ * beats and reacts like one seen in neurosurgery; the look is clinical, not gory or bloody.
  *
  * What is drawn on the brain, as a neurosurgeon sees its outer surface:
  *  - ARTERIES: real meshes. BodyParts3D 4.0 (CC BY 4.0, DBCLS) models the cortical branches of the middle, anterior and
@@ -50,7 +50,7 @@ export const CEREBRAL_ARTERIES_PACKET = 'bodyparts3d-cerebral-arteries-r1';
 export const CEREBRAL_ARTERIES_DEFAULTS = Object.freeze({
   manifestUrl: '../../packets/bodyparts3d-cerebral-arteries-r1/CEREBRAL-ARTERIES-MESH-MANIFEST.json',
   packetBase: '../../packets/bodyparts3d-cerebral-arteries-r1/',
-  manifestSha256: 'bf314c2e4da04ccd116993820bb845aa97428b0588fdbbc69e2c2291951c0595'
+  manifestSha256: 'd10c7db17566f70e4d996f6a049c054383d74e18731ab3a44e557f75313c1490'
 });
 /** Territories (manifest `territory`) and what they are. */
 export const ARTERY_TERRITORIES = Object.freeze({
@@ -467,7 +467,7 @@ export function vesselFragmentGlsl({ pulseGlow = 0 } = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The vessels of the bodies (18 November 2026, package VESSELS): "and for all other items as well"
+// The vessels of the bodies (18 November 2026, package VESSELS): correct vessels on the rest of the body too
 //
 // The named vessels of both legs and the right arm, from BodyParts3D 4.0 (packet bodyparts3d-body-vessels-r1): the
 // great and small saphenous veins, the femoral artery and vein, the popliteal artery and vein, the anterior and
@@ -485,7 +485,7 @@ export function vesselFragmentGlsl({ pulseGlow = 0 } = {}) {
 export const BODY_VESSELS_PACKET = 'bodyparts3d-body-vessels-r1';
 export const BODY_VESSELS_DEFAULTS = Object.freeze({
   url: '../../packets/bodyparts3d-body-vessels-r1/BODY-VESSEL-CENTRELINES.json',
-  sha256: 'c86600f42d7541de96ab3e782b43bbecd9b19339c28f8a8c6132326ee0626c3f'
+  sha256: '52ddde91d7ae96d0596f761f114619cd1fe898648aca16c9664ad2ea48dc4aa7'
 });
 /** Vessels left out of the full body: your LEFT arm is the game arm, drawn and skinned by its own rig (ns-arm), not by
  * the full body these vessels are riveted to; its vessels would hang where that arm is not. Not wired yet. */

@@ -41,7 +41,7 @@ function validPoint(point) {
     typeof point.label === 'string' && point.label.trim();
 }
 
-// Keep the original status text, reading order and owner intact. The keycaps
+// Keep the original status text, reading order and host element intact. The keycaps
 // have no event listeners or tab stops; the game's real controls keep focus.
 function decorateKeys(prompt, step) {
   const text = prompt.textContent;

@@ -1,5 +1,5 @@
-/** The Body Worlds stack in the game's own start posture (18 November 2026, audit S1; the owner: "it should apply to all
- * muscle groups especially the legs and torso"). The scene refuses a muscle whose lifted copy moves further than the
+/** The Body Worlds stack in the game's own start posture (18 November 2026, audit S1: the lift covers every
+ * muscle group, the legs and the trunk above all). The scene refuses a muscle whose lifted copy moves further than the
  * stack rule's cap (ns-scene-three stackCapMm). In the slumped start posture both external obliques used to go about
  * 95 mm past it (their "no six-pack" shave read forward as -y in the drawn frame, where the belly now faces up), and the
  * scene then refused the lift for the whole body. Nothing reported it. These cases load the game's body from disk

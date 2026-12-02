@@ -1,4 +1,4 @@
-/** The "Try this" guide's teaching order (user Messages 55 and 56: easier to use; a learning tool for motor
+/** The "Try this" guide's teaching order (the aims: easier to use; a learning tool for motor
  * neuroanatomy): what the game teaches comes first (a left-arm area, its numbered movements, another body part,
  * watching a movement on the body), the hand, Space and arrow gestures after.
  * Pure parts are checked here (ns-guide over the shipped ns-text wording): the goal order with and without the build

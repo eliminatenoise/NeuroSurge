@@ -37,8 +37,8 @@ test('H10, H15: every Space sentence of the Esc page, the start page and the key
   const all = [...SHELL.instructions, ...SHELL.introInstructions, ...SHELL.controls.flat(), ...SHELL.introControls.flat(),
     SHELL.keyboard.label, SHELL.keyboard.lineSpace, SHELL.keyboard.spaceWords, ...SHELL.menu.flatMap(g => [...g.rows.flat(), g.note || ''])];
   const text = all.join('\n');
-  // the fault: "aim ... at the brain, the mirror body or one of your own limbs and hold Space. While Space is held, turn
-  // your view with the pointer to carry it"
+  // the fault: the text said to aim at the mirror body, the brain or a limb of your own and to hold Space, then to
+  // carry it by turning the view with the pointer while Space stays down
   assert.doesNotMatch(text, /(own limbs?|your limbs?|a limb)[^.\n]*(and )?hold Space/i);
   assert.doesNotMatch(text, /Space (holds|carries|takes hold of) (one of )?your (own )?(limb|arm|leg)/i);
   assert.match(text, /Space on one of your (own )?limbs only chooses (that limb|it)/);

@@ -89,16 +89,16 @@ try {
   checks.pauseLimbControls = await menu.locator('.ns-menu-move').innerText();
   assert.match(checks.pauseLimbControls, /1 \/ 2\s+choose left arm \/ left leg/);
   assert.match(checks.pauseLimbControls, /3 \/ 4\s+choose right leg \/ right arm/);
-  // 21 November 2026 (hunt H22; the owner, Message 186: W and S move the limb "in a straight line from between proximal
-  // and distal joints", A and D are "moving between medial and lateral"; DESIGN-DECISIONS sections 145 and 186): the
+  // 21 November 2026 (hunt H22: W and S move the limb along the straight line between its proximal and distal
+  // joints, A and D swing it medial or lateral; DESIGN-DECISIONS sections 145 and 186): the
   // rows say what the keys do for a limb that points up or aside too, as the note under them already did.
   assert.match(checks.pauseLimbControls, /W S\s+reach it out or draw it in/);
   assert.match(checks.pauseLimbControls, /A D\s+swing it left or right/);
   assert.match(checks.pauseLimbControls, /Click limb\s+choose it/);
   // 20 November 2026: restated for the current rule (ns-app LIMB_KEYS.view, keepInFrameTurn; DESIGN-DECISIONS sections
-  // 144 and 167). The owner, 19 November: "Perhaps the problem with the zoom in, zoom out fixes we look up and down is
-  // the 3/4 height rule. Disregard that rule." 1 to 4 no longer turn the view to the limb, so the page no longer says
-  // they do; the view turns only when the limb's hand or foot would leave the picture (the full instructions say so,
+  // 144 and 167). On 19 November the 3/4 height rule was dropped as the likely cause of the trouble with zooming in and
+  // out while looking up and down. 1 to 4 no longer turn the view to the limb, so the page no longer says they do; the
+  // view turns only when the limb's hand or foot is about to go out of the picture (the full instructions say so,
   // checked below). The look carries the chosen limb in the eye view only.
   assert.match(checks.pauseLimbControls, /In the eye view the chosen limb goes with your view: look up to raise it, down to lower it/);
   assert.doesNotMatch(checks.pauseLimbControls, /turn your view to the limb/);

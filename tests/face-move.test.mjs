@@ -1,7 +1,7 @@
 /** Face movements you can see (20 November 2026; package FACE, ns-face-move).
  *
- * The owner, Message 204: "make sure there's clear movement for each brain activation area. And you can clearly
- * identify what type of movement it is for each area." Before, the face areas' movements only changed colour.
+ * The rule: every area of the brain shows a clear movement when it is switched on, and the kind of movement can be
+ * told for each area. Before, the face areas' movements only changed colour.
  *
  * Pure numbers on the face packet's muscles as the page prepares them (tools/page-body.mjs, the source frame): every
  * shape is worked out, moves the face by a visible amount and no more than a sensible one, has no NaN, folds (almost)

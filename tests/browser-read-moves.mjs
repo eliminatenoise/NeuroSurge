@@ -1,5 +1,5 @@
-// 25 November 2026 (READMOVE, fault 1; a browser hunt of Body update 78, finding 2; every brain area's movement must be
-// clearly visible and recognisable), in
+// 25 November 2026 (section 219, point 1; a browser hunt of Body update 78, finding 2; the rule: every area of the brain
+// shows a clear movement of its own, and what kind of movement it is can be told at once), in
 // Chromium at 1600x900, the eye view at the start. "Open left hand", "Open right hand" and each finger's "Straighten"
 // read as bending: they took the fingers 30 degrees past straight. Now they end straight and the open hand fans the
 // fingers and swings the thumb out (ns-actions ACTION_TARGETS.open_hand, ns-body BODY_JOINT_SHARES); the right thumb's
@@ -8,7 +8,7 @@
 // own view-projection, at the hold (0.55 s after the movement starts), on arrival (the pointer from a parked place onto
 // the movement's place: it starts when the pointer comes to rest) and on repeat (a click with the pointer resting). The
 // "length" of a digit is its tip's distance from the hand's centre in the picture.
-// The brief's rules that hold, checked for every digit of both hands:
+// The rules that hold, checked for every digit of both hands:
 //   - each digit's bend and straighten move its tip 8 px or more on your own hands; the thumb's two go 110 degrees or
 //     more apart;
 //   - Open fans the fingers on your own hands and on the mirror body (the index-to-little tip gap grows by 20 px or more)
@@ -16,7 +16,7 @@
 //   - on the mirror body each of your left hand's straightened fingers is drawn no shorter than at rest - 2 px;
 //   - a single finger's bend moves that finger only: every other fingertip moves 1 px or less, on your own hands and on
 //     the mirror body (a check of the fix: the left hand's tilt ran during every bend, so the other fingertips moved
-//     nearly as far as the bending one on the mirror body);
+//     almost as far as the finger that bent, on the mirror body);
 //   - nothing moves for the aim alone: on arrival the drawn wrist stays at its rest until the movement's light comes on;
 //     with the aim resting on the hand after the movement has returned nothing is lit or moving, the wrist is at its
 //     rest and the left elbow at its own; from a hand area to "Bend left wrist" / "Bend right wrist" the wrist never goes
@@ -26,11 +26,11 @@
 //   - (27 November 2026) a movement whose part covers no label leaves every label still from its start to after its
 //     return ("Bend right wrist back", "Turn right palm down", "Spread right fingers", "Straighten right elbow", "Swing
 //     right arm in to the front"); "Raise right arm up", which covers labels, pushes them aside and they come back.
-// The brief's rule that does NOT hold, measured and guarded: a single finger's "Straighten" and the open hand's middle
+// The rule that does NOT hold, measured and guarded: a single finger's "Straighten" and the open hand's middle
 // and ring fingers, on your own hands from the eye, are drawn shorter than at rest (by 6 to 19 px), and a finger's bend
-// and straighten move its tip less than opposite ways (4 to 50 degrees apart). From the eye a straight finger points
-// nearly along the line of sight (25 to 38 degrees from the eye's ray; the relaxed fingertip 75 to 81), so it is drawn
-// shorter than the relaxed finger; the mirror body is seen from the other side, where the same holds the other way.
+// and straighten move its tip less than opposite ways (4 to 50 degrees apart). Seen from the eye, a straightened finger
+// lies almost along the line of sight (25 to 38 degrees from the eye's ray; the relaxed fingertip 75 to 81), so it is
+// drawn shorter than the relaxed finger; the mirror body is seen from the other side, where the same holds the other way.
 // Turned on the game's own bones (156 turns of the wrist and the forearm for each hand), no turn draws every straightened
 // finger no shorter than at rest - 2 px from the eye and from outside, on your own hand and on the mirror body, with 8 px
 // of travel, for your left hand; for your right hand only the forearm turned thumb-up with the wrist bent 30 to 40
@@ -68,7 +68,7 @@ const MOVES = {
   L: { open: 'rh_hand/open_hand', close: 'rh_hand/grasp_close', st: d => d === 'thumb' ? 'rh_thumb/thumb_mcp_extension' : `rh_${d}/${d}_extension`, bd: d => d === 'thumb' ? 'rh_thumb/thumb_mcp_flexion' : `rh_${d}/${d}_flexion` },
   R: { open: 'lh_hand/lh_r_open', close: 'lh_hand/lh_r_grasp', st: d => `lh_${d}/lh_r_${d}_extend`, bd: d => `lh_${d}/lh_r_${d}_flex` }
 };
-// The brief's rule not met (see the head of this file): what update 81 measured on repeat (px; the length change of a
+// The rule not met (see the head of this file): what update 81 measured on repeat (px; the length change of a
 // single finger's straighten and of each finger in the open hand, your own hands, from the eye). A value more than
 // marginPx below its entry fails.
 const KNOWN = { marginPx: 4,
@@ -213,7 +213,7 @@ try {
         if (d === 'thumb') assert.ok(dr.apart >= 110, `${side} ${mode}: the thumb's straighten and bend go ${dr.apart} degrees apart (110 or more)`);
         else {
           if (side === 'L') assert.ok(dr.mirrorLen >= -2, `${side} ${mode}: on the mirror body the straightened ${d} is drawn ${dr.mirrorLen} px against rest (at least rest - 2 px)`);
-          // the brief's rule not met (the head of this file): guarded against getting worse
+          // the rule not met (the head of this file): guarded against getting worse
           const kn = { side, mode, digit: d, straightenLen: dr.len, measured: KNOWN[side].straighten[d], openLen: r1(dLen(o, 'own', side, d)), openMeasured: KNOWN[side].open[d], apart: dr.apart };
           report.known.push(kn);
           assert.ok(kn.straightenLen >= kn.measured - KNOWN.marginPx, `${side} ${mode}: the straightened ${d} is drawn ${kn.straightenLen} px against rest, worse than the ${kn.measured} measured`);
@@ -245,7 +245,7 @@ try {
     assert.ok(back >= -1, `${from} -> ${to}: the wrist goes ${r1(back)} degrees toward extension first (1 or less)`);
     assert.ok(Math.max(...rows.map(r => wristOf(r, side))) - w0 >= 40, `${from} -> ${to}: the wrist bends`);
   }
-  // 27 November 2026 (READMOVE; a check of the label fix of 25 November, ns-scene-three labelsKeptStill): a movement whose
+  // 27 November 2026 (section 219; a check of the label fix of 25 November, ns-scene-three labelsKeptStill): a movement whose
   // part covers no label leaves every label still from the movement's start to after its return (the "Face and neck"
   // pair had jumped 13 px at the hold of these and back after the return); a movement whose part covers labels pushes
   // them aside and they come back once it has returned, the aim still resting on its place. The look spots: the middle of the

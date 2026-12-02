@@ -1,4 +1,4 @@
-/** The shoulder skin of the arm's muscles (user Messages 36 and 48: the left shoulder muscle jutted out, and at a
+/** The shoulder skin of the arm's muscles (the faults: the left shoulder muscle jutted out, and at a
  * far-left look the joint looked torn open). The muscles near the shoulder used to follow the humerus rigidly, so the
  * deltoid's origin left the shoulder girdle when the upper arm swung. The rule checked here (ns-rig SHOULDER_SKIN,
  * shoulderFrames, twistSkinPlan, skinApply; ns-arm chestMatrix): a vertex at the top of the zone follows the chest

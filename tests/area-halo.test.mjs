@@ -1,9 +1,8 @@
 /**
  * The glow of the motor strip that needs no extra pass (ns-area-halo; section 191).
  *
- * The owner, 21 November 2026: "The glow needs to be fixed, and the glow for the black parts of the motor strip also
- * need to be fixed. Right now, there's essentially no glow, and it's too much before as well." Message 208: "The black
- * motor parts should have some edge glow."
+ * The aim, 21 November 2026: mend the glow, the glow of the strip's black parts included; there was next to no glow,
+ * and before that there was too much. The black motor blocks get some glow along their edges.
  *
  * Checks on the pure rules and on the shader text: the strengths, the block's shape, the halo's state (it eases, it
  * ends, it costs nothing while nothing glows), the colours of a lit and of a looked-at block, the black blocks' states
@@ -49,7 +48,7 @@ function band({ bend = 0, x0 = 0, width = 4, sPerMm = 0.01 } = {}) {
 test('the look gives about a third of a contraction\'s halo; a held posture gives none; a grip gives the look\'s', () => {
   assert.equal(AREA_HALO.lit, 1);
   // (22 November 2026: 0.3 to 0.6 before the second check; with the neighbouring blocks taking none of the look, the
-  // lead asked for a glow seen at a glance round a looked-at block: up to 0.85)
+  // aim became a glow seen at a glance round a looked-at block: up to 0.85)
   assert.ok(AREA_HALO.look >= 0.3 && AREA_HALO.look <= 0.85, 'looked-at is a third to most of lit');
   assert.ok(AREA_HALO.easeS >= 0.1 && AREA_HALO.easeS <= 0.25, 'the look\'s halo comes and goes over about 0.15 s');
   assert.deepEqual(haloParts({ glow: 0, looked: false }), { lit: 0, look: 0 });
@@ -260,7 +259,7 @@ test('with more halos than slots the weakest is left out; the QA record is fille
 });
 
 test('a lit block: white-hot in its middle, its own colour at its rim; a looked-at block is not dimmed by "visited"', () => {
-  assert.equal(AREA_LOOK.areaWhite, 1, 'the core stays white (Messages 159, 203)');
+  assert.equal(AREA_LOOK.areaWhite, 1, 'the core stays white');
   assert.equal(AREA_LIT.on, true);
   for (const id of ['rh_elbow', 'lh_knee', 'lh_wrist', 'rh_toes']) {
     const lit = regionDisplayStyle(region(id), { activity: 1, activatedCount: 1, hovered: true });

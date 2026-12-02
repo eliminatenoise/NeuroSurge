@@ -1,7 +1,6 @@
 /** Every area's movement clear and identifiable (21 November 2026; DESIGN-DECISIONS section 189).
- * The owner, Message 204: "make sure there's clear movement for each brain activation area. And you can clearly identify
- * what type of movement it is for each area." Message 205: "That goes both ways for when you're moving the body and the
- * brain area is activating." Message 206: every activation contracts, then returns, unlit.
+ * The aims: each brain area gives a clear movement whose kind can be told for every area, and this holds both ways,
+ * when you move the body and when the brain area switches on. Every activation contracts, then returns, unlit.
  * The activity is run with the game's own start posture and limits (ns-body), as ns-app builds it. Display rules only;
  * nothing here is measured. */
 import test from 'node:test';
@@ -73,7 +72,7 @@ test('both ways: moving a joint the way a movement goes lights that movement\'s 
       const own = (got.regionId === r.id && got.actionId === a.id) || (got.regionId === twin(r.id) && got.actionId === twin(a.id));
       if (Object.keys(a.joints).length === 1) { assert.ok(own, `${r.id}/${a.id}: ${j} ${side} lights ${got.regionId}/${got.actionId}`); single++; }
       // the whole hand's close / open moves every digit: a digit moved alone lights that digit's own movement
-      // (25 November 2026, READMOVE: the open hand also spreads the fingers, and the spread moved alone lights the same
+      // (25 November 2026, section 219: the open hand also spreads the fingers, and the spread moved alone lights the same
       // area's own "Spread right fingers", which names that one joint)
       else if (!own) assert.ok(/_(thumb|index|middle|ring|little)$/.test(got.regionId) || (got.regionId === r.id && Object.keys(r.actions.find(x => x.id === got.actionId).joints).length === 1),
         `${r.id}/${a.id}: ${j} ${side} lights ${got.regionId}/${got.actionId}`);
@@ -96,14 +95,14 @@ test('the look\'s closing or opening of the left hand never cancels a movement o
   for (const look of [{ close: 0 }, { close: 0.006 }, { close: 0.016 }, { close: 0.3 }, { open: 0.01 }, { open: 0.5 }]) {
     for (const id of HAND_MOVES) {
       const deg = moved(id, look);
-      // (25 November 2026, READMOVE: the open hand now spreads the fingers itself; the look's opening still takes its spread
+      // (25 November 2026, section 219: the open hand now spreads the fingers itself; the look's opening still takes its spread
       // from spread_fingers alone, so "Spread left fingers" from half a look up still goes 12)
       assert.ok(deg >= (id === 'fingers_together' ? 4.9 : 12), `${id} at ${JSON.stringify(look)}: its joints move ${deg.toFixed(1)} degrees`);
     }
   }
   // the rule before ('max'): the faintest closing cancelled every straightening, the faintest opening every bend
   for (const id of ['open_hand', 'index_extension', 'middle_extension', 'ring_extension', 'little_extension', 'thumb_mcp_extension', 'thumb_reposition']) {
-    // (25 November 2026, READMOVE: the open hand also spreads the fingers, which the old rule let through; its bends and
+    // (25 November 2026, section 219: the open hand also spreads the fingers, which the old rule let through; its bends and
     // the thumb's did not move)
     const d = { [id]: 1 }, J = lookHandPose(composePose(d).joints, d, { close: 0.006 }, { rule: 'max' }), base = lookOnly({ close: 0.006 });
     assert.equal(Object.keys(J).filter(k => !/_abd$/.test(k)).reduce((m, k) => Math.max(m, Math.abs(J[k] - base[k])), 0), 0, `${id}: nothing moved under the old rule`);
@@ -145,7 +144,7 @@ test('a single finger\'s "Straighten" uncurls it to straight, and the thumb swin
   const startHand = lookHandPose(restHand, {}, { close: 0.169 * 0.85 });
   for (const d of ['index', 'middle', 'ring', 'little']) {
     const ext = composePose({ [`${d}_extension`]: 1 }).joints;
-    // the finger as in the open hand: straight at all three joints, from its relaxed bend. 25 November 2026 (READMOVE):
+    // the finger as in the open hand: straight at all three joints, from its relaxed bend. 25 November 2026 (section 219):
     // restated; it was 10 past straight at the knuckle (-10 / 0 / 0), and the movement map's open hand stops before
     // hyperextension
     assert.deepEqual([ext[`${d}_mcp_flex`], ext[`${d}_pip_flex`], ext[`${d}_dip_flex`]], [0, 0, 0]);
@@ -412,8 +411,8 @@ test('your own left hand turns its face toward the eye while one of its opening 
   assert.equal(leftHandTiltWanted({ armJerk: {} }), false);
   assert.equal(leftHandTiltWanted(null), false);
   assert.equal(leftHandTiltWanted({ armJerk: { open_hand: [0.2, 0] } }, { ...T, on: false }), false);
-  // READMOVE: the aim alone turns nothing (an unlit wrist bend, and the wrist went the other way first when the aim
-  // moved on to "Bend left wrist"): the rule takes no aim at all
+  // Section 219, point 1: the aim alone turns nothing (an unlit wrist bend, and the wrist went the other way first when
+  // the aim moved on to "Bend left wrist"): the rule takes no aim at all
   assert.equal(leftHandTiltWanted.length, 1);
   assert.equal('areas' in T, false);
   // eased in and out, never a jump: no frame changes the share by more than a fifth at 60 frames a second
@@ -426,7 +425,7 @@ test('your own left hand turns its face toward the eye while one of its opening 
   assert.equal(leftHandTiltStep(NaN, false, 1 / 60), 0);
   // a whole "Straighten left index" from the activity (the look elsewhere): the tilt goes with the finger's drive and
   // comes back with its return; it is nearly gone when the finger is back (update 64: whole until 1.9 s)
-  // (25 November 2026, READMOVE: only the opening movements tilt the hand; a bend, the closing, the spread and the thumb's
+  // (25 November 2026, section 219: only the opening movements tilt the hand; a bend, the closing, the spread and the thumb's
   // movements move their own digits only, so on the mirror body the bending finger is the one that moves)
   assert.deepEqual([...T.moves].sort(), ['index_extension', 'little_extension', 'middle_extension', 'open_hand', 'ring_extension']);
   for (const id of ['index_flexion', 'grasp_close', 'spread_fingers', 'fingers_together', 'thumb_mcp_flexion', 'thumb_mcp_extension', 'thumb_opposition', 'thumb_reposition'])
@@ -483,7 +482,7 @@ test('the tip beside the crosshair keeps off your own left hand\'s box when it c
   assert.deepEqual(tipSides({ x: 300, y: 100, width: 1600, height: 900 }), { right: false, low: false });
 });
 
-// 27 November 2026 (READMOVE; a check: during "Flex left elbow" with the pointer resting on its dot the tip went above
+// 27 November 2026 (section 219; a check: during "Flex left elbow" with the pointer resting on its dot the tip went above
 // and below the pointer six times as the hand's box crossed it, and the area labels made way each time): at a resting
 // point the tip stays where it is while the hand's box only grazes it (ns-quiet createQuietUi, TIP_KEEP_MS).
 test('a resting tip keeps its place while the hand\'s box only grazes it', async () => {
@@ -498,7 +497,7 @@ test('a resting tip keeps its place while the hand\'s box only grazes it', async
   assert.equal(tipSides({ ...base, keep, card: { x0: 500, y0: 300, x1: 700, y1: 400 } }).clear, false, 'a card over it');
 });
 
-// 28 November 2026 (READMOVE; a check: with the pointer resting on the place of "Close left hand" or "Swing left arm down
+// 28 November 2026 (section 219; a check: with the pointer resting on the place of "Close left hand" or "Swing left arm down
 // and back", the hand's box left the side the rule gives free for longer than TIP_KEEP_MS during the movement, so the tip
 // went to the other side of the pointer and back and the area labels moved 16 px each time): while a movement runs, a
 // resting tip keeps its side as long as that side stays clear (ns-quiet tipKeepsSide).
@@ -808,7 +807,7 @@ test('letting go of Space or of the left hand during a trunk movement leaves not
   assert.ok(src.includes('stepArmBack(out, timing.dt); // (HOLD_BODY: the right arm let go during a trunk movement)'), 'the right arm goes back');
   // (23 November 2026, LIMBS5 pass 2: the places of the last frame at rest, read before its step, armRestGoal; still bodyGoal)
   assert.ok(src.includes('const G0 = armRestGoal || (simState && simState.activity && simState.activity.bodyGoal), RA = NsGrasp.LIMB_CHAIN.rightArm;')
-    && src.includes('armRestGoal = HOLD_BODY.trunkNow && simState && simState.activity ? simState.activity.bodyGoal || null : null;'), 'its places, not where a movement has it (R9)');
+    && src.includes('armRestGoal = HOLD_BODY.trunkNow && simState && simState.activity ? simState.activity.bodyGoal || null : null;'), 'its places, not where a movement has it');
   assert.ok(src.includes("[{ type: 'limbPlace', joints: b.joints }]"), 'places only: a movement under way goes on (R10, X6)');
   assert.ok(src.includes('turnJoints: NsActions.DANCE_BODY_JOINTS'), 'the limb turn keeps its joints (X8)');
   assert.ok(src.includes("trunkAtRest: holdTrunkAtRest() && !(limb === 'rightArm' && rightBack) });"), 'the right arm chosen again waits for its way back (X2)');
@@ -846,10 +845,11 @@ test('the card says "already up" only when the left palm rests right at the end 
   assert.match(rowOf(up, after), /already up/);
 });
 
-// 2 December 2026 (a check of update 81 joined with READMOVE, at 1600x900: during "Swing left arm in across the body"
-// with the pointer resting on its place, the tip went to the other side of the pointer and back in 18 of 84 visits, 1 in
-// 54 on update 81; in the frames it moved, the box of your own left hand worked out from the eye, armAvoidShapes, had
-// spread to boxes such as x -6991..145049 px: with the hand swung in front of the eye, corners a millimetre ahead of it).
+// 2 December 2026 (section 219, point 7: a check of update 81 joined with points 1 to 6, at 1600x900: during "Swing
+// left arm in across the body" with the pointer resting on its place, the tip went to the other side of the pointer and
+// back in 18 of 84 visits, 1 in 54 on update 81; in the frames it moved, the box of your own left hand worked out from
+// the eye, armAvoidShapes, had spread to boxes such as x -6991..145049 px: with the hand swung in front of the eye,
+// corners a millimetre ahead of it).
 // Hand corners nearer than minDepthM are now left out, as the forearm's and upper arm's points were.
 test('the hand\'s box from the eye leaves out corners nearer than minDepthM, as the forearm\'s and upper arm\'s points', async () => {
   const { armAvoidShapes, ARM_AVOID } = await import('../scene/src/ns-scene-three.mjs');

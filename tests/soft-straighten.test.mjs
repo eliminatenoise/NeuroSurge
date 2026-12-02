@@ -1,11 +1,11 @@
-/** "Straighten knee" and "Straighten right elbow" are drawn straightening (25 November 2026; READMOVE fault 3, a
- * play-through of update 78, finding 5). Every brain area's movement must be clearly visible. The soft bend (ns-body
+/** "Straighten knee" and "Straighten right elbow" are drawn straightening (25 November 2026; section 219, point 3; a
+ * play-through of update 78, finding 5). Each brain area is to give a clear movement. The soft bend (ns-body
  * EXTENSION_SOFT_BEND) drew a straight knee at 10 degrees and a straight elbow at 12, so the knee's 6 degrees of
  * straightening from the start posture were drawn as 1.7 (the foot moved 5 px at 1600x900) and the elbow's 8 as 2.4.
  * While a movement from the brain drives such a joint to full extension half the soft bend now fades with the movement
  * (ns-body softBendRelease), as ns-app draws it: the joint is drawn 5 (knee) or 6 (elbow) degrees bent at the
- * movement's end, never straight: a straightened knee or elbow stays slightly bent.
- * Display rules; nothing measured. */
+ * movement's end, never straight (the soft bend's aim: a slight bend, never a joint held dead straight). Display rules;
+ * nothing measured. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createActivity, JOINT_LATCH } from '../scene/src/ns-actions.mjs';

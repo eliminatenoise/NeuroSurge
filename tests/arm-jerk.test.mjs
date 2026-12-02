@@ -1,12 +1,11 @@
 /** The left arm's strip movements jerk like every other part (20 November 2026), and since the same evening they
  * contract and return.
- * The owner (19 November): "the neck moves and then returns, and then same for all the body parts. They move and then
- * return. But they don't have to return fully, just partially." That was the rule these cases first pinned (the arm's
+ * The rule of 19 November: the neck, and every other part of the body likewise, moves and then comes back, only part
+ * of the way rather than all of it. That was the rule these cases first pinned (the arm's
  * pose drive, 0 = neutral, 1 = the movement's end, driven to 1, eased half way back and held there).
- * 20 November 2026, evening, the owner's Message 206, which replaces it: "I think it's better actually if there are no
- * permanent movements ... when you tap any area of the brain, you activate any area, it will contract, then return to
- * its previous place. But in returning to its previous place, you won't see corresponding activity and muscle
- * activation. It will just return." The cases are restated for that: the drive is thrown to 1 for the contraction,
+ * 20 November 2026, evening, a later rule replaces it: no permanent movements; a tap on any area of the brain
+ * contracts the part, then it goes back to where it was, and on the way back there is no matching activity or muscle
+ * activation, it simply returns. The cases are restated for that: the drive is thrown to 1 for the contraction,
  * then goes back to where it was (0, or the grip's) with nothing lit, and stays. */
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,7 +1,6 @@
-/** The abyss behind everything (ns-room ROOM.abyss; 21 November 2026). The owner, Message 208: "Background should still be
- * more of an abyss."; Message 206: "more of a black abyss, but still with a gradient"; Message 135: "not exactly pitch
- * black, with the gradient changing as you go further or closer away"; Message 89: "something should be done about the
- * endless black space". The light along a line of sight (roomLight: the shader's arithmetic in JavaScript) with the three
+/** The abyss behind everything (ns-room ROOM.abyss; 21 November 2026). The background is a deep abyss: close to
+ * black yet not pure black, with a gradient that changes with distance, so that the space behind does not read as an
+ * endless flat black. The light along a line of sight (roomLight: the shader's arithmetic in JavaScript) with the three
  * things where the game's start view has them (read from the running game: inspect().scene.room.things). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -65,7 +64,7 @@ test('nothing in it is a place: no floor, wall, horizon or lamp in any direction
 
 test('a deep abyss with a gradient: the start view is near black at its corners and lit by the brain\'s outline', () => {
   const corners = [at(EYE, -0.98, 0.74, 0, START_PITCH), at(EYE, 0.98, 0.97, 0, START_PITCH), at(EYE, -0.98, -0.91, 0, START_PITCH), at(EYE, 0.98, -0.96, 0, START_PITCH)];
-  // (the room of Body update 63 measured 12 to 18 there; the owner: "should still be more of an abyss")
+  // (the room of Body update 63 measured 12 to 18 there; the abyss is darker still)
   for (const c of corners) assert.ok(c > 3.5 && c < 8, `a corner of the start view is ${c.toFixed(1)}: near black, not black`);
   // beside the brain (the left of the picture, half way up): from the edge in toward the outline the light only rises
   let last = 0;

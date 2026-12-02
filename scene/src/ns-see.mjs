@@ -1,18 +1,17 @@
 /** NeuroSurge: whatever is hidden behind something shows through it as light-blue glass, and a limb hidden behind
  * another limb can be aimed at (18 November 2026; widened to everything on 19 November 2026).
  *
- * The owner, 17 November: "fix it when limbs become invisible because they're blocked behind other limbs"; "often limbs
- * become out of view and you can't control them anymore". 18 November: "make sure limbs can't be ... locked away or
- * occluded in inaccessible places". 11 November: "If limbs are overlapping, make sure their clearly defined with
- * outlines so they don't merge into each other" and "No invisible or transparent body parts".
- * 19 November: "The under torso or under any body of flesh outline is great. That sort of bluish transparent outline is
- * great. We actually want that for everything now. Whenever anything is occluded behind something, we want to see it
- * through as well with a highlighted outline, light bluish glass thing."
+ * 17 November: a limb must not vanish because other limbs stand in front of it; limbs often went out of sight and
+ * could then no longer be controlled. 18 November: no limb may end up shut away or covered in a place that cannot be
+ * reached. 11 November: limbs that overlap get clear outlines so that they do not run into one another, and no body
+ * part is invisible or see-through.
+ * 19 November: the bluish see-through outline of a part under the trunk, or under any flesh, works well and is now used
+ * for everything: whatever is covered by something shows through it with a highlighted outline, as light-blue glass.
  *
  * WHAT IT DOES. Where a THING is covered by another thing, the covered part is drawn over the thing in front as a
  * GHOST: a clear light-blue line round the hidden part, a thin dark keyline just inside it, and (for some things) a
  * faint cool fill. Nothing in front becomes see-through: the ghost is only added on top. ONE LOOK for every ghost
- * (SEE.glass): until 19 November each limb's ghost had its colour family on the motor strip; the look the owner liked
+ * (SEE.glass): until 19 November each limb's ghost had its colour family on the motor strip; the look kept
  * was the left arm's blue one, and every ghost has it now. The strip, the beams and the muscles keep their colours.
  *
  * THE THINGS (a ghost code; SEE_THINGS): on each body its four limbs (1..4 yours: left arm, right arm, left leg, right
@@ -51,8 +50,8 @@
  * as it is hidden (none while most of it shows), and the strong one when it too is hidden and hardly seen: a whole
  * body behind the brain is then one glass figure. The brain's surface gets none (it is behind almost everything; a
  * fill would tint every body in front of it). A group of motor areas and an eyeball get a faint one.
- * 20 November 2026, evening (the owner: "ensure, especially with the right arm, that muscles do not become transparent
- * under certain angles ... That shouldn't be happening"): a fill is drawn only where the BRAIN (its surface, an area, an
+ * 20 November 2026, evening (no muscle may turn see-through at some angles, as happened with the
+ * right arm above all): a fill is drawn only where the BRAIN (its surface, an area, an
  * eyeball) is the thing in front (seeFillOver). Where a body part is in front (yours, the mirror body's, the game arm),
  * the ghost is its lines alone, so a muscle in front never reads as see-through: the strip's areas behind a raised arm
  * washed it light blue, and a thigh locked away behind the folded right arm laid its strong fill over the forearm. The
@@ -93,7 +92,7 @@ import { OUTLINE, OUTLINE_GROUPS, OUTLINE_ADJACENT, OUTLINE_MIRROR_OFFSET, OUTLI
  *  lineCss: the ghost line's width (CSS px, on a near thing; tapered like the outline's lines by the on-screen size of a
  *  centimetre at the HIDDEN thing's distance, so the far mirror body's ghost gets a thinner line, but never under
  *  taperMin of the width: the outline's own lines go down to 0.42, and a ghost line that thin on the far brain or the
- *  mirror body was a hair that could hardly be seen, `after-1/z-start-mid.png`). lineAlpha: its opacity.
+ *  mirror body was a hair that could hardly be seen). lineAlpha: its opacity.
  *  glass: the one look of every ghost (linear RGB; 19 November 2026): `line` the light-blue line, `fill` the cool
  *  translucent fill. No channel is above 0.8, which is under the bloom's threshold (ns-scene-three HDR_BLOOM: 1.1 with a
  *  knee of 0.3), so a ghost does not glow. keyCss / keyAlpha: a thin dark band just inside the line (the outline's ink
@@ -106,22 +105,23 @@ import { OUTLINE, OUTLINE_GROUPS, OUTLINE_ADJACENT, OUTLINE_MIRROR_OFFSET, OUTLI
  *  crosshair takes it; every other limb ghost gets the light fillLow and leaves the part in
  *  front to the crosshair (Shift reaches it). The fill strength eases over fillEaseS (at once under reduced motion).
  *  (First tried, per pixel: fill where the hidden part looked "closed" within 9 to 13 cm round the pixel. The fill came
- *  out patchy: a jagged diamond-shaped hole in the middle of a leg hidden behind the other thigh, `under-fix.png`, and a
- *  forearm across the edge of a thigh filled the thigh's strip, `ar-2.png`. A limb's visibility is a property of the
+ *  out patchy: a jagged diamond-shaped hole in the middle of a leg hidden behind the other thigh, and a
+ *  forearm across the edge of a thigh filled the thigh's strip. A limb's visibility is a property of the
  *  whole limb, so it is now decided per limb.)
  *  fillTrunk / partFrom / partFull: a trunk's fill grows from nothing to fillTrunk as its hidden share (hidden /
  *  (seen + hidden) cells) goes from partFrom to partFull: a trunk that mostly shows gets lines only; hidden and hardly
  *  seen (the same rule as a limb's, lockOn / lockOff) it gets fillAlpha like a limb, so a whole body behind the brain
- *  reads as one glass figure (first the limbs were strongly filled and the trunk hollow, `after-3/a-4-brain-outside.png`).
+ *  reads as one glass figure (first the limbs were strongly filled and the trunk hollow).
  *  fillArea / fillEyes: the faint fill of a hidden group of motor areas and of the eyeballs. The brain's surface never
  *  gets a fill.
  *  brainStep: the brain's own picture has one sample per brainStep x brainStep samples of the ID picture (it is only
- *  asked "is the brain nearer here, and which of its things": half the size costs a quarter of the filling).
+ *  asked whether the brain is the nearer thing at a sample, and which of its things that is: half the size costs a
+ *  quarter of the filling).
  *  minWidthCm: a hidden part narrower than this (its narrowest width through the pixel, in the world, at the hidden
  *  thing's own distance) gets no ghost: a finger tip or a tendon tucked behind a thigh is noise, the limb shows beside it.
  *  focusCss: the line round the limb that Shift would take (while Shift is held).
- *  eyesGlass (20 November 2026, evening; the owner: "And I'm not sure how important it is to have transparency outline
- *  effects for the eyes and their nerve cords"): false: the eyeballs, the optic nerves with their sheaths and the
+ *  eyesGlass (20 November 2026, evening; the eyes and the optic nerves hardly need see-through
+ *  outlines): false: the eyeballs, the optic nerves with their sheaths and the
  *  chiasm are never a ghost (no line, no fill: behind a body part, behind the brain's surface, anywhere). They still
  *  cover what lies behind them, and a body part behind an eyeball still shows through it. Before, the X of the nerves
  *  and the two circles of the eyeballs, which lie behind your own body at the start, were outlined in every opening
@@ -143,7 +143,7 @@ export const SEE_LIMBS = Object.freeze(['leftArm', 'rightArm', 'leftLeg', 'right
  * the eyeballs with their nerves, and the motor strip (area + a number, at most maxCode). The scene gives one code to
  * each GROUP of areas, the groups the strip's own labels name (the left arm's areas, the face and neck's, ...; each
  * half of the brain its own), so a hidden piece of the strip shows the outlines of those groups and not of every one of
- * its 54 areas (tried first: an arm in front of the strip was covered in contour lines, `after-3/a-6-mirror-in.png`).
+ * its 54 areas (tried first: an arm in front of the strip was covered in contour lines).
  * `count`: the number of fill strengths (index = min(code, area)). */
 export const SEE_THINGS = Object.freeze({ ownTrunk: 9, mirrorTrunk: 10, brain: 11, eyes: 12, area: 13, maxCode: 63, count: 14 });
 const G = OUTLINE_GROUPS, T = SEE_THINGS;
@@ -213,7 +213,7 @@ export function seeShows(front, behind, rules = SEE.rules) {
 /** THE FILL'S PLACE (pure; INK_FS applies the same per sample, nsFillOver): whether a ghost's fill may be drawn where
  * `front` is the thing in front (a ghost code as nsFrontAt gives it: 1..10 a body part, + 128 a limb's root; 11 and up
  * one of the brain's things; 0 nothing). Only the brain's things: over a body part a ghost is its lines alone (20
- * November 2026, owner Message 198: a muscle in front must never read as see-through). */
+ * November 2026: a muscle in front must never read as see-through). */
 export function seeFillOver(front) {
   const f = Number.isInteger(front) ? (front >= 128 ? front - 128 : front) : 0;
   return f >= T.brain && f <= T.maxCode;
@@ -371,8 +371,8 @@ float nsByteDist( float b ) { return 0.05 * exp2( b * 8.0 ); }`;
  * WHICH AREA a fragment of the motor strip is: the scene's areas are not whole triangles (the strip's triangles are long
  * shards; ns-scene-three REGION_BORDER decides per fragment, from the strip coordinate s and a table of owners), so the
  * same table is read here (tOwn, uOwnW texels wide; attribute nsOwn = s and the table's row, row < 0: no table): the
- * code is uOwnCode[the owner's number] (the scene's choice: one code per GROUP of areas, see SEE_THINGS). Where the
- * table names no owner (a gap in the map) or there is no table, the triangle's own code (attribute nsCode) stands. */
+ * code is uOwnCode[the owning area's number] (the scene's choice: one code per GROUP of areas, see SEE_THINGS). Where the
+ * table names no area (a gap in the map) or there is no table, the triangle's own code (attribute nsCode) stands. */
 const BRAIN_VS = `
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -555,7 +555,7 @@ uniform float uFill[ ${T.count} ]; // each thing's fill strength now (0: lines o
 ${FRONT_GLSL}
 int ghostAt( ivec2 q ) { return int( texelFetch( tGhost, q, 0 ).r * 255.0 + 0.5 ); }
 bool inside( ivec2 q ) { return q.x >= 0 && q.y >= 0 && q.x < uSize.x && q.y < uSize.y; }
-// a ghost's fill only where the brain's thing is in front, never over a body part (seeFillOver; Message 198)
+// a ghost's fill only where the brain's thing is in front, never over a body part (seeFillOver)
 bool fillOver( ivec2 q ) { int f = nsFrontAt( q ); if ( f >= 128 ) f -= 128; return f >= ${T.brain}; }
 bool brainIs( ivec2 q ) { return int( nsBrainAt( q ).a * 255.0 + 0.5 ) == ${T.brain}; }
 // which of two hidden things that meet carries the line: a limb, an area or an eyeball before a trunk, a trunk before
@@ -593,7 +593,7 @@ bool ringIs( ivec2 s, float r, int c ) {
 }
 // For the sliver rule the hidden PIECE counts, not each thing of it: a hidden trunk and its hidden limbs are one piece
 // (one body), and so are the brain's things. (Measured per thing, a whole body seen through the brain had holes at its
-// shoulders and hips, where a narrow bit of the trunk lies between two limbs: after-5/d2/z-brain-in.png.)
+// shoulders and hips, where a narrow bit of the trunk lies between two limbs.)
 bool pieceIs( int h, int c ) {
 	if ( h == c ) return true;
 	if ( h == 0 ) return false;

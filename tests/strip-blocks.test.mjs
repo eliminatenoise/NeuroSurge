@@ -1,8 +1,7 @@
-// 20 November 2026: the motor strip as separate blocks (the owner, Message 206: "let's actually make the motor strip
-// completely segmented, so it's a bunch of slice blocks with a little bit of gap in between"), and the medial end of the
-// strip turned up over the top edge so every block can be aimed at from the start view (Message 204: "make sure there's
-// clear movement for each brain activation area"; the lead's BODYMAP audit: the toe areas faced the gap between the
-// halves). The picker follows what is drawn: a look into a gap takes no area.
+// 20 November 2026: the motor strip as separate blocks (the strip is cut right through into slices with a small gap
+// between each two), and the medial end of the strip turned up over the top edge so every block can be aimed at from
+// the start view (every area of the brain must show a clear movement; a BODYMAP audit: the toe areas faced the gap
+// between the halves). The picker follows what is drawn: a look into a gap takes no area.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';

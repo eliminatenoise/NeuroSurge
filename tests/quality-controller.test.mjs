@@ -32,8 +32,8 @@ function untilChange(state, ms, busyMs = NaN, max = 2000) {
 }
 const name = s => QUALITY_LEVELS[s.level].name;
 
-// 19 November 2026, later: the levels' order changed (the owner: the bodies "high resolution, yet not destabilize
-// performance"): the first cheaper level drops the two decorative passes at FULL resolution ('lite-1'); the
+// 19 November 2026, later: the levels' order changed (the bodies stay at high resolution without making the frame
+// rate unsteady): the first cheaper level drops the two decorative passes at FULL resolution ('lite-1'); the
 // resolution goes only after that. The cases below are restated for that order.
 test('the resolution is the last thing given up', () => {
   assert.deepEqual(QUALITY_LEVELS.map(l => l.name), ['full', 'lite-1', 'lite-0.9', 'lite-0.8', 'lite-0.7', 'lite-0.6']);
@@ -122,7 +122,7 @@ test('meshes are not swapped for frames that are only just slow', () => {
   let s = qualityStart('auto');
   ({ s } = run(s, 400, 26, NaN, seen));
   assert.deepEqual(seen.map(c => [QUALITY_LEVELS[c.to].name, c.why]), [['lite-1', 'slow'], ['lite-0.9', 'slow'], ['full', 'no-gain']]);
-  // and no level swaps the meshes at all any more (the owner: the bodies were "rough or patchy")
+  // and no level swaps the meshes at all any more (the swapped bodies looked rough or patchy)
   assert.ok(QUALITY_LEVELS.every(l => l.lod === null) && Math.min(...QUALITY_LEVELS.map(l => l.scale)) >= 0.6);
 });
 

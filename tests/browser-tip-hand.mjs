@@ -1,10 +1,10 @@
-// 2 December 2026 (a check of update 81 joined with READMOVE): at 1600x900, with the pointer resting on the place of
-// "Swing left arm in across the body" and a click there, the tip beside the pointer went to the other side of it and
-// back during the movement in 18 of 84 visits (1 in 54 on update 81). The tip kept off a box of your own left hand worked
-// out from the eye, while the eye view's camera stands half a metre behind and above the eye: as the hand swung in front
-// of the eye that box lay over the tip for many frames, or spread to x -6991..145049 px. The tip now keeps off your hand
-// as drawn (scene handScreenBox), which passes over the tip's place in two frames each way: while a movement runs a hand
-// that only passes over the tip leaves it where it is (ns-quiet TIP_HAND_PASS_MS).
+// 2 December 2026 (section 219, point 7: a check of update 81 joined with points 1 to 6): at 1600x900, with the pointer
+// resting on the place of "Swing left arm in across the body" and a click there, the tip beside the pointer went to the
+// other side of it and back during the movement in 18 of 84 visits (1 in 54 on update 81). The tip kept off a box of
+// your own left hand worked out from the eye, while the eye view's camera stands half a metre behind and above the eye:
+// as the hand swung in front of the eye that box lay over the tip for many frames, or spread to x -6991..145049 px. The
+// tip now keeps off your hand as drawn (scene handScreenBox), which passes over the tip's place in two frames each way:
+// while a movement runs a hand that only passes over the tip leaves it where it is (ns-quiet TIP_HAND_PASS_MS).
 // Checked here, at 1600x900 after the tutorial: 30 visits to that movement's place (the pointer rests 0.6 s, then a
 // click); from 0.25 s after the pointer stops until the movement has ended the tip keeps its place (corner, left, top),
 // and the hand's box the tip keeps off is finite, no larger than the picture and holds your hand's bones as drawn.

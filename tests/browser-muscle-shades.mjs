@@ -1,5 +1,5 @@
-// Touching muscles are told apart on the screen (DESIGN-DECISIONS section 188; the owner, Message 202: "muscles next to
-// each other can be obviously told apart"). Reads the colours DRAWN on both sides of every visible contact between two
+// Touching muscles are told apart on the screen (DESIGN-DECISIONS section 188: neighbouring muscles must be plainly
+// distinguishable). Reads the colours DRAWN on both sides of every visible contact between two
 // muscles (the QA probe of ns-scene-three, shadeProbe, and tests/muscle-shades-probe.mjs) in the start view, the view from
 // outside, the mirror body held near and the raised right arm in shadow, and checks in the start view, with the mirror
 // body held near and with the arm in shadow (there also the contacts in shade) that few

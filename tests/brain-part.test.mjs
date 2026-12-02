@@ -1,12 +1,12 @@
 /** The two halves of the brain drawn apart (19 November 2026).
  *
- * The owner: "let's center the motor strip on either side of the head of the mirror body. So maybe we'll keep a bigger
- * gap between the hemispheres. So it looks like almost hair coming out of either side of the mirror body's head."
+ * The aim: the motor strip sits centred on both sides of the mirror body's head, with a wider gap between the
+ * hemispheres, so that the halves look almost like hair growing out of each side of that head.
  *
  * Pure numbers: which atlas meshes move and which stay (ns-brain-part), that a half only MOVES (the same areas of the
  * same sizes come out of the segmentation), and that the game's loader hands on new arrays and leaves the loaded ones
  * alone (ns-app partedBrainAssets). No browser, no pixels: where the mirror body's head stands in the start picture is
- * in the package notes and in tests/brain-turn.test.mjs (the framing's ceiling). A display choice, not anatomy.
+ * in tests/brain-turn.test.mjs (the framing's ceiling). A display choice, not anatomy.
  * Run: node --test tests/brain-part.test.mjs
  */
 import test from 'node:test';

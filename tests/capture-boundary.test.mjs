@@ -116,7 +116,7 @@ function unchangedByDuplicate(f, count = 3) {
     recordsExact(f.state.events, events);
     recordsExact(f.state.ui, ui);
     assert.deepEqual(f.unbind.status(), status, 'pointer gesture changed');
-    assert.deepEqual(f.calls, calls, 'duplicate invoked an owner, view, lock, error, or request callback');
+    assert.deepEqual(f.calls, calls, 'duplicate invoked a before-safety, view, lock, error, or request callback');
   }
 }
 

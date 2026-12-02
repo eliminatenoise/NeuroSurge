@@ -116,7 +116,7 @@ test('no procedural vessel lines remain in the cortex, and the cortex is lighter
     assert.ok(crown > 1.4 * lum(t.linear), `${t.name}: cortex ${crown.toFixed(3)} vs ${lum(t.linear).toFixed(3)}`);
     assert.ok(t.oklch[2] >= 20 && t.oklch[2] <= 45, `${t.name} hue`); // warm red-brown, not purple, not tan
   }
-  // 19 November 2026 (the owner: "the brain should be a little more pinkish, fleshy"): a soft flesh pink, still far
+  // 19 November 2026 (the aim: a slightly pinker, more flesh-like brain): a soft flesh pink, still far
   // paler than the muscles
   const [r, g, b] = BRAIN_FLESH.crown;
   assert.ok(r > g && r > b && Math.max(r, g, b) - Math.min(r, g, b) > 0.1 && Math.max(r, g, b) - Math.min(r, g, b) < 0.3);

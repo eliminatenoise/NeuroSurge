@@ -1,9 +1,8 @@
 /** NeuroSurge: the DATA of the drawn nerves (21 November 2026, package WIRING, DESIGN-DECISIONS section 193).
  *
- * Owner, 20 November: "we want a view of brain activity ... so we can actually see electrical storms and electrical
- * activity and neural activity and networks and pathways, etc., etc., throughout the entire body, from brain to body
- * and body to brain. And then we can tie that to muscle contraction." 21 November: "let's try an electrical mapping
- * view, like you see in functional neuroscience, connectomic live maps, dynamic maps."
+ * 20 November: the game is to get a view of the brain's activity, one that shows electrical storms, neural activity,
+ * networks and pathways through the whole body, to and from the brain, and ties them to the contraction of muscles.
+ * 21 November: an electrical map is tried, as functional neuroscience shows them: live, moving connectome maps.
  *
  * The atlas the game draws has muscles, bones and a brain, but no spinal cord and no nerves. The electrical map
  * (ns-emap) therefore DRAWS typical nerve routes. This module is what those routes are drawn from:
@@ -204,7 +203,7 @@ export function vertebraAt(v) {
 // The roots of a trunk from the cord join it from their openings between the vertebrae, each at its own point of the
 // course (rootJoin, in the generated block; trunkRootLines); rootsLeave: 'cord' marks the one nerve whose roots leave the
 // cord's side inside the canal instead (the accessory nerve). extraRoots: levels that reach a branch from outside the
-// bundle it is drawn from (the note says how).
+// bundle it is drawn from (the row's note says how).
 
 const C = s => s.split(' ');
 // Every id carries its side: the table below is the right side, `r_...`; the left twin of `r_x` is `l_x` (mirrorTrunk).
@@ -309,7 +308,7 @@ export function dorsalTrunkOf(level) { return DORSAL_RAMUS_LEVELS.includes(level
 //     main    the main one
 //     by      why that one:  M = printed in bold in the MRC table;  K = the level the ISNCSCI exam tests this movement
 //             for;  W = bold in the brachial plexus table (WIKI_BRACHIAL);  S = the only one;  C = chosen: the sources
-//             mark none (or two) and the note says why this one
+//             mark none (or two) and the row's note says why this one
 //     also    other nerves that share the muscle (a muscle with two nerves is drawn from the first)
 // A row marked DORSAL or VENTRAL is served level by level (the back branch or the front branch of each listed spinal
 // nerve); its nerve is the one of its main level and `also` lists the rest.

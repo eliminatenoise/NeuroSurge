@@ -1,8 +1,8 @@
 /** The room behind everything (ns-room): a dark place, not a void. The light along a line of sight (roomLight, the
  * shader's arithmetic in JavaScript), the view matrix of the loading picture, the dust, the light's small reactions.
- * 21 November 2026 (the owner, Message 208): the game now draws the abyss (ROOM.abyss.on; tests/abyss.test.mjs), and the
- * room is what ROOM.abyss.on false brings back. These tests keep the room as it was: they read the room's rule, ROOM
- * with the abyss switched off (THEATRE). */
+ * 21 November 2026: the game now draws the abyss (ROOM.abyss.on; tests/abyss.test.mjs), and the room is what
+ * ROOM.abyss.on false brings back. These tests keep the room as it was: they read the room's rule, ROOM with the
+ * abyss switched off (THEATRE). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,13 +67,13 @@ test('it stays a dark picture: nothing but the lamp heads is brighter than a dar
   const black = ROOM.black.map(srgbOf).map(v => Math.round(v * 255));
   assert.ok(far.every((v, i) => v >= black[i] && v <= black[i] + 4), `dark above the horizon behind you: ${far} (darkest ${black})`);
   if (RAW_LOOK.on) {
-    // 20 November 2026 (the owner, Messages 195 / 196: the reference pictures' look for everything): the room was their
+    // 20 November 2026 (the reference pictures' look for everything): the room was their
     // near-black RGB 18, 18, 22, its darkest a little under it so the faint pool of light landed there (ns-raw-look).
-    // Later (Message 206: "let's make the background more of a black abyss, but still with a gradient"): its darkest is
+    // Later (a background closer to a black abyss that still keeps a gradient): its darkest is
     // a black abyss, RGB 4, 4, 5, and the pool of light (RAW_LOOK.roomPool) is the gradient left over it
     assert.deepEqual(black, [4, 4, 5]);
   } else {
-    // 19 November 2026 (the owner: "much darker blacks instead of ugly grays"): darker than the old 0x05070b, and neutral
+    // 19 November 2026 (far darker blacks in place of grey): darker than the old 0x05070b, and neutral
     assert.deepEqual(black, [3, 3, 4]);
   }
 });
@@ -90,7 +90,7 @@ test('the pool of light is under the brain and falls away; the grout is darker t
 
 test('the backdrop\'s light is steady: no swell with the beat or with a movement', () => {
   assert.equal(roomGain(0, 0), 1);
-  // 19 November 2026 (the owner: "far more black of a background", "simplicity"): the backdrop's light is steady
+  // 19 November 2026 (a much blacker, simpler background): the backdrop's light is steady
   assert.equal(roomGain(1, 0), 1); assert.equal(roomGain(0, 1), 1); assert.equal(roomGain(1, 1), 1);
   let l = 0;
   for (let i = 0; i < 120; i++) l = roomActiveStep(l, true, 1 / 60);

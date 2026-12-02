@@ -220,7 +220,7 @@ try {
   assert.deepEqual(displayAfter.joints, displayBefore.joints);
   assert.ok(displayAfter.recording.drawn > 5);
   assert.ok(displayBefore.render.tongueGlow !== null);
-  // 22 November 2026 (section 191, restated with the lead's agreement): an area with no movement no longer lights up on a
+  // 22 November 2026 (section 191, restated): an area with no movement no longer lights up on a
   // click (ns-area-halo NO_FLARE.noMovement): the tongue area glows under the look like any area and keeps its mark,
   // with no flare of its own (it lit for about a second before). Its drawn light stays at what the look gives it.
   assert.ok(displayAfter.recording.peakTongueGlow <= displayBefore.render.tongueGlow + 1e-6, 'the drawn area does not flare');
@@ -240,9 +240,9 @@ try {
     assert.ok(assets.packed);
     assert.equal(assets.raw, 0);
   }
-  // 20 November 2026, evening (the owner, Message 197: "Let's get rid of all zoom and punch-in effects, as they're really
-  // confusing"): the brief lens punch is gone (ns-app PUNCH_IN.on false). Restated: the lens stays the same through every
-  // press, in both views, with or without reduced motion. (Before: 0.958 to 0.975 at the peak without reduced motion.)
+  // 20 November 2026, evening (every zoom and punch-in effect is removed, because such effects confuse): the brief
+  // lens punch is gone (ns-app PUNCH_IN.on false). Restated: the lens stays the same through every press, in both
+  // views, with or without reduced motion. (Before: 0.958 to 0.975 at the peak without reduced motion.)
   for (const { name, scaleAtPeak } of report.views) {
     assert.ok(Math.abs(scaleAtPeak - 1) < 0.001, name + (reduced ? ' respects reduced motion' : ' keeps the lens steady (no punch-in)'));
   }

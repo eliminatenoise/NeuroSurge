@@ -1,28 +1,25 @@
-/** NeuroSurge scene: the comic ink look of the brain (R558 BB, BB2; user Messages 24, 25, 26, 27, 28, 29, 35 and the
- * style guide).
+/** NeuroSurge scene: the comic ink look of the brain (R558 BB, BB2; the style guide).
  *
- * Message 24: "Let's introduce texture to all our tissues (especially gyri and sulci for the motor neural tissue)."
- * Message 29: "Perhaps the borderlands aesthetic should be applied throughout."
- * Message 35: "The borderlands effect should also apply to the motor strip, as should it apply to everything else as
- * well. The entire aesthetic."
+ * The aims: every tissue has texture, above all the gyri and sulci of the motor tissue; and the Borderlands look runs
+ * through the whole picture, the motor strip included.
  *
  * What is here (pure: strings, numbers and typed arrays; nothing imports 'three'):
  *  - THE ATLAS GEOMETRY. The motor areas are drawn on the atlas's own precentral gyrus (BodyParts3D FJ1801 / FJ1800,
  *    OBJ99, about 2.7 mm edges); the glass brain is the 59 atlas brain meshes (178,743 vertices, about 1.7 mm edges).
  *    Every brain mesh is a closed CORTICAL RIBBON: the outer (pial) surface, i.e. the crown and both banks that dive
  *    into the sulci, and the inner (white matter) surface about 3 mm under it (checked on slices across the strip,
- *    BB2 report). The banks of the precentral gyrus go 15 to 25 mm deep; the anterior bank slopes under the frontal
+ *    BB2 check). The banks of the precentral gyrus go 15 to 25 mm deep; the anterior bank slopes under the frontal
  *    gyri, so from above (the start view) much of the strip's footprint is that buried bank, seen through the glass.
  *  - TWO FOLD SIGNALS, both read only from atlas vertices (nothing is invented, no fold is added):
  *    1. foldDepth (glass): how far a vertex lies BELOW a ball of radius ballMm rolled over the whole atlas brain from
  *       outside, approximated locally: the largest h - lateral^2 / (2 ballMm) over every atlas brain vertex within
  *       radiusMm (h = its height above the vertex along the vertex's normal, lateral = its distance from that normal
  *       line). A gyral crown has nothing above it (0 mm); a bank or a sulcal floor has the opposite gyrus's crown above
- *       it. On the glass this marks every sulcus of the atlas (BB2 analysis picture glass-cmp). It is NOT used on the
+ *       it. On the glass this marks every sulcus of the atlas (BB2 check). It is NOT used on the
  *       strip any more: in this atlas the precentral crown lies lower than its neighbours near the midline (at 20 mm
- *       from the midline its top is 8.7 mm under a 10 mm ball), so the whole medial crown read as "deep" and the visible
- *       face stepped from crown to deep in the last pixels (BB check).
- *    2. reliefDepth (strip): the strip's OWN relief. The direction "out of the brain" at each strip vertex is the
+ *       from the midline its top is 8.7 mm under a 10 mm ball), so the whole medial crown read as deep, and the visible
+ *       face jumped from crown to deep within the last pixels (the BB check).
+ *    2. reliefDepth (strip): the strip mesh's OWN relief. The direction "out of the brain" at each strip vertex is the
  *       envelope normal (envelopeNormals: a soft minimum over the brain's convex-hull support planes, so it turns
  *       smoothly), and the relief depth is how far the vertex lies below a large ball (ballMm 25) rolled over the strip
  *       mesh alone, along that direction. The crown top reads 0, the shoulders a millimetre or two, the lip of each
@@ -60,7 +57,7 @@ import { BRAIN_LIVE, liveBloomGlsl } from './ns-brain-live.mjs';
 import { AREA_HALO, haloTissueGlsl } from './ns-area-halo.mjs';
 import { RAW_LOOK, rawLightDir, rawShadeGlsl } from './ns-raw-look.mjs';
 
-/** Display choices (see the BB and BB2 reports for what was tried).
+/** Display choices.
  *  ink: near-black #0b0809 as drawn (sRGB), the style guide's ink, shared with ns-outline OUTLINE.colour.
  *  fold: foldDepth radiusMm / ballMm (whole-brain fold depth); foldShade loMm (crown up to here) .. hiMm (floor from here).
  *  relief: the strip's own relief (reliefDepth): envelope soft-minimum width envTauMm, ball ballMm, neighbour radius
@@ -77,7 +74,7 @@ import { RAW_LOOK, rawLightDir, rawShadeGlsl } from './ns-raw-look.mjs';
  *    flat fill (ambient and sky light) and of the resting self-light kept at full relief; specRelief: the specular is
  *    multiplied by the relief factor to this power; crossMm / crossFrom / crossFull: the cross-hatch spacing in relief
  *    depth and the relief share over which it fades in; indirect: the share of the flat fill the areas keep at all,
- *    so the banded key light shapes the gyrus (deep shadow to lit crown, Message 25); floorDark / floorFrom / floorTo:
+ *    so the banded key light shapes the gyrus (deep shadow to lit crown); floorDark / floorFrom / floorTo:
  *    the lit light (not the activation glow) is darkened by up to floorDark over that range of the relief share; solid:
  *    how much more solid the area is drawn than its material alpha; hatchPerS: strokes per unit of the along-gyrus
  *    coordinate s (about 1 mm apart at the strip's middle); hatchCss: stroke half-width; hatchAlpha: stroke opacity;
@@ -85,7 +82,7 @@ import { RAW_LOOK, rawLightDir, rawShadeGlsl } from './ns-raw-look.mjs';
  *    are full; denseFrom / denseFull: the same for the second, offset set; reliefHatch: the strokes' strength on the
  *    deep banks (relief share 0.45 .. 0.9); hatchMinSpacingCss: strokes closer than this on screen fade out; glowFade:
  *    emission luminance over which the strokes and the sulcus lines fade (the power-up stays clean).
- *    gloss (user Message 54, "a bit of shine, a bit of glossiness"): a highlight of the key light along the gyrus
+ *    gloss (a little shine): a highlight of the key light along the gyrus
  *    crowns, drawn in the patch because the material's own highlight is only a few degrees wide and rarely lands on
  *    the strip. g = (N.H)^power for the key light's half vector; sheen x g is added as a soft falloff and core more
  *    inside the crisp step coreLo .. coreHi of g (its edge at least a pixel wide). Both are kept off the banks like
@@ -95,7 +92,7 @@ import { RAW_LOOK, rawLightDir, rawShadeGlsl } from './ns-raw-look.mjs';
  *    step is crossed within about a pixel, a speck on the coarse mesh, is left out); cel: the crowns' fill (alpha and
  *    light at the lit band, the two N.L steps, their soft half-width, the share kept by the shadow band); foldLevel /
  *    foldCss / foldAlpha: the groove level of the inked sulcus line on the glass, its half-width and opacity.
- *  R558 (user Messages 49 and 54: the comic ink was overdone, the picture matte): lighter ink (area contourAlpha
+ *  R558 (the comic ink was overdone, the picture matte): lighter ink (area contourAlpha
  *  0.92 -> 0.8, lipAlpha 0.95 -> 0.8, hatchAlpha 0.55 -> 0.35; glass foldAlpha 0.75 -> 0.6) and a larger, brighter
  *  highlight on the glass (power 400 -> 200, alpha 0.18 -> 0.3), so the brain reads as polished glass. */
 export const BRAIN_INK = Object.freeze({
@@ -106,8 +103,8 @@ export const BRAIN_INK = Object.freeze({
   cover: Object.freeze({ depthMm: 30, latMm: 3, latFullMm: 1.5, cellMm: 3 }),
   cel: Object.freeze({ steps: Object.freeze([0.14, 0.38, 0.72]), levels: Object.freeze([0.3, 0.55, 0.8, 1.0]), soft: 0.035 }),
   area: Object.freeze({
-    // 19 November 2026 (the owner: "the motor strip is just very, very hard to look at right now because it's so liney
-    // ... There has to be a better solution, an overhaul"): the strip's inked relief lines are gone (the gyrus contour
+    // 19 November 2026 (the strip was hard to look at, there were so many lines on it, and it needed an overhaul):
+    // the strip's inked relief lines are gone (the gyrus contour
     // 0.8 -> 0.15, the sulcus line 0.8 -> 0 and the finer bank line 0.55 -> 0) and its relief shading is gentler
     // (reliefDark 0.6 -> 0.3, floorDark 0.15 -> 0), with no gloss: each area is one clean block of its own colour.
     contourCss: 1.05, contourAlpha: 0.15,
@@ -340,9 +337,9 @@ float nsCelBand( float x ) {
 }
 `;
 
-/** The motor areas as KEYS of a control panel (owner, 17 November: "the brain turns into a bunch of buttons ... a
- * control panel"; "neural activation should be much more obvious on the motor strip"; 12 November: "only small regions
- * should be activating"). Drawn in the area patch below from what the per-fragment area patch already knows (the
+/** The motor areas as KEYS of a control panel (17 November: the areas read as the buttons of a panel, and an
+ * activation on the strip is far plainer to see; 12 November: only a small region lights up at a time).
+ * Drawn in the area patch below from what the per-fragment area patch already knows (the
  * distance in CSS pixels to the area's two borders along the strip) and one small per-area uniform, nsKey = (hovered
  * 0 / 1, the clock time of the last press, -, the glow strength 0..1). No new draw, no texture.
  *  - bevel: inside each border a band bevelCss wide (at most bevelShare of the key's width) is lightened where that edge faces the key light on the screen and
@@ -366,13 +363,13 @@ float nsCelBand( float x ) {
  *    strip. A glow that only shows a held posture (the scene's postureGlow) does not count as switched on.
  * Display choices; timings are UI choices, not physiology. */
 export const BRAIN_KEYS = Object.freeze({
-  // 19 November 2026 ("so liney"): a much softer bevel and pillow (0.7 / 0.55 / 0.28 and 0.38 before): a key is a flat
-  // block of colour with barely a rounded edge.
+  // 19 November 2026 (too many lines): a much softer bevel and pillow (0.7 / 0.55 / 0.28 and 0.38 before): a key is a
+  // flat block of colour with barely a rounded edge.
   bevelCss: 5, bevelShare: 0.3, bevelLight: 0.18, bevelDark: 0.14, bevelSpec: 0, hoverBevel: 1.5, pillowCss: 8, pillowShare: 0.4, pillowDark: 0.1,
   pressS: 0.2, pressHoldS: 0.07, pressDark: 0.45, pressCss: 4, pressShare: 0.3,
   // 18 November (MAP): the lit key's frame in its own colour (frameWhite 0.3 -> 0.1): the white-hot frame turned the
   // whole lit key white under the bloom; the neon glow is saturated now.
-  // 21 November 2026 (ns-area-halo AREA_LIT; the owner: "Right now, there's essentially no glow"): frameGain 2.0 -> 0.
+  // 21 November 2026 (ns-area-halo AREA_LIT; the glow was hardly seen): frameGain 2.0 -> 0.
   // The lit block's light along its borders is now the area's own colour at the screen's full brightness (AREA_LIT's
   // rim); the frame's extra 2 x of it went past white per channel, where the screen cuts each channel off, so an azure
   // key's frame showed cyan-white and an orange key's yellow, and with the bloom pass it was a second white halo.
@@ -395,8 +392,8 @@ export const BRAIN_KEYS = Object.freeze({
  * Returns { vertexShader, fragmentShader, cel, keys, clock } or null when a hook is missing (keys / clock: whether the
  * key look and its timed parts were added, BRAIN_KEYS; they need the per-area uniform nsKey).
  */
-// 20 November 2026 (the owner, Message 196: "New look for everything not just body"; the strip's areas "keep their colours
-// (they are the game's information) but are drawn in the same matte light"): with `raw` (ns-raw-look RAW_LOOK, the
+// 20 November 2026 (the new look covers everything, not the body alone; the strip's areas hold on to their colours,
+// which carry the game's information, and take the same matte light): with `raw` (ns-raw-look RAW_LOOK, the
 // default while its switch is on) the areas' lit colour is their own colour x the raw look's light (no cel bands of the
 // key light, no gloss); areaInkUniformValues(..., raw) turns the ink lines, the hatching and the dark sulcal floors off.
 // The glow, the hover light, the keys' press, frame, pulse and ring are signals and stay.
@@ -468,7 +465,7 @@ export function patchAreaInkShaders(vertexShader, fragmentShader, lightsChunk = 
 		// the reflected light kept at most white (R558 BB check): at the strip's grazing silhouette the specular term
 		// spikes on single pixels, which the HDR target (bloom) turned into white sparkles along the strip's edge; only
 		// the glow (emission) may go above white and bloom (style guide: selective bloom)
-		// gloss (Message 54): a soft sheen and a crisp core of the key light along the gyrus crowns
+		// gloss: a soft sheen and a crisp core of the key light along the gyrus crowns
 		float nsGp = pow( max( dot( normalize( normal ), normalize( nsAKey.xyz + normalize( vViewPosition ) ) ), 0.0 ), nsAGloss.x );
 		float nsGe = max( 0.5 * ( nsAGloss.w - nsAGloss.z ), fwidth( nsGp ) );
 		float nsGm = 0.5 * ( nsAGloss.z + nsAGloss.w );
@@ -620,9 +617,9 @@ export function glassInkUniformValues(o = BRAIN_INK) {
 
 /* ------------------------------------------------------------------ the fleshy cortex (17 November) */
 
-/** The brain surface as LIVING CORTEX (owner, 17 November: "The brain area looks awful ... Maybe it should be far more
- * fleshy"; earlier: "visceral and fleshy but never disgusting", "clinical", "a bit of shine, a bit of glossiness",
- * "contrast and high dynamic range are still visually key").
+/** The brain surface as LIVING CORTEX (17 November: the brain looked poor and is to be far closer to flesh; earlier
+ * aims that still hold: tissue that looks alive and fleshy but never repels, a clinical look, a little shine and
+ * gloss, and strong contrast over a high dynamic range).
  * Until now the brain was a glass shell: a face-on alpha of 0.01 with a pale rim, so at the start it read as a dark
  * glass ornament. The shell pass (still ONE draw of the nearest surface, after its depth pre-pass; no new pass, no
  * texture) now shades that surface as tissue:
@@ -643,21 +640,22 @@ export function glassInkUniformValues(o = BRAIN_INK) {
  *    mirror body crossing the outline is not cut hard). Next to and over the motor strip the surface still clears
  *    (the scene's GLASS_CLEAR attribute), so the motor areas are seen whole, as before.
  * Colours are sRGB 0..1 as drawn face-on in full light. Display choices only: no tissue optics are implied.
- * 18 November (owner: "make sure the brain and the body are noticeably different, or at least noticeably different
- * shades"): living cortex is a pale, cool pearl-grey rose, not the salmon of the muscles. crown [0.87, 0.7, 0.69] ->
+ * 18 November (the brain and the body must differ plainly, at the least in their shade): living cortex is a pale,
+ * cool pearl-grey rose, not the salmon of the muscles. crown [0.87, 0.7, 0.69] ->
  * [0.9, 0.85, 0.86], groove [0.4, 0.16, 0.2] -> [0.56, 0.4, 0.46] (a mauve rose, no longer a red-brown), mottleWarm
  * [1, 0.9, 0.88] -> [1, 0.95, 0.96], scatterTint [1, 0.34, 0.3] -> [0.95, 0.62, 0.7] (the shaded side stays rose,
  * not red), rim [1, 0.82, 0.8] -> [0.92, 0.9, 0.96] (a pearly film). Measured at the start view (fixed patches,
- * CIE L* of the mean colour): brain 46.7 / muscle 43.5 before, see the vessels notes for after. */
+ * CIE L* of the mean colour): brain 46.7 / muscle 43.5 before (3.3 apart), 13.9 apart after (DESIGN-DECISIONS.md
+ * section 98). */
 export const BRAIN_FLESH = Object.freeze({
-  // 19 November 2026 (the owner: "surely the brain should be a little more pinkish, fleshy"): crown 0.9, 0.85, 0.86 ->
+  // 19 November 2026 (the brain a little pinker and more like flesh): crown 0.9, 0.85, 0.86 ->
   // a soft flesh pink, the grooves a deeper rose (0.56, 0.4, 0.46 before).
   crown: Object.freeze([0.93, 0.74, 0.73]), groove: Object.freeze([0.6, 0.33, 0.36]), grooveCurve: 0.8,
   mottle: 0.18, mottleMm: 11, mottleFineMm: 3.2, mottleWarm: Object.freeze([1.0, 0.95, 0.96]), bumpMm: 0.5, bumpFadePx: 5,
   key: 1.0, wrap: 0.35, fill: 0.2, aoMin: 0.22,
   scatter: 0.22, scatterTint: Object.freeze([0.95, 0.62, 0.7]),
-  // 19 November 2026 (the owner, later the same day: "let's make the rest of the brain look a little yummy, like food.
-  // So it's actually okay for the brain to be a little glossy and slimy"): the wet sheen and the glint are back and a
+  // 19 November 2026 (later the same day: the rest of the brain may look appetising, with a little gloss and
+  // slime): the wet sheen and the glint are back and a
   // little stronger and broader than on 18 November (sheen 0.2 at power 28, glint 0.42, wetGroove 0.9 then; all were 0
   // for the matte look of this morning). The body and the strip's keys stay matte.
   sheen: 0.34, sheenPower: 16, glint: 0.6, glintPower: 140, glintLo: 0.5, glintHi: 0.72, wetGroove: 0.75,
@@ -668,10 +666,10 @@ export const BRAIN_FLESH = Object.freeze({
   // lines below drew vessels that followed no anatomy and would now stand beside the real ones.
   vessel: null
 });
-/** 20 November 2026 (the owner, Message 196: "New look for everything not just body"): the cortex in the RAW look
- * (ns-raw-look): the same fleshy pink of its own (Message 153; the crown and groove colours above are kept, so the folds
+/** 20 November 2026 (the new look covers everything, not the body alone): the cortex in the RAW look
+ * (ns-raw-look): the same fleshy pink of its own (the crown and groove colours above are kept, so the folds
  * still read by their colour), lit by the raw look's one light (ambient + direct x |N.L|, nothing else), with no wet
- * sheen or glint (Message 163's gloss and slime give way to this later note), no fold darkening laid over the light
+ * sheen or glint (the earlier gloss and slime give way to this later look), no fold darkening laid over the light
  * (raw.ao 0), no tissue scatter, no mottling and no bump (a clean surface like the reference pictures). The pale rim is
  * drawn only as the held-brain cue (the rim's opacity above its resting MATERIAL.glassRimOpacity, `raw.rimFrom`, times
  * raw.rimGain): a control's feedback, not a look. The beat's flush, the blooms round a lit key and the faint tint of the
@@ -680,15 +678,15 @@ export const BRAIN_FLESH_RAW = Object.freeze({
   ...BRAIN_FLESH,
   // the crown and the grooves a little lighter and pinker than BRAIN_FLESH's (0.93, 0.74, 0.73 and 0.6, 0.33, 0.36): the
   // raw light gives a surface facing the viewer 0.76 of its colour (the old key and fill about 1.0), and the brain read
-  // as a dull mauve; this keeps it the fleshy pink of Message 153, still paler and pinker than the muscles' reds
+  // as a dull mauve; this keeps it a fleshy pink, still paler and pinker than the muscles' reds
   crown: Object.freeze([0.98, 0.79, 0.78]), groove: Object.freeze([0.7, 0.42, 0.45]),
   mottle: 0, bumpMm: 0, scatter: 0, sheen: 0, glint: 0, rimGain: 0,
   raw: Object.freeze({ ao: 0, rimFrom: 0.34, rimGain: 2.4 })
 });
 /** The cortex look in force: BRAIN_FLESH_RAW under the raw look's switch (RAW_LOOK.on), else BRAIN_FLESH. */
 export const BRAIN_FLESH_LOOK = RAW_LOOK.on ? BRAIN_FLESH_RAW : BRAIN_FLESH;
-/** 21 November 2026 (the owner, Message 177: "have the whole brain light up slightly, faintly, with whatever color
- * area is being picked"; a browser hunt, H25: on the matte brain the whole cortex turned lilac or grey-blue). The pick
+/** 21 November 2026 (the whole brain takes a faint light in the colour of the picked area; a browser hunt, H25: on
+ * the matte brain the whole cortex turned lilac or grey-blue). The pick
  * tint was a light ADDED to the cortex: 6 % of the area's saturated glow colour. The cortex is a pale pink (OKLCH chroma
  * about 0.05) with little blue, and the matte light leaves much of it in shade, so the same added light turned its hue
  * by 15 degrees where it faced the light and by 25 to 30 in shade: a recolouring, not a faint light. Now it is a GAIN on
@@ -743,8 +741,8 @@ export const PROCEDURAL_VESSELS = Object.freeze({
   pulse: 0.3, minPx: 0.3, fullPx: 0.7, endSlope: 0.12, runSlope: 0.38
 });
 
-/** The fine surface vessels (18 November; owner: "far more fleshy", "hyper-detailed hyper-real glossy fleshy but not
- * gory"): thin bright arteries that wander over the gyral crowns in two sizes, and darker veins that run ALONG the
+/** The fine surface vessels (18 November; the aim: much more like flesh, finely detailed, real-looking and glossy,
+ * never gory): thin bright arteries that wander over the gyral crowns in two sizes, and darker veins that run ALONG the
  * grooves, all fixed to the tissue. No texture and no new draw: each family is the level line of something the shader
  * already has or can get from the tissue-fixed value noise:
  *  - arteries: the 0.5 level of one value-noise field of the (gently warped) atlas position, arteryAcrossMm across,
@@ -810,7 +808,7 @@ export const CORTEX_FLESH_HEAD = 'float nsFlH( vec3 p ) { p = fract( p * 0.1031 
 export function cortexFleshGlsl(light, o = BRAIN_FLESH_LOOK, live = BRAIN_LIVE, hooks = {}, halo = AREA_HALO) {
   const f = glslFloat, v3 = c => `vec3( ${c.map(f).join(', ')} )`, lin = c => v3(c.map(srgbToLinear));
   const B = live.bloom, P = live.beat;
-  // 21 November 2026 (ns-area-halo AREA_HALO; the owner: "Right now, there's essentially no glow"): the light of a lit
+  // 21 November 2026 (ns-area-halo AREA_HALO; the glow was hardly seen): the light of a lit
   // or looked-at block on the tissue round it is the halo's now (the block's own shape and colour, gone when the
   // contraction ends). The bloom keeps its swell, its dimple, its rosy flush and its ring; its own spill of the key's
   // hue (a disc that faded over 0.8 s) and its light above white (seen only where the bloom pass runs) give way to it.
@@ -865,8 +863,7 @@ export function cortexFleshGlsl(light, o = BRAIN_FLESH_LOOK, live = BRAIN_LIVE, 
 	${wetGlsl}
 	float nsRimF = pow( max( 1.0 - nsFacing, 0.0 ), nsRimPower ) * ( 1.0 - nsRimGroove * nsG );
 	${rimGlsl}
-	// 19 November 2026 (the owner: "can we also please have the whole brain light up slightly, faintly, with whatever
-	// color area is being picked"): the whole cortex lights up faintly in the picked area's colour (nsPickTint: a gain
+	// 19 November 2026: the whole cortex lights up faintly in the picked area's colour (nsPickTint: a gain
 	// per channel less 1, brainPickGainInto, set by the scene; 0 when nothing is picked; 21 November 2026: a gain, the
 	// same faint change in light and in shade, where an added light recoloured the matte cortex lilac or grey-blue).
 	nsCol *= 1.0 + nsPickTint;

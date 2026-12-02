@@ -43,7 +43,7 @@ test('the beat is there but faint', () => {
   // game (a 3.5 px move of the outline of a 700 px brain). Since the tissue under the crosshair stays put (next test),
   // the swell is now at least the loading picture's, and still a calm one.
   const B = BRAIN_LIVE.beat;
-  // 19 November 2026 (the owner: "the beating of the brain is way too obvious. It should be far more subtle"): a faint
+  // 19 November 2026 (the brain's beat stood out far too much and is to be much gentler): a faint
   // beat, well under the loading picture's.
   assert.ok(B.swell > 0 && B.swell <= 0.002, 'a beat seen only when looked for');
   assert.ok(B.breathSwell > 0 && B.breathSwell <= 0.0015);

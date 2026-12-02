@@ -160,9 +160,8 @@ try {
   // Restated 25 November 2026 (ns-controls LOOK_KEY: the up and down arrow keys turn the look; a group keeps five rows,
   // so the four arrow keys share one row). Was /← →\s+aim at the next motor area/.
   assert.match(await menu.locator('.ns-menu-look').innerText(), /← → \/ ↑ ↓\s+next area \/ look up or down/);
-  // Restated 20 November 2026 (the owner: "now right-click shouldn't lead to any grasping function. Let's just make
-  // spacebar grasping for all of the limbs at once"): the Space row says that the hands and the feet grip. Was
-  // /Space\s+hold to grasp, tap to toggle/.
+  // Restated 20 November 2026 (the right button no longer grips anything; Space grips with every limb at the same
+  // time): the Space row says that the hands and the feet grip. Was /Space\s+hold to grasp, tap to toggle/.
   assert.match(await menu.locator('.ns-menu-hold').innerText(), /Space\s+hands and feet grip; tap toggles/);
   assert.match(await menu.locator('.ns-menu-view').innerText(), /E\s+switch eye and outside views/);
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.ns-shell')).opacity === '1');

@@ -1,5 +1,5 @@
-/** The finger and toe tendons drawn white (ns-scene-three DIGIT_TENDONS, 20 November 2026; the owner: "Finger/toe tendons
- * should be there and white-ish"). On the game's own body: the long finger and toe muscles' meshes reach the fingertips
+/** The finger and toe tendons drawn white (ns-scene-three DIGIT_TENDONS, 20 November 2026: the finger and toe tendons
+ * are present and close to white). On the game's own body: the long finger and toe muscles' meshes reach the fingertips
  * and toe tips, and the rule marks their parts beyond the wrist and ankle (and the short foot muscles' parts in the
  * toes) as tendon, leaving the bellies alone. What the rule does on this one reference body, not a dissection record. */
 import test from 'node:test';
@@ -33,7 +33,7 @@ test('the rule\'s places agree with the body rig\'s joints', () => {
   assert.ok(Math.abs(J.r_wrist.point[2] - 800) < 5 && DIGIT_TENDONS.arm.fullZ > 800 && DIGIT_TENDONS.arm.noneZ > DIGIT_TENDONS.arm.fullZ);
   assert.ok(DIGIT_TENDONS.leg.fullZ > J.r_ankle.point[2] && DIGIT_TENDONS.leg.noneZ > DIGIT_TENDONS.leg.fullZ);
   assert.ok(Math.abs(J.r_mtp.point[1] - (-165)) < 5 && DIGIT_TENDONS.foot.fullY < DIGIT_TENDONS.foot.noneY);
-  // ... and since 20 November 2026 (the owner: "Let's make the limbs longer"; ns-body-shape) the body is drawn with longer
+  // ... and since 20 November 2026 (ns-body-shape) the body is drawn with longer
   // limbs, so the game uses the same places moved with the limbs (DIGIT_TENDONS_DRAWN): just above the drawn wrist and
   // ankle, across the drawn ball of the foot
   const D = DIGIT_TENDONS_DRAWN, w = rig.pivots.r_wrist.point[2], a = rig.pivots.r_ankle.point[2], m = rig.pivots.r_mtp.point[1];

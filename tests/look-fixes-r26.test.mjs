@@ -4,7 +4,7 @@
  * behind the brain was drawn across the brain's surface (in still views too). The eyeballs' vertices were kept about
  * each eye's own centre while the living brain's vertex rule reads a vertex as a rest position in the brain's own
  * millimetres; and the outline's coverage picture had no depth between the brain's surface and the eyes.
- * H25: the whole brain turned lilac or grey-blue while an area was picked (Message 177's faint tint, BRAIN_PICK_TINT):
+ * H25: the whole brain turned lilac or grey-blue while an area was picked (the faint pick tint, BRAIN_PICK_TINT):
  * 6 % of the area's saturated glow colour was ADDED to the pale, mostly shaded matte cortex.
  * H27: during a Space grip the forearms turned a flat tan or khaki: the control mark's yellow light (PART_GLOW) added to
  * the darkest rose tones.
@@ -201,7 +201,7 @@ test('H28 and section 188: every muscle colour the game draws stays dark red abo
   assert.ok(darkest > 2.5 * beside, `the darkest muscle in its deepest shade (${darkestOf}) is ${(darkest / beside).toFixed(1)} x the light of the abyss beside a body`);
   const tendon = MUSCLE_LOOK.tendon;
   assert.ok(floored(away, tendon, RAW_LOOK.muscleFloor) / floored(away, tendon, RAW_LOOK.muscleFloor, 0) < 4, 'the tendon white too');
-  // 21 November 2026 (section 188, Message 202: "muscles next to each other can be obviously told apart"): with the floor on
+  // 21 November 2026 (section 188: neighbouring muscles must be easy to tell apart): with the floor on
   // the luminance every dark muscle met at the same dark red in the deepest shade. Now the darkest tone keeps exactly
   // section 187's floor and every other colour keeps its ratio to it.
   const dk = MUSCLE_GROUP_TONES.darkest.linear;

@@ -465,8 +465,8 @@ test('M is on every list of keys: the Esc page\'s rows, the keyboard picture, th
   assert.equal(SHELL.keyboard.names.KeyM, 'M');
   assert.equal(SHELL.keyboard.keys.KeyM, 'map');
   assert.match(SHELL.keyboard.label, /\bM\b/);
-  // (22 November 2026: M is not on the five-second card, the owner's own four chunks; it is on the capture line and the
-  // Esc page)
+  // (22 November 2026: M is not on the five-second card, which keeps its four chunks by design; it is on the capture
+  // line and the Esc page)
   assert.ok(!CONTROLS_CARD_CHUNKS.some(c => c.keys && c.keys.flat().includes('M')));
   assert.match(SHELL.freeLookHint, /M: electrical map · Esc: controls$/);
 });

@@ -1,7 +1,7 @@
-/** Three faults of the limb keys and the limb push found by a browser hunt of update 62 (21 November 2026; the owner:
- * "The limb should never get stuck", Message 207; "whatever limb you're using at the time, if they collide into other
- * limbs, they'll push them out of the way", Message 174). Pure checks of the rules and of the limb solve on the game's
- * own body loaded from disk; how it plays was tried in the browser. Nothing here says anything about a real joint. */
+/** Three faults of the limb keys and the limb push found by a browser hunt of update 62 (21 November 2026; the rules:
+ * no limb is ever left stuck, and the limb in use pushes any other limb it meets out of its way). Pure checks of the
+ * rules and of the limb solve on the game's own body loaded from disk; how it plays was tried in the browser. Nothing
+ * here says anything about a real joint. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

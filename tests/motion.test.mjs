@@ -1,8 +1,7 @@
 /** No permanent movements: every activation contracts, then simply returns (20 November 2026).
- * The owner, Message 206: "I think it's better actually if there are no permanent movements ... when you tap any area of
- * the brain, you activate any area, it will contract, then return to its previous place. But in returning to its
- * previous place, you won't see corresponding activity and muscle activation. It will just return."
- * And Message 204: "make sure there's clear movement for each brain activation area ... as precise as possible".
+ * The aim: a tap on any area of the brain contracts the part, then it goes back to where it was; on the way back there
+ * is no matching activity or muscle activation, it simply returns. And each brain area gives a clear movement, as
+ * exact as it can be.
  * The activity (ns-actions createActivity, JOINT_LATCH) is checked with the game's own start posture and joint limits
  * (ns-body), as ns-app builds it. Display values and angles only; nothing here is measured. */
 import test from 'node:test';

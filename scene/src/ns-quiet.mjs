@@ -1,6 +1,6 @@
-/** NeuroSurge quiet screen (user notes of 17 November 2026: "Way too much text now. The amount of text is completely
- * overwhelming"; "if you highlight any part of the brain, you see what it does, its function essentially, and the
- * brain turns into a bunch of buttons ... a control panel").
+/** NeuroSurge quiet screen (17 November 2026: the screen held far too much text, more than anyone can take in;
+ * pointing at a part of the brain is to show what that part does, its function, so that the brain becomes a set
+ * of buttons, a control panel).
  *
  * The game now starts with the information cards off (R brings them back). What stays on screen is this small layer:
  *  - the TIP by the crosshair: the name of the motor area under it and its numbered movements (the number keys do
@@ -28,8 +28,8 @@ export function tipMoveWords(label, title) {
   return out.length >= 3 ? out : l;
 }
 
-/** 18 November (MAP: "pair opposite movements visually (bend / straighten) instead of listing them as unrelated
- * rows"): whether two actions of one area are OPPOSITES (pure): both move the same first joint to different ends (the
+/** 18 November (MAP: two opposite movements, such as bend and straighten, are shown as one pair, not as two separate
+ * rows): whether two actions of one area are OPPOSITES (pure): both move the same first joint to different ends (the
  * body map's absolute end angles, e.g. elbow flex 145 / 0), or, for the game arm's actions (no joints of their own),
  * their arm action ids are a known pair (flexion / extension of one part, pronation / supination, ...). */
 const ARM_PAIRS = [['flexion', 'extension'], ['pronation', 'supination'], ['opposition', 'reposition'], ['radial_deviation', 'ulnar_deviation'],
@@ -71,8 +71,8 @@ export function pairTipRows(rows, actionOf) {
  * would do now; pick: the body part under the crosshair ({ name, kind }) or null; arrow: an arrow tip's words.
  * Returns { key, title, rows: [{ n, words, now, dim }], kind } or null when there is nothing to name.
  *
- * 19 November 2026 (EASE, the owner: "It's not clear what the numbers do"; "Things should be chunked together and
- * those chunks should be spaced away from each other"). The tip is drawn as CHUNKS: the name; then the choices, each a
+ * 19 November 2026 (EASE: what the numbers do was unclear; things that belong together are to be grouped, and
+ * the groups set apart from one another). The tip is drawn as CHUNKS: the name; then the choices, each a
  * key cap with its movement beside it (a key you can press), opposite movements together as one small group and the
  * groups apart; the row a click does is filled and carries a pointer mark. `teach` (ns-text TIP.teach: "Click, or
  * press a number") is one line under the choices for a newcomer.
@@ -99,7 +99,7 @@ export function quietTipModel({ area = null, moves = null, actionId = null, pick
     const out = { kind: 'area', title, rows, groups, key: `a|${str(area.id)}|${rows.map(r => `${r.n}${r.now ? '*' : ''}${r.dim ? '-' : ''}`).join('')}|${groups.map(g => g.join('+')).join(',')}|${str(color)}` };
     if (str(color)) out.color = color;
     if (hint) { out.hint = hint; out.key += `|${hint}`; }
-    // 19 November (EASE: "It's not clear what the numbers do"): one short line under the choices, the first times only
+    // 19 November (EASE: what the numbers do was unclear): one short line under the choices, the first times only
     // (the caller stops passing it once the player has pressed a few areas), and only when there is something to choose.
     if (str(teach) && rows.length) { out.teach = teach; out.key += '|t'; }
     return out;
@@ -177,7 +177,7 @@ export function tipSides({ x = 0, y = 0, width = 0, height = 0, side = null, tip
   const hits = (b, a) => Boolean(a) && b.x0 < a.x1 && b.x1 > a.x0 && b.y0 < a.y1 && b.y1 > a.y0;
   const hitsHard = b => hard.some(a => hits(b, a));
   const inside = b => b.x0 >= 0 && b.y0 >= 0 && b.x1 <= width && b.y1 <= height;
-  // 27 November 2026 (READMOVE): `keep` ({ right, low }) asks whether those sides would do here: { right, low, clear }
+  // 27 November 2026 (section 219): `keep` ({ right, low }) asks whether those sides would do here: { right, low, clear }
   // with clear true when their box lies inside the picture and off the cards, and the hand's box reaches less than
   // TIP_KEEP_SLACK_PX into it across or down (the box is padded with flesh: a corner it grazes does not move a tip).
   if (keep) {
@@ -333,7 +333,7 @@ export function tipKeepOffBoxes(doc, origin) {
   }
   return out;
 }
-/** 27 November 2026 (READMOVE): how long the side the rule gives must stay the same before a tip at a resting point
+/** 27 November 2026 (section 219): how long the side the rule gives must stay the same before a tip at a resting point
  * follows it (ms; createQuietUi), and how far the hand's box may reach into the tip's box it keeps (CSS px, across or
  * down) before the tip goes. */
 export const TIP_KEEP_MS = 600, TIP_KEEP_SLACK_PX = 12;
@@ -352,7 +352,7 @@ export function tipHandGrazes({ x = 0, y = 0, tipW = 0, tipH = 0, place = null, 
  * and down) for this long without a break (ms; createQuietUi); a hand that only passes over the tip leaves it where it
  * is. At rest the hand moves the tip at once, as before. */
 export const TIP_HAND_PASS_MS = 200;
-/** 28 November 2026 (READMOVE; a check: with the pointer resting on the place of "Close left hand" or "Swing left arm down
+/** 28 November 2026 (section 219; a check: with the pointer resting on the place of "Close left hand" or "Swing left arm down
  * and back", the hand's box left the side the rule gives free for longer than TIP_KEEP_MS during the movement, so the tip
  * went to the other side of the pointer and back, and the area labels moved 16 px with it each time). Whether a tip at a
  * resting point keeps the side it has (`kept`: { right, low, dy }) against the side the rule gives now (`rule`, the same
@@ -491,19 +491,20 @@ export function createQuietUi({ doc, root }) {
       if (stays) { covering = false; kept.rule = ''; if (!same) { kept.key = tipKey; kept.w = tipW; kept.h = tipH; } }
       else {
         const place = tipSides({ x, y, width, height, side, tipW, tipH, avoid, card: hard });
-        // 27 November 2026 (READMOVE; a check: at two of the left arm's dots the tip went above and below the resting pointer
+        // 27 November 2026 (section 219; a check: at two of the left arm's dots the tip went above and below the resting pointer
         // six times during one "Flex left elbow", as the rising and falling hand's box crossed it, and the area labels made
         // way for it each time). At the same point, the tip stays where it is while that place stays clear (the hand's box
         // grazing it by less than TIP_KEEP_SLACK_PX), until the side the rule gives has stayed the same for TIP_KEEP_MS.
         // (28 November 2026: and for as long as a movement runs, tipKeepsSide)
-        // 28 November 2026 (READMOVE joined with update 81's kept places): the two rules are asked one after the other.
-        // A place clear of every box and of your own hand stays, above, and the rule is not asked at all: so a tip the
-        // hand pushed aside stays aside after the hand has gone, until the pointer moves or the words change (update 81;
-        // READMOVE alone sent it back after TIP_KEEP_MS, and with the region labels among the boxes the rule's side
-        // changes as the labels make way). Only where that place is no longer clear is READMOVE's rule asked, here: the
-        // hand's box grazing an unslid tip does not move it while a movement runs, nor for TIP_KEEP_MS at rest; the hand
-        // well onto it, or a card, a mark or a label on it, moves it at once. New words at the same point (a click marks
-        // the next row) keep the side only while a movement runs: the rule was not followed while the place stayed.
+        // 28 November 2026 (section 219, point 7: points 1 to 6 joined with update 81's kept places): the two rules are
+        // asked one after the other. A place clear of every box and of your own hand stays, above, and the rule is not
+        // asked at all: so a tip the hand pushed aside stays aside after the hand has gone, until the pointer moves or the
+        // words change (update 81; point 6's rule alone sent it back after TIP_KEEP_MS, and with the region
+        // labels among the boxes the rule's side changes as the labels make way). Only where that place is no longer clear
+        // is point 6's rule asked, here: the hand's box grazing an unslid tip does not move it while a movement
+        // runs, nor for TIP_KEEP_MS at rest; the hand well onto it, or a card, a mark or a label on it, moves it at once.
+        // New words at the same point (a click marks the next row) keep the side only while a movement runs: the rule was
+        // not followed while the place stayed.
         let keeps = false;
         if (here && kept.side === side) {
           const now = nowMs(), slid = p => ((p.dy || 0) !== 0 || (p.dx || 0) !== 0 ? 1 : 0);

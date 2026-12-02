@@ -1,9 +1,8 @@
 /** Two eyeballs and their optic nerves at the front of the brain (19 November 2026).
  *
- * The owner: "it would be much better from a control standpoint, ease of use standpoint, and learning standpoint if we
- * were to invert the brain altogether so that the motor strip changed direction. But to make clear the direction of
- * the body, let's also include eyeballs with nerves connected to the brain." and "we're inverting the brain altogether
- * so that the eyeballs will be at the bottom."
+ * The design aim: the whole brain is turned round, so that the motor strip runs the other way, because that is easier
+ * to control, to use and to learn. Eyeballs joined to the brain by their nerves are added to show which way the body
+ * faces; with the brain turned round they are at the bottom.
  *
  * WHAT THIS IS. An illustration that shows which way the brain faces. It is built here in code, in the brain's own
  * atlas frame (BodyParts3D 4.0 whole-body millimetres: +x subject left, +y posterior, +z superior), and drawn in the

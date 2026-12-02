@@ -1,12 +1,11 @@
 /**
- * NeuroSurge R558 (user Messages 7 and 19): COMPASS ORBIT ARROWS AS SOLID 3D V-SHAPED ARROW TIPS ON TWO FRAMES.
+ * NeuroSurge R558: COMPASS ORBIT ARROWS AS SOLID 3D V-SHAPED ARROW TIPS ON TWO FRAMES.
  *
- * The user: "Let's just make all the arrows basic v-shaped arrow tips." and "Don't have weird arrow placement (think
- * of the motor strip as a horizontal 16:9 frame and the mirror as a vertical 9:16 frame, the arrows will be at the
- * centered edges of each frame perimeter side)." Then (Message 19): "Let's make the arrows 3d and slightly chunky, with
- * their vertex heads turning (further) away and their tail ends towards (closer)." Standing notes that still hold: the
- * arrows stay in place after tapping on them, are easy to click and should not block the view; arrows look clean and
- * deliberate (Message 18).
+ * Design aims: every arrow is a plain V-shaped tip, placed in a tidy layout: the motor strip gets a landscape
+ * 16:9 frame, the mirror body a portrait 9:16 frame, and each arrow sits at the middle of one side of its frame. The
+ * tips are solid 3D and a little chunky, their pointed heads tilted away from the viewer and their open tail ends
+ * toward it. Aims that still hold: the arrows keep their place when tapped, are easy to click and do not block the
+ * view; they look clean and purposeful.
  *
  * What this module does (one owner; the pure maths is Node-testable without a DOM, THREE is passed in):
  *  (a) SHAPE (pure): a SOLID chevron. The V outline (two straight strokes of equal width meeting at a mitred point,
@@ -20,7 +19,7 @@
  *      9:16 for the mirror body) that contains a target's on-screen box, centred on that box, then clamped (cut) to the
  *      usable view; frameArrowSpots() puts the four arrows at the midpoints of its four sides (forward = top centre,
  *      back = bottom centre, left middle, right middle), each pointing outward; the tips are placed in PAIRS (left +
- *      right at one height, forward + back on one vertical line; R558 Message 31, FRAME_PAIR), moved inward only as far
+ *      right at one height, forward + back on one vertical line; R558, FRAME_PAIR), moved inward only as far
  *      as their drawn boxes (grown by the hover scale) need to stay inside the usable view (the side tips both by the
  *      same amount).
  *  (c) WORLD ANCHORS AND FRAMES (pure): frameArrowAnchors() lifts the screen spots into the world on the plane through
@@ -56,7 +55,7 @@
  * its centre; they are controls, not anatomy, and say nothing about real brains.
  */
 
-// 20 November 2026 (Message 207): the raw look's one ink rule for every outline (pure module, no Three.js)
+// 20 November 2026: the raw look's one ink rule for every outline (pure module, no Three.js)
 import { RAW_LOOK } from './ns-raw-look.mjs';
 
 const DEG = Math.PI / 180;
@@ -83,8 +82,8 @@ export const COMPASS_SCREEN = freeze({ forward: freeze([0, -1]), back: freeze([0
  * thickness of about 0.6 of the stroke width, a bevel a third of the thickness, 40 degrees of tilt), chosen by
  * viewing in the browser; no anatomy is implied.
  */
-// 18 November 2026 (SMALL, audit S17; the owner, Note 19: "Let's make the arrows 3d and slightly chunky, with their
-// vertex heads turning (further) away and their tail ends towards (closer)"): the mirror body's small tips showed about
+// 18 November 2026 (SMALL, audit S17; solid 3D and a little chunky, the pointed heads tilted away and the open tail
+// ends toward the viewer): the mirror body's small tips showed about
 // 3 px of wall (thickness x sin(tilt) = 0.084 units of a 40 px tip at 1280x720) and read as flat chevrons. thickness
 // 0.13 -> 0.18 (about 0.86 of the stroke width), tiltDeg 40 -> 46, bevel 0.042 -> 0.05: the wall is 0.129 units (5.2 px
 // at 40 px, 6.5 px at 50 px, 9.3 px on the brain's 72 px tips) and the heads turn further away. One design for both sets,
@@ -129,11 +128,11 @@ export const ARROW_LOOK = freeze({
   keyLight: freeze([-0.38, 0.56, 0.74]), ambient: 0.42, diffuse: 0.62, specular: 0.62, shininess: 90, rimLight: 0.34,
   edgeDark: 0.55, edgeFacing: freeze([0.12, 0.6]), farDim: 0.66,
   hoverScale: 1.1, renderOrder: 100,
-  // R558 BB (style guide, "the 3D arrows: cel bands and a black ink contour"): the key light in three tones (cel steps of
+  // R558 BB (style guide for the 3D arrows: cel light bands, black ink outline): the key light in three tones (cel steps of
   // the wrapped N.L and their levels, soft half-width), a crisp highlight (the specular term's step lo .. hi), and a
   // near-black ink line (#0b0809) inkCss CSS px wide inside the V's own outline (the solid's silhouette seen face-on,
   // measured in the V's design plane), opacity inkAlpha; the walls (seen edge-on) are inked by wallInk.
-  // 18 November 2026 (SMALL, audit S16; the owner, Note 18: "Arrows too."): the bodies moved to the painted, glossy look
+  // 18 November 2026 (SMALL, audit S16; the arrows follow the bodies' look): the bodies moved to the painted, glossy look
   // (ns-flesh) and the arrows kept the comic one. Now: the two cel steps are widened into one smooth light ramp (soft
   // half-width 0.3 over steps at 0.3 / 0.6: the two overlap and leave no flat shoulder, so no bands), the highlight is a
   // tight wet glint that fades smoothly (step 0.05 .. 0.6 of a shininess-90 lobe, brighter), and the contour is thin and
@@ -141,13 +140,13 @@ export const ARROW_LOOK = freeze({
   // lightly inked (0.2). The colours that tell brain arrows from mirror arrows (ns-colors arrowLook) are unchanged.
   celSteps: freeze([0.3, 0.6]), celLevels: freeze([0.25, 0.62, 1.0]), celSoft: 0.3, specCrisp: freeze([0.05, 0.6]),
   ink: 0x14090a, inkCss: 0.9, inkAlpha: 0.8, wallInk: 0.2,
-  // 20 November 2026 (the owner, Message 196: "New look for everything not just body"): raw true lights the tips with
+  // 20 November 2026 (the new look covers everything, not only the bodies): raw true lights the tips with
   // the raw look's one matte light (ns-raw-look: rawAmbient + rawDirect x |N.L| of keyLight, raised to rawGamma) in their
   // own colours; the scene passes the raw look's light and no highlight, rim, dark edge or ink with it (ARROW_LOOK_RAW).
   raw: false, rawAmbient: 0.25, rawDirect: 0.75, rawGamma: 2.2
 });
 /** The arrows' fields that the raw look changes (merged over ARROW_LOOK and the set's colours by the scene).
- * 20 November 2026 (the owner, Message 207: "And everything should get clear outlines."): the tips' contour follows the
+ * 20 November 2026 (clear outlines on everything): the tips' contour follows the
  * raw look's ONE ink rule for every outline (ns-raw-look RAW_LOOK.ink: the same near-black, width and opacity as the
  * bodies', the strip's and the brain's lines), inside the V's outline; the walls (seen edge-on) are inked lightly (wallInk 0.25: at 0.5 a
  * wall seen edge-on read as a black slab).
@@ -537,14 +536,14 @@ export function frameRect(box, aspect, bounds = null, keep = null) {
 }
 
 /**
- * R558 (user Message 31, "left/right arrows of mirror body do not match in height level. Fix this across the board"):
+ * R558 (the left and right arrows of the mirror body sit at one height, and the same holds for every frame):
  * how a frame's tips move off obstacles. The four tips are two PAIRS (left + right, forward + back), each placed as one
  * unit. Costs, in CSS px of movement (display choices):
  *  - moveCost per px a tip moves along its own pointing axis (in or out: the pair stays on the frame's centre line);
  *  - inwardCost per px a tip moves inward past its base place (over the brain's motor areas or the mirror body itself,
  *    the "key areas" the tips must not cover); and a tip never moves inward more than inwardMaxFrac of the way from its
  *    side to the frame's middle (further in it would read as belonging to something else, e.g. the brain's bottom tip
- *    pointing at the mirror body's top tip in a portrait window). R558 (Messages 55 / 56): a value above 1 (at most
+ *    pointing at the mirror body's top tip in a portrait window). R558: a value above 1 (at most
  *    1.9) lets a tip pass the frame's middle; the pair's two tips then still keep their hit boxes apart. The brain's top
  *    / bottom pair is planned so (ns-scene-three BRAIN_TIP_RULES): the middle of its frame's bottom side is where the
  *    mirror body's top tip is, and the nearest place that covers no motor area is the hollow of the strip's U just
@@ -575,7 +574,7 @@ export const FRAME_PAIR = freeze({ stepPx: 2, perpStepPx: 4, moveCost: 1, inward
 /**
  * The four arrow places on a frame (pure, CSS px): the midpoints of its sides (forward = top centre, back = bottom
  * centre, left = left middle, right = right middle), each arrow pointing outward. halfAlongPx / halfAcrossPx: the
- * arrow's drawn half extent along / across its pointing direction. R558 (Message 31): the tips are placed in PAIRS
+ * arrow's drawn half extent along / across its pointing direction. R558: the tips are placed in PAIRS
  * (FRAME_PAIR), so the left and right tips are always at exactly the same height and the top and bottom tips always on
  * one vertical line:
  *  - base: each tip is moved inward only as far as needed for its drawn box to lie inside `bounds`; the side tips both
@@ -623,7 +622,7 @@ export function frameArrowSpots(rect, { halfAlongPx, halfAcrossPx, bounds = null
     const base = { [dA]: eqB ? bothB : own(needA), [dB]: eqB ? bothB : own(needB) };
     // moves m from the base (positive = inward): outward as far as the tip's side of the bounds allows, inward at most
     // inwardMaxFrac of the way from its base to the frame's middle
-    // (R558, Messages 55 / 56: above 1 a tip may pass the frame's middle, e.g. the brain's bottom tip going up the hollow
+    // (R558: above 1 a tip may pass the frame's middle, e.g. the brain's bottom tip going up the hollow
     // of the motor strip's U; the pair's two tips then still keep their hit boxes apart, see `apart`)
     // 21 November 2026 (hunt H15): inwardMaxFracBy { dir: frac } caps one tip of the pair on its own (the brain's TOP
     // tip keeps the default: only its bottom tip goes up the strip's hollow; with the mirror body lifted over the brain's
@@ -978,8 +977,8 @@ export function frameArrowFrames(spots, { cam, centre, sizePx } = {}) {
  * FRAME_ASPECT.brain | .mirror; bounds: the usable view (CSS px); cam: the reference camera; centre: the target's
  * centre (world m); sizePx: arrowTipSizePx(); hoverScale: the drawn growth under the pointer (the hovered tip stays on
  * screen too); avoid: boxes the tips' hit boxes keep clear of (other arrows' hit boxes, the crosshair box) and keepOut:
- * HUD boxes a moved tip keeps clear of; blocked(dir, x, y): extra places a tip may not take (frameArrowSpots; R558
- * Message 31: the tips move in pairs); rules: FRAME_PAIR overrides for this frame (e.g. { ends: { ...FRAME_PAIR.ends,
+ * HUD boxes a moved tip keeps clear of; blocked(dir, x, y): extra places a tip may not take (frameArrowSpots; R558:
+ * the tips move in pairs); rules: FRAME_PAIR overrides for this frame (e.g. { ends: { ...FRAME_PAIR.ends,
  * inwardMaxFrac: 1.6 } } for the brain, whose bottom tip may go into the hollow of the motor strip's U). Returns { rect, spots, anchors (world m), frames (facing the reference camera),
  * sizes: { sizePx }, layout: { arrows, sizePx, frame: rect, stable: true } } or null (empty box, or the centre not in
  * front of the camera).

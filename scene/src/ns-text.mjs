@@ -1,8 +1,8 @@
 // NeuroSurge plain UI text (round 3, R3-text, 2026-11-08). The single source of user-visible wording.
 //
-// Why: the user asked (R17, exact): "the language should be such that it's pretty explanatory. It's pretty simple so
-// that anyone can understand. We're not trying to go extremely jargonistic or terminological or technical here."
-// Lead decision D3: default visible text targets a curious 12-year-old: short sentences, everyday words, technical terms
+// Why: the wording has to explain itself and be simple enough for anyone to follow. It is not meant to be heavy
+// with jargon, special terms or technical language.
+// Decision D3: default visible text targets a curious 12-year-old: short sentences, everyday words, technical terms
 // only in brackets after a plain phrase or inside a collapsed "More detail".
 //
 // A pure module: no DOM, no imports, importable in Node. Every object is deep-frozen.
@@ -19,7 +19,7 @@
 //  - The e2e honesty regexes (e2e/requirements.e2e.mjs HONESTY, OVERCLAIM, CONTROL_TOPICS, INFO_TOPICS) are met by the
 //    plain wording itself (tests/unit/R3-text-honesty.test.mjs runs them on this module).
 //
-// Round 5 (R5-text, 2026-11-09; the user's overhaul of 2026-11-08T21:54Z, R19-R24): wording for the E key (third person,
+// Round 5 (R5-text, 2026-11-09; the overhaul of 2026-11-08): wording for the E key (third person,
 // VIEW), the 3D compass arrows round the brain and the mirror body (ARROWS; the round-4 ORBIT captions stay for the HUD
 // buttons until they are retired), the mirror body (MIRROR, mirrorInfoCard), the brain-to-muscle glow (GLOW, glowNote),
 // the lifted outer muscles (BODY_WORLDS), the face and chewing muscles (FACE_R5, faceLayerText, faceAttributionLine)
@@ -105,9 +105,9 @@ export const HONESTY = deepFreeze({
     more: 'The visible crown of the precentral gyrus is thought to be largely premotor (BA6); most primary motor cortex ' +
       '(BA4) lies in the anterior bank of the central sulcus, which is not shown separately.'
   },
-  // R558 (genuine note R26: "no floating face at the top"): the separate own-face display is gone; the face is on the
-  // mirror body, and on your own head when you look from behind. R558 (the user's notes of 2026-11-10; ns-scene-three
-  // FIRST_PERSON_BODY): the ordinary view draws only what is in front of your face. R558 (notes of 2026-11-11): the
+  // R558: the separate own-face display that floated at the top is gone; the face is on the
+  // mirror body, and on your own head when you look from behind. R558 (2026-11-10; ns-scene-three
+  // FIRST_PERSON_BODY): the ordinary view draws only what is in front of your face. R558 (2026-11-11): the
   // picture is taken from between the eyes, the whole body is solid, and the body sits with every limb straight forward.
   face: {
     id: 'face-layer',
@@ -119,7 +119,7 @@ export const HONESTY = deepFreeze({
       'out in front of you, side by side, and your chest is below you. The mirror body shows the same face, chewing, neck and trunk muscles, and ' +
       'the view from behind (E) shows your whole body with the head in place.'
   },
-  // R558 (user Message 20, builder FA): the completed skull and eyes, and the scalp muscles drawn lying on that skull.
+  // R558 (builder FA): the completed skull and eyes, and the scalp muscles drawn lying on that skull.
   skull: {
     id: 'skull-eyes',
     plain: 'The back of the skull and the eyes come from the same anatomy set as the other bones. The scalp muscles ' +
@@ -130,7 +130,7 @@ export const HONESTY = deepFreeze({
       'were fitted to the frontal, temporal and facial bones; where they would lie inside the parietal or occipital bone ' +
       'they are drawn lifted onto its outer surface (display only, in memory; their shape and thickness are kept).'
   },
-  // R558 (genuine note R31): what a tap on a muscle does and does not show.
+  // R558: what a tap on a muscle does and does not show.
   muscleTap: {
     id: 'muscle-tap',
     plain: 'Clicking a muscle switches on the game’s whole motor area for that body part, the same one you can look ' +
@@ -138,7 +138,7 @@ export const HONESTY = deepFreeze({
     more: 'The link from a muscle to a motor area is read from the same rough map the game uses in the other direction. ' +
       'Real motor cortex has overlapping zones that vary between people; one muscle does not have one point.'
   },
-  // R5-text (D17, user R21): the glow is a picture of the game's area-to-muscle link, never a nerve path.
+  // R5-text (D17): the glow is a picture of the game's area-to-muscle link, never a nerve path.
   glow: {
     id: 'glow-not-nerve',
     plain: 'The shared colour and the cone of light between a brain area and its muscles are only a picture. They show ' +
@@ -149,12 +149,12 @@ export const HONESTY = deepFreeze({
       'signal (the glow only looks like light-activated tissue): real corticospinal signals reach spinal motor neurons ' +
       'and then peripheral nerves; corticobulbar signals reach cranial-nerve nuclei in the brainstem.'
   },
-  // R5-text (D15, user R19): the lifted outer muscles are a display choice; in the body they lie on the deeper layer.
+  // R5-text (D15): the lifted outer muscles are a display choice; in the body they lie on the deeper layer.
   // R558: the lift is a stack (outer level, a middle level by half) and the two ends of a lifted muscle stay on the
   // bone, so the part between the end and the belly is drawn longer than it is. Where a mesh meets bone is worked out
   // from the shapes of the licensed meshes; it is not a record of measured attachments. Round 3: every muscle is also
-  // drawn a little fuller (the user: "full, filled-out and plumpy"), a display choice, not measured anatomy.
-  // Round 4 (Message 18): smaller lift and fill (realistic, not bodybuilder bulk); the front of the belly is drawn
+  // drawn a little fuller (a rounded, well-filled look), a display choice, not measured anatomy.
+  // Round 4: smaller lift and fill (realistic, not bodybuilder bulk); the front of the belly is drawn
   // smooth where the atlas shapes the rectus abdominis into the sheet over it. R558 (builder AN): the muscles the first
   // anatomy set lacked (latissimus dorsi, erector spinae, rectus abdominis, gracilis, ...) now come from a second licensed
   // set (packets/missing-muscles-r1); the text names where they come from and the few muscles still not drawn.
@@ -189,7 +189,7 @@ export const HONESTY = deepFreeze({
       'spine muscles, the suboccipital muscles, subclavius, most small muscles of the sole, the pelvic floor, the ' +
       'diaphragm and the muscles between the ribs.'
   },
-  // R5-text (D19, user R23): the mirror body copies the simulated body; it is a picture, not a person or a sensor.
+  // R5-text (D19): the mirror body copies the simulated body; it is a picture, not a person or a sensor.
   mirror: {
     id: 'mirror-picture',
     plain: 'The mirror body is only a picture. It copies your body’s moves and made-up colours at the same time. It is ' +
@@ -223,8 +223,8 @@ export const BRAND = deepFreeze({
  * compassArrows (the 3D arrows, D16), faceMuscles (D20), mirrorResetButton (a separate "Reset mirror body" button
  * instead of Reset brain view also turning the mirror body back). */
 const part = (text, need = null) => ({ text, need });
-// 22 November 2026 (WORDS2, hunt H15; the owner: "Way too much text now"; "Things should be chunked together and those
-// chunks should be spaced away from each other"): the full instructions ("Show the full instructions" on the Esc page)
+// 22 November 2026 (WORDS2, hunt H15; the aim: far less text, with related things in groups and space between the
+// groups): the full instructions ("Show the full instructions" on the Esc page)
 // were about 3,400 words: these steps 1,500, the controls 890, the limits 620, and the steps said most controls a second
 // time in other words. Now each step says what a thing IS in two to four short sentences, and each control is said ONCE,
 // in the Controls list below. The step "Move other body parts." also said that Space on your own limb lets you carry it,
@@ -243,7 +243,7 @@ const STEP_TABLE = [
     'your left arm, left leg, right leg or right arm. In the eye view the chosen limb goes with your view, and W, A, S and D ' +
     'move its hand or foot. Your view turns only when the hand or foot would leave the picture.')],
   intro: [part('Keys 1 to 4 choose a limb; in the eye view it goes with your view, and W, A, S and D move its hand or foot. Tap Space twice: all four limbs turn once. Tap twice and hold: they keep turning, slowly.')] },
-  // R558 (Messages 2 and 56; 19 November 2026, the brain turned half a turn): what the band is, which way the brain faces
+  // R558 (19 November 2026, the brain turned half a turn): what the band is, which way the brain faces
   // and that each half mainly moves the other side (HONESTY.crown and HONESTY.leftArmRightHalf say both in full).
   { head: 'The brain.', parts: [
     part('A giant brain floats in front of you. Its coloured band is the motor strip: a simplified map of the areas that ' +
@@ -255,7 +255,7 @@ const STEP_TABLE = [
     'are at the bottom), so its right half is on your left. Each half of the brain mainly moves the opposite side of your ' +
     'body: the areas on your left move your left side. Each motor area has its own colour: switched on, it and its muscles glow in that colour.'),
     part('A cone of light in that colour joins them (a picture, not a nerve).', 'glow')] },
-  // R558 (Message 56): the order of the body along the strip (ns-bodymap order), then the colour families.
+  // R558: the order of the body along the strip (ns-bodymap order), then the colour families.
   { head: 'A map of the body.', parts: [
     part('Along the strip, from the top middle of the brain down each side: leg (toes to hip), trunk, arm (shoulder to ' +
       'thumb), neck, face, tongue and throat. Blues: left arm. Oranges: right arm. Purples: left leg. Yellows: right leg. ' +
@@ -264,15 +264,15 @@ const STEP_TABLE = [
   intro: [part('Along the strip, from the top middle of the brain down each side: leg (toes to hip), trunk, arm (shoulder ' +
     'to thumb), neck, face, tongue and throat. Blues: left arm. Oranges: right arm. Purples: left leg. Yellows: right leg. ' +
     'Greens: belly and back. Pinks: face and neck.')] },
-  // 20 November 2026 (the owner, Message 206: "no permanent movements ... it will contract, then return to its previous
-  // place"); the look switches an area on, a click repeats it.
+  // 20 November 2026 (no movement stays: the part contracts and then goes back to where it was);
+  // the look switches an area on, a click repeats it.
   // 24 November 2026 (ns-app FREE_AIM, section 206): the pointer is free at the start and is the aim: "point at", not
   // "rest your look on" (with the mouse captured the mark at the middle of the picture does the pointing).
   { head: 'Switch areas on.', parts: [part('Point at a motor area to move its body part. Click to repeat the movement. ' +
     'The part contracts, then goes back to where it was, unlit: a rule of this game, not something measured. Click a ' +
     'muscle on either body to switch on its motor area. With the mouse captured, the mark at the middle of the picture does the pointing.')],
   intro: [part('Point at a motor area and its movement happens at once: the part contracts, then returns to where it was. Click to do it again. The left and right arrow keys step to the next area.')] },
-  // 20 November 2026 (Message 204): Space grips with all four limbs; 19 November (LIMB_KEYS.view.hold): Space on your own
+  // 20 November 2026: Space grips with all four limbs; 19 November (LIMB_KEYS.view.hold): Space on your own
   // limb chooses it; ns-app LIMB_PUSH and LIMB_BLOCK (sections 174, 185, 194, 195): the moved limb pushes the others and
   // stops against one that cannot give way (hunt H3); ns-reference-graph CARRY_THROUGH: a carried thing goes through anything.
   { head: 'Hold and carry.', parts: [part('Space takes hold of the brain or the mirror body; turn your view to carry it. ' +
@@ -280,7 +280,7 @@ const STEP_TABLE = [
     'Press on a limb and drag to turn or bend it. The limb you move pushes your other limbs aside and stops against ' +
     'one that cannot give way; it can sink in a few centimetres first.')],
   intro: [part('Other body parts respond through the brain. Hold or tap Space to take hold. Move the pointer or press W/A/S/D to carry what you hold. Hold Shift as you press to reach the other thing in line.')] },
-  // R5-text (D16, user R20 "I don't want them to be curved"): no "curved" arrows.
+  // R5-text (D16: the arrows are not to be curved): no "curved" arrows.
   { head: 'Turn the brain.', parts: [
     part('Press on the brain and drag to turn it, or click or hold one of the four grey arrow tips round the motor ' +
       'strip. The brain turns in place. Turn it to one side to see the lowest face areas (the tongue).', 'compassArrows'),
@@ -289,16 +289,16 @@ const STEP_TABLE = [
     part('Click or hold an arrow by the brain to turn the brain in place.', '!compassArrows')] },
   { head: 'See your body.', parts: [
     part('Look down to see your trunk, your legs and your feet. Your face and back are on the mirror body: it copies yours.'),
-    // R5-text (D15, user R19).
+    // R5-text (D15).
     part('The outer muscles are lifted out a little, like in a Body Worlds exhibit, so you can see the deeper ones.', 'bodyWorlds'),
     part('The “What is happening” card explains each area you look at or click.')],
   intro: [part('Your right arm reaches forward at the lower right. Look down for your legs and feet. Your face and back are on the mirror body.'),
     part('The outer muscles are lifted a little to show the deeper ones.', 'bodyWorlds')] },
-  // R5-text (D18, user R22).
+  // R5-text (D18).
   { head: 'See your back.', need: 'thirdPerson', parts: [part('Press E to see your body from behind (third person). ' +
     'Press E again to go back to your own eyes.')],
   intro: [part('Press E to see your back (third person). Press E again to go back.')] },
-  // R558 (user: "a 1:1 perpendicular perfect reflection"; Message 45: all four arrows orbit).
+  // R558 (the mirror body is a true mirror image, same size and perpendicular; all four arrows orbit).
   { head: 'The mirror body.', need: 'mirror', parts: [part('In front of you sits a mirror image of your body, as in a ' +
     'real mirror. It copies everything your body does. Click its muscles, hold Space on it to carry it, or drag it or ' +
     'use its green arrow tips to turn or tilt it.')],
@@ -308,7 +308,7 @@ const STEP_TABLE = [
 // trackpad", "Double-tap and hold" into "Double-tap Space". The words below are checked against ns-app and ns-controls
 // as they are on this date: LIMB_KEYS (1 to 4, the double click, the view carrying the limb in the eye view), the
 // limb's keys along its line (section 145, hunt H22), the press and drag on a limb and the right wrist (section 183),
-// SPACE_GRIP (Message 204), LIMB_KEYS.view.hold, CARRY_THROUGH, REACH_CODES (Shift), the arrows, E (viewAfterRelease),
+// SPACE_GRIP, LIMB_KEYS.view.hold, CARRY_THROUGH, REACH_CODES (Shift), the arrows, E (viewAfterRelease),
 // R (toggleInfoDetail: read, more, off), M (EMAP, section 192) and Esc (pausedNote: Esc again keeps the pointer free).
 const CONTROL_TABLE = [
   ['Mouse / trackpad', 'drag on empty space to look around. Your head and neck turn, and past their reach your eyes turn further. As you look up or down in the eye view, the chosen limb goes with your view'],
@@ -334,7 +334,7 @@ const CONTROL_TABLE = [
   ['M', 'the electrical map: the brain as a live scan with storms of activity, and the nerves as lines of light. It is made up by the game and drawn like a brain scan: not a recording. M again: back.'],
   ['Esc', 'pause: this page, Reset body, Reset brain view and settings. Esc again plays on with a free mouse pointer.']
 ];
-/** R5-text: the short control words for the 2 s start page (introControls), by control key. R558 (Messages 55 and 56):
+/** R5-text: the short control words for the 2 s start page (introControls), by control key. R558:
  * the Esc page opens with these short words too; its "Show the full instructions" button swaps in CONTROL_TABLE's. */
 const INTRO_CONTROL_WORDS = {
   'Mouse / trackpad': 'drag on empty space to look around',
@@ -425,7 +425,7 @@ export const SHELL = deepFreeze({
   /** R3-polish: one plain line under the Esc page buttons saying what the two reset buttons do. */
   // R5-text (D19): Reset brain view also turns the mirror body back to face you (ns-mirror resetMirror). With the
   // separate button (feature mirrorResetButton) shellText uses RESET_HELP.separate instead.
-  // R558 (Message 55): two short sentences; how to read More detail is the R row of the controls.
+  // R558: two short sentences; how to read More detail is the R row of the controls.
   resetHelp: 'Reset body puts your whole body back the way it started and clears the marks on used areas. ' +
     'Reset brain view puts the brain back where it started, and the mirror body back where a mirror shows you.',
   brainReset: 'Brain view reset: the brain is back in its first place and angle. The mirror body is back where a mirror shows you.',
@@ -440,8 +440,8 @@ export const SHELL = deepFreeze({
   /** R3-polish: a short bold lead-in for each step (same order as `instructions`), so the page can be scanned. */
   instructionHeads: stepHeads(ALL_FEATURES),
   // R5-text: the SHORT step texts for the 2 s start page (loading and intro modes), same order and heads as
-  // instructions; the round-5 steps and controls made the full page taller than the screen at 1280x720 (round5/
-  // R5-text-NOTES.md 4.1). R558 (Messages 55 and 56): the Esc page opens with these short texts as well, and
+  // instructions; the round-5 steps and controls made the full page taller than the screen at 1280x720.
+  // R558: the Esc page opens with these short texts as well, and
   // `instructions` (the full words) is one click away (detailsMore / detailsLess).
   introInstructions: introStepTexts(ALL_FEATURES),
   detailsMore: 'Show the full instructions',
@@ -452,13 +452,13 @@ export const SHELL = deepFreeze({
   // R5-text: the same controls with short words for the 2 s start page (and, R558, for the Esc page as it opens).
   introControls: introControlRows(ALL_FEATURES),
   settingsTitle: 'Settings',
-  // 19 November 2026 (EASE; the owner: "Things should be chunked together and those chunks should be spaced away from
-  // each other"; "It's not clear what the numbers do and it just adds to confusion on the menu"). The Esc page is a
+  // 19 November 2026 (EASE; the aim: related things in groups with space between the groups, and a menu that makes
+  // plain what each number does, so the numbers add no confusion). The Esc page is a
   // FEW titled groups with wide gutters, not one long list: each group is one picture of its keys (ns-app
   // buildShellMenu: pad = the trackpad, wasd = the pyramid, space, keys = the key caps named) and at most five short
   // rows, [what you do, what it does]. Settings is the last group.
   // 22 November 2026 (WORDS2, hunt H14): the short page named no way to turn the brain without holding it, no limb drag,
-  // no arrows and no free pointer; its one drag row ("turn a held brain or mirror") read as if a hold were needed (a
+  // no arrows and no free pointer; its one drag row, about turning a held brain or mirror, read as if a hold were needed (a
   // press and drag turns the brain or the mirror body without Space, ns-app drag; the arrow tips turn them; Esc twice
   // plays on with the pointer free, SHELL.pausedNote). Added: "Drag, arrow tips" here, the limb drag in the Move
   // group's note (its repeat of the W S and A D rows is gone), Esc twice in Views and reading; the held-drag row is gone.
@@ -477,7 +477,7 @@ export const SHELL = deepFreeze({
       // limb (ns-app holdCarries).
       note: 'Double click steps to the next limb. In the eye view the chosen limb goes with your view: look up to raise ' +
         'it, down to lower it. Press on a limb and drag to turn or bend it.' },
-    // (20 November 2026, evening, Message 204: Space grips with all four limbs at once; a click grips nothing)
+    // (20 November 2026, evening: Space grips with all four limbs at once; a click grips nothing)
     { id: 'hold', title: 'Hold and carry', picture: 'space', rows: [['Space', 'hands and feet grip; tap toggles'],
       ['W A S D', 'carry the held item'],
       ['Tap twice', 'Space turns your limbs'], ['Shift', 'reach behind as you press']] },
@@ -488,9 +488,9 @@ export const SHELL = deepFreeze({
   ],
   sensitivity: 'Look speed',
   invertY: 'Flip up and down (invert Y)',
-  // R558 (user Message 37): off by default; the "Looking at" card (bottom left) always names what is under the crosshair.
+  // R558: off by default; the "Looking at" card (bottom left) always names what is under the crosshair.
   crosshairCaption: 'Also show the name next to the crosshair (the “Looking at” card always shows it)',
-  // R558 (genuine note R28): the keyboard picture on the start page and the Esc page. Short words sit on the keys; the
+  // R558: the keyboard picture on the start page and the Esc page. Short words sit on the keys; the
   // two lines under the picture say the same in full. Every key named here is a key the game really handles.
   keyboard: {
     title: 'Where the keys are',
@@ -499,11 +499,11 @@ export const SHELL = deepFreeze({
     names: { Escape: 'Esc', KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyE: 'E', KeyR: 'R', KeyM: 'M', Space: 'Space', ShiftLeft: 'Shift',
       Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9',
       ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', ArrowRight: '→' },
-    // R558 (Messages 55 and 56): written once at the end of the number row (ns-app KEYBOARD_PICTURE_ROWS note).
+    // R558: written once at the end of the number row (ns-app KEYBOARD_PICTURE_ROWS note).
     numWords: 'Number keys 1 to 4 (the row below): choose the limb the keys move (left arm, left leg, right leg, right arm)',
-    // R558 (Message 40): the three Space gestures, in short words on the key.
+    // R558: the three Space gestures, in short words on the key.
     spaceWords: 'hold or tap: take hold · tap twice: turn · tap twice and hold: keep turning slowly',
-    // R558 (Message 55): two short notes. The key captions already say what E, R, Esc, the arrows and the number
+    // R558: two short notes. The key captions already say what E, R, Esc, the arrows and the number
     // row do; the full words are in the Controls list.
     lineMove: 'W, A, S, D move the hand or foot of the limb you chose (1 to 4), or the thing Space holds. The chosen limb goes with your view. Hold Shift as you click, press Space or drag to reach the other thing in line with the crosshair.',
     // (21 November 2026, late: Space on one of your limbs chooses it, ns-app LIMB_KEYS.view.hold; the line said it takes hold of a limb)
@@ -516,9 +516,9 @@ export const SHELL = deepFreeze({
   // R4-integrator (D8): the Esc-page picture-quality setting (option names in QUALITY_LABELS).
   quality: 'Picture quality',
   // R4-polish: "softer" was not what a player sees on a software renderer (a half-size, blockier picture); say it plainly.
-  // R558 (Message 20): the thin dark outlines between limbs are drawn at every quality; the soft shading in the creases
+  // R558: the thin dark outlines between limbs are drawn at every quality; the soft shading in the creases
   // only at full quality (High, or Auto on a fast computer).
-  // R558 (Message 55): the help is two short sentences; the outline and crease detail is in the player guide.
+  // R558: the help is two short sentences; the outline and crease detail is in the player guide.
   qualityHelp: 'Auto keeps the game smooth. Low draws a simpler, less sharp picture for slow computers. The colours and ' +
     'what they mean stay the same.',
   // R4-fix (code review M1): edge smoothing is chosen when the page loads; after a Low start, High is fully sharp only
@@ -574,7 +574,7 @@ export const QUALITY_LABELS = deepFreeze({
   low: 'Low (for slow computers)'
 });
 
-/** R558 (genuine note R26): the face-view choice is retired. The floating own face (a see-through layer or a small
+/** R558: the face-view choice is retired. The floating own face (a see-through layer or a small
  * box) is no longer offered; the mirror body shows the face. Only 'off' remains, so an old saved choice has no name. */
 export const FACE_VIEW_LABELS = deepFreeze({ off: 'Off' });
 
@@ -619,7 +619,7 @@ export const HUD = deepFreeze({
   gazeEmpty: 'Looking at: empty space (nothing switches on)',
   gazeBrain: 'Looking at: the brain, but not a motor area (nothing switches on)',
   gazeGlass: 'Looking at: brain glass, not a motor area (nothing switches on)',
-  // R558 (Messages 55 and 56): one opening for every motor area, and the line names the AREA first, then its movement
+  // R558: one opening for every motor area, and the line names the AREA first, then its movement
   // ("Looking at (motor area): Left knee · Bend left knee"). It was "(left arm): " for the left-arm areas and
   // "(other body part): " for the rest, followed by the movement alone, which never said which area it was.
   gazeAreaPrefix: 'Looking at (motor area): ',
@@ -628,25 +628,25 @@ export const HUD = deepFreeze({
   pulseNone: '',
   pulseResidual: 'Arm relaxing back to rest',
   grabbing: 'Turn your view to carry it. W moves it farther, S nearer, and A/D sideways. Let go of Space.',
-  /** R558 (Message 40): while Space holds the brain or the mirror body (what: 'brain' | 'mirror'); kept: the hold was
+  /** R558: while Space holds the brain or the mirror body (what: 'brain' | 'mirror'); kept: the hold was
    * taken with a tap (it stays after the tap, so a tap lets go), else it lasts while Space is down. */
   holdingItem: (what, kept = false) => `Holding ${what === 'mirror' ? 'the mirror body' : 'the brain'}. ` +
     'Turn your view to carry it. W moves it farther, S nearer, and A/D sideways. ' +
     (kept ? 'Tap Space to let go.' : 'Let go of Space to leave it there.'),
-  /** R558 (Messages 2, 12 and 40): while Space holds one of your own limbs (ns-grasp LIMB_IDS); kept as above. */
+  /** R558: while Space holds one of your own limbs (ns-grasp LIMB_IDS); kept as above. */
   holdingLimb: (limb, kept = false) => `Holding your ${({ rightArm: 'right hand', leftArm: 'left hand (W/A/S/D and your look move it, as always)', rightLeg: 'right foot', leftLeg: 'left foot' })[limb] || 'limb'}` +
     (limb === 'leftArm' ? (kept ? '. Tap Space to let go.' : '. Let go of Space when done.')
       : `: move the pointer sideways, up or down. W moves it farther, S nearer, and A/D sideways. ${kept ? 'Tap Space to let go.' : 'Let go of Space to leave it there.'}`),
-  /** 19 November 2026 (the owner: "If we click on a limb, we now control that limb until we change the camera view"):
+  /** 19 November 2026 (a click on a limb gives control of that limb, and it lasts until the view of the camera changes):
    * while a limb taken by a click is controlled. */
   // (later the same day, ns-app LIMB_KEYS.view: one limb is always chosen and goes with the view; nothing lets go of it)
   controllingLimb: limb => `W/A/S/D move your ${({ rightArm: 'right hand', rightLeg: 'right foot', leftLeg: 'left foot' })[limb] || 'limb'}. Look up or down to raise or lower it.`,
-  /** R558 (Message 12): a move stopped where two of the three would touch (what: 'brain' | 'mirror' | 'body'). */
+  /** R558: a move stopped where two of the three would touch (what: 'brain' | 'mirror' | 'body'). */
   contactStop: what => `${({ brain: 'The brain', mirror: 'The mirror body', body: 'Your body' })[what] || 'That'} stopped: your body, the brain and the mirror body stop where they would touch`,
   rotationPrefix: 'Left forearm: ',
   rotationHint: ' · tap Space twice: all limbs turn',
   wholeGroupTint: 'These finger muscles serve all four fingers, so all four light up, not just one',
-  // R558 (Message 40): the slow turn of a double tap held, and a double tap's one step.
+  // R558: the slow turn of a double tap held, and a double tap's one step.
   spaceHeld: 'Double tap held: all four limbs keep turning slowly (simulated). Let go of Space and they stay.',
   turnStep: 'Double tap: every limb turns once (simulated)',
   spaceReleased: 'Space let go: every limb stays where it is (simulated)',
@@ -660,15 +660,15 @@ export const HUD = deepFreeze({
   /** R558 (hunt 2 controls #4): shown for a few seconds when E is pressed while Space holds the brain or the mirror body
    * (the view does not change while something is held). */
   viewWhileHolding: 'Let go of what Space holds first (or tap Space if you tapped to take hold), then press E.',
-  /** R558 (Messages 55 and 56): the area keys (left / right arrow). Shown for a few seconds when a press found no
+  /** R558: the area keys (left / right arrow). Shown for a few seconds when a press found no
    * further area that way, and when it was pressed while something is held (a step is a look; a held thing follows the look). */
   // (A review: with ↑ and ↓ turning the look, "the other arrow key" could be read as one of them: the words name the key,
   // ← after → and → after ←; dir: the pressed key's, +1 →, -1 ←, else both are named.)
   areaEnd: dir => `No more motor areas that way from here. Press\u00a0${otherAreaKey(dir)} to go back, or turn the brain to bring more areas into view.`,
   areaUnreachable: dir => `Could not aim at another area from here. Turn the brain, or press\u00a0${otherAreaKey(dir)} to go the other way.`,
   areaWhileHolding: 'Let go of what you hold first, then press\u00a0← or\u00a0→.',
-  /** R558 (Messages 6, 55 and 56): what a number key (n) just did when it was not the movement itself. moveStill: it
-   * moved nothing. Shown for a few seconds. (20 November 2026, Message 206: moveBack, "brought the part back", and the
+  /** R558: what a number key (n) just did when it was not the movement itself. moveStill: it
+   * moved nothing. Shown for a few seconds. (20 November 2026: moveBack, "brought the part back", and the
    * head-moved lines, which said how to bring a held head back, are gone with the latch.) */
   moveStill: n => `Key ${n}: that movement is already there, so nothing moved. Try another number on the card.`,
   contextLost: SHELL.contextLost,
@@ -711,7 +711,7 @@ export const HUD = deepFreeze({
   /** R5-text (D19): crosshair / gaze line on the mirror body (gazeLine('mirror', part)). */
   gazeMirrorPrefix: 'Looking at (mirror body): ',
   gazeMirror: 'Looking at: the mirror body (it copies your body)',
-  /** R558 (hunt 2; Message 18 "differentiate each ... muscle node"): the crosshair on a muscle of the mirror body or of
+  /** R558 (hunt 2: every muscle can be told from the others): the crosshair on a muscle of the mirror body or of
    * your own body names that muscle and says what a click (and Space) does there (gazeMuscleLine). */
   gazeMuscleClick: 'click: its brain area switches on',
   // (22 November 2026, WORDS2, hunt H10: never shown, crossPick.holdable is always false in ns-app; kept true: Space on
@@ -721,20 +721,20 @@ export const HUD = deepFreeze({
   gazeOwnPrefix: 'Looking at (your body): ',
   /** R558 (hunt 2): the crosshair on an arrow tip names what a click on it does (the tip's own caption). */
   gazeArrowPrefix: 'Looking at (arrow): ',
-  /** R558 (Messages 33 and 34): the line under "Looking at": what Space and a press-and-drag take at the crosshair (the motor
+  /** R558: the line under "Looking at": what Space and a press-and-drag take at the crosshair (the motor
    * area the look names means the brain, even behind a body; otherwise what you see: the brain's clear glass is
    * see-through) and, when another item lies on the same line of sight, how to reach that one (hold Shift as you press:
    * click, Space or drag). While Shift is held (reach), what the press will reach. front / behind: 'brain' | 'area' (a motor
    * area of the brain) | 'mirror' | 'rightArm' | 'leftArm' | 'rightLeg' | 'leftLeg' | 'trunk' (your trunk, neck or head:
    * nothing to hold) | 'arrow' (front only: an arrow tip) | null; ahead: the other item is the brain whose clear glass is
    * IN FRONT of what you see; inFront: the other item is the body part IN FRONT of the motor area the look names; area:
-   * the plain name of a motor area behind ('' = none). R558 (Messages 44 and 55): short words, e.g. "Space holds the
+   * the plain name of a motor area behind ('' = none). R558: short words, e.g. "Space holds the
    * mirror body · Shift: the brain behind it", "Space holds the brain · Shift: your right arm in front of it" (a press
    * and drag takes the same thing; the controls list says so).
    * 22 November 2026 (WORDS2, hunt H10): limbsChosen is ns-app's LIMB_KEYS.view.hold, the rule TIP.spaceAim already
    * follows (section 194): Space on one of your own limbs CHOOSES it and nothing holds it, so with it a limb's line is
-   * "Space chooses your right leg" and Shift held says a press "goes to" a limb rather than "takes" it. The line said
-   * "Space holds your right leg" while the right card beside it said "Your right leg is chosen". Without it, as before. */
+   * "Space chooses" and the limb's name, and Shift held says a press "goes to" a limb rather than takes it. The line said
+   * "Space holds your right leg" while the card on the right said "Your right leg is chosen". Without it, as before. */
   controlTargets: ({ front = null, behind = null, ahead = false, inFront = false, area = '', reach = false, limbsChosen = false } = {}) => {
     const NAME = { brain: 'the brain', area: 'the brain', mirror: 'the mirror body', rightArm: 'your right arm', leftArm: 'your left arm', rightLeg: 'your right leg', leftLeg: 'your left leg', trunk: 'your trunk' };
     const LIMB = { rightArm: true, leftArm: true, rightLeg: true, leftLeg: true };
@@ -762,7 +762,7 @@ const str = v => (typeof v === 'string' ? v : v === null || v === undefined ? ''
 /** HUD gaze line. kind: 'leftArm' | 'other' | 'between' (an in-between SCAN area) | 'strip' (a left-arm action point) |
  * 'mirror' (R5: the mirror body; label = the mirrored part, e.g. mirrorPartName('leftArm')) | 'glass' | 'brain' |
  * 'empty'.
- * R558 (Messages 55 and 56): for a motor area ('leftArm' | 'strip' | 'other') `label` is the movement under the look
+ * R558: for a motor area ('leftArm' | 'strip' | 'other') `label` is the movement under the look
  * and `area` the area's plain title; the line names the area, then the movement ("Looking at (motor area): Left knee ·
  * Bend left knee"). With one of the two (or the same words twice, as for an area without a movement of its own) the
  * line carries that one. */
@@ -800,8 +800,8 @@ export function gazeMuscleLine({ where = 'own', name = '', kind = 'muscle', part
   // ns-app gripRefuses: its click switches nothing on)
   return `${head}${what}, ${gripped === true ? HUD.gripCaption : HUD.gazeMuscleClick}${holdable ? `; ${HUD.gazeMuscleHold}` : ''}`;
 }
-/** Lead decision (refines Messages 33 and 34): the look reaches a motor area through a body part in front of it; the
- * "Looking at" line then ends with that part, e.g. "Looking at (motor area): Left elbow · Bend left elbow, behind your
+/** Design decision: the look reaches a motor area through a body part in front of it; the
+ * "Looking at" line then ends with that part, e.g. the line for the "Left elbow" area ends ", behind your
  * right forearm". */
 export function gazeBehindLine(line, name) {
   const l = str(line), n = str(name).trim();
@@ -818,7 +818,7 @@ export function inFrontName({ where = 'own', segment = '', limb = null } = {}) {
   return ({ rightArm: 'your right arm', leftArm: 'your left arm', rightLeg: 'your right leg', leftLeg: 'your left leg' })[limb] || 'your body';
 }
 /** HUD forearm line: "Left forearm: palm down (pronated) · tap Space twice: all limbs turn". hint false leaves out the
- * " · tap Space twice: all limbs turn" part (R558, hunt 2; Message 40: not while the limbs turn or something is held,
+ * " · tap Space twice: all limbs turn" part (R558, hunt 2: not while the limbs turn or something is held,
  * which have their own lines). */
 export function rotationLine(state, { hint = true } = {}) {
   return state ? `${HUD.rotationPrefix}${ROTATION[state] || str(state)}${hint ? HUD.rotationHint : ''}` : '';
@@ -844,9 +844,9 @@ export function frameLine(ms) { return Number.isFinite(ms) ? `Update time: ${ms.
 export const INFO = deepFreeze({
   heading: 'What is happening (simulated)',
   idleTitle: 'Look at a motor area',
-  // R558 (issue hunt 2: the short corner card clamps its text to three lines, and these ended mid-word, "Hold F on the
-  // br…", with nothing to open on a card without More detail): short enough for three lines of the narrowest card.
-  // R558 (Message 40): Space now holds (the F key is gone); glassBody keeps about the same length (100 characters).
+  // R558 (issue hunt 2: the short corner card clamps its text to three lines, and these ended mid-word, two letters
+  // into a word, with nothing to open on a card without More detail): short enough for three lines of the narrowest card.
+  // R558: Space now holds (the F key is gone); glassBody keeps about the same length (100 characters).
   idleBody: 'Aim at a coloured brain area: this panel says what it moves and which muscles pull.',
   glassTitle: 'Brain glass: no motor area here',
   // R3-polish: the first card a new player sees (the start look is on the glass) now also says what to do next.
@@ -860,7 +860,7 @@ export const INFO = deepFreeze({
   coveredMirrorTitle: 'The mirror body is in front here',
   coveredMirrorBody: 'The mirror body is in front of the brain. Click a muscle to switch on its area; Space carries the mirror body (Shift + Space the brain).',
   leftArmTag: 'Left-arm motor area (brain’s right half)',
-  // R558 (Messages 55 and 56): "(no keys)" is gone: the number keys do this area's movements too. (The panel reads
+  // R558: "(no keys)" is gone: the number keys do this area's movements too. (The panel reads
   // "left arm" in a tag to tell a left-arm card, so this tag must not say it.) Now only the fallback of areaTag (an
   // area whose part of the strip is not known); every mapped area names its part: "Left-leg motor area (...)".
   otherTag: 'Motor area for another body part',
@@ -888,7 +888,7 @@ export const INFO = deepFreeze({
   noMovement: 'none: this area moves nothing in the game',
   caveatPrefix: 'Keep in mind: ',
   moreDetail: 'More detail',
-  /** R558 (Message 48, the R key "read information"): the small line at the foot of the card says what R does next, and
+  /** R558 (the R key reads the information): the small line at the foot of the card says what R does next, and
    * the chip shown while the information is hidden says how to bring it back (ns-app toggleInfoDetail). */
   keyHint: { read: 'R: more', more: 'R: hide', off: 'R: info' },
   sourcesPrefix: 'Sources: ',
@@ -902,15 +902,15 @@ export const INFO = deepFreeze({
   // only after the limbs' turn has left the palm right at the end, and nothing turns further: still true)
   alreadyDown: ' (your palm is already down, so it does not turn further)',
   alreadyUp: ' (your palm is already up, so it does not turn further)',
-  /** R558: this movement moves nothing now (a left-arm movement: an elbow already straight; 20 November 2026, Message
-   * 206: a body movement always moves). (bringsBack, "the first time only brings it back", is gone with the latch.) */
+  /** R558: this movement moves nothing now (a left-arm movement: an elbow already straight; 20 November 2026: a body
+   * movement always moves). (bringsBack, which said a first press only returned the part, is gone with the latch.) */
   alreadyThere: ' (already there, so nothing moves now)',
-  /** R558 (Messages 55 and 56): the numbered list of an area's movements on the card (ns-app infoMoves). A number key
+  /** R558: the numbered list of an area's movements on the card (ns-app infoMoves). A number key
    * does the movement beside it; `atEnd` marks a movement that would move nothing now. */
   moves: { heading: 'Movements: press a number', atEnd: 'already there', current: 'shown now' }
 });
 
-/** "Simulated signal 0.80 of 1 (no units)". R558 (Messages 44 and 55): one short line; the colour key and More detail
+/** "Simulated signal 0.80 of 1 (no units)". R558: one short line; the colour key and More detail
  * say what 0 and 1 mean. */
 export function activityLine(v) { return `Simulated signal ${fix2(v)} of 1 (no units)`; }
 /** "Switched on 2× (marked until Reset body)"; '' below 1. */
@@ -1002,13 +1002,13 @@ export function plainTitle(region) {
   return str(region.plainLabel) || str(region.label) || str(region.id);
 }
 
-/** R558 (Messages 55 and 56: easier to follow; a learning tool for motor neuroanatomy): the card's line under the
+/** R558 (easier to follow; a learning tool for motor neuroanatomy): the card's line under the
  * title says which PART of the strip the area belongs to and which half of the brain it is drawn on, in the words of
  * the labels on the brain ("Left leg", "Belly and back", "Face and neck"): "Left-leg motor area (brain’s right half)".
  * It was "Motor area for another body part" for everything but the left arm. The half is where the area is drawn, not
- * a claim that only that half drives the part (the card's "Known" line says which parts both halves signal).
- * The left-arm wording is INFO.leftArmTag and is given for a left-arm card only (`leftArm`): the panel tells a
- * left-arm card by that tag, so no other tag may read "left arm". Pure. */
+ * a claim that only that half drives the part (the card's "Known:" line names the parts that both halves signal).
+ * INFO.leftArmTag holds the left-arm wording. Only a left-arm card (`leftArm`) gets it, because the panel knows a
+ * left-arm card by this tag: no other tag may read "left arm". Pure. */
 export function areaTag(region, leftArm = false) {
   if (leftArm === true) return INFO.leftArmTag;
   if (!region) return INFO.otherTag;
@@ -1086,7 +1086,7 @@ export function plainInfoCard({ region = null, action = null, leftArm = false, a
 }
 
 /**
- * R558 (Messages 50 and 56: a learning tool, so every movement names its strip part, the movement and the muscles):
+ * R558 (a learning tool, so every movement names its strip part, the movement and the muscles):
  * the card for a reach key (W, A, S, D). The keys move the LEFT hand; each one switches on the left-shoulder part of
  * the motor strip (W and S the left-elbow part too). Muscle roles are the standard textbook ones for the movement
  * (prime movers only); the levels are simulated and unitless, not a measured pattern.
@@ -1143,12 +1143,12 @@ export function reachInfoCard(reach) {
 }
 
 /**
- * R558 (Messages 48 and 56): the card for the grip of a Space grasp. While Space holds (or a tap keeps) a grasp the
+ * R558: the card for the grip of a Space grasp. While Space holds (or a tap keeps) a grasp the
  * LEFT hand of the game arm closes; when the grasp lets go the hand opens. The card names the key, the strip part (the
  * left hand's area), the movement and the muscles: the prime movers of ns-bodymap grasp_close and open_hand, with the
  * wrist extensors that steady the wrist in a grip (its listed synergists). The closed hand is a SIGN of the grasp:
  * the game carries a held item, the fingers do not touch it (said in the caveat). Levels are simulated and unitless.
- * 20 November 2026, evening (the owner, Message 204: "Let's just make spacebar grasping for all of the limbs at once"):
+ * 20 November 2026, evening (the Space bar grips with every limb at the same moment):
  * the grip closes BOTH hands and curls the toes of both feet (ns-app SPACE_GRIP), so the card names the four strip
  * parts, the toe benders with the finger benders, and both sides of the brain; a click closes nothing.
  */
@@ -1275,7 +1275,7 @@ export const ORBIT = deepFreeze({
 /** Colour key and legend (ns-scene-three HUD_LEGEND_KEY / HUD_LEGEND_SHARED / HUD_REGION_NOTE, ns-app
  * REGION_MODE_NOTE, ns-brain LEGEND_LABEL). key rows: [cssClass, long words, short words]. */
 export const LEGEND = deepFreeze({
-  // R558 (user Message 2): the colour says WHICH area (one colour per area, the same on the brain, your muscles and the
+  // R558: the colour says WHICH area (one colour per area, the same on the brain, your muscles and the
   // mirror body); the brightness says HOW STRONG. The bar is the glow strength, not a colour scale any more.
   label: 'Area colours (simulated, no units)',
   // R3-polish: the ramp ends say what they mean (0 = resting, 1 = strongest), as the intro does.
@@ -1307,11 +1307,11 @@ export const LEGEND = deepFreeze({
   licenceLinks: ['Licence: CC BY 4.0', 'BodyParts3D licence page (DBCLS)', 'BodyParts3D source']
 });
 
-/** R558 (R26): the floating own-face display and its captions are removed. The keys stay (the renderer reads them when
+/** R558: the floating own-face display and its captions are removed. The keys stay (the renderer reads them when
  * it loads) but are empty, and nothing shows them. */
 export const FACE = deepFreeze({ ghostLabel: '', insetLabel: '' });
 
-/* ------------------------------------------------------------------ R558 (genuine note R31): tapping a muscle */
+/* ------------------------------------------------------------------ R558: tapping a muscle */
 
 /** Where a tapped muscle was: on your own body or on the mirror body (which copies you; it does not swap sides). */
 export const MUSCLE_TAP = deepFreeze({ onYou: 'on your body', onMirror: 'on the mirror body' });
@@ -1331,7 +1331,7 @@ export function muscleTapBoneLine(name, where) { return `That is a bone (${name}
 
 /* ------------------------------------------------------------------ round 5 (R5-text): E, arrows, mirror, glow, layers, face */
 
-/** The E key: first person <-> view from behind (D18, user R22; ns-camera). Keys controlsRow / thirdPersonBadge /
+/** The E key: first person <-> view from behind (D18; ns-camera). Keys controlsRow / thirdPersonBadge /
  * armNote match ns-camera VIEW_TEXT, so ns-camera can take them over one to one. */
 export const VIEW = deepFreeze({
   key: 'E',
@@ -1343,7 +1343,7 @@ export const VIEW = deepFreeze({
   lookNote: 'Move the mouse to turn your head: the camera follows behind it.'
 });
 
-/** The 3D compass arrows (D16, user R20): four arrows round the brain (top, bottom, left, right) and four smaller ones
+/** The 3D compass arrows (D16): four arrows round the brain (top, bottom, left, right) and four smaller ones
  * round the mirror body. 19 November 2026: the brain is turned half a turn (its front at the bottom of the picture), so
  * the TOP arrow, whose id is still 'forward', now shows more of the brain's BACK and the bottom arrow ('back') more of
  * its FRONT: an arrow still brings round the side it stands on, and the words say which side that is. tip = the short hover caption; label = the accessible name
@@ -1367,7 +1367,7 @@ export const ARROWS = deepFreeze({
     }
   },
   mirror: {
-    // R558 (user Message 45): all four arrows orbit. The top and bottom arrows tilt the mirror body about its own
+    // R558: all four arrows orbit. The top and bottom arrows tilt the mirror body about its own
     // centre (the brain's top and bottom arrows do the same to the brain); they no longer slide it along the ground.
     tip: { forward: 'Tilt the mirror body: see it from above', back: 'Tilt the mirror body: see it from below', left: 'Turn the mirror body: go round to the left', right: 'Turn the mirror body: go round to the right' },
     label: {
@@ -1378,7 +1378,7 @@ export const ARROWS = deepFreeze({
     }
   },
   holdHint: 'Click for a small turn. Hold to keep turning.'
-  // R558 (Message 7): the arrow tips are drawn in front of everything and answer a click wherever they are drawn, so
+  // R558: the arrow tips are drawn in front of everything and answer a click wherever they are drawn, so
   // the former "behindArm" and "mirrorBlocked" lines (an arrow hidden by the arm, a mirror arrow the brain covers) no
   // longer describe anything that can happen and are gone (no code read them).
 });
@@ -1389,7 +1389,7 @@ export const MIRROR_PART_NAMES = deepFreeze({
   neck: 'your neck', face: 'your face and head', other: 'your body'
 });
 
-/** The mirror body (D19, user R23; ns-mirror). The first twelve keys match ns-mirror MIRROR_TEXT one to one. Every
+/** The mirror body (D19; ns-mirror). The first twelve keys match ns-mirror MIRROR_TEXT one to one. Every
  * label names YOUR part plus "(mirror image)", never "its right arm" (ns-mirror CHIRALITY). R558 (hunt 2): the
  * never-shown "blocked" line is gone (the brain no longer blocks the mirror body's arrows or clicks). */
 export const MIRROR = deepFreeze({
@@ -1426,8 +1426,8 @@ export function mirrorPartName(part) {
 }
 
 /**
- * The plain panel card for a look at the mirror body (D19: "Looking at it shows plain panel info about the mirrored
- * part"). Same fields as ns-mirror mirrorInfoCard ({ key, mode, viewed, title, tag, plain, explanation, simulated,
+ * The plain panel card for a look at the mirror body (D19: a look at it fills the panel with plain words about the part
+ * it mirrors). Same fields as ns-mirror mirrorInfoCard ({ key, mode, viewed, title, tag, plain, explanation, simulated,
  * caveats, part, activity }) plus lead and rows ([label, value], 3 rows) in the plainInfoCard style. resetButton true:
  * the separate "Reset mirror body" button turns it back (else Reset brain view does).
  */
@@ -1444,21 +1444,21 @@ export function mirrorInfoCard({ part = 'other', activity = null, turned = false
   };
 }
 
-/** The brain-to-muscle glow (D17, user R21). Panel lines say plainly that it is a picture of the game's link, not a
+/** The brain-to-muscle glow (D17). Panel lines say plainly that it is a picture of the game's link, not a
  * nerve, and name the real route for that body part (body: spinal cord; head and face: the base of the brain; neck:
  * both). */
-// 21 November 2026 (EMAP, section 192; the owner: "let's try an electrical mapping view, like you see in functional
-// neuroscience, connectomic live maps, dynamic maps"; 20 November: "we can actually see electrical storms and electrical
-// activity and neural activity and networks and pathways ... from brain to body and body to brain"). The words of the
+// 21 November 2026 (EMAP, section 192; the aim: a view like the live, changing maps of electrical activity in functional
+// neuroscience and connectomics; 20 November: storms of electrical and neural activity, the networks and the pathways
+// are to be seen, both down from the brain to the body and back up). The words of the
 // electrical map (the M key; ns-emap). Little text, one chunk: a title and three short lines on the short card (the
 // command going down, the report coming up, one line of honesty); under More detail the route of the area under the
 // look in plain words (the area's own sentences about its fibres where its text has them: emapRouteLines) and what
 // kind of picture this is. Honesty in the four words the game uses: the signal is simulated, the routes are schematic
 // (typical, simplified, drawn by hand, not traced from a scan), nothing was recorded or measured, and the travel is
 // slowed (emapSlowLine states by how much, from the map's own display speed).
-// Later the same day, after a picture of the "more" level: More detail was 26 lines of small type (about 1070
-// characters: four sentences of route, four about the picture) and lay on the game's own information panel. The owner:
-// "Way too much text now". It is now at most nine short lines in a low card above that panel (quiet.css): either the
+// Later the same day, after a picture of the `more` level: More detail was 26 lines of small type (about 1070
+// characters: four sentences of route, four about the picture) and lay on the game's own information panel. That was
+// far too much text. It is now at most nine short lines in a low card above that panel (quiet.css): either the
 // route of the area under the look (one sentence of the area's own, without its bracketed terms, which the
 // information panel beside it gives in full; how the signal goes on; the report; "typical, simplified"), or, before
 // any area was looked at, what kind of picture this is (the bridge, typical paths, simulated and how much slower).
@@ -1541,8 +1541,8 @@ export function glowNote(region, { musclesShown = true } = {}) {
   return GLOW.body;
 }
 
-/** The lifted outer muscles (D15, user R19: "Gunther von Hagens style body worlds, so that we can see into the deep
- * muscles"). note / real are the task's plain lines (the Esc limits carry HONESTY.bodyWorlds). */
+/** The lifted outer muscles (D15: in the style of the Body Worlds exhibits of Gunther von Hagens, so that the deep
+ * muscles can be seen). note / real are the task's plain lines (the Esc limits carry HONESTY.bodyWorlds). */
 export const BODY_WORLDS = deepFreeze({
   note: 'The outer muscles are lifted out a little, like in a Body Worlds exhibit. That lets you see the deeper muscles ' +
     'under them. Their ends stay on the bones. Every muscle is drawn a little fuller.',
@@ -1560,7 +1560,7 @@ export const BODY_WORLDS = deepFreeze({
  * muscles are still missing (the face packet has only face and chewing muscles). On the mirror body and in the view
  * from behind the head is drawn in place. */
 export const FACE_R5 = deepFreeze({
-  // R558 (R26): no floating own-face display, so no caption for it (keys kept empty for the renderer).
+  // R558: no floating own-face display, so no caption for it (keys kept empty for the renderer).
   ghostLabel: '', insetLabel: '',
   /** Shown until R5-face confirms the exact source, version, author and licence of the face meshes (faceAttributionLine). */
   // TODO(R5-face / integrator): replace with faceAttributionLine(<R5-face ATTRIBUTION-AND-LICENCES fields>).
@@ -1630,7 +1630,7 @@ export function faceAttributionDetail(meta = null) {
     (changes ? ` Changes: ${changes}.` : '') + ` These shapes stay under ${licence}.`;
 }
 
-/** Plain names of the face and chewing muscles (D20: "plain names with the technical name in brackets"), keyed by the
+/** Plain names of the face and chewing muscles (D20: a plain name, then the technical one in brackets), keyed by the
  * R5-face selection slugs (acquisition/face-r1/tools/selection.py, read 2026-11-09, PRELIMINARY). Same everyday words
  * as the body map's muscle groups ("the forehead muscle", "ring muscles around the eyes", "smile muscles", "the ring
  * muscle around the mouth", "jaw-closing (chewing) muscles"). TODO(R5-face / integrator): a slug the final packet adds
@@ -1685,7 +1685,7 @@ export function muscleLabel(plain, technical = '') {
  * One short plain line at a time. Every line names a game control and what you will see; none says the game reads,
  * records or sends brain signals (looks, clicks and keys stay game controls). Goal ids match ns-guide
  * GUIDE_ALL_GOAL_IDS. `partial` lines replace a goal's line when half of it is done.
- * R558 (Messages 55 and 56: easier to use; a learning tool for motor neuroanatomy): the first lines teach what the game
+ * R558 (easier to use; a learning tool for motor neuroanatomy): the first lines teach what the game
  * is for (an area of the brain, its numbered movements on the card, the same for another body part, then watching the
  * movement on the body); the hand, Space and arrow gestures come after. */
 export const GUIDE = deepFreeze({
@@ -1696,27 +1696,27 @@ export const GUIDE = deepFreeze({
     // R4-fix (reviews SL4-4 / RP6): name areas that visibly move the arm (the shoulder area and "Relax left grip" on
     // an open hand move nothing you can see, and do not complete this goal).
     leftArmArea: 'Look at a blue area, like the left wrist. Click it to move your arm.',
-    // R558 (Messages 55 and 56): the information card lists the area's movements with numbers; a number key does the
+    // R558: the information card lists the area's movements with numbers; a number key does the
     // movement with that number (ns-app; the same simulated pulse as a tap on one of its muscles).
     numberKey: 'Now press 1 or 2. Each number does one movement from the tip or the card.',
     moveHand: 'Press W, A, S or D to move the hand or foot of the limb you chose.',
-    // R558 (Message 40): the goal ids stay so saved progress keeps: 'flipPalm' = a double tap (one turn of every limb),
+    // R558: the goal ids stay so saved progress keeps: 'flipPalm' = a double tap (one turn of every limb),
     // 'fist' = a double tap held (the slow turn); ns-guide now teaches flipPalm first.
     fist: 'Tap Space twice and hold: the limbs keep turning, slowly. Let go to stop.',
     flipPalm: 'Tap Space twice, fast: all four limbs turn once.',
     // R4-fix (reviews F3 / SL4-4): 14 grey areas move nothing; this goal completes only on one that moves a joint.
     // R558: names the orange right-arm areas (your right arm is in view while you look at the brain; the legs are not).
     otherPart: 'Look at an area of another colour, like an orange right-arm area. Click it to move that part.',
-    // R558 (Messages 55 and 56): the card keeps the last area's numbered list while the look is somewhere else, so a
+    // R558: the card keeps the last area's numbered list while the look is somewhere else, so a
     // movement can be watched on the body. Completes on a number key that moves something with the look off the brain.
     watchBody: 'Look at a purple leg area. Then look down at the body and press 1 or 2: watch the leg move.',
     // R5-text (D17): points out the brain-to-muscle glow; it needs a NEW switch-on while this line shows (ns-guide).
     glow: 'Look at a blue area. See its muscles glow in the same blue?',
-    // The brain can be carried with the pointer or with W/A/S/D while Space holds it. (20 November 2026, evening,
-    // Message 204: Space grips with both hands and both feet; the line says so, since the step is where Space is taught.)
+    // The brain can be carried with the pointer or with W/A/S/D while Space holds it. (20 November 2026, evening:
+    // Space grips with both hands and both feet; the line says so, since the step is where Space is taught.)
     dragBrain: 'Hold Space on the brain: both hands and feet grip. Turn your view to carry it, then let go.',
     // R4-fix (review RP4): with the mouse captured the crosshair must look far from the brain to reach an arrow; a free
-    // mouse (Esc twice) lets you click the arrows while you watch the brain. R5-text (D16): no "curved" (user R20).
+    // mouse (Esc twice) lets you click the arrows while you watch the brain. R5-text (D16): no "curved".
     orbit: 'Click or hold a grey arrow to turn the brain. If you captured the mouse, press Esc and choose Resume first.',
     // R5-text (D18): E to the view from behind, and E again back to your own eyes.
     thirdPerson: 'Press E to see your own back. Press E again to go back.',
@@ -1730,7 +1730,7 @@ export const GUIDE = deepFreeze({
     // (21 November 2026, evening, FIX63, review of update 63, U6: since the right wrist has its drag, section 183, a drag
     // on the right hand bends the wrist, also sideways; the line said every drag sideways turns the limb)
     dragLimb: "Drag a visible arm or leg to move it. Drag the right hand to bend the wrist.",
-    // 19 November 2026 (the owner's limb keys): the step that teaches the choice of the limb
+    // 19 November 2026 (the limb keys): the step that teaches the choice of the limb
     chooseLimb: "Press 2, 3 or 4 to select another limb, or double click to cycle through the limbs.",
     readInfo: "Press R to change how much information is shown."
   },
@@ -1764,7 +1764,7 @@ export const GUIDE = deepFreeze({
     // R5-text: shown while the thirdPerson goal is current and the view from behind is on.
     thirdPersonBack: 'This is your back! Move the mouse to look around. Press E to go back.',
     // R5-text: shown while the mirror goal is current, after the brain caught a look or click at the mirror body.
-    // R558 (Messages 33 and 34): Shift reaches past the brain to the mirror body (or hold the brain with Space and move it).
+    // R558: Shift reaches past the brain to the mirror body (or hold the brain with Space and move it).
     mirrorBlocked: 'The brain is in the way. Press and drag the mirror body to turn it (hold Shift as you press when a brain area is in front of it).',
     // R5-text: shown while the mirror goal is current, after the brain was dragged.
     mirrorNowArrows: 'Good! Now click an arrow by the mirror body to turn it around.'
@@ -1816,7 +1816,7 @@ export const GUIDE = deepFreeze({
   },
   nice: 'Nice!',
   finished: 'All done! Press Esc any time to see all the controls.',
-  // Esc page: a small "Try this guide" row in Settings (ns-guide wiring, round4/R4-text-NOTES.md).
+  // Esc page: a small "Try this guide" row in Settings (ns-guide wiring).
   cue: {
     simpleHeading: "Simple instructions",
     technicalHeading: "Technical notes",
@@ -1826,7 +1826,7 @@ export const GUIDE = deepFreeze({
     limb: "Body part",
     shoulder: "Shoulder aim",
     hip: "Hip aim",
-    // 25 November 2026 (DESIGN-DECISIONS section 214; a tester: "the Shoulder aim / Hip aim mark is never explained"):
+    // 25 November 2026 (DESIGN-DECISIONS section 214; a tester found the Shoulder aim and Hip aim marks unexplained):
     // while the tutorial's two limb-key steps show, the mark says what it is for. Afterwards it keeps its short name.
     shoulderTeach: "Look up or down: the arm follows",
     hipTeach: "Look up or down: the leg follows",
@@ -1845,7 +1845,7 @@ export const GUIDE = deepFreeze({
   restart: 'Start again'
 });
 
-/** 19 November 2026 (EASE; the owner: "It's not clear what the numbers do"): the one line under a motor area's choices
+/** 19 November 2026 (EASE; the use of the numbers has to be plain): the one line under a motor area's choices
  * in the tip, shown to a newcomer only (ns-app stops it after a few presses). The filled row carries a drawn pointer:
  * a click does that one; each row's key cap is the number key that does it. */
 const HELD_TARGET_WORDS = Object.freeze({
@@ -1893,7 +1893,7 @@ export const TIP = deepFreeze({
    * movements do not start: the tip and the "Looking at" line say so in place of the movement. kept: the grip was
    * taken with a tap. */
   gripHolds: kept => (kept ? 'Hand gripping: tap Space, then click.' : 'Hand gripping: let go of Space, then click.'),
-  /** 19 November 2026 (the owner: "If we click on a limb, we now control that limb until we change the camera view"):
+  /** 19 November 2026 (a click on a limb gives control of that limb, and it lasts until the view of the camera changes):
    * the tip by the crosshair while a clicked limb is controlled ({ title, hint }, drawn like the Space hold's tip).
    * Letting go needs no words: looking away does it. */
   limbTaken: limb => ({ title: ({ rightArm: 'Right arm', rightLeg: 'Right leg', leftLeg: 'Left leg' })[limb] || 'Limb', hint: 'W A S D and your look move it' }),
@@ -1915,7 +1915,7 @@ export const TIP = deepFreeze({
   viewLostDown: { title: 'You have turned away from the brain', hint: 'Drag back, or press ↑, ← or →. Esc, then Reset brain view, also turns you back.' },
 });
 
-/** The guide line shown in the status card: "Try this (2 of 7): Press W, A, S or D to move your left hand.";
+/** The guide line shown in the status card: GUIDE.label, then the step as "(n of m): " and the goal's text;
  * nice = true puts "Nice! " in front (a goal was just done). */
 export function guideLine(step, total, text, nice = false) {
   const n = Number.isFinite(step) ? step : 1, m = Number.isFinite(total) ? total : n;

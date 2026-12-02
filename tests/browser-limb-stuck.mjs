@@ -1,5 +1,5 @@
-// 25 November 2026 (FIX76; a second play-through of Body update 74, finding 7; the owner, Message 207: "The limb should
-// never get stuck"), in Chromium at 1280x720. After a press on a thigh and a drag far up, the first S draws the foot in
+// 25 November 2026 (FIX76; a second play-through of Body update 74, finding 7; the rule: no limb is ever left stuck),
+// in Chromium at 1280x720. After a press on a thigh and a drag far up, the first S draws the foot in
 // and the first A swings the leg (on update 76 each moved the foot 0.0 cm for as long as it was held); and on the right
 // arm folded by a drag of the forearm, where S has nothing left to draw in (the elbow is at its end), W reaches out the
 // whole time it is held (on update 76 it stopped beside the neck after 8 to 10 cm).

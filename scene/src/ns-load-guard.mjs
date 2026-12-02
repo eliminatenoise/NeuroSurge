@@ -1,5 +1,5 @@
-/** NeuroSurge load guard (19 November 2026; the owner: "The game is currently broken as it just stays on the loading
- * page forever").
+/** NeuroSurge load guard (19 November 2026; the fault it answers: the game could hang on its loading page without
+ * end).
  *
  * The page's FIRST script, and it imports nothing: whatever else fails to arrive, this one file is enough to say so.
  * It watches the whole load and puts a plain panel on the page, with a "Try again" button, when

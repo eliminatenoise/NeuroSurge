@@ -1,7 +1,7 @@
-/** The start layout of 19 November 2026: the mirror body toe to toe with you at your own size (the owner's later note
+/** The start layout of 19 November 2026: the mirror body toe to toe with you at your own size (a later change
  * of that day; it stood in the hollow of the motor strip for a few hours), the left hand resting low for looks above
- * the start look, and your own body ending cleanly at the collar in the eye view. Pure numbers and rules only. No browser, no pixels (the pictures are in the package notes), nothing
- * biological.
+ * the start look, and your own body ending cleanly at the collar in the eye view. Pure numbers and rules only. No
+ * browser, no pixels, nothing biological.
  * Run: node --test tests/start-layout.test.mjs
  */
 import test from 'node:test';
@@ -39,9 +39,9 @@ test('for looks above the start look the hand stays where it was in the room, th
   assert.ok(Math.abs(HAND_REST.lowNdc) < 0.96 && Math.abs(HAND_REST.xUpNdc) < 0.96, 'inside the arm fit\'s own screen margins');
 });
 
-// 19 November 2026, later (the owner: "let's have the mirror body so close that the toes are almost touching and they're
-// level, of course."). This test used to pin the mirror body in the hollow of the strip: 0.3 m above the reflection's
-// own height, at 0.46 of its size, tilted 22 degrees toward you. The owner has withdrawn that: the mirror body is the
+// 19 November 2026, later (the mirror body stands so near that its toes nearly touch yours, and level with
+// you). This test used to pin the mirror body in the hollow of the strip: 0.3 m above the reflection's
+// own height, at 0.46 of its size, tilted 22 degrees toward you. That has been withdrawn: the mirror body is the
 // literal reflection again, at your own size, on your own level, its toes a hand's breadth from yours.
 test('the mirror body is the literal reflection: your own size, level with you, toe to toe', () => {
   const V = NM.MIRROR_NEAR;
@@ -96,7 +96,7 @@ test('the outside view stands straight behind, near enough for a large body and 
 // 19 November 2026, later: this test used to want the mirror body 1.8 times larger and 0.6 m lower from outside (it
 // stood small in the strip's hollow in the eye view). With the mirror body at your own size and level in the eye view
 // that would make it 1.8 times your size and under the ground, so from outside it is now the same body: same size,
-// same height. (It still slides away with the camera, ns-mirror MIRROR_OUTSIDE awayM, as the owner asked on 12 November.)
+// same height. (It still slides away with the camera, ns-mirror MIRROR_OUTSIDE awayM, a design choice of 12 November.)
 test('from outside the mirror body keeps its size and its height, and a carried one keeps its place', async () => {
   const M = await import('../scene/src/ns-mirror.mjs');
   assert.equal(M.MIRROR_OUTSIDE.magnifyBy, 1, 'your own size from outside too');

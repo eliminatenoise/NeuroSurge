@@ -24,7 +24,7 @@ const pivot = n => RIG.pivots[n].point;
 const short = id => id.replace(/^[rl]_/, '');
 const courseOf = id => W.NERVE_TRUNKS[`r_${id}`].course.map(q => q.p);
 
-test('the brief\'s own examples: the nerve, the roots and the main root of well-known muscles', () => {
+test('the nerve, the roots and the main root of well-known muscles', () => {
   const is = (name, trunk, roots, main) => {
     const r = W.nerveForMuscle(name); assert.ok(r, name);
     // the nerve of the muscle's own side: `l_...` for a left-side name, `r_...` otherwise; either is a real trunk

@@ -1,5 +1,5 @@
-/** The live effect of a switched-on area (18 November, package MAP: "a neon glowing blinking effect, shuddering effect
- * upon activity and corresponding activity"): the blink rule (CPU and GLSL from one table) and the shudder patch.
+/** The live effect of a switched-on area (18 November, package MAP: a blinking neon glow and a shudder while
+ * the area is active, with matching activity): the blink rule (CPU and GLSL from one table) and the shudder patch.
  * Pure software checks; no browser. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import { BLINK, powerUpBlink, powerUpBlinkGlsl, powerUpEnvelope, powerUpGlsl, SH
 import { patchShudderVertex, patchPowerUpShaders } from '../scene/src/ns-scene-three.mjs';
 
 test('a switched-on area gives a steady light: no strike pulses and no flicker', () => {
-  // 19 November 2026 (the owner: "The game currently physically hurts to look at with your eyes"): the neon strike and
+  // 19 November 2026 (the game was painful to look at): the neon strike and
   // the flicker of 18 November are gone; the light never dips.
   for (let t = 0; t < 12; t += 0.005) assert.equal(powerUpBlink(t), 1, `steady at ${t}`);
 });

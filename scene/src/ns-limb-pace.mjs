@@ -10,8 +10,8 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = a => Math.hypot(a[0], a[1], a[2]);
 
 /**
- * 25 November 2026 (FIX76; a hunt of Body update 74, finding 7; the owner, Message 207: "The limb should never get
- * stuck"). HOLD_DRAWN: the pose the hold's solve starts from has the knee AS IT IS DRAWN. A thigh lifted past where a
+ * 25 November 2026 (FIX76; a hunt of Body update 74, finding 7; a limb must never be left stuck).
+ * HOLD_DRAWN: the pose the hold's solve starts from has the knee AS IT IS DRAWN. A thigh lifted past where a
  * straight knee lets it go is drawn with its knee giving way (ns-body passiveKneeAngles) while the activity keeps the
  * knee angle it had: a drag of the thigh up to 110 degrees leaves the activity's knee at 6 degrees and the drawn knee at
  * 46. The solve started from the activity's angles, and its combined-range rule (a nearly straight knee lets the hip
@@ -54,7 +54,7 @@ export function keyBodySlide(from, to, out, way, cut, o = BODY_SLIDE) {
 }
 
 /**
- * LIMB_PACE (the hunt, H1; the owner, section 185: "the limb keys never whip"; Message 186: A and D swing a limb about
+ * LIMB_PACE (the hunt, H1; section 185: the keys never whip a limb; A and D swing a limb about
  * the shoulder or hip with its bend unchanged). The keys move a limb's END (the hand, the ankle) at the keys' pace and
  * the cut of section 185 (ns-app LIMB_KEYS.view keyMost) kept only the end to it. Nothing kept the ELBOW or the KNEE:
  * with the elbow fully bent (after S) the hand lies close to the shoulder, near the line about which the shoulder's
@@ -67,17 +67,19 @@ export function keyBodySlide(from, to, out, way, cut, o = BODY_SLIDE) {
  *   bendMost   the elbow or knee point goes at most this many times the keys' own way this frame, as the end does
  *              (the same keyMost, 1.25): no part of the limb is faster than the keys move its end;
  *   rhoFar, creepMost   and where the elbow or knee goes more than rhoFar times as far as it would if the limb swung
- *              as one piece about the shoulder or hip to carry the end its own way this frame (the "throw" itself: the
- *              limb turning round its own line from the shoulder to the hand, which moves the elbow and not the hand),
- *              the frame is taken only slowly: the elbow or knee at most creepMost times the keys' way. Where the joints
- *              can bring the end the keys' way ONLY so (the folded arm under A or D), the limb curls that way slowly, as
- *              LIMBFREE lets an end curl off the keys' line (keyLatFar), and is never thrown;
- *   releaseStops  when the keys are let go, the place the limb was being taken to is put where its end is: the keys'
- *              lead (up to 2 cm ahead of the end) is not chased after the key is up (a 0.1 s tap went on swinging the
- *              arm for 0.9 s).
- * Measured offline on the game's body (96 right-arm poses, each key 0.75 s, 13 018 moving frames, before the change): the
- * elbow went 6.0 / 16.8 / 43.8 / 94.4 mm a frame (median / 90th / 99th percentile / most) for the keys' 10; its move over
- * the one-piece swing's ("rho") had a 99th percentile of 4.1 under W, 5.5 under S, 3.0 under A, 11.6 under D, and 7 to
+ *              as one piece about the shoulder or hip to carry the end its own way this frame (the throw itself: the
+ *              limb spins about its own shoulder-to-hand line, which carries the elbow round but not the hand), that
+ *              frame is taken slowly, with the elbow or knee held to creepMost times the keys' way. Where this is the
+ *              ONLY way the joints can bring the end along the keys' way (A or D on the folded arm), the limb curls
+ *              slowly in that direction, as LIMBFREE lets an end curl away from the keys' line (keyLatFar), but it is
+ *              never thrown;
+ *   releaseStops  once the keys are released, the place the limb was heading for is set to where its end is: nothing
+ *              chases the keys' lead (the place at most 2 cm in front of the end) after the key is up (a tap of 0.1 s
+ *              used to keep the arm swinging for 0.9 s).
+ * Before the change, measured offline on the game's body over 96 right-arm poses (0.75 s for each key, 13 018 frames
+ * with movement): per frame the elbow went 6.0 mm at the median, 16.8 at the 90th percentile, 43.8 at the 99th and
+ * 94.4 at most, for the keys' 10; the ratio of its move to the one-piece swing's ("rho") had a 99th percentile of
+ * 4.1 under W, 5.5 under S, 3.0 under A, 11.6 under D, and 7 to
  * 25 in the hunt's throw. With these values, offline: S 2.5 s then D 0.6 s turns the upper arm 29 degrees (was 86, to
  * its back end), the elbow at most 12.5 mm a frame (was 108), the hand 31 mm (was 68); after a 0.1 s tap nothing moves;
  * over the same 384 runs of each key the elbow's 90th percentile is 12.5 mm a frame for every key and 58 runs moved the
@@ -90,14 +92,15 @@ export function keyBodySlide(from, to, out, way, cut, o = BODY_SLIDE) {
  * have been slowed); a damping in proportion to the solve's largest column (it cannot bound a step that answers the 2 cm
  * lead without making the folded arm slow everywhere).
  */
-/* 22 November 2026, second pass (a check of LIMBS2: "the folded right arm still ends behind the trunk (after S, D) and
- * over the head (after S, A, D) ... only slower"; "the creep makes A and D on a folded leg about 5 times slower"):
+/* 22 November 2026, second pass (a check of LIMBS2: the right arm, folded, still ended behind the trunk after S and D
+ * and above the head after S, A and D, just more slowly; and under the creep a folded leg's A and D were about 5 times
+ * slower):
  *   swing, foldShare   A or D ALONE on a FOLDED limb (the end nearer the root than foldShare of the limb's full reach)
  *              swings the limb as one piece JUDGED BY ITS UPPER SEGMENT (limbSwingMove): the elbow or knee point turns
  *              toward the body's right or left on its ball round the shoulder or hip, and the end is carried with it
- *              rigidly. A / D turned the line from the shoulder to the HAND; with the hand at the shoulder the joints could
+ *              rigidly. A / D turned the shoulder-to-HAND line; with the hand at the shoulder the joints could
  *              only answer that by swinging the whole upper arm round (behind the trunk, over the head). The upper arm
- *              now goes out to the side (abduction, the owner's own words for A / D, Message 186) and comes back the same
+ *              now goes out to the side (abduction, which is what A / D mean) and comes back the same
  *              way. Where that swing cannot be followed (the hanging folded arm brought across: the combined-range rule
  *              allows no crossing that low), the frame falls back to the turn of the shoulder-to-hand line, so A still
  *              brings the folded arm across the chest. A straight or part-bent limb is moved as before.
@@ -113,8 +116,8 @@ export const LIMB_PACE = Object.freeze({ on: true, bendMost: 1.25, rhoFar: 2, cr
   swing: true, foldShare: 0.6, leg: Object.freeze({ bendMost: 2.5, rhoFar: null, creepMost: null, swing: false }) });
 
 /**
- * LIMB_ACROSS (22 November 2026, round r31, LIMBS4; section 195's "Not done": "A across the chest is the first pass's
- * slow curl"; the owner, section 185: "the limb keys never whip"). After S the right arm is folded, the hand by the
+ * LIMB_ACROSS (22 November 2026, round r31, LIMBS4; section 195's "Not done": across the chest, A still only curled
+ * slowly as in the first pass; section 185: the keys never whip a limb). After S the right arm is folded, the hand by the
  * shoulder and the forearm out to its side. A (toward the body's other side) asked the joints' solve to turn the
  * shoulder-to-hand line; the cheapest answer was to raise the upper arm forward, which moves the elbow two to three
  * times as far as the hand, so the pace rule (LIMB_PACE creepMost) held the frame to a creep: in the browser on update 68
@@ -132,8 +135,8 @@ export const LIMB_PACE = Object.freeze({ on: true, bendMost: 1.25, rhoFar: 2, cr
  *   back      D afterwards first turns the upper arm back the same way, to where A's turn began, and only then swings
  *             the folded arm out to the side as before (section 195): A then D comes back, not out with a turned arm.
  * The legs have no such joint (and their A and D are not slowed). on false: as before.
- *   open      (23 November 2026, round r32, LIMBS5; a check of update 69: "the hand stops at the chin, short of the
- *             middle, and holding A longer does nothing": measured, the turn reached its end, -70 degrees, with the hand
+ *   open      (23 November 2026, round r32, LIMBS5; a check of update 69: the hand stopped at the chin, before the
+ *             middle, and a longer A did not take it further: measured, the turn reached its end, -70 degrees, with the hand
  *             115 mm past the right shoulder (the body's middle is about 170) and 68 mm above it, and the frames after it
  *             found no move: the swing that should take over raised the upper arm, the elbow then went faster than the
  *             pace allows, or the hand into the face's keep-out) once the turn has no range left (or its move is more than
@@ -291,8 +294,8 @@ export function limbSwingMove(pts, place, bodyRight, ax, stepM, o = LIMB_PACE) {
 }
 
 /**
- * HOLD_LIGHT (the hunt, H2; the owner: no blinking or flicker, "the game currently physically hurts to look at with your
- * eyes"; light may rise, hold and fade, slowly). Holding D with the drawn-in right arm at the back end of its range, the
+ * HOLD_LIGHT (the hunt, H2; no blinking or flicker, which is painful to look at; light may rise, hold and fade,
+ * slowly). Holding D with the drawn-in right arm at the back end of its range, the
  * keys' solve could not settle: each frame it moved the shoulder's sideways joint back and forth by 0.01 to 0.3 degrees
  * (after the key was up, by 0.0001 to 0.004), every such change counted as a move (over 1e-6 degrees), and each lit the
  * area and action of its own direction: "lift the arm sideways", which lights the big shoulder muscle beside the eye, and
@@ -334,8 +337,8 @@ export function holdLightStep(prev, d, o = HOLD_LIGHT) {
 }
 
 /**
- * LIMB_BLOCK (the hunt, H3; the owner, Message 174: a limb that collides pushes the other "out of the way rather than
- * going through them"; LIMB_PUSH in ns-app). A leg swung out with the keys went straight through the arm on its side:
+ * LIMB_BLOCK (the hunt, H3; a limb that collides pushes the other aside instead of passing through it;
+ * LIMB_PUSH in ns-app). A leg swung out with the keys went straight through the arm on its side:
  * the push takes at most 12 mm a frame and only the overlap's growth, a thigh near the knee swept 20 to 34 mm a frame,
  * an arm pushed only partly follows (one solve step a frame; the left hand stops at its full reach and was counted as
  * pushed whether it moved or not), and an overlap once there was never pushed again. Now the push is backed by a stop:
@@ -397,9 +400,9 @@ export function limbsOverlapM(A, B, nearest) {
 }
 
 /**
- * LIMB_BLOCK leftArm (22 November 2026, round r31, LIMBS4; the owner, Message 174: a limb that collides pushes the other
- * "out of the way rather than going through them"; the checks of LIMBS2 and LIMBS3: "your left arm, when you move it, is
- * not stopped"). The left arm is the game arm: its own rig puts the hand at the place the view asks of it in the
+ * LIMB_BLOCK leftArm (22 November 2026, round r31, LIMBS4; a limb that collides pushes the other aside instead of
+ * passing through it; the checks of LIMBS2 and LIMBS3 found that nothing stopped the left arm as you moved it). The
+ * left arm is the game arm: its own rig puts the hand at the place the view asks of it in the
  * simulation's step, so the stop cannot be tested on a pose the joints' solve found, as for the other limbs; it is
  * tested on the PLACE before the step. Measured in the browser on update 68 (left leg S 1.2 s, then the left arm chosen
  * and D 1 s): the left forearm went 122 mm deep into the folded left thigh, which cannot give way; with the right leg
@@ -467,12 +470,12 @@ export function blockRefuses(penNow, penNew, o = LIMB_BLOCK, allowM = -Infinity)
 /**
  * PUSH_BACK (a check of the SEEMOVE rounds, cases K4 and K3 of its break scenario: with the right arm chosen, "Bend trunk
  * forward" carried the arm onto the right thigh, the arm pushed the leg, and the leg stayed 87 mm off its place after the
- * trunk had come back; the owner, Message 206: "no permanent movements"). A limb pushed while your trunk (or the neck's
+ * trunk had come back; no movement is permanent). A limb pushed while your trunk (or the neck's
  * bow, which moves the shoulders) is not at rest is pushed by a movement that returns by itself, so it returns with it:
  * its angles go back from where the push left them to where they were before the first push of that movement, in step
  * with the trunk's way back (pushBackStep below, the same rule as the right arm let go during a movement), and are
- * exactly those once the trunk is at rest. A push at rest (the chosen limb moved by you into another) stays, as
- * Message 174 asks ("to put them back in place, of course, you've got to grasp them and move them"). A pushed limb you
+ * exactly those once the trunk is at rest. A push at rest (the chosen limb moved by you into another) stays: a
+ * limb you pushed comes back only when you take hold of it and move it there yourself. A pushed limb you
  * choose before the trunk is back is yours: it stays where it is.
  * on false: every push stays, as before.
  * Second pass (a check of LIMBS2: P1, "Bend right knee" and then the trunk left the knee bent for good; P2, a knee
@@ -485,8 +488,8 @@ export function blockRefuses(penNow, penNew, o = LIMB_BLOCK, allowM = -Infinity)
  * set a joint's place and position at once. The push itself leaves a joint in a movement alone (ns-app stepLimbPush).
  * 22 November 2026, round r30 (LIMBS3; a check of update 67, finding 1: with the right arm chosen, "Bend trunk forward"
  * pushed the right leg, and the right leg chosen during the movement, Digit3 at 0.3 or 0.6 s, stayed 86 mm off its place
- * for good, 90 mm with a side bend; the owner, Message 206: no permanent movements). The record was dropped as soon as the
- * pushed limb became the chosen one ("a pushed limb you choose is yours"). Choosing a limb is not moving it:
+ * for good, 90 mm with a side bend; no movement is permanent). The record was dropped as soon as the
+ * pushed limb became the chosen one (the rule above that such a limb is yours). Choosing a limb is not moving it:
  *   chosenKept  the record of a limb you choose is kept, and its way back goes on with the trunk's return. What you then
  *               do to that limb yourself (the keys, the look carrying it, a drag) is yours: a joint whose place changed
  *               that way has the change carried into the place it goes back to (pushBackStep `own`), so the push is
@@ -502,7 +505,7 @@ export function blockRefuses(penNow, penNew, o = LIMB_BLOCK, allowM = -Infinity)
  * body" pushed the left leg 26 mm off its place, and the leg stayed there until Reset body; with a leg chosen, "Lift left
  * thigh" left the left arm 71 mm off and "Lift right thigh" the right arm). A push had a way back only while the trunk
  * was away from rest, but a movement from the brain of the CHOSEN limb itself pushes as the keys do, and it returns by
- * itself too (no permanent movements: a pushed limb goes back):
+ * itself too (no movement is permanent):
  *   byMove      with the trunk at rest, a push made while the chosen limb is carried by its own movement from the brain
  *               (pushMoverMove: a contraction or its return under way on a joint, or a game-arm movement, that moves
  *               the limb's end, PUSH_BACK_MOVERS) is recorded as a push during a trunk movement is, marked with that
@@ -640,7 +643,7 @@ export function pushBackStep(rec, { place = {}, moving = () => false, away = 0, 
 }
 
 /**
- * KEY_SHADOW (22 November 2026, round r31, LIMBS4; the owner, Message 206: "no permanent movements": a movement from the
+ * KEY_SHADOW (22 November 2026, round r31, LIMBS4; no movement is permanent: a movement from the
  * brain contracts and returns, and only the player's own placing stays; a check of update 68: keys or a look used on a
  * pushed leg chosen during a trunk movement left it 18 to 36 mm off where the same input ends with no trunk movement (W
  * 35.4 mm, though W alone moves that leg 2 mm; S 41.0; A then D 19.8; a look 18.4 to 19.4); and R7: keys on the held
@@ -673,10 +676,10 @@ export function pushBackStep(rec, { place = {}, moving = () => false, away = 0, 
  *   lineAtHome  when the chosen limb's way back ends while a key is held, the hold takes over the shadow's line of the
  *               keys (keyShadowLine), so the keys go on as they would have with no trunk movement. (T5 7.1 -> 0.0 mm, S
  *               after the trunk 6.4 -> 0.0.) false: the hold keeps its own line (update 69). */
-/* 23 November 2026, round r32, LIMBS5 pass 3 (a second independent check of this package: "A key held on the chosen right
- * arm during a trunk movement now ends the arm 110-145 mm further from where the same keys end with the trunk still than
- * update 69 does": bend + A 63.6 -> 209.1 mm, turn right + A 272 -> 381, turn left + W 160 -> 287, though W alone moves
- * that arm 3 mm; the owner, Message 206: "no permanent movements", only the player's own placing stays). Traced frame by
+/* 23 November 2026, round r32, LIMBS5 pass 3 (a second independent check of this package: keys held on the right arm,
+ * the chosen limb, during a trunk movement now leave it 110-145 mm further from the end the same keys reach with the
+ * trunk at rest than update 69 did: bend + A 63.6 -> 209.1 mm, turn right + A 272 -> 381, turn left + W 160 -> 287, though
+ * W alone moves that arm 3 mm; no movement is permanent, only the player's own placing stays). Traced frame by
  * frame: the shadow of the held right arm (ns-app armShadow) ends exactly where the control ends (208.5 mm from the arm
  * in both), but the view's hold keeps its own place in the room, and that place is where the keys put it with the trunk
  * bent or turned (on keyed frames the trunk's carry even moved it with the arm, the keys' cut refusing to hold the arm
@@ -690,9 +693,9 @@ export function pushBackStep(rec, { place = {}, moving = () => false, away = 0, 
  *              rest at that pace until it is within homeDoneMm. The keys and the look still move the arm frame by frame
  *              as now; the shadow keeps being played them until the place is home. (keyShadowHomeStep.)
  * placeHome false: the hold keeps the place the keys gave it (pass 2).
- * 23 November 2026, round r32, LIMBS5 pass 4 (a third independent check: "moving the look during a forward bend leaves
- * the chosen right arm 12, 17 and 26 mm off at 40, 30 and 20 fps (update 69: 2 to 3 mm)"; the look alone had started
- * placeHome, and the shadow's look carry fell short by one frame of the look below 60 frames a second):
+ * 23 November 2026, round r32, LIMBS5 pass 4 (a third independent check: at 40, 30 and 20 fps a look moved during a
+ * forward bend left the chosen right arm off by 12, 17 and 26 mm, against 2 to 3 mm on update 69; the look alone
+ * had started placeHome, and the shadow's look carry fell short by one frame of the look below 60 frames a second):
  *   homeOnLook  false: placeHome starts only once the player's KEYS were played on the shadow (sh.keysPlayed, set by
  *               keyShadowStep on every frame of the keys, whether the shadow could follow them or not: keys it refuses
  *               moved the real place all the same). A look alone is carried by the view's hold itself, as on update 69.
@@ -920,11 +923,11 @@ export function keyShadowCarryKeys(sh0, target, ax, az, dt, env) {
 }
 
 /**
- * TRUNK_RIDE (23 November 2026, round r32, LIMBS5; a check of update 69: "With 'Bend trunk forward' your left hand moves
- * 68 mm in ONE frame (0 without the bend)", and with the bend pressed again during its return the right arm 57.3 mm; the
- * owner: nothing may jump or flash). Measured at 60 frames a second on update 69: there is no one-frame switch. The trunk's
- * contraction is the jerk spring of every movement from the brain (ns-actions JOINT_LATCH: omega 21, zeta 0.26, the
- * owner's "fierce contraction with acceleration and inertia"): the drawn trunk bend goes 0 to 35 degrees in six frames,
+ * TRUNK_RIDE (23 November 2026, round r32, LIMBS5; a check of update 69: in ONE frame, 'Bend trunk forward' moved your
+ * left hand 68 mm (with no bend, 0), and with the bend pressed again during its return the right arm 57.3 mm; nothing
+ * may jump or flash). Measured at 60 frames a second on update 69: there is no one-frame switch. The trunk's
+ * contraction is the jerk spring of every movement from the brain (ns-actions JOINT_LATCH: omega 21, zeta 0.26, a
+ * hard contraction, with acceleration and inertia): the drawn trunk bend goes 0 to 35 degrees in six frames,
  * is thrown back to 27.7 and slams in again. Both shoulders go 9, 24, 34, 37, 37, 14 mm a frame. A limb the view does
  * not hold rides on the chest as one piece, so its end swings round on the lever of the arm: the left hand (another limb
  * chosen) 16, 44, 60, 68, 67, 26 mm a frame, its place beside the shoulder unchanged; the right arm likewise 64 mm with the
@@ -941,14 +944,14 @@ export function keyShadowCarryKeys(sh0, target, ax, az, dt, env) {
  * own movement (a contraction, its return) is under way, or the end is still behind (the look's own bend of the trunk is
  * left as it was). A gap over snapMm (a reset of the body) is not followed: the end goes there at once. The place the
  * arm is kept at is never changed by this: only where it is drawn on the way.
- * 23 November 2026, round r32, LIMBS5 pass 2 (the independent check of the first pass, its blocker: "at the frame rates
- * the game really runs at while the body moves (30 fps, 25 fps, or uneven 17-45 ms frames), a trunk turn now throws a
- * hand 32-36 cm in one frame, against 20-25 cm on update 69"; and "the hands are 236-276 mm behind at frame 5-6 ... and
- * caught up only after 41-49 frames"). In a trunk TURN the hand is carried about three times as far as its shoulder
+ * 23 November 2026, round r32, LIMBS5 pass 2 (the independent check of the first pass, its blocker: at the rates
+ * the game actually keeps while the body moves, 30 or 25 fps, or with uneven frames of 17-45 ms, one frame of a trunk
+ * turn threw a hand 32-36 cm, where update 69 threw it 20-25 cm; and at frame 5-6 the hands lagged 236-276 mm and needed
+ * 41-49 frames to catch up). In a trunk TURN the hand is carried about three times as far as its shoulder
  * (the hand is far from the spine the chest turns about; in a bend about 1.8 times), so a hand kept to its shoulder's
  * step falls far behind: at 30 frames a second 186 mm after two frames, and the snap (snapMm 300, meant for a reset of
  * the body) then put it at its place in ONE frame: 323 to 361 mm. Measured on update 69's rigid ride replayed through
- * the rule offline (work notes, sim1), largest one-frame step of the left hand / largest lag / last frame behind:
+ * the rule offline, largest one-frame step of the left hand / largest lag / last frame behind:
  *   rule                       60 fps turn       30 fps turn    uneven 17-45 ms   25 fps   20 fps   bend 60 fps
  *   rigid (update 69)          104 / 0           196            206               244      298      68
  *   first pass (snap 300)       33 / 280 / f69   331 (snap)     339 (snap)        326      339      37 / 117 / f10
@@ -966,10 +969,10 @@ export function keyShadowCarryKeys(sh0, target, ax, az, dt, env) {
  * the free hand's state), a teleport on purpose, not a distance test. snapMm: kept only for the old rule (catchS 0).
  *   on false: the arms ride the trunk as one piece (update 69). catchS 0 (and maxLagMm 0): the first pass's rule.
  * 23 November 2026, round r32, LIMBS5 pass 3 (the second check, case K3xT: the right arm chosen, "Turn trunk to the right"
- * pressed twice, then "Turn trunk to the left" at frame 12: "the lag sits at 243-249 mm for three frames. Above maxLagMm
- * (250 mm) the hand has to move as fast as its place does ... there is no smoothing left in this case": the left hand's
+ * pressed twice, then "Turn trunk to the left" at frame 12: for three frames the lag stayed at 243-249 mm, and past maxLagMm
+ * (250 mm) a hand has to keep pace with its place, so no smoothing was left in this case: the left hand's
  * steps 31, 54, 95, 163, 107 mm against update 69's 97, 151, 181, 186). maxLagMm 250 -> 400: replayed offline on update
- * 69's own frames of that case (work notes, sim3-rev), the largest step 173 -> 96 mm, the lag up to 400 mm for about two
+ * 69's own frames of that case, the largest step 173 -> 96 mm, the lag up to 400 mm for about two
  * frames. No other case measured comes near 250 mm (turns 182 to 228 mm at every frame rate), so they are unchanged. Tried:
  * a soft zone (half the excess taken from 250 to 400 or 500 mm): 120 to 130 mm.
  * A rule of this game's display (an arm with weight), not a measured movement.

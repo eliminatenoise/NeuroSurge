@@ -1,8 +1,8 @@
-// 26 November 2026 (READMOVE, fault 4; a browser hunt of Body update 78, finding 6: "Pull left foot up" was about 27
-// square px against "Curl left big toe" at 1476, and a 7 px grid of the strip met no place for 7 of 142 movements;
-// every brain area's movement must be clearly visible). Each movement of an area is now picked in an equal share of the
-// area as drawn at the start view, cut across the gyrus (ns-bodymap ACTION_PLACES; 27 November 2026: fitted to each
-// view as it settles, the area labels left out, ns-brain VIEW_PLACES).
+// 26 November 2026 (section 219, point 4; a browser hunt of Body update 78, finding 6: "Pull left foot up" was about 27
+// square px against "Curl left big toe" at 1476, and a 7 px grid of the strip met no place for 7 of 142 movements; the
+// rule: every area of the brain shows a clear movement). Each movement of an area is now picked in an equal share of
+// the area as drawn at the start view, cut across the gyrus (ns-bodymap ACTION_PLACES; 27 November 2026: fitted to
+// each view as it settles, the area labels left out, ns-brain VIEW_PLACES).
 // In Chromium, at the start view after the tutorial, every pixel of the strip is classified as a fresh look by the
 // game's own picker (inspect({ placesAudit })), at 1600x900 and at 1280x720:
 //   - every movement has at least a tenth of its area's pixels, and at least 150 px2 at 1600x900 (96 at 1280x720, the
@@ -12,13 +12,14 @@
 //     meets every movement except the right throat's two;
 //   - (27 November 2026) at 1600x900 each of the 11 left-arm dots stands inside its own movement's place and picks it;
 //   - (27 November 2026, ns-brain VIEW_PLACES: the places are fitted to the view each time it settles, the labels left
-//     out; a check: cut once on the start view, after one press of the brain's "back" arrow 22 movements had no pixel in
-//     the picture and 30 under a tenth of their area, after two three could not be reached from any look) after one and
-//     two presses of "back" and of "forward", with the strip classified in the picture and past its edges (700 px above,
-//     300 px each side, every second pixel): every movement whose area shows at all can be reached and has a tenth of its
-//     area, and after one press each also has pixels in the picture.
-// Before (update 80): smallest share 1.1 % ("Pull left foot up", 21 px2), 13 movements under a tenth or 150 px2, 15
-// without a 3x3 spot, 2.94 movements missed per 7 px lattice alignment (16 different ones).
+//     out; a check: cut once on the start view, one press of the brain's "back" arrow left 22 movements without a pixel
+//     inside the picture and 30 with less than one tenth of their area, and two presses left three out of reach of every
+//     look) after one press and after two of "back" and of "forward", the strip being classified inside the picture and
+//     out beyond it (700 px above it, 300 px to each side, at every second pixel): each movement with any of its area
+//     showing is reachable and has one tenth of its area; after a single press some of each one's pixels are inside
+//     the picture too.
+// Before (update 80): the smallest share was 1.1 % ("Pull left foot up", 21 px2), 13 movements under a tenth or 150 px2,
+// 15 without a 3x3 spot, 2.94 movements missed per 7 px lattice alignment (16 different ones).
 //   - (1 December 2026, ns-brain PLACES_STAY) in a tall window, 700 by 900, with more to read: within one view the
 //     places stay through three movements (every spot of the start still picks its own movement, no fit, the dots
 //     where they stood), and are fitted again after a press of "back" and in a window of another size.
@@ -81,7 +82,7 @@ try {
       for (const k of MOVES) if (!by.has(k) && !SMALL.has(k)) missed.push([k, 49]);
       assert.deepEqual(missed, [], `${tag}: a 7 px lattice meets every movement but the right throat's, at every alignment`);
       out.missed7 = a.missed7;
-      // 27 November 2026 (READMOVE): the left-arm dots. They were the legacy dots (ns-brain placeRegionMarkers returned
+      // 27 November 2026 (section 219): the left-arm dots. They were the legacy dots (ns-brain placeRegionMarkers returned
       // null: its MARKERS list names "relax_release", which the map no longer has), most on a neighbouring place. Each of
       // the 11 now stands inside its own movement's place: a look at its centre picks its movement, and without the dots
       // the strip under its centre's 3x3 pixels is that movement's place, and its 5x5 meets no other movement's place

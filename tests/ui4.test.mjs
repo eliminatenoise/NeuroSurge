@@ -1,5 +1,5 @@
 /** Letting go without a long frame, labels and cards right in small windows, smooth leg borders (22 November 2026, round
- * r31, package UI4; DESIGN-DECISIONS 202). The owner's rules these cases pin: performance first, nothing that makes the
+ * r31, package UI4; DESIGN-DECISIONS 202). The design rules these cases pin: performance first, nothing that makes the
  * game stutter (the work of a release in small pieces, the cheap ones merged); little text (a lead sentence longer
  * than four lines is left out of the short card, whole); a label is moved before it is faded; the strip's blocks keep
  * their places and areas while their drawn borders are smoothed. */

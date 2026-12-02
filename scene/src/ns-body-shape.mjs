@@ -1,10 +1,9 @@
 /** NeuroSurge: the body's shape as the game draws it, beyond the source model: longer limbs, a flatter chest and a
  * lower torso that comes forward (20 November 2026).
  *
- * The owner, 19 November: "Let's make the limbs longer." And: "for you keep making a mistake with the chest and front of
- * the torso being the abs and stomach and so forth. The chest should not be significantly in front. In fact, we want
- * essentially the bottom of the torso to come out more and be more obvious and more visible. Not for the chest to take
- * the whole torso as it is now. So a smaller and much flatter chest essentially, and a more observable bottom torso."
+ * The design aim (19 November): longer limbs, and a trunk whose front is not all chest. The chest must not stand far
+ * out in front or fill the whole front of the trunk: it is made smaller and much flatter, and the lower torso (the
+ * abdomen) comes out further and is plain to see.
  *
  * WHAT IT IS. Two smooth spatial rules (fields) on the REST meshes, in BodyParts3D 4.0 whole-body millimetres (+x subject
  * LEFT, +y POSTERIOR, +z SUPERIOR), done once before anything is built from them (ns-body bulkBody and bulkArmAssets run
@@ -47,11 +46,11 @@
  *  (mm) between the trunk's and the limb's bones (the arm's is wide, 60: with 24, latissimus dorsi's thin tendon round
  *  the armpit folded through itself, 19 triangles turned over; 21 November 2026, review B1). reachMm: the loading picture's weight by distance from the axes.
  *  ease: the share of a zone over which its stretch eases in and out (the rest of the zone stretches evenly).
- *  Why these amounts: measured on the body as the page prepares it (BODYSHAPE notes, 20 November 2026), the source
+ *  Why these amounts: measured on the body as the page prepares it (20 November 2026), the source
  *  model's thigh, shin and forearm have ordinary adult proportions and its upper arm is 0.85 of the usual 0.186 of the
  *  standing height; the limbs look short mainly because the start picture sees them from your own eyes, end on (the
  *  shin at 21 px per 100 mm of its length at 1600 x 900, the thigh 46, the arm 55). They are made longer than ordinary
- *  on purpose (the owner asked for longer limbs): upper arm 1.22 (to about 0.19 of the height), forearm and shin 1.15,
+ *  on purpose (the design aim is longer limbs): upper arm 1.22 (to about 0.19 of the height), forearm and shin 1.15,
  *  thigh 1.1, hands and feet 1.08 (in proportion, a little less than the long bones).
  *  trunk: backYMm (the line just in front of the vertebral bodies, which lie at y -64 to -88), onsetMm, and for the chest
  *  and the belly the share of the depth in front of that line taken away / added, its heights and its sides (see the
@@ -75,7 +74,7 @@ export const BODY_SHAPE = Object.freeze({
     chest: Object.freeze({ share: 0.4, zMm: Object.freeze([1372, 1322, 1220, 1070]), xMm: Object.freeze([70, 190]) }),
     belly: Object.freeze({ share: 0.2, zMm: Object.freeze([1150, 1010, 930, 845]), xMm: Object.freeze([80, 170]) })
   }),
-  basis: 'display choice (the owner asked for longer limbs, a smaller and much flatter chest and a lower torso that comes forward): smooth rules on the source model, not a measured body'
+  basis: 'display choice (longer limbs, a smaller and much flatter chest and a lower torso that comes forward): smooth rules on the source model, not a measured body'
 });
 
 const sstep = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));

@@ -1,4 +1,4 @@
-/** Stepping the look along the motor strip with the arrow keys (user Messages 55 and 56: easier to use; a learning
+/** Stepping the look along the motor strip with the arrow keys (design aims: easier to use; a learning
  * tool for motor neuroanatomy). The motor areas are small and lie side by side, so the mouse alone needs a steady
  * hand; the left / right arrow keys put the look on the next area along the strip.
  * Pure parts are checked here: the order of the walk (ns-app areaChain: one hemisphere from its outer end up to the

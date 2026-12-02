@@ -1,6 +1,6 @@
 /**
- * The mirror body's four arrows orbit it (R558, user: "The body arrows for the body should also be for orbit not back
- * and forth"): the side arrows turn it about its vertical axis, the top and bottom arrows tilt it about the screen's
+ * The mirror body's four arrows orbit it (R558: these arrows too are for orbiting, not for moving it to and fro): the
+ * side arrows turn it about its vertical axis, the top and bottom arrows tilt it about the screen's
  * horizontal axis through its own centre, and an up / down drag does the same. This suite checks the pure parts:
  * the direction table, the step and its limits, the transform of a tilted body (mirror image, pivot, which way it
  * tilts, how far it stands back), that the start and a reset are still the literal reflection, and the wording.

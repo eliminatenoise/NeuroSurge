@@ -1,11 +1,10 @@
 /**
- * The raw look (20 November 2026; the owner, Message 195: "The new look aesthetic you've provided in the recent most
- * images is good. Apply it. But you need more clear contrast and differentiation between muscle groups"; Message 196:
- * "New look for everything not just body").
+ * The raw look (20 November 2026: the look of the recent reference pictures is applied, with a clearer contrast and
+ * separation between the muscle groups, and it is used for every part of the scene, not only the body).
  *
  * Checks on the pure parts: the light of the reference pictures (0.25 + 0.75 x |N.L|, back faces 0.6), the shader
  * patch on three.js's own standard and lambert shaders (the scene's lights left out, nothing glossy), the one switch,
- * and the muscle groups: every muscle of the body and of the left game arm has a group, the groups the brief names as
+ * and the muscle groups: every muscle of the body and of the left game arm has a group, the groups paired by design as
  * neighbours get tones far apart, the tones stay in the rose-red family. Nothing is drawn here.
  *
  * Run: node --test tests/
@@ -54,7 +53,7 @@ test('the raw patch on three.js shaders: no scene light computed, the albedo tim
     assert.equal(p.vertexShader, S.vertexShader);
   }
   assert.equal(patchRawShaders('void main() {}', 'void main() {}'), null, 'no hooks: the material keeps its own light');
-  // a review of Body update 59 (Message 203: the activation as bright as possible): a muscle with the power-up patch
+  // a review of Body update 59 (the activation as bright as possible): a muscle with the power-up patch
   // keeps the HDR boost of its flash, which the comic patches carried
   const S = THREE.ShaderLib.standard;
   const mus = S.fragmentShader.replace('void main() {', 'uniform vec4 nsCharge;\nvoid main() {\n\tvec4 nsPu = vec4( 0.0 );');
@@ -82,7 +81,7 @@ test('one switch: RAW_LOOK.on picks the raw look for the bodies, the bone, the r
   assert.equal(BONE_COLOUR, 0xe8e0cd, "the reference pictures' ivory, RGB 232, 224, 205");
   assert.deepEqual(ROOM.black, RAW_LOOK.room);
   assert.equal(BRAIN_FLESH_LOOK, BRAIN_FLESH_RAW);
-  // Message 207 ("And everything should get clear outlines."): the bodies' strong line and silhouette, a lighter inner
+  // every part gets a clear outline: the bodies' strong line and silhouette, a lighter inner
   // step, no parting between touching muscles (their tones tell them apart); the strip's and the brain's line; all thin
   assert.ok(RAW_OUTLINE.alpha[0] >= 0.9 && RAW_OUTLINE.alpha[1] >= 0.85 && RAW_OUTLINE.alpha[2] > 0 && RAW_OUTLINE.alpha[2] < RAW_OUTLINE.alpha[1] && RAW_OUTLINE.alpha[3] === 0, 'clear lines on the bodies');
   assert.ok(RAW_OUTLINE.widthsCss[0] <= 2 && RAW_OUTLINE.widthsCss[1] < RAW_OUTLINE.widthsCss[0] && RAW_OUTLINE.taperMin >= 0.5, 'thin, even, and kept on the far body');
@@ -99,7 +98,7 @@ test('one switch: RAW_LOOK.on picks the raw look for the bodies, the bone, the r
   const u = areaInkUniformValues(BRAIN_INK, [0.6, 1.5, 1.8]);
   assert.equal(u.nsAInk[1], 0); assert.equal(u.nsAInk2[0], 0); assert.equal(u.nsAInk2[3], 0); assert.equal(u.nsARel2[3], 0); assert.equal(u.nsAFold[0], 0);
   assert.ok(ARROW_LOOK_RAW.raw === true && ARROW_LOOK_RAW.specular === 0 && ARROW_LOOK_RAW.rimLight === 0 && ARROW_LOOK_RAW.edgeDark === 0);
-  // Message 207: the tips keep a clear contour in the outlines' own ink
+  // the tips keep a clear contour in the outlines' own ink
   assert.ok(ARROW_LOOK_RAW.inkAlpha >= 0.9 && ARROW_LOOK_RAW.wallInk > 0 && ARROW_LOOK_RAW.inkCss > 0 && ARROW_LOOK_RAW.inkCss <= 2);
 });
 
@@ -135,7 +134,7 @@ test('every muscle of the body and of the left game arm belongs to a group, and 
 const Lof = g => muscleGroupTone(g).oklch[0];
 const gap = (a, b) => Math.abs(Lof(a) - Lof(b));
 test('neighbouring groups are told apart by a lightness step of one rose red', () => {
-  // the pairs the brief names, the weak pairs a judge panel found in the first version (back / triceps, thigh inner /
+  // the design's neighbour pairs, the weak pairs a judge panel found in the first version (back / triceps, thigh inner /
   // back, shin front / calf, abdominal wall / hip), and the groups that lie side by side in the start picture
   const pairs = [['upperArmFlexors', 'upperArmExtensors'], ['thighFront', 'thighInner'], ['thighFront', 'thighBack'], ['forearmFlexors', 'forearmExtensors'],
     ['chest', 'shoulder'], ['chest', 'abdominalWall'], ['back', 'upperArmExtensors'], ['thighInner', 'thighBack'], ['shinFront', 'calf'], ['abdominalWall', 'hipAndButtock'],
@@ -195,7 +194,7 @@ test('within a group each muscle varies only slightly, the same on both sides; t
   assert.equal(muscleGroupTone('other'), MUSCLE_GROUP_TONES.reference);
 });
 
-test('touching muscles take different lightness steps of their group (Message 202), and step away from the group beside them', () => {
+test('touching muscles take different lightness steps of their group, and step away from the group beside them', () => {
   // three muscles of one group that all touch, and a fourth of the neighbouring group touching one of them
   const c = new Map(), add = (a, b, w) => { for (const [x, y] of [[a, b], [b, a]]) { if (!c.has(x)) c.set(x, new Map()); c.get(x).set(y, w); } };
   add('vastus lateralis', 'rectus femoris', 50); add('rectus femoris', 'vastus medialis', 50); add('vastus lateralis', 'vastus medialis', 20); add('vastus medialis', 'gracilis', 40);
@@ -221,9 +220,8 @@ test('touching muscles take different lightness steps of their group (Message 20
   assert.deepEqual([...assignMuscleSteps(['vastus lateralis', 'rectus femoris', 'vastus medialis', 'gracilis'], c, group, L).entries()], [...st.entries()]);
 });
 
-test("the strip's inter-effector areas, where no movement is mapped, are a black abyss again (Message 206, after 199)", () => {
-  // Message 199 had them drawn as the brain; Message 206: "let's go back to making the non-active parts of the motor
-  // strip a black abyss"
+test("the strip's inter-effector areas, where no movement is mapped, are a black abyss again", () => {
+  // an earlier version drew them as the brain; now the strip's areas with no mapped movement are a black abyss again
   assert.equal(SCAN_AS_BRAIN, false);
   assert.ok(isScanArea({ id: 'rh_scan_middle' }) && isScanArea({ id: 'lh_scan_superior' }) && !isScanArea({ id: 'lh_shoulder' }));
   const o = regionDisplayStyle({ id: 'rh_scan_middle' }, { activity: 0, hovered: true });

@@ -10,10 +10,10 @@
  * The arm is solved in CAMERA space, but the shoulder is no longer a camera-attached constant (U3a, round 2):
  * armAttachment() puts the rig's glenohumeral pivot where the anatomical left shoulder is (body frame, eye at the
  * camera) in camera coordinates for the current look. Looking around therefore moves the shoulder in camera space and
- * the shoulder joint carries the arm so that the hand keeps its screen position (user R8: shoulder flexion/extension
+ * the shoulder joint carries the arm so that the hand keeps its screen position (R8: shoulder flexion/extension
  * follows the camera view; R9: the hand is locked to the view vertically).
  *
- * Placement rules (user R3, R9, R10 and the R9 history notes "the hand cannot go beyond the borders of your field of view")
+ * Placement rules (R3, R9, R10: the hand never leaves the field of view)
  *  - The hand centre (vertex centroid of metacarpals 2-5) lies exactly on the camera ray through NDC (xNdc, yNdc) with
  *    yNdc = HAND_Y_NDC (R558: -0.28, the straight level arm at the start look; it was +0.5). It never moves vertically on screen.
  *  - A/D change xNdc; W/S change the depth along that ray inside a per-anchor DEPTH WINDOW [near, far]: far = the arm's
@@ -36,8 +36,8 @@
  * the anticipated elevation (GIRDLE_ELEVATION). Elbow flexion is limited to 0..145 deg and the wrist reach to
  * WRIST_REACH_FRACTION of the arm; the shoulder is reported against SHOULDER_LIMITS (display approximations).
  *
- * R5-pronation (user note 2026-11-08T23:43Z, R27: "as we externally or internally rotate our left arm, the rest of the
- * body will follow correspondingly ... normal joint mechanics"): the double-tap palm turn is SHARED between the forearm
+ * R5-pronation (2026-11-08, R27: as the left arm turns outward or inward, the rest of the body follows it by
+ * normal joint mechanics): the double-tap palm turn is SHARED between the forearm
  * and the shoulder (ROTATION_COUPLING). joints.forearm_pronation stays the commanded TOTAL palm turn (+80 palm down ..
  * -80 palm up). Going from palm down toward palm up, the upper arm turns outward at the shoulder (external rotation:
  * the elbow swings in toward the body about the shoulder -> hand-centre line, so the hand centre does not move), the
@@ -65,22 +65,22 @@ import { shoulderTurnRange } from './ns-dance.mjs';
 
 const fail = (code, message) => { throw new Error(`ns:${code}: ${message}`); };
 
-/** Vertical NDC of the hand centre. It was three quarters up the screen (user note 2026-11-08T03:12Z, R10: +0.5). R558
- * (user, 11 November: "all the limbs straight out like a stick (perpendicular from the torso)", "out straight forward
- * front facing"): the hand sits where the straight, level, forward arm puts it at the start look, so the left arm
- * mirrors the right one. Measured on this rig at the eye camera (90 deg vertical field of view, 16:9): about 0.28
- * below the centre and 0.17 left of it. The hand stays locked to the view vertically, as before. */
+/** Vertical NDC of the hand centre. It was three quarters up the screen (2026-11-08, R10: +0.5). R558
+ * (11 November: every limb held straight out from the torso at a right angle, pointing straight forward): the hand
+ * sits where the straight, level, forward arm puts it at the start look, so the left arm mirrors the right one.
+ * Measured on this rig at the eye camera (90 deg vertical field of view, 16:9): about 0.28 below the centre and 0.17
+ * left of it. The hand stays locked to the view vertically, as before. */
 export const HAND_Y_NDC = -0.28;
 
 /**
  * Elbow pole direction in the BODY frame (world axes at body yaw 0: +x the person's right, +y up, +z backward): DOWN and
- * OUT (about 27 deg lateral of straight down, to the left of the left shoulder) and slightly back. The user moved the hand to three quarters
- * height "so that you can see more of the arm": with the elbow down the forearm rises from the bottom of the screen to
- * the hand (about 90% of the forearm in view at look 0/0, the elbow just below the bottom edge, and the elbow plus a
- * quarter to two thirds of the upper arm in view when looking 30-60 deg down). A lateral pole ([-0.9, -0.35, 0.25],
- * tried first) gave wider pose-independent A/D ranges but threw the elbow off the left edge and showed only ~43-57% of the
- * forearm; straight down ([-0.15, -1, 0.1]) gave the same view with a narrower W/S window (U3a notes, pole sweeps).
- * Every shoulder report of the sweeps stayed inside SHOULDER_LIMITS.
+ * OUT (about 27 deg lateral of straight down, to the left of the left shoulder) and slightly back. The hand was moved to
+ * three quarters height so that more of the arm is in view: with the elbow down the forearm rises from the bottom of
+ * the screen to the hand (about 90% of the forearm in view at look 0/0, the elbow just below the bottom edge, and the
+ * elbow plus a quarter to two thirds of the upper arm in view when looking 30-60 deg down). A lateral pole
+ * ([-0.9, -0.35, 0.25], tried first) gave wider pose-independent A/D ranges but threw the elbow off the left edge and
+ * showed only ~43-57% of the forearm; straight down ([-0.15, -1, 0.1]) gave the same view with a narrower W/S window
+ * (pole sweeps). Every shoulder report of the sweeps stayed inside SHOULDER_LIMITS.
  */
 export const BODY_POLE_DIR = Object.freeze(normalize([-0.45, -0.9, 0.15]));
 /** Pole for an OVERHEAD reach (elbow out to the side): armAttachment blends BODY_POLE_DIR toward it by
@@ -149,7 +149,7 @@ export const ARM_DEFAULTS = Object.freeze({
   // R5-input: the W/S wind-up guard (fitHand depthLimits.maxDepth) ends at the anchor window's far end, where the game
   // keeps a held W's intent, instead of the arm's full reach along the ray (fitHand, WS_GUARD_SNAP_M). false = round 4.
   wsGuardAtWindow: true,
-  // R5-pronation (R27): the palm turn shared by the forearm, the shoulder, the shoulder blade and the upper trunk
+  // R5-pronation: the palm turn shared by the forearm, the shoulder, the shoulder blade and the upper trunk
   // (ROTATION_COUPLING; false = round 4: the forearm alone turns).
   rotationCoupling: true,
   // R558 (Space dance): an extra outward (+) / inward (-) turn of the whole arm about the shoulder -> hand-centre line
@@ -159,7 +159,7 @@ export const ARM_DEFAULTS = Object.freeze({
 });
 
 /**
- * R558 (Space dance, the user's Message 2): the upper arm's whole outward (+) / inward (-) turn the game arm may show,
+ * R558 (Space dance): the upper arm's whole outward (+) / inward (-) turn the game arm may show,
  * degrees: internal about 70, external about 90 (commonly quoted active ranges, e.g. AAOS tables; cited from memory,
  * not measured on this arm). With the elbow straight the turn about the shoulder -> hand line is the upper arm's own
  * axial rotation; with the elbow bent the axial part is smaller (couplingReport humeralTwistDeg), so this bound is
@@ -167,8 +167,8 @@ export const ARM_DEFAULTS = Object.freeze({
  */
 export const HUMERAL_ROTATION_RANGE_DEG = Object.freeze([-70, 90]);
 /**
- * 18 November 2026, late (the limb switch turns the whole arm over, ns-dance ARM_TURN; "make sure limbs can't be put
- * into impossible positions"): the game arm's upper-arm turn range at the arm's present elevation, the pair of the right
+ * 18 November 2026, late (the limb switch turns the whole arm over, ns-dance ARM_TURN; no limb may be put into an
+ * impossible pose): the game arm's upper-arm turn range at the arm's present elevation, the pair of the right
  * arm's rule (ns-body COMBINED_RANGE.shoulder, ns-dance shoulderTurnRange): HUMERAL_ROTATION_RANGE_DEG up to shoulder
  * height, narrowing to +-30 with the arm straight up (the joint is close-packed there). The elevation is that of the
  * shoulder -> hand line in the body frame (shoulderReport's convention: 0 = hanging straight down). Pure.
@@ -279,14 +279,13 @@ export const GIRDLE_ELEVATION = Object.freeze({
  * left hand across the body toward the right does not only adduct the arm at the shoulder joint: the shoulder blade
  * glides forward around the rib cage (protraction) and the shoulder comes a little toward the midline, so the hand
  * can cross the midline well past the right shoulder line. Round 3 kept the glenohumeral centre fixed for every A/D
- * anchor, so the reach ran out a little right of the screen centre (A/D range x -0.609 .. +0.219 at the start look,
- * round3/FIX-REPORT.md F6).
+ * anchor, so the reach ran out a little right of the screen centre (A/D range x -0.609 .. +0.219 at the start look).
  *
  * How it works. The A/D anchor x drives it: w = smoothstep((x - startXNdc) / (fullXNdc - startXNdc)) moves the
  * glenohumeral centre (and the elbow pole with it) by w * shiftAtFullM (BODY frame metres: +x toward the body's right =
  * toward the midline for the left shoulder, +y up, -z forward). It is zero at and left of the start anchor (x -0.3), so
  * the start pose and every look with the hand there are exactly as in round 3, and it depends only on the anchor x:
- * never on the look (the look still moves the shoulder through the attachment, user R8: the shoulder follows the
+ * never on the look (the look still moves the shoulder through the attachment, R8: the shoulder follows the
  * camera), the W/S depth or the hand pose. So W/S stay pure depth moves, a look never moves the hand (S04), and D gives
  * the coordinated shoulder + elbow + wrist movement of R8 (the shoulder blade slides forward as the hand goes right).
  * The hand centre stays on its ray at y = +0.5; only the arm solution behind it changes. A body-angle drive (how far the
@@ -299,8 +298,7 @@ export const GIRDLE_ELEVATION = Object.freeze({
  * toward the midline and 0.5 cm up at full weight (4.1 cm in all) stay inside that. A 6.4 cm shift reached only a
  * little further (D edge at look 0/0, 1280x720: 0.468 vs 0.404 NDC on the whole view, 0.262 vs 0.253 with the
  * information column kept clear) and opened the arm's deltoid edge more visibly when looking down at the shoulder,
- * because the body's own shoulder blade and collarbone do not follow the shift (harness/run-R4-arm-probe-1/
- * girdle-size-1.txt, harness/run-R4-arm-shoulder-ov3g-1/crop-x0.21-base-4cm-6cm.png). The body renderer may move the
+ * because the body's own shoulder blade and collarbone do not follow the shift. The body renderer may move the
  * left clavicle and shoulder blade by fitHand(...).girdle.shiftBodyM (not wired in round 4).
  */
 export const REACH_GIRDLE = Object.freeze({
@@ -425,8 +423,8 @@ export const PRONATION_EASE_S = 0.4;
 export const PRONATION_EASE_S_REDUCED = 0.15;
 
 /**
- * R5-pronation (R27): how the double-tap palm turn is shared by the forearm, the shoulder joint, the shoulder blade and
- * the upper trunk ("normal joint mechanics"; display choices, cited from memory, Root reference qualification pending).
+ * R5-pronation: how the double-tap palm turn is shared by the forearm, the shoulder joint, the shoulder blade and
+ * the upper trunk (normal joint mechanics; display choices, cited from memory, Root reference qualification pending).
  *
  * The commanded palm turn T (joints.forearm_pronation, +80 palm down .. -80 palm up, eased by ns-actions / stepPronation)
  * gives the supination fraction u = (referenceDeg - T) / spanDeg in [0, 1]: 0 palm down (the start pose, exactly the
@@ -876,7 +874,7 @@ function rayInterval(ctx, xNdc, o, tanHalf, aspect) {
   return rayIntervalM(dMin, dMax, xNdc, o.yNdc, tanHalf, aspect, sh.shoulderCam, o.minDepth);
 }
 
-/* ------------------------------------------------------------------ R5-pronation: the coupled palm turn (R27) */
+/* ------------------------------------------------------------------ R5-pronation: the coupled palm turn */
 
 /** Reach kept inside the coupled arm's own reach ends (m), so the solve there stays reachable although the shoulder's
  * share psi (a function of the elbow angle) differs a little between the end pose and the solved pose. */
@@ -1223,7 +1221,7 @@ export const WRIST_RANGE_DEG = POSE_RANGES.wrist_flex;
  * (wrist, pronation) level, of every digit's corners over the full product of its own joint levels: it covers mixed
  * poses (e.g. MCP 90 with PIP 0), the Space fist (ns-rig FIST_POSE_DEG), every action target (ns-actions ACTION_TARGETS,
  * R558: wrist 70 / -60, open -10/0/0, spread 20/15/20, one finger 90/105/75, thumb MCP 50 / -10, thumb CMC 40 / 0;
- * 21 November 2026, SEEMOVE: thumb tip -20, thumb CMC -15; 25 November 2026, READMOVE: open 0/0/0 spread, thumb 0/0 out), both double-tap rotation states
+ * 21 November 2026, SEEMOVE: thumb tip -20, thumb CMC -15; 25 November 2026, section 219: open 0/0/0 spread, thumb 0/0 out), both double-tap rotation states
  * (+-80) and every blend between them, since every value lies on or between these levels. Levels are no more than 20 deg
  * apart so a corner between two levels stays within ~1.5 mm of the sampled set (covered by RANGE_SLACK_NDC); the
  * per-frame fit always checks the exact current pose.
@@ -1302,7 +1300,7 @@ export const GAME_POSES = Object.freeze([
   REST_HAND_POSE_DEG, // R3-arm: the relaxed rest hand (ns-actions REST_POSE) is the pose shown most of the time
   // R558 (full feasible range): the held poses at their new ends (ns-actions ACTION_TARGETS): the open hand, the full
   // spread, each single finger fully bent, the thumb across the palm. All lie on the per-joint grid.
-  // (25 November 2026, READMOVE: the open hand is straight, spread, with the thumb swung out; it was -10 / 0 / 0
+  // (25 November 2026, section 219: the open hand is straight, spread, with the thumb swung out; it was -10 / 0 / 0
   // unspread)
   Object.freeze({ ...Object.fromEntries(DIGIT_NAMES.flatMap(d => [[`${d}_mcp_flex`, 0], [`${d}_pip_flex`, 0], [`${d}_dip_flex`, 0]])),
     index_mcp_abd: 20, ring_mcp_abd: 15, little_mcp_abd: 20, thumb_cmc_opp: -15, thumb_mcp_flex: 0, thumb_ip_flex: 0 }),
@@ -1402,7 +1400,7 @@ export function handEnvelope(rig, boxes) {
   }
   // R4-arm: the rest hand palm down (the start state) for the usable W/S travel check (ARM_DEFAULTS.minFitSpanM). Palm
   // up is not required: its taller silhouette has only about 2-5 cm of travel even mid-screen (round3 geometry), and
-  // requiring it would cut the A/D range far more than it gains (harness/run-R4-arm-probe-1).
+  // requiring it would cut the A/D range far more than it gains.
   const restLevels = [PRONATION_STATES.pronated].map(pro => {
     const ctx = poseContext(rig, { ...REST_HAND_POSE_DEG, forearm_pronation: pro });
     return { w: ctx.J.wrist_flex, pro, ctx, corners: handCorners(rig, boxes, ctx.J) };
@@ -1683,9 +1681,8 @@ function rangeKey(aspect, fov, o) {
 /** R4-arm tier note (ARM_DEFAULTS.widerTier): the 'full' tier (every pose of the per-joint grid fits at the range
  * edges) is a stronger guarantee but can be far narrower than the 'game' tier. Round 3 used 'full' whenever ANY anchor
  * admitted it, which made the A/D range jump between neighbouring looks (1280x720 look 0/-0.6: full -0.443..-0.130 next
- * to game ranges about 0.95 wide; harness/run-R4-arm-probe-1/grid-base-9.txt). With widerTier the A/D range uses the
- * game tier at every look (as round 3 already did at the start look); poses outside GAME_POSES are fitted per frame
- * (depth push, wrist clamp), exactly as before. */
+ * to game ranges about 0.95 wide). With widerTier the A/D range uses the game tier at every look (as round 3 already
+ * did at the start look); poses outside GAME_POSES are fitted per frame (depth push, wrist clamp), exactly as before. */
 export const TIER_NOTE = 'game tier at every look (widerTier)';
 /** R4-arm: a strict range (rest-hand W/S travel and arm comfort, see anchorFeasible) narrower than this (NDC) falls back
  * to the relaxed round-3 rules when those give a wider range (extreme overhead looks). */
@@ -1917,8 +1914,8 @@ export function eyeClearance(solution) {
  *   fallback, range, xLimits, depthLimits, reach, envelopeReach, window:{near, far}, handNdc, shoulder, clearance,
  *   reachState}}
  */
-/** R5-input (round-4 FIX-REPORT "Extra issues": the 0.7 mm per-frame W jitter at the reach limit): a shown hand at most
- * this far (m) beyond the anchor window's far end still gets the window's far end as its W/S guard (fitHand
+/** R5-input (an extra issue left after the round-4 fixes: the 0.7 mm per-frame W jitter at the reach limit): a shown
+ * hand at most this far (m) beyond the anchor window's far end still gets the window's far end as its W/S guard (fitHand
  * depthLimits.maxDepth). Larger than one ramp step from rest (0.3 m/s x (1/60 s)^2 / (2 x 0.06 s) = 0.7 mm at 60 fps) and
  * smaller than one frame of full-speed travel (0.3 m/s / 60 = 5 mm), so a held W comes to rest exactly at the window's
  * far end; a hand pushed deeper than that by its pose keeps its own depth as the limit (S then starts from where the
@@ -2061,12 +2058,12 @@ export function fitHand(rig, boxes, request, viewport, options = {}) {
   const xLimits = range
     ? (anchor === 'held_outside_range' ? { xMin: Math.min(range.xMin, x), xMax: Math.max(range.xMax, x) } : range)
     : { xMin: xReq < x ? x : -vbox.l, xMax: xReq > x ? x : vbox.r };
-  // R5-input (round-4 FIX-REPORT "Extra issues"): the W/S guard ends at the anchor window's far end (win.far =
+  // R5-input (an extra issue left after the round-4 fixes): the W/S guard ends at the anchor window's far end (win.far =
   // envelopeReach.maxDepth), not at the arm's full reach along the ray (iv.hi, 0.6-1.4 mm deeper). The game keeps a held
   // W's intent at win.far (ns-app nextReach), so with the guard at iv.hi every frame stepped the request past win.far,
   // stepReach reset its ramp level at the guard, and the shown hand alternated between two depths 0.6-0.7 mm apart at the
-  // W limit on every screen (harness/run-R5-input-r2-tools/jitter-probe.mjs; round5/R5-input-NOTES.md). Now a held W
-  // rests at win.far, the depth where the hand also rests after W is let go (it used to step back 1.4 mm on release).
+  // W limit on every screen. Now a held W rests at win.far, the depth where the hand also rests after W is let go (it
+  // used to step back 1.4 mm on release).
   // Unchanged: the S end, the A/D range, the rest depths and the intent range [win.near, win.far]. A hand already more
   // than WS_GUARD_SNAP_M beyond win.far (pushed by its pose) keeps its own depth as the limit, so S starts from it.
   const farGuard = o.wsGuardAtWindow && !win.empty && Number.isFinite(win.far) ? Math.min(iv.hi, win.far) : iv.hi;
@@ -2102,14 +2099,13 @@ export function fitHand(rig, boxes, request, viewport, options = {}) {
 /* ------------------------------------------------------------------ the free hand (19 November 2026) */
 
 /**
- * 19 November 2026 (the owner: "We want the hands and the feet to move far more forward and far more back, covering a
- * great distance"; "arm movement range of motion can be limited when looking up whilst in internal rotation ... Any
- * limited range of motion that's unnatural needs to be fixed ... We want full range of motion on all axes"). THE FREE
- * HAND: the left hand is asked for at a PLACE BESIDE THE SHOULDER (metres from the shoulder joint's rest place, in the
- * chest's own axes: +x the body's right, +y up the chest, +z out of the back), not at a place in the picture. Nothing
- * here reads the look, the window or what fits in the view, so the hand goes wherever the arm's joints let it and
- * stays there when the view turns (fitHand's window rule keeps the hand at one height of the picture and inside it,
- * which left the hand 0.1 m of travel at some looks). The joints' own ranges are the only limits:
+ * 19 November 2026 (the hands and feet travel much further forward and back, over a long way; the arm's reach was cut
+ * short when the look went up with the arm turned inward, and no unnatural limit may remain: the whole range on every
+ * axis). THE FREE HAND: the left hand is asked for at a PLACE BESIDE THE SHOULDER (metres from the shoulder joint's
+ * rest place, in the chest's own axes: +x the body's right, +y up the chest, +z out of the back), not at a place in the
+ * picture. Nothing here reads the look, the window or what fits in the view, so the hand goes wherever the arm's joints
+ * let it and stays there when the view turns (fitHand's window rule keeps the hand at one height of the picture and
+ * inside it, which left the hand 0.1 m of travel at some looks). The joints' own ranges are the only limits:
  *   the elbow         0 to ELBOW_MAX_DEG, as everywhere in this file;
  *   the shoulder      as the direction from the shoulder to the hand: `elevation` (0 = hanging straight down, 90 =
  *                     level, 180 = straight up) and `plane` (0 = out to the side, 90 = straight forward, more = across
@@ -2137,7 +2133,7 @@ export function fitHand(rig, boxes, request, viewport, options = {}) {
  *   wrist        the wrist's small share of a reach (as WASD_WRIST_SYNERGY: bent back a little at full reach, bent
  *                forward a little with the hand pulled in), from the shoulder-to-hand distance.
  */
-/* 20 November 2026 (the owner: "Let's make the limbs longer"): the arm is drawn longer (ns-body-shape BODY_SHAPE: upper
+/* 20 November 2026 (longer limbs): the arm is drawn longer (ns-body-shape BODY_SHAPE: upper
  * arm, forearm and hand each by their own factor; this rig is built from the reshaped packet), so the start place is
  * moved out along its own line by the arm's gain from the shoulder to the hand's middle (the source arm's 270, 253 and
  * about 60 mm), and the elbow starts as softly bent as before (at the old place the longer arm bent 53 degrees). It is
@@ -2349,14 +2345,13 @@ function guardedStep(v, rate, lo, hi) {
  * R3-arm reach input ramp (seconds): the A/D and W/S axis LEVELS move toward the keys' value at a limited rate (a
  * full 0 -> 1 change takes REACH_RAMP_S), and the hand moves by the exact integral of the level. Why: with real key
  * input two keys pressed "together" often arrive one frame apart. Without a ramp that one frame moved the hand a full
- * frame of travel (0.9 NDC/s x 16.7 ms = 0.015 NDC, e2e S07 "A+D cancel" FAIL at -0.01494 in
- * harness/run-R3-arm-base-cdp-2). With the ramp a one-frame skew moves it 0.9 * (1/60)^2 / (2 * 0.06) = 0.002 NDC.
+ * frame of travel (0.9 NDC/s x 16.7 ms = 0.015 NDC, e2e S07 "A+D cancel" FAIL at -0.01494). With the ramp a
+ * one-frame skew moves it 0.9 * (1/60)^2 / (2 * 0.06) = 0.002 NDC.
  * Only the START is eased: releasing a key (or pressing the opposite one) stops the hand at once, so there is no
- * glide after release (a glide made the hand drift for 60 ms after the keys were up: e2e S04/S07 QA FAIL in
- * harness/run-R3-arm-e2e-wired-1-qa). Response: the hand moves in the first frame that sees the key (about 1.4 px at
- * 1280 px wide) and by about 5 px after two frames (33 ms), so it is visible well inside 100 ms (measured in the
- * browser: harness/run-R3-arm-latency-*). A display/control choice (not a measured movement time course). Only used
- * when the reach state carries the levels (see stepReach).
+ * glide after release (a glide made the hand drift for 60 ms after the keys were up: e2e S04/S07 QA FAIL). Response:
+ * the hand moves in the first frame that sees the key (about 1.4 px at 1280 px wide) and by about 5 px after two
+ * frames (33 ms), so it is visible well inside 100 ms (measured in the browser). A display/control choice (not a
+ * measured movement time course). Only used when the reach state carries the levels (see stepReach).
  */
 export const REACH_RAMP_S = ARM_DEFAULTS.reachRampS;
 
@@ -2379,19 +2374,18 @@ export function rampAxis(l0, k, h, rampS = REACH_RAMP_S) {
 }
 
 /**
- * R3-arm WASD wrist convention (moved here from ns-app WASD_WRIST so the arm owner keeps the coordination in one
+ * R3-arm WASD wrist convention (moved here from ns-app WASD_WRIST so ns-arm keeps the coordination in one
  * place; a DISPLAY GAME CONVENTION, not a measured synergy, not EMG, not a decoder). The keys move the hand; the IK moves
  * the shoulder and elbow; this adds a small wrist angle tied to the same reach state so the wrist moves with them:
  *  - depth: reaching deeper (W) extends the wrist, pulling back (S) flexes it (degPerM, unchanged from round 2);
  *  - sideways: moving the hand right (D) or left (A) tilts the hand on screen. Its sign is chosen so the wrist works
  *    WITH the elbow instead of against it: with the palm down, wrist flexion lies almost in the elbow's bending plane
  *    (about 0.15 deg of elbow per deg of wrist on this rig), and round 2's sign (+12 deg/NDC, D flexes) cancelled part of
- *    the elbow change of a sideways sweep. Measured on the real rig and app (harness/run-R3-arm-probe-1/probe.mjs, 30
- *    timing variants of the e2e S21 protocol at the e2e look yaw 1.2 / pitch 0.1), minimum NET elbow change A / D:
- *    round 2 0.92 / 3.74 deg; R3 rest pose with the +12 sign 2.33 / 4.77; this convention with the input ramp
- *    3.84 / 7.13 (round3/R3-arm-NOTES.md). The sideways term follows the forearm turn (times sin(forearm_pronation),
- *    +1 palm down, -1 palm up, 0 at mid-turn), so the hand tilts the same way on screen and the wrist keeps working with
- *    the elbow in both forearm states.
+ *    the elbow change of a sideways sweep. Measured on the real rig and app (30 timing variants of the e2e S21 protocol
+ *    at the e2e look yaw 1.2 / pitch 0.1), minimum NET elbow change A / D: round 2 0.92 / 3.74 deg; R3 rest pose with
+ *    the +12 sign 2.33 / 4.77; this convention with the input ramp 3.84 / 7.13. The sideways term follows the forearm
+ *    turn (times sin(forearm_pronation), +1 palm down, -1 palm up, 0 at mid-turn), so the hand tilts the same way on
+ *    screen and the wrist keeps working with the elbow in both forearm states.
  * Capped at maxDeg; the whole-hand fit may still limit it (fitHand clamped.wrist).
  */
 export const WASD_WRIST_SYNERGY = Object.freeze({ depthRefM: 0.35, degPerM: -60, xRefNdc: -0.3, degPerNdcPalmDown: -12, maxDeg: 15 });
@@ -2549,7 +2543,7 @@ export function muscleActivation(drive, baseline = MUSCLE_BASELINE_DRIVE) {
 
 /**
  * Per-mesh colours of the arm muscles from their simulated drives, through the SAME ns-colors ramp and shading rule as
- * the brain activity, so that a brain region and the muscles it drives read the same (user R2): `rgb` is the ramp
+ * the brain activity, so that a brain region and the muscles it drives read the same: `rgb` is the ramp
  * colour activityColor(activation); `albedo` / `emission` are ns-colors activityShade(MUSCLE_BASE_LINEAR, activation),
  * i.e. the lit muscle tissue with the ramp added as an emissive glow (the ns-colors recommended use; at rest the tissue
  * keeps its base colour instead of the ramp's near-black zero).

@@ -1,8 +1,8 @@
-/** The diagonal downward gaze of 18 November 2026 (user: "you are gazing diagonally downwards. You should be able to
- * see your own shoulders and stomach/abs"): the eyes are lowered in the head while the head is level or bowed, and
- * come back up as the head tips back. 19 November 2026 (the owner: "The camera view should be free to move wherever it
- * wants"): the view goes on past the head's own range, the eyes doing the rest, and no corner of it is closed. Pure arithmetic of ns-app's look functions; what the picture then shows was judged
- * in screenshots, not here. */
+/** The diagonal downward gaze of 18 November 2026 (the gaze slants down, so that the player sees their own shoulders
+ * and stomach): the eyes are lowered in the head while the head is level or bowed, and come back up as the head tips
+ * back. 19 November 2026 (the camera view turns freely in every direction): the view goes on past the head's own
+ * range, the eyes doing the rest, and no corner of it is closed. Pure arithmetic of ns-app's look functions; what the
+ * picture then shows was judged in screenshots, not here. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -49,7 +49,7 @@ test('the game starts with the pelvis and legs level and the gaze diagonally dow
   const h = app.headPoseForLook(look(0, -34), null, L);
   assert.ok(Math.abs(h.look.pitch / DEG + 34) < 1e-9, 'the camera looks where the controls look');
   assert.ok(Math.abs(h.headLook.pitch / DEG + 34 - L.eyeDownDeg) < 1e-9, 'the head is bowed less: the eyes do the rest');
-  // (18 November 2026, later: the start posture bends the neck 40 of its 50 degrees, as the owner asked; the look adds a few)
+  // (18 November 2026, later: the start posture bends the neck 40 of its 50 degrees; the look adds a few)
   assert.ok(rest.neck_flex + h.joints.neck_flex <= body.BODY_JOINT_LIMITS.neck_flex[1], 'the neck stays inside its range');
   // the look still reaches well below the start and up to the camera's own stop
   // (19 November 2026: the HEAD stops where it stopped; the view itself goes on to its own limits, see the next test)
@@ -59,8 +59,8 @@ test('the game starts with the pelvis and legs level and the gaze diagonally dow
 });
 
 test('the view is free: all the way down, up and round, the eyes going on where the head stops', () => {
-  // 19 November 2026 (the owner: "The camera view should be free to move wherever it wants."; "The head should not be
-  // locked."). This replaces the test of the corner that was closed up and far round to the right (HEAD_FAR_RIGHT_UP).
+  // 19 November 2026 (the camera view turns freely wherever it is aimed, and the head is never locked). This
+  // replaces the test of the corner that was closed up and far round to the right (HEAD_FAR_RIGHT_UP).
   assert.equal(app.HEAD_FAR_RIGHT_UP, undefined);
   for (const y of [0, 60, -60, 140, -140, -155, 180, -180]) {
     const r = app.headLookRange(null, L, look(y, 0));

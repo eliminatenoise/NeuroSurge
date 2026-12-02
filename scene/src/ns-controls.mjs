@@ -12,7 +12,7 @@
  *
  * U1-controls round 2. Two event queues, so a consumer that only understands the game events keeps working:
  *   events  the GAME queue, drained by drainEvents(): { type: 'click', timeMs? }
- *           | R558 (user Message 40) the Space key, read as gestures (SPACE_GESTURE): { type: 'grasp', down, behind?,
+ *           | R558: the Space key, read as gestures (SPACE_GESTURE): { type: 'grasp', down, behind?,
  *           safety?, timeMs? } (a hold or tap takes hold / lets go) and { type: 'turn', phase: 'step' | 'hold' | 'stop',
  *           safety?, timeMs? } (a double tap turns every limb once; held, the turn goes on slowly; let go, it stops).
  *           A release or stop produced by a safety release (blur, focus/visibility loss, Ctrl/Meta chord, pointer-lock
@@ -28,10 +28,10 @@
  *           its More detail section. It is a page (panel) command, NOT an activity event: do not pass it to
  *           ns-actions step (which refuses unknown types); ns-app opens or closes the panel section instead (bindDom
  *           options.onDetail). Like every control it is a virtual game input: it reads nothing from the body or brain.
- * R558 (Message 40): the Space gestures (hold, tap, double tap, double tap and hold) are recognised HERE, on the input's
+ * R558: the Space gestures (hold, tap, double tap, double tap and hold) are recognised HERE, on the input's
  * own times (timeMs), by a small pure state machine in the controls state (`space`; see SPACE_GESTURE). A hold or a tap
- * takes hold at the press itself (no wait for a possible second tap); the one timed decision without an input, "the
- * double tap is still held", is made by tickSpace(state, nowMs), which the game calls once per frame. The game tells the
+ * takes hold at the press itself (no wait for a possible second tap); the one timed decision without an input (the
+ * second tap stays down) is made by tickSpace(state, nowMs), which the game calls once per frame. The game tells the
  * machine what it holds and whether a turn still runs with noteSpace(state, { holding, turning }) after each frame.
  *
  * Clocks (browser-findings repair R2): every queued event carries `timeMs`, the monotonic performance-timeline time of
@@ -48,7 +48,7 @@
  * (dx > 0) therefore turns the view right, and pointer down (dy > 0, screen y grows downwards)
  * tilts it down (up when invertY is set).
  *
- * R5-input (round 5, R20 / R22 / R23; lead decisions D16, D18, D19). Added state, all plain data (a state from an older
+ * R5-input (round 5, R20 / R22 / R23; design decisions D16, D18, D19). Added state, all plain data (a state from an older
  * caller without these fields is read with the defaults):
  *   view key  E (VIEW_CODE) queues { type: 'view', seq } on the UI queue: a REQUEST to switch first person <-> third
  *           person. The camera owner decides (ns-camera toggleView, R5-camera: it may refuse, e.g. while Space drags the
@@ -78,18 +78,17 @@
  */
 import { DEG, clamp } from './ns-math.mjs';
 
-/** The control codes (KeyboardEvent.code values, layout-independent). R558 (user Message 40: "So holding the spacebar,
- * get rid of F. Holding the spacebar should again be grasping"): there is no F key any more; Space grasps and turns
- * (SPACE_GESTURE). A plain F is now an ordinary key the game ignores (not prevented). */
+/** The control codes (KeyboardEvent.code values, layout-independent). R558: there is no F key any more; Space grasps
+ * and turns (SPACE_GESTURE). A plain F is now an ordinary key the game ignores (not prevented). */
 export const CONTROL_CODES = Object.freeze(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']);
-/** R558 (Message 40): the grasp key is Space (SPACE_GESTURE). Kept as names so older readers find the key. */
+/** R558: the grasp key is Space (SPACE_GESTURE). Kept as names so older readers find the key. */
 export const GRASP_CODE = 'Space';
 /** The grasp key's label for the Esc page controls list and the key cap ("Space"). */
 export const GRASP_KEY_LABEL = 'Space';
 
-/** R558 (user Messages 33 and 34: "You should be able to grasp-move items even if they are behind another item." ...
- * "Same for the other controls of course."). Every control acts by default on what you SEE at the crosshair (or under
- * the free pointer); the brain's clear glass is see-through, so what is behind clear glass is what you see. A lead
+/** R558: an item that lies behind another one can still be held and moved, and every other control reaches behind
+ * in the same way. Every control acts by default on what you SEE at the crosshair (or under
+ * the free pointer); the brain's clear glass is see-through, so what is behind clear glass is what you see. A design
  * decision refines this: the look reaches a motor area through your own body and the mirror body, and every control
  * then acts on what the look names (the area: the brain). ONE reach-behind gesture, the same for every control, acts on
  * the OTHER item on the line of sight (the next item behind the default one, or the body part in front of the area the
@@ -133,8 +132,8 @@ export const UI_QUEUE_LIMIT = 32;
 /** Non-game keys bound by bindDom (KeyboardEvent.code). Escape toggles the instructions/controls overlay. */
 export const UI_CODES = Object.freeze(['Escape']);
 
-/** The information key (KeyboardEvent.code, layout independent): R for "read information" (user Message 48: "the key R
- * should replace the I key for information ... read information"). With the mouse captured there is no cursor to click
+/** The information key (KeyboardEvent.code, layout independent): R, for reading the information (R replaces the
+ * earlier I key). With the mouse captured there is no cursor to click
  * the panel's More detail line, so this key steps the information through its three states (ns-app toggleInfoDetail):
  * the side cards (the start), the side cards with More detail and the colour key, and everything hidden. No other
  * control uses R (W/A/S/D, E, Space, Shift, Esc and the mouse), and a plain R means nothing to the browser (Ctrl/Meta
@@ -144,8 +143,8 @@ export const DETAIL_CODE = 'KeyR';
 /** The information key's label for the Esc page controls list and the key cap ("R"). */
 export const DETAIL_KEY_LABEL = 'R';
 
-/** 21 November 2026 (EMAP, section 192; the owner: "let's try an electrical mapping view, like you see in functional
- * neuroscience, connectomic live maps, dynamic maps"): the map key (KeyboardEvent.code, layout independent): M shows
+/** 21 November 2026 (EMAP, section 192; an electrical map view in the manner of the live, dynamic maps of functional
+ * and connectomic neuroscience): the map key (KeyboardEvent.code, layout independent): M shows
  * the electrical map over the picture and hides it again (ns-emap; ns-app toggleEmap). No other control uses M (W/A/S/D,
  * Space, E, R, the numbers, the arrows, Shift, Esc and the mouse), and a plain M means nothing to the browser (it is
  * prevented, so a browser's find-as-you-type cannot take it; Ctrl / Meta chords and Alt + M are left to the browser).
@@ -166,7 +165,7 @@ export const VIEW_CODE = 'KeyE';
 /** The view key's label for the Esc page controls list, the intro and the key cap ("E"). */
 export const VIEW_KEY_LABEL = 'E';
 
-/** R558 (Messages 55 and 56, "easier to use", "a learning tool"): the movement keys. The information card lists the
+/** R558 (for ease of use and for learning): the movement keys. The information card lists the
  * movements of the motor area being looked at (or the last one looked at), each with a number; pressing that number
  * does that movement, the same as a click on that part of the area. The number row and the number pad both count
  * (KeyboardEvent.code, layout independent). UI keys, not CONTROL_CODES: they hold nothing down and auto-repeat is
@@ -178,13 +177,13 @@ export function moveKeyNumber(code) {
   return m ? Number(m[1]) : 0;
 }
 
-/** R558 (Messages 55 and 56): the area keys. The motor areas are small and lie side by side along the strip, so the
+/** R558: the area keys. The motor areas are small and lie side by side along the strip, so the
  * left and right arrow keys move the look exactly one area along it (to the next area on that side on the screen), in
  * body-map order: a walk along the motor homunculus. UI keys like the movement keys; a held key repeats, but no faster
  * than AREA_KEY_REPEAT_MS, so each area on the way is seen. The app does the step (and only while playing). */
 export const AREA_CODES = Object.freeze(['ArrowLeft', 'ArrowRight']);
 /** The shortest time (ms) between two steps of a held area key. Display choice: about five areas a second.
- * 22 November 2026 (LOOK2 second pass; the owner, Message 133: no flicker): 180 -> 270, about 3.7 steps a second with a
+ * 22 November 2026 (LOOK2 second pass: no flicker): 180 -> 270, about 3.7 steps a second with a
  * usual 33 ms key repeat (one step every 297 ms). Each step moves the whole view by one block, and at 5 steps a second
  * the view's own jump made pixels rise and fall 4 or more times a second (a check: hiding the look's glow during the
  * walk changed nothing); below 4 steps a second no pixel can. */
@@ -238,16 +237,15 @@ export const ARROW_COVERED_HINT = 'The brain is in the way. Look at the brain an
   'Then use these arrows.';
 
 /** Double-tap window (ms, press to press): a second Space press within this of the previous press (when that press was a
- * TAP, SPACE_GESTURE.tapMaxMs) is a DOUBLE TAP: one turn of all four limbs (R558, Message 40). A UI timing choice, not a
+ * TAP, SPACE_GESTURE.tapMaxMs) is a DOUBLE TAP: one turn of all four limbs (R558). A UI timing choice, not a
  * physiological constant.
  * R4-polish (R4-player 2.4): 350 -> 450 ms. A relaxed double tap (370-390 ms press to press, measured with real input)
  * did nothing and gave no feedback; desktop double-clicks usually allow about 500 ms. */
 export const DOUBLE_TAP_MS = 450;
 
 /**
- * R558 (user Message 40, which replaces the F key and the Space dance of Message 2): "I see now I gave confusing
- * instructions. So holding the spacebar, get rid of F. Holding the spacebar should again be grasping. And so should one
- * tap spacebar. But double tapping causes rotation, and double tapping and holding continues that rotation, but slowly."
+ * R558: Space takes the place of the F key and of the earlier Space dance. Holding Space grasps again, and so does a
+ * single tap; a double tap turns, and a double tap that is then held keeps the turn going, slowly.
  *
  * The four Space gestures (timings are UI choices, not physiological constants):
  *   HOLD        Space down for tapMaxMs (250 ms) or longer: take hold of what the crosshair is on (the brain, the mirror
@@ -279,7 +277,7 @@ export const DOUBLE_TAP_MS = 450;
  * either pauses the game (and a pause lets go of every carry in the game anyway) or takes the keys away, and a let-go
  * item simply stays where it is, so dropping it is always safe, while keeping it would leave the controls and the game
  * disagreeing about what is held after the pause.
- * Shift (the reach-behind key of Messages 33 and 34, builder GR): keyDown(..., { behind: true }) marks the grasp
+ * Shift (the reach-behind key, builder GR): keyDown(..., { behind: true }) marks the grasp
  * { behind: true }, so Shift + Space holds the item behind the one in front.
  */
 export const SPACE_GESTURE = Object.freeze({ tapMaxMs: 250, doubleTapMs: DOUBLE_TAP_MS });
@@ -295,8 +293,7 @@ export const SPACE_GESTURE = Object.freeze({ tapMaxMs: 250, doubleTapMs: DOUBLE_
  *   sentTurn a turn step was sent since the game last answered (so a press right after it cannot take hold first) */
 export const noSpaceGesture = () => ({ role: null, downMs: null, grasp: 'none', turn: 'none', tapMs: null, behind: false, holding: false, turning: false, sentTurn: false });
 const SPACE_ROLES = Object.freeze([null, 'grasp', 'release', 'turn', 'wait']);
-/** R558 (genuine note R31: "if we click on the brain or body and if we drag it ... it will orbit, shift by how much we
- * drag"): a press that began on the brain or the mirror body and then moves this many CSS px or more is a DRAG (it
+/** R558: a press that began on the brain or the mirror body and then moves this many CSS px or more is a DRAG (it
  * turns that item about its centre, in proportion to the movement); a press that moves less is a CLICK (it switches on
  * what is aimed at) and is delivered when the button is let go. The items a drag can turn. */
 export const DRAG_CLICK_SLOP_PX = 5;
@@ -318,8 +315,8 @@ const UI_COMMAND_EVENTS = Object.freeze({
 export const LOCK_PENDING_MS = 2000;
 
 /** Default base look sensitivity (radians per pointer pixel) and the allowed range of the `sensitivity` multiplier. */
-// 17 November 2026 (user: "you should be able to move the head around much more and see other parts of the body, just as
-// you would in real life"): 0.0025 -> 0.0038 rad per pixel. The head's range was already the neck's and trunk's whole
+// 17 November 2026 (the head must be free to move around far more, so that the other parts of the body can be seen
+// as in life): 0.0025 -> 0.0038 rad per pixel. The head's range was already the neck's and trunk's whole
 // range (120 degrees each way, 80 down, 70 up); on a trackpad it took about 840 pixels of travel to reach the end of the
 // turn, so in practice the far looks were out of reach. Now about 550. The Esc page's look speed still scales it.
 export const DEFAULT_SENSITIVITY_RAD_PER_PX = 0.0038;
@@ -410,7 +407,7 @@ export function createControls({
     return { ...state, look: next };
   }
 
-  // ---- R558 (user Message 40): the Space gestures (SPACE_GESTURE) -----------------------------------------------------
+  // ---- R558: the Space gestures (SPACE_GESTURE) -----------------------------------------------------------------------
   /** The Space gesture state of a state (an older state without one reads as idle). */
   const spaceOf = state => {
     const sp = state && state.space;
@@ -462,9 +459,9 @@ export function createControls({
     }
   }
 
-  /** Press a control key. Repeats (keyboard auto-repeat) are idempotent; unknown codes are ignored. R558 (Message 40):
+  /** Press a control key. Repeats (keyboard auto-repeat) are idempotent; unknown codes are ignored. R558:
    * Space is read as a gesture (SPACE_GESTURE) and queues 'grasp' / 'turn' events; opts.behind true (the reach-behind
-   * key, Shift, held at the press; Messages 33 and 34) marks its grasp { behind: true }. W/A/S/D queue nothing (they are
+   * key, Shift, held at the press) marks its grasp { behind: true }. W/A/S/D queue nothing (they are
    * the axes). */
   function keyDown(state, code, timeMs, opts = {}) {
     if (!isControlCode(code) || state.keys[code]) return state;
@@ -478,7 +475,7 @@ export function createControls({
     return { ...state, keys, space: r.space, events: events.length ? [...state.events, ...events] : state.events };
   }
 
-  /** R558 (Messages 33 and 34): the reach-behind key (REACH_CODES, Shift) is held (on true) or not. Only the HUD reads
+  /** R558: the reach-behind key (REACH_CODES, Shift) is held (on true) or not. Only the HUD reads
    * it (to name the item behind before the press); each press carries its own `behind` mark. */
   function setReach(state, on) {
     const v = on === true;
@@ -495,7 +492,7 @@ export function createControls({
   }
 
   /**
-   * R558 (Message 40): the Space decisions that come from the passing of time, not from an input. Call once per frame
+   * R558: the Space decisions that come from the passing of time, not from an input. Call once per frame
    * with the frame's time (the same clock as the inputs) BEFORE draining the events:
    *  - the double tap's press is still down tapMaxMs after it began: queue { type: 'turn', phase: 'hold' } (stamped at
    *    that moment), so the turn goes on slowly;
@@ -516,7 +513,7 @@ export function createControls({
   }
 
   /**
-   * R558 (Message 40): the game's answer after a frame it has drawn: { holding } (something is held: one of your limbs,
+   * R558: the game's answer after a frame it has drawn: { holding } (something is held: one of your limbs,
    * the brain or the mirror body) and { turning } (a limb turn still runs: a double tap's step or the slow turn). A hold
    * kept from a tap that took nothing (or that the game let go of, e.g. Reset body) is forgotten, so the next tap takes
    * hold again instead of "letting go" of nothing. Call it only after frames whose events the game really applied (a
@@ -530,12 +527,12 @@ export function createControls({
     return { ...state, space: { ...sp, holding: h, turning: tu, sentTurn: false, grasp } };
   }
 
-  /** R558 (Message 40): a copy of the Space gesture state (SPACE_GESTURE; for the HUD and the drag rule). */
+  /** R558: a copy of the Space gesture state (SPACE_GESTURE; for the HUD and the drag rule). */
   function spaceGesture(state) {
     return { ...spaceOf(state) };
   }
 
-  /** Focus loss (and every other safety release): clear every key. R558 (Message 40): whatever Space holds (held or kept
+  /** Focus loss (and every other safety release): clear every key. R558: whatever Space holds (held or kept
    * from a tap) is let go with one { type: 'grasp', down: false, safety: true }, a turn whose key is still down stops
    * where it is with one { type: 'turn', phase: 'stop', safety: true }, and the tap chain ends (see SPACE_GESTURE).
    * R5-input: a held mouse button is let go too (an orbit-arrow hold ends; the press count is kept). */
@@ -646,7 +643,7 @@ export function createControls({
    * Non-finite deltas are ignored. Yaw is not wrapped or clamped.
    * R5-input: the pitch range is state.pitchLimits when set (setPitchLimits, e.g. the third-person range), else
    * +/- pitchLimit.
-   * 19 November 2026 (the owner: "The head should not be locked. The POV, perspective of view, should not be locked."):
+   * 19 November 2026 (neither the head nor the point of view is ever locked):
    * the pointer turns the look in every state, also while a grasp holds something (R17's hold-and-move mode, in which
    * the movement was kept for the held item and the look stood still, is withdrawn). */
   function pointerMove(state, dx, dy, timeMs) {
@@ -677,7 +674,7 @@ export function createControls({
     return pushUi({ ...state, viewSeq: seq }, { type: 'view', seq }, timeMs);
   }
 
-  /** R558 (Messages 55 and 56): a movement key (1..9): queue { type: 'move', n } on the UI queue, a REQUEST to do the
+  /** R558: a movement key (1..9): queue { type: 'move', n } on the UI queue, a REQUEST to do the
    * n-th movement the information card lists. The app decides which motor area that is (the one looked at, else the
    * last one) and ignores a number the list does not have. Holds nothing down; never touches the game queue. */
   function moveKey(state, n, timeMs) {
@@ -692,7 +689,7 @@ export function createControls({
     return pushUi(state, { type: 'moveUp', n }, timeMs);
   }
 
-  /** R558 (Messages 55 and 56): an area key (AREA_CODES): queue { type: 'area', dir } on the UI queue, a REQUEST to move
+  /** R558: an area key (AREA_CODES): queue { type: 'area', dir } on the UI queue, a REQUEST to move
    * the look one motor area along the strip toward the screen's left (dir -1) or right (+1). The app finds that area
    * and turns the look; the look itself is not changed here. Holds nothing down; never touches the game queue. */
   function areaKey(state, dir, timeMs, { held = false } = {}) {
@@ -764,7 +761,7 @@ export function createControls({
 
   /** R5-input: a mouse / trackpad button went down. via 'crosshair' (captured) | 'pointer' (free mouse); x, y the free
    * pointer (canvas CSS px) or null. A press while a button is already down is the same gesture (unchanged state). */
-  // R558 (Messages 33 and 34): behind true = the press reached behind (REACH_CODES held): it is never an arrow-tip press
+  // R558: behind true = the press reached behind (REACH_CODES held): it is never an arrow-tip press
   // (the app acts on what is behind the tip instead).
   function buttonDown(state, timeMs, { via = 'crosshair', x = null, y = null, behind = false } = {}) {
     if (!ARROW_PRESS_VIA.includes(via)) fail('controls_button', `via must be one of ${ARROW_PRESS_VIA.join(', ')}`);
@@ -794,8 +791,8 @@ export function createControls({
     return { ...buttonOf(state) };
   }
 
-  /** Any mouse/trackpad button press: queue one click (re-triggers the action under the crosshair). R558 (Messages 33
-   * and 34): opts.behind true marks a click that reaches behind (REACH_CODES held): { type: 'click', behind: true }. */
+  /** Any mouse/trackpad button press: queue one click (re-triggers the action under the crosshair). R558: opts.behind
+   * true marks a click that reaches behind (REACH_CODES held): { type: 'click', behind: true }. */
   function click(state, timeMs, opts = {}) {
     if (state.events.length >= EVENT_QUEUE_LIMIT) return state;
     const event = { type: 'click' };
@@ -855,12 +852,12 @@ export function createControls({
     buttonUp,
     tap,
     buttonState,
-    // R558 (R31): press-and-drag on the brain or the mirror body
+    // R558: press-and-drag on the brain or the mirror body
     dragStart, dragMove, dragEnd, takeDrag, dragState,
     // R17: hold-and-move (a grasp that holds an item takes the pointer movement)
-    // R558 (Messages 33 and 34): the reach-behind key
+    // R558: the reach-behind key
     setReach,
-    // R558 (Message 40): the Space gestures (SPACE_GESTURE)
+    // R558: the Space gestures (SPACE_GESTURE)
     tickSpace, noteSpace, spaceGesture,
     sensitivityRadPerPx: sens,
     pitchLimitRad: pitchLimit,
@@ -933,7 +930,7 @@ export function arrowPickPoint(state, { locked = false, width, height } = {}) {
  * at its own pointer position (controls button x / y, recorded at mousedown), a captured press at the crosshair (the
  * canvas centre). Pass the arrow found there as stepArrowInput frame.pressHit on frames whose button.seq grew, so a
  * press is judged where it happened even if the pointer moved before the next frame (a quick press-and-drag measured
- * in harness/run-R5-input-r2-10-proto missed the arrow otherwise). Returns { x, y, via } or null. Pure.
+ * in an input probe missed the arrow otherwise). Returns { x, y, via } or null. Pure.
  */
 export function arrowPressPoint(state, { width, height } = {}) {
   if (!(Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0)) return null;
@@ -1188,7 +1185,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
   const canDrag = dragTargetAt !== null && typeof controls.dragStart === 'function' && typeof controls.dragMove === 'function' && typeof controls.dragEnd === 'function';
   /** R558: the item a new press would drag: asked of the game with the pointer's place, or (null, null) for the
    * crosshair while the pointer is captured. Any failure means "nothing to drag" (the press is then an ordinary click).
-   * R558 (Messages 33 and 34): behind true = the press reaches behind (Shift held, REACH_CODES): the game answers with
+   * R558: behind true = the press reaches behind (Shift held, REACH_CODES): the game answers with
    * the item behind the one in front. */
   const dragTarget = (p, behind = false) => {
     if (!canDrag) return null;
@@ -1198,7 +1195,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
       return pick && DRAG_TARGETS.includes(pick.target) ? { target: pick.target, binding: pick } : null;
     } catch { return null; }
   };
-  /** R558 (Messages 33 and 34): Shift held at this input (the event's own modifier flag; a missing flag reads false). */
+  /** R558: Shift held at this input (the event's own modifier flag; a missing flag reads false). */
   const reachOf = e => Boolean(e && e.shiftKey === true);
   /** Keep state.reach (the HUD's preview of the item behind) in step with the Shift flag of a pointer event, so a
    * Shift pressed while the page had no focus is seen at the next mouse movement. */
@@ -1393,7 +1390,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
       return;
     }
     if (code === VIEW_CODE) {
-      // R5-input (R22): first person <-> third person. Not in a text field or on a page control (the page keeps it).
+      // R5-input: first person <-> third person. Not in a text field or on a page control (the page keeps it).
       if (e.altKey) return;
       e.preventDefault();
       if (e.repeat === true || typeof controls.toggleView !== 'function') return;
@@ -1405,7 +1402,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     }
     const moveN = moveKeyNumber(code);
     if (moveN > 0) {
-      // R558 (Messages 55 and 56): a movement key (1..9) asks for the n-th movement the information card lists. Not in
+      // R558: a movement key (1..9) asks for the n-th movement the information card lists. Not in
       // a text field or on a page control, and never with Alt (browser menus).
       if (e.altKey) return;
       e.preventDefault();
@@ -1418,7 +1415,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     }
     const areaDir = areaKeyDir(code);
     if (areaDir !== 0) {
-      // R558 (Messages 55 and 56): an area key (left / right arrow) asks for the next motor area along the strip. Not in
+      // R558: an area key (left / right arrow) asks for the next motor area along the strip. Not in
       // a text field or on a page control, and never with Alt (browser history). The key is taken from the page only
       // when the request was accepted (while playing: the app's own gate), so on the start and Esc pages the arrows
       // still scroll. An accepted press repeats within the same hold; a repeat after a safety release must wait for
@@ -1462,7 +1459,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
       return;
     }
     if (isReachCode(code)) {
-      // R558 (Messages 33 and 34): Shift, the reach-behind key. Not prevented (a plain Shift has no page meaning, and a
+      // R558: Shift, the reach-behind key. Not prevented (a plain Shift has no page meaning, and a
       // focused page control keeps its own Shift behaviour); it only marks the presses made while it is held.
       if (e.repeat !== true && typeof controls.setReach === 'function') apply(s => controls.setReach(s, true));
       return;
@@ -1475,7 +1472,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     const beforeKey = getState();
     const pointer = code === 'Space' && !isLocked() ? beforeKey.pointer : null;
     apply(s => controls.keyDown(s, code, at, { behind: reachOf(e), pointer }));
-    // 19 November 2026 (the owner: "After I move the brain up, the camera view [is] locked down"; a check: with the
+    // 19 November 2026 (once the brain had been moved up, the camera view stayed locked; a check: with the
     // pointer not captured the look followed the pointer only WHILE Space held something). One rule in every state:
     // a Space press the game accepted captures the pointer, exactly as a click on the picture does (a key press is a
     // user activation), so the look goes on following the pointer after the release. A browser that refuses the
@@ -1507,7 +1504,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     // genuine acquisition/loss below still end the gesture, as do Escape, focus and visibility changes.
     if (isLocked() && locked) { lockPending = false; lockFallback = false; return; }
     const at = eventTime(e);
-    // R558 (input port): a GENUINE acquisition (the page held no capture and now holds it, read after the owner's
+    // R558 (input port): a GENUINE acquisition (the page held no capture and now holds it, read after the caller's
     // synchronous pre-safety callback) is not a keyboard boundary: the page kept the keyboard focus the whole time, so
     // the keys' releases still arrive, and keys are only recorded while playing. It used to release every key, so W /
     // Space pressed in the moment between the Resume (or start) click and the capture being granted were dropped,
@@ -1613,12 +1610,12 @@ export function bindDom(target, controls, getState, setState, options = {}) {
     // Review fix: a second button pressed while a press-and-drag is held is ignored. It used to start the gesture
     // afresh, so letting go gave a click on top of the turn already made.
     if (pressDrag) return;
-    // R558 (Messages 33 and 34): Shift held at the press = the press reaches behind what is in front (its click, its
+    // R558: Shift held at the press = the press reaches behind what is in front (its click, its
     // drag and its button state are marked; an arrow tip under the press is passed through to what is behind it).
     const behind = reachOf(e);
     syncReach(e);
     if (isLocked()) {
-      // R558 (R31): a press with the crosshair on the brain, the mirror body or one of your own limbs may become a drag
+      // R558: a press with the crosshair on the brain, the mirror body or one of your own limbs may become a drag
       // that turns it. Its click is then held back until the button is let go (and dropped if the press became a drag).
       // Any other press (empty space, an arrow) is a click at once, exactly as before.
       const t = dragTarget(null, behind);
@@ -1651,7 +1648,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
       if (!lockPending) requestLock();
       return;
     }
-    // R558 (R31), free pointer (the browser refused to capture it): a press on the brain or the mirror body may become a
+    // R558, free pointer (the browser refused to capture it): a press on the brain or the mirror body may become a
     // drag that turns it instead of a drag that turns the look; its click waits for the release, as above.
     const t = dragTarget(local, behind);
     if (t) { pressDrag = true; dragging = false; apply(s => controls.dragStart(s, t.target, { behind, binding: t.binding })); }
@@ -1677,7 +1674,7 @@ export function bindDom(target, controls, getState, setState, options = {}) {
   });
   on(doc, 'mousemove', e => {
     if (mouseFromTouch(e)) return;
-    syncReach(e); // R558 (Messages 33 and 34): the HUD's preview of the item behind follows Shift
+    syncReach(e); // R558: the HUD's preview of the item behind follows Shift
     const at = eventTime(e);
     // A missed release (it happened outside the page, or the browser dropped it): with no button down any more, the
     // gesture ends here, before any arrow / drag branch can return and keep it armed, and whether or not this event's

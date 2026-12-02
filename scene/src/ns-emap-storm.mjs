@@ -1,10 +1,9 @@
 /** NeuroSurge: the ELECTRICAL MAP's live scan and storms, the pure part (22 November 2026, section 192, part 3; the map
  * itself is ns-emap.mjs, its drawing ns-emap-three.mjs).
  *
- * The owner, 22 November about 01:25: "I mean like a live brain scan map where you have electrical wire, electrical
- * storm activity going everywhere." And on 20 November: "a connectomic activity map ... where we can actually see
- * activity, color-coded ... electrical storms and electrical activity and neural activity and networks and pathways ...
- * from brain to body and body to brain. And then we can tie that to muscle contraction."
+ * 22 November: the map is a live brain scan, with electrical wires and storms of activity running all over it. And
+ * 20 November: a connectomic map of activity, colour-coded, that shows storms, electrical and neural activity,
+ * networks and pathways, both from the brain to the body and back, and ties them to the contraction of muscles.
  *
  * WHAT IT WORKS OUT, once a frame, as a few small arrays the drawing hands to its shaders (nothing per spot, per pulse
  * or per vertex on the processor):
@@ -17,7 +16,7 @@
  *  - the activations (`act`): a switched-on area is the hottest spot of the scan while it is lit, its linked regions
  *    warm, and the feeling strip behind it warms when the report comes back.
  * Every function of light here is smooth: a point brightens and darkens at most about three times a second (the
- * owner: "The game currently physically hurts to look at with your eyes"); tests check it on the curves.
+ * game was painful to look at before); tests check it on the curves.
  *
  * WHAT IT IS. Made-up activity for the game, drawn like a live brain scan: not a recording, not a measurement.
  * No three.js, no DOM.
@@ -25,7 +24,7 @@
 
 const freeze = Object.freeze;
 
-/** The scan and the storms (display choices, 22 November 2026; the owner's words above; tuned on pictures at 1600 x
+/** The scan and the storms (display choices, 22 November 2026; the aims above; tuned on pictures at 1600 x
  * 900). Millimetres are the brain atlas's; seconds are the map's clock.
  *  - slots: storms alive at once (primary and their hops), the size of the shaders' arrays;
  *  - everyS: a new storm starts after a pause drawn between these; lookShare: the share of storms that start on the
@@ -374,7 +373,7 @@ export function trafficOf(wireId, cls, o = EMAP_STORM) {
 
 /** How many times a curve (samples at a fixed rate) brightens and darkens within any one second, at most: the number
  * of its peaks (a rise and then a fall, each more than `minStep` of the curve's range) in the busiest one-second
- * window. The owner's rule is about three. Pure; for tests. */
+ * window. The rule is about three. Pure; for tests. */
 export function peaksPerSecond(samples, rateHz, minStep = 0.06) {
   let lo = Infinity, hi = -Infinity;
   for (const v of samples) { if (v < lo) lo = v; if (v > hi) hi = v; }

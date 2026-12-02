@@ -1,8 +1,8 @@
 /** NeuroSurge: the LINKS between a motor area and the body part it moves (18 November 2026, package MAP).
  *
- * Owner, 18 November: "redo the entire corresponding color coding of the motor strip and its corresponding areas ...
- * And the wiring or clarity or indications in between the items, such that things are as easy to understand and as
- * obvious as possible." The links are the wiring. A link is a fine luminous line in the area's colour, drawn by the
+ * 18 November: the colour coding of the motor strip and of the areas that go with it is made anew, and so are the
+ * wiring and the signs between the items, so that everything is as plain and as easy to follow as it can be.
+ * The links are the wiring. A link is a fine luminous line in the area's colour, drawn by the
  * scene (ns-scene-three updateGlow / emitRibbon) from the area's key on the strip to the muscles it drives:
  *  - LOOK (hover): while the look rests on an area, a soft link to the part it moves on the mirror body and, where it is
  *    in the picture, on your own body; those muscles take a thin rim of the area's colour (calm, no flash). Nothing is
@@ -17,7 +17,8 @@
  *    and the limb it moves are on the SAME side of the picture and a link to them no longer crosses the midline: the
  *    rule is unchanged (it is measured in the brain's own frame) and simply finds no crossing. The crossing itself is
  *    the same as ever (the brain's right half still moves your left side) and is now said in words: the area's card
- *    ("This spot in your brain's right half tells your left ...") and the Esc page (ns-text, "The glass brain").
+ *    (its lead sentence names the half of the brain and the side of the body it tells to move) and the Esc page
+ *    (ns-text, "The glass brain").
  * Calm at rest: no line is drawn unless an area is looked at, switched on, or named from a muscle. A picture of the
  * game's simulated, unitless signal; not a nerve, a recording or a measured pathway.
  *
@@ -110,12 +111,10 @@ export function crossKnotWeight(s, sc, k = LINKS.crossKnot) {
 
 /* ---- The light beam (19 November 2026) ---------------------------------------------------------------------------- */
 
-/** The owner, 19 November 2026: "Instead of making the corresponding connection a curved light beam, let's make it a
- * direct sort of conical light stream beam, almost angelic in nature, and like the light beam of the Isaac Newton glass
- * triangle prism from one to many light beam, but I guess the corresponding color. So sort of like a prism conical light
- * beam between the muscle area and the brain area, and make it direct and make it match the relevant surface area of
- * both brain and muscle. So that's the shape of the cone"; "like a sort of halo ... in any UFO movie where there's a
- * massive light beam"; "Ensure it's precise to its correlates."
+/** 19 November 2026: the link between a brain area and its muscle is no curved beam any more. It is a straight cone of
+ * light in the area's own colour, with a faint brighter rim, that fans out from one key to many muscles as light does
+ * from a glass prism. Each end of the cone matches the surface it meets, on the brain and on the muscle, and the cone
+ * points exactly at the things it links.
  *
  * So a link is no longer one thin line on a curve to the middle of a muscle group. From the part of the motor area that
  * does the movement (its KEY on the strip) one straight cone of light goes to EACH muscle the movement drives (one to
@@ -138,8 +137,8 @@ export function crossKnotWeight(s, sc, k = LINKS.crossKnot) {
  *  - pulseAmp / pulseWidth: the brighter band that runs from the brain to the muscle (the scene's pulse clock), and,
  *    with pulseBoth, a second one that runs back from the muscle to the brain at the same time;
  *  - minHalfM: the least half width of an end (a key or a muscle seen edge-on is still a line of light);
- *  - tight: the beam's half width as a share of the key's and the muscle's own (the owner: "the beam should be focused
- *    and not touch any irrelevant areas"): the light, which fades to nothing at the beam's edge, stays inside both;
+ *  - tight: the beam's half width as a share of the key's and the muscle's own (a focused beam that touches no area
+ *    it has nothing to do with): the light, which fades to nothing at the beam's edge, stays inside both;
  *  - overBrain: the share drawn where a beam crosses the brain's picture, so it never hides the strip;
  *  - hoverAlpha / ownAlpha: a looked-at (not switched-on) area's beams, and beams to your own body, are fainter;
  *  - manyPower: n beams of one movement each carry n^-manyPower of the light where they leave the key together, so
@@ -150,11 +149,11 @@ export const LIGHT_BEAM = freeze({
   on: true, segments: 16,
   across: freeze([-1, -0.94, -0.84, -0.7, -0.54, -0.38, -0.22, -0.09, 0, 0.09, 0.22, 0.38, 0.54, 0.7, 0.84, 0.94, 1]),
   maxBeams: 48, maxPerArea: 10,
-  // (the owner, on seeing it: "way too bright at the moment, and there should be some transparency involved so that
-  // you can still see which muscle is being activated and which brain part is being activated": about half the light
-  // of the first build, a thinner veil, and little of it over the key and the muscle themselves)
-  // (20 November 2026, evening, the owner, Message 198: "let's have the corresponding pulses be a lot thinner and a lot
-  // less opaque. As right now they're obstructing the view": about 40 % of the light and a third of the veil, and the
+  // (on first sight the beam was far too bright, and the muscle and the brain part it switches on have to show
+  // through it: about half the light of the first build, a thinner veil, and little of it over the key and the
+  // muscle themselves)
+  // (20 November 2026, evening: the pulses blocked the view and are to be much thinner
+  // and far more see-through: about 40 % of the light and a third of the veil, and the
   // cone narrower: tight 0.85 -> 0.4 of the key's and the muscle's width, and never more than maxHalfM across at
   // either end (a wide area's beam was half a metre and more wide at its key))
   alpha: 0.05, coreAlpha: 0.04, coreWidth: 0.12, rimAlpha: 0.015, white: 0.3, capLevel: 0.12, veil: 0.1, maxHalfM: 0.05,
@@ -165,8 +164,8 @@ export const LIGHT_BEAM = freeze({
   // front of the eye and within keyInView of the picture's half size from its middle (1 = the picture's edge). A
   // display choice: a beam must be seen to start at its area.
   keyInView: 1.15,
-  // 22 November 2026 (LOOK2; hunt of update 64 H23: "Light beams to your own hands cross the face blocks as wide,
-  // bright bands"; Message 198, "a lot thinner and a lot less opaque ... they're obstructing the view"):
+  // 22 November 2026 (LOOK2; update 64's hunt, H23: the beams to your own hands crossed the face blocks as broad,
+  // bright bands; the pulses were to be much thinner and far more see-through, so as not to block the view):
   //  - maxHalfPx 4: the half width is also held to this many CSS pixels on the screen at every point along the beam
   //    (beamHalfCapM). maxHalfM caps metres, which is thin at the key 6.7 m away (about 6.6 px a side) but not near the
   //    eye: a cone to your own left hand crossed the face blocks 1.8 to 2.4 m away at 13 to 20 px across, and 16 to 36
@@ -227,7 +226,7 @@ export function beamAlong(s, sA, sB, phase = NaN, o = LIGHT_BEAM) {
   else if (s >= b) v = o.capLevel * (1 - sstep(b, 1, s));
   else { const e = Math.min(0.08, (b - a) / 4); v = o.capLevel + (1 - o.capLevel) * sstep(a, a + e, s) * (1 - sstep(b - e, b, s)); }
   if (Number.isFinite(phase)) {
-    // (the owner: "an Iron Man pulse going both ways": one band runs from the brain to the muscle and one comes back)
+    // (an Iron Man kind of pulse, in both directions: one band runs from the brain to the muscle and one comes back)
     const u = (s - a) / Math.max(1e-6, b - a), d = u - phase, d2 = u - (1 - phase), w2 = 2 * o.pulseWidth * o.pulseWidth;
     v *= 1 - o.pulseAmp + 2 * o.pulseAmp * Math.max(Math.exp(-(d * d) / w2), o.pulseBoth === false ? 0 : Math.exp(-(d2 * d2) / w2));
   }

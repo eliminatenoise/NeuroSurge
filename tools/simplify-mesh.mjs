@@ -1,5 +1,5 @@
-// NeuroSurge: make a coarser copy of a triangle mesh (19 November 2026; the owner: "Perhaps game is way too big at
-// the moment"; "Performance and reliability should be our number one priority. even if that means extreme simplicity").
+// NeuroSurge: make a coarser copy of a triangle mesh (19 November 2026: the game had grown too large to download and
+// run well; speed and reliability come first, even at the price of a simpler picture).
 //
 // simplifyMesh() removes vertices one at a time by sliding a vertex along one of its edges onto its neighbour (a
 // half-edge collapse), always the removal that changes the surface least (the quadric error of Garland and Heckbert,

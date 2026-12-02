@@ -1,5 +1,5 @@
-/** Small fixes from the owner's earlier notes (18 November 2026: "go over the previous messages as well. Regarding the
- * small fixes and small improvements"). Each case names the audit item it covers. */
+/** Small fixes and small improvements from an audit of the earlier requirements (18 November 2026). Each case names the
+ * audit item it covers. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { partPickName } from '../scene/src/ns-scene-three.mjs';
@@ -18,14 +18,13 @@ function started(opts) {
 function frames(A, s0, n, ev) { let s = s0; const marks = []; for (let i = 0; i < n; i++) { const r = A.stepGated(s, ev ? [ev()] : [], H); s = r.state; marks.push(...r.marks); } return { s, marks }; }
 /** n frames; the furthest a joint got in the direction `sign` (+1 / -1), and the state after. */
 function furthest(A, s0, n, joint, sign) { let s = s0, far = s0.bodyPos[joint]; for (let i = 0; i < n; i++) { s = A.stepGated(s, [], H).state; far = sign > 0 ? Math.max(far, s.bodyPos[joint]) : Math.min(far, s.bodyPos[joint]); } return { s, far }; }
-// 20 November 2026 (the owner, Message 206: "I think it's better actually if there are no permanent movements ... when
-// you tap any area of the brain, you activate any area, it will contract, then return to its previous place. But in
-// returning to its previous place, you won't see corresponding activity and muscle activation. It will just return."):
-// the cases below that pinned the latch (a pressed part HELD at its end, bodyGoal = the end, the stage rule) are
-// restated: a press contracts the part to the movement's end and it returns to where it was.
+// 20 November 2026 (no movement is permanent: activating any area of the brain contracts its part, which then goes
+// back to where it was, and the way back shows no matching brain activity or muscle activation): the cases below
+// that pinned the latch (a pressed part HELD at its end, bodyGoal = the end, the stage rule) are restated: a press
+// contracts the part to the movement's end and it returns to where it was.
 
 test('S4: a look that rests on a motor area only arms it: the key lights, the muscles show a hint, nothing moves', () => {
-  // 19 November 2026: the owner went back to activation by the look (LOOK_ARMS.on false); the arming rule stays as an
+  // 19 November 2026: the design went back to activation by the look (LOOK_ARMS.on false); the arming rule stays as an
   // option of the activity and is tested as such here.
   assert.equal(LOOK_ARMS.on, false);
   const { A, s } = started({ lookArms: { ...LOOK_ARMS, on: true } });
@@ -46,7 +45,7 @@ test('S4: a look that rests on a motor area only arms it: the key lights, the mu
   const { s: pressed, far } = furthest(A, click, 30, 'knee_ext_L', -1);
   assert.ok(far <= -130, `the knee bent to its end (${far.toFixed(1)})`);
   assert.equal(pressed.activatedRegions.rh_knee, 1);
-  // ... and (Message 206) it returns to where it was and stays there
+  // ... and it returns to where it was and stays there
   assert.equal(frames(A, pressed, 180).s.bodyPos.knee_ext_L, knee0, 'back where it was');
 });
 
@@ -78,8 +77,8 @@ test('S3: from the start posture, "Straighten left knee" then "Bend left knee" b
   assert.equal(straight.far, 0, 'straightened to its end');
   const bent = furthest(A, press(A, straight.s, 'rh_knee_flex'), 30, 'knee_ext_L', -1);
   assert.ok(bent.far <= -130, `the first press bends (${bent.far.toFixed(1)})`);
-  // (Message 206: there is no stage rule any more: bent or not, "Straighten" straightens on the first press, and every
-  // press returns to the place the knee had before it, the start posture here)
+  // (there is no stage rule any more: bent or not, "Straighten" straightens on the first press, and every press
+  // returns to the place the knee had before it, the start posture here)
   const back = furthest(A, press(A, bent.s, 'rh_knee_extend'), 30, 'knee_ext_L', 1);
   assert.equal(back.far, 0, 'straightened on the first press, from wherever the bend had got to');
   assert.equal(frames(A, back.s, 180).s.bodyPos.knee_ext_L, -6, 'and back at the start posture');
@@ -103,7 +102,7 @@ test('S23: the floor does not read as ground under the bodies: no grout lines un
   // a grout line (x = 0, the light's axis) against the middle of a tile (x = 1.5), right under your body and far off
   const contrast = (z, st) => at(1.5, z, st) - at(0, z, st);
   const zUnder = ROOM.bodyAt[2] - 0.5, zFar = 41;
-  // 19 November 2026 (the owner: a far blacker background with only a faint gradient): the floor has no tile lines at all
+  // 19 November 2026 (a far blacker background with only a faint gradient): the floor has no tile lines at all
   assert.equal(ROOM.tile.dark, 0, 'no grout lines anywhere');
   assert.equal(ROOM.shade.mirror[1], 0); assert.equal(ROOM.shade.body[1], 0);
   assert.ok(ROOM.shade.brain[1] > 0, 'the brain keeps its shadow');
@@ -124,7 +123,7 @@ test('S15: face muscles are named side first in plain words, not by their file n
 });
 
 test('M3: a held number key moves the part only while it is held; a short press is still the whole movement', async () => {
-  // 20 November 2026 (Message 206): withdrawn. A number key's progressive press is an ordinary press now: the part
+  // 20 November 2026: withdrawn. A number key's progressive press is an ordinary press now: the part
   // contracts to the movement's end and returns, whatever the key does after (MOVE_HOLD); 'muscleRelease' changes
   // nothing. (The number keys choose limbs since 19 November, so no key sends these in play.)
   const { createControls } = await import('../scene/src/ns-controls.mjs');
@@ -143,8 +142,8 @@ test('M3: a held number key moves the part only while it is held; a short press 
   assert.deepEqual(q.map(e => e.type + e.n), ['move3', 'moveUp3']);
 });
 
-// 19 November 2026 (the owner: "go back to activation simply by cursor highlight"). 20 November 2026 (Message 206):
-// restated: the look's rest contracts the part, and it returns; a further press contracts it again.
+// 19 November 2026 (activation is again by the highlight under the pointer alone). 20 November 2026: restated: the
+// look's rest contracts the part, and it returns; a further press contracts it again.
 test('by default a look that rests on a motor area switches it on: it contracts hard to the end, returns to where it was, and a further press does it again', () => {
   const { A, s } = started();
   const J = JOINT_LATCH, start = s.bodyPos.knee_ext_L;
@@ -192,7 +191,7 @@ test('a movement with little travel still shows: straightening a nearly straight
   assert.equal(settled.bodyPos.knee_ext_L, start, `and returns to where it was (${settled.bodyPos.knee_ext_L.toFixed(1)})`);
 });
 
-test('under reduced motion a press neither kicks nor bounces: the joint goes to its end and back (Message 206)', () => {
+test('under reduced motion a press neither kicks nor bounces: the joint goes to its end and back', () => {
   const { A, s } = started({ jointSpring: JOINT_LATCH.reducedMotion });
   const out = [];
   let st = frames(A, s, Math.ceil(GAZE_DWELL.latchS / H) + 1, () => look('rh_knee', 'rh_knee_flex')).s;

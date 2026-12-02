@@ -1,5 +1,5 @@
-/** NeuroSurge: the mark where a contact happens (18 November 2026, package CONTACT; owner, 17 November: "And I asked for
- * collision effects. And limb pushing limb effects").
+/** NeuroSurge: the mark where a contact happens (18 November 2026, package CONTACT; the aim, 17 November: an effect
+ * where limbs collide and where one limb pushes another).
  *
  * A small pool of ripples that face the camera. Each starts at the contact's place, moved a few centimetres toward the
  * eye so the two touching surfaces do not hide it, and runs outward and fades within CONTACT_FX.s (about a third of a

@@ -1,13 +1,13 @@
 /** NeuroSurge scene: the PAINTED, WET look of the two bodies (18 November 2026).
  *
- * The owner's words (17 November): "a hyper-detailed hyper-real glossy fleshy but not gory or bloody yet still
- * somewhat viscerally disturbing telltale games art style rather than borderlands. The difference I guess can be
- * somewhat subtle." And (18 November): "Some rough patchy small-poxy muscles need work such as pelvis / hip flexors."
- * "I want flat depressed chest not booby pumped out chest."
+ * The aim (17 November): a very detailed, lifelike look, glossy and fleshy, a little unsettling to the gut yet with
+ * no gore and no blood; nearer to a Telltale game than to Borderlands, though the two may differ only slightly.
+ * And (18 November): some muscles look rough, patchy and pocked, the pelvis and the hip flexors above all, and
+ * need work; and the chest is to be flat and sunken, not pushed out and rounded.
  *
  * Until now the bodies were drawn Borderlands-style (ns-scene-three patchComicShaders, ns-colors BODY_CEL): four hard
  * tone bands, a flat highlight sticker with a hard edge, ink lines round every muscle, ink hatching in the shadow
- * bands and an ink stipple on bone. On a real, slightly bumpy anatomy mesh that gave the faults the owner names: the
+ * bands and an ink stipple on bone. On a real, slightly bumpy anatomy mesh that gave the faults named above: the
  * band edges break into ragged patches wherever the surface is uneven (the hip flexors and the inside of the pelvis
  * most of all), the hatch strokes and the bone stipple read as pock marks, and each chest muscle carried one big
  * round highlight sticker, so it read as a rounded mound.
@@ -15,7 +15,7 @@
  * What replaces it (the same single material pass, the same hooks, no new draw, no texture; pure strings here):
  *  - PAINT, not bands. The light factor L (lit luminance over albedo luminance, exactly as before) goes through ONE
  *    smooth curve from a deep shade to a light one (ramp, levels): deep shades and light lights stay (11 November:
- *    "deep deep shades to light light shades"), but there is no edge to break up. The shadow side turns WARM and
+ *    from the deepest shades to the lightest), but there is no edge to break up. The shadow side turns WARM and
  *    more saturated (shadowTint: light that has passed through tissue is red), instead of the old cool neutral dark.
  *  - FIBRES. Each muscle carries a FIBRE FRAME per vertex (fibreFrame below, in place of the old ink's hatch frame
  *    in the same attribute nsHatch): which fibre passes through the vertex (its place across the muscle, measured
@@ -116,15 +116,15 @@ export const BODY_FLESH = freeze({
     capFrom: 0.3, capTo: 0.6, crossFrom: 0.8, crossTo: 0.94,
     tendonAmp: 0.45, glowKeep: 1, fadeFrom: 0.22, fadeTo: 0.5, aaPx: 0.9, edgeMin: 0.1, viewFrom: 0.2, viewTo: 0.55
   }),
-  // 19 November 2026 (the owner: "Body is probably too glossy and it makes everything really hard to differentiate from
-  // each other"): a satin surface. The highlight is under half of what it was (gain 4, max 0.62, maxWhite 0.5, glint
+  // 19 November 2026 (the body was too glossy, and the gloss made its parts very hard to tell from one another): a
+  // satin surface. The highlight is under half of what it was (gain 4, max 0.62, maxWhite 0.5, glint
   // 0.34), so a muscle's own tone and its edge carry the picture, not the reflections lying across them.
   wet: freeze({ gain: 1.6, max: 0.26, maxWhite: 0.28, glint: 0.1, glintLo: 0.1, glintHi: 0.3, partKeep: 0.35, glowKeep: 0.3 }),
   rim: freeze({ gain: 0.42, power: 3.4, colour: freeze([0.8, 0.9, 1.0]), white: 0.15, film: 0 }),
   glowForm: freeze({ lo: 1.3, hi: 1.0, max: 0.97, tint: 0.85, glowTint: 0.5, hueDeepen: 0.8 }),
   bone: freeze({ mottle: 0.06, mottleMm: 18, warm: freeze([1.0, 0.94, 0.86]),
-    // 18 November 2026 (package DETAIL; the brief: "bone with its smooth shafts, rougher ends ..., cartilage caps on the
-    // joint surfaces in a bluish white"): from the per-vertex nsBoneEnd (ns-detail boneEndWeights; x cartilage, y end).
+    // 18 November 2026 (package DETAIL; a smooth shaft and rougher ends on each bone, a bluish-white cap of cartilage on
+    // each joint surface): from the per-vertex nsBoneEnd (ns-detail boneEndWeights; x cartilage, y end).
     // cart = the cartilage cap's tint over the bone's ivory (a cool, slightly lighter pearly white), cartMottle = the share
     // of the mottling left on it (hyaline cartilage is smooth), cartWet = its highlight's ceiling (wet and glassy: brighter
     // than the bone's maxWhite); endMottle = the mottling's strength on the ends against the shaft, endGrain / endGrainMm =
@@ -519,8 +519,8 @@ export function fleshLightGlsl(kind = 'muscle', tendon = false, o = BODY_FLESH) 
 	}`;
 }
 
-/** DEPTH PREFERENCE round rectus abdominis (18 November; the owner: "Some rough patchy small-poxy muscles need work
- * such as pelvis / hip flexors"; the checker: ragged saw-tooth borders round the lower rectus abdominis, islands of
+/** DEPTH PREFERENCE round rectus abdominis (18 November; muscles such as those of the pelvis and the hip flexors
+ * looked rough, patchy and pocked; the checker: ragged saw-tooth borders round the lower rectus abdominis, islands of
  * another muscle at its lower corners, rows of specks along its edges).
  * The cause is not shading. The sheets that wrap rectus abdominis (the external oblique's sheath, the laminae of the
  * internal oblique and transversus abdominis) are drawn OPENED over it: their triangles in front of the muscle are

@@ -27,7 +27,7 @@
 // LEFT_ARM_ACTION_U), stabilizers, catalogRoles (existing MOVEMENT-MAP catalog keys, left arm only), lateralBias, note;
 // per region with two or more actions: places ({ axis, cuts, range }: where the look picks each action, ACTION_PLACES).
 //
-// Plain-language fields (round 3, R3-text; user R17 "simple so that anyone can understand", lead decision D3). Additive:
+// Plain-language fields (round 3, R3-text; R17: plain enough for anyone to follow; design decision D3). Additive:
 // the technical label/effector/explanation/caveat/citations stay unchanged and are the "More detail" layer.
 //   region: plainLabel ("Left knee", "Belly and back", "In-between area (upper)"), plainLead (ONE sentence: what the area
 //   does, which half of the brain it is in), plainMoves (what it moves in THIS game, or "Nothing"), plainCaveat (one short
@@ -54,7 +54,7 @@ export const BODY_JOINT_IDS = Object.freeze([
   'toe_flex_L', 'toe_flex_R',
   'trunk_flex', 'neck_flex', 'neck_rot', 'jaw_open', 'brow_raise', 'eye_close', 'lip_purse', 'smile',
   'r_shoulder_flex', 'r_shoulder_abd', 'r_elbow_flex', 'r_wrist_flex', 'r_wrist_ext', 'r_grasp', 'r_open', 'r_pronation',
-  // R558 (Messages 14 / 15 / 2): more activation points, left-right symmetry and full ranges (ns-body BODY_JOINT_IDS).
+  // R558: more activation points, left-right symmetry and full ranges (ns-body BODY_JOINT_IDS).
   'ankle_inv_L', 'ankle_inv_R', 'hallux_flex_L', 'hallux_flex_R', 'trunk_side', 'trunk_rot', 'neck_side', 'jaw_side',
   'hyoid_elev', 'nose_wrinkle', 'upper_lip', 'lower_lip',
   'r_wrist_dev', 'r_thumb_flex', 'r_thumb_opp', 'r_index_flex', 'r_middle_flex', 'r_ring_flex', 'r_little_flex', 'r_finger_spread',
@@ -64,8 +64,8 @@ export const BODY_JOINT_IDS = Object.freeze([
   'leg_turn_L', 'leg_turn_R'
 ]);
 
-/** Existing left-arm action ids (ns-actions ACTION_IDS, in map order) plus forearm rotation, plus (R558, Messages 14 /
- * 15) the game-defined left-hand actions that mirror the right hand's detail (ns-actions EXTRA_ARM_ACTION_IDS). */
+/** Existing left-arm action ids (ns-actions ACTION_IDS, in map order) plus forearm rotation, plus (R558) the
+ * game-defined left-hand actions that mirror the right hand's detail (ns-actions EXTRA_ARM_ACTION_IDS). */
 export const LEFT_ARM_ACTION_IDS = Object.freeze([
   'grasp_close', 'relax_release', 'open_hand', 'spread_fingers',
   'wrist_flexion', 'wrist_extension', 'elbow_flexion', 'elbow_extension',
@@ -85,13 +85,13 @@ const sem = (positive, negative, lo, hi, side, unit = 'deg') => ({ unit, positiv
  * Every value is a signed angle in degrees from the BodyParts3D SOURCE POSE, which is the standard anatomical position
  * (standing upright, arms at the sides, palms facing forward). Positive = the direction the id names. A target of 0
  * returns the joint to the source pose. R558: an action's joint value is the ABSOLUTE end angle its contraction drives the
- * joint to (20 November 2026, Message 206: then it returns to where it was; it was held there), chosen as the largest angle the
+ * joint to (20 November 2026: the joint then returns to where it was; before, it was held there), chosen as the largest angle the
  * rig's own limit allows inside normal adult range of motion. The four facial ids are not joint rotations: their values are nominal display
  * degrees, 0 (rest) .. 20 (full display amplitude), and ns-body should normalise them by that range.
  * suggestedRange is a game-safe range inside normal adult range of motion; the rig's own limits take precedence.
  */
 export const JOINT_SEMANTICS = deepFreeze({
-  // R558 audit (Message 2: "maximum anatomically feasible range of motion but never beyond"): every suggestedRange is
+  // R558 audit (the largest range of motion the anatomy allows, and never more): every suggestedRange is
   // now the full ns-body BODY_JOINT_LIMITS range (adult active norms, AAOS 1965 / AMA Guides; the basis per joint is
   // in ns-body BODY_JOINT_LIMITS), so an action's end angle may be the joint's anatomical end.
   hip_flex_L: sem('hip flexion (thigh forward and up; about 100 at most with the knee straight, ns-body HIP_KNEE_COUPLING)', 'hip extension (thigh down and back)', -30, 120, 'left'),
@@ -134,7 +134,7 @@ export const JOINT_SEMANTICS = deepFreeze({
   r_open: sem('right finger and thumb opening beyond the source pose (degrees of digit extension)', 'none', 0, 30, 'right'),
   r_thumb_flex: sem('right thumb flexion at the MCP and IP joints (net digit degrees)', 'right thumb extension', -20, 90, 'right'),
   r_thumb_opp: sem('right thumb CMC turn across the palm (opposition)', 'right thumb out away from the palm (abduction / reposition)', -15, 40, 'right'),
-  // (25 November 2026, READMOVE: extension takes the finger to straight at all three joints, never past: ns-body
+  // (25 November 2026, section 219: extension takes the finger to straight at all three joints, never past: ns-body
   // BODY_JOINT_SHARES.finger; it was MCP hyperextension)
   r_index_flex: sem('right index finger flexion (net digit degrees: MCP 90, PIP 105, DIP 85 at 90)', 'right index finger extension (to straight)', -30, 90, 'right'),
   r_middle_flex: sem('right middle finger flexion (net digit degrees)', 'right middle finger extension', -30, 90, 'right'),
@@ -152,8 +152,8 @@ export const JOINT_SEMANTICS = deepFreeze({
 });
 
 // ---------------------------------------------------------------------------------------------
-// Round 5 (R5-text, 2026-11-09): the face and chewing muscle packet (lead decision D20; user R24, and the user's
-// 2026-11-09 choice "Download open models": only the face and chewing muscles, from an openly licensed atlas).
+// Round 5 (R5-text, 2026-11-09): the face and chewing muscle packet (design decision D20; R24, and the 2026-11-09
+// choice to download open models: only the face and chewing muscles, from an openly licensed atlas).
 //
 // BodyParts3D 4.0 has no facial-expression or chewing muscles, so until round 5 the face areas only kept a number.
 // R5-face downloads them into packets/face-muscles-r1/ (CC BY-SA 4.0, share-alike; the game code stays CC0). The face
@@ -168,7 +168,7 @@ export const JOINT_SEMANTICS = deepFreeze({
 //      face text names a muscle that neither this list nor BodyParts3D has);
 //   3. fill `source` and the ZANATOMY citation (verified: true once R5-face has confirmed the page, file and licence);
 //   4. update the technical-layer pin in tests/unit/R3-text-bodymap.test.mjs (the loaded value is in
-//      round5/R5-text-NOTES.md and in R3-text-bodymap's FACE_LOADED_SHA256).
+//      R3-text-bodymap's FACE_LOADED_SHA256).
 /** The face-muscle packet record. muscles: the concept names the packet is EXPECTED to carry (R5-face selection table
  * acquisition/face-r1/tools/selection.py, read 2026-11-09, PRELIMINARY), both sides, plus the unsided and whole-muscle
  * aliases the map's action lists use ("procerus", "orbicularis oris", "left masseter", "left lateral pterygoid",
@@ -198,7 +198,7 @@ export const FACE_MUSCLES_LOADED = FACE_PACKET.status === 'loaded';
 
 // ---------------------------------------------------------------------------------------------
 // Citations (doi_or_url is a DOI when one exists, else an official URL). verified = the bibliographic record and DOI/URL
-// were confirmed (by this agent through the publisher/PMC/official page or DOI resolution, or by the accepted
+// were confirmed (through the publisher/PMC/official page or DOI resolution, or by the accepted
 // neurosurge-functional-map-r1 / map-delta-r62 manifests). A claim is used only as far as the stated `verification`.
 
 const cite = (key, doi_or_url, verified, authors, year, title, venue, verification, usedFor) =>
@@ -328,8 +328,8 @@ const CITATIONS = [
 ];
 
 /** The face-mesh source citation, added to the map only when the face packet is loaded (R5-text). R5-integrate-core:
- * R5-face confirmed the page, file, commit, licence and attribution text (packets/face-muscles-r1/ACQUISITION-RECORD.json,
- * acquisition/face-r1/evidence; R5-face notes W5), so it is verified. */
+ * R5-face confirmed the page, file, commit, licence and attribution text (packets/face-muscles-r1/ACQUISITION-RECORD.json),
+ * so it is verified. */
 const ZANATOMY_CITATION = cite('ZANATOMY', 'https://github.com/LluisV/Z-Anatomy/tree/6c7f9016bd5899ac8edafd31b9900c151df42ed6/Resources/Models/FBX', true,
   'Z-Anatomy (Gauthier Kervyn, Lluis Vinent and contributors), built on BodyParts3D (Kousaku Okubo, DBCLS)', null, 'Z-Anatomy: the open source 3D atlas of anatomy (MuscularSystem100.fbx)',
   'open 3D anatomy atlas, CC BY-SA 4.0',
@@ -361,12 +361,12 @@ const CAVEATS = [
 // the extents that contain u" (ns-brain regionOwnerAt). Every left-arm action position (LEFT_ARM_ACTION_U) lies inside
 // the core of its own action's region.
 //
-// R558 (motor-strip accuracy audit, round 2; user: "make sure your primary motor cortex strip ... is as accurately
-// placed as possible"): the strip coordinate is the ALONG-GYRUS coordinate v of ns-brain alongGyrusCoordinate (0 at the
-// medial-wall edge, 1 at the ventral tip next to the Sylvian fissure, level lines across the gyrus), so the areas run in
-// order all the way down the side of the brain. Before, u was the fraction of the mesh's |x| span: fine on top, but the
-// gyrus is widest (|x| max) at z about 1578 mm, so its lowest 15 mm folded back (jaw, lips and lower face reappeared
-// below the swallowing area, which sat above the jaw, and the lowest face areas formed rings round the side bulge).
+// R558 (motor-strip accuracy audit, round 2: the primary motor strip placed as exactly as it can be): the strip
+// coordinate is the ALONG-GYRUS coordinate v of ns-brain alongGyrusCoordinate (0 at the medial-wall edge, 1 at the
+// ventral tip next to the Sylvian fissure, level lines across the gyrus), so the areas run in order all the way down
+// the side of the brain. Before, u was the fraction of the mesh's |x| span: fine on top, but the gyrus is widest (|x|
+// max) at z about 1578 mm, so its lowest 15 mm folded back (jaw, lips and lower face reappeared below the swallowing
+// area, which sat above the jaw, and the lowest face areas formed rings round the side bulge).
 // The centres are anchored on landmarks MEASURED in v on the atlas meshes themselves (FJ1801 / FJ1800, unmodified OBJ
 // files, right / left; the meshes and their placement are unchanged):
 // - Trunk end: the old trunk / shoulder border (|x| 17.2 / 16.1 mm) lies at v 0.131 / 0.141 on the gyrus seen from above
@@ -396,18 +396,18 @@ const CAVEATS = [
 // from the side are in Penfield order from neck down to the swallowing area at the ventral end, with no fold-back; the
 // hand areas cover the knob on the central-sulcus edge. Still a schematic on one atlas brain (see CAVEATS).
 const S = (key, centre, overlap = 0.03) => ({ key, centre, overlap });
-// R558 (Message 14, "as many activation points across the motor strip ... as possible", and Message 15, symmetry): the
-// hand zone has one area per digit in Penfield's medial-to-lateral order (hand, little, ring, middle, index, thumb;
-// Penfield & Boldrey 1937), the face zone has a nose area, and a throat (swallowing) area follows the tongue (Penfield's
-// sequence ends with swallowing); both hemispheres carry exactly the same set. Placed in the along-gyrus coordinate
-// above, keeping every measured anchor: the hand stays on the knob (0.235) and the thumb keeps its centre (0.3553, its
-// core still ending at the superior frontal sulcus junction, 0.38), with the four finger centres evenly between them,
-// 0.02406 apart (little 0.2591, ring 0.2831, middle 0.3072, index 0.3312); brow (0.5582, the inferior frontal sulcus
-// junction) and jaw (0.814, the gyrus apex) keep their centres, with eyelid, nose, lower face and lips evenly between
-// them, 0.05116 apart; the throat takes the old ventral-end centre (0.9433) and scan_inferior moves to 0.981, the largest
-// centre whose extent still covers its core symmetrically. Every other centre and overlap is the audited one. Each
-// moved or new area's overlap keeps the audited ratio of overlap to core width (a new area takes its neighbour's ratio:
-// the fingers the index's, the nose the eyelid's, the throat the old ventral area's). The narrowest sub-band on the strip
+// R558 (the most activation points the motor strip can hold, and left-right symmetry): the hand zone has one area per
+// digit in Penfield's medial-to-lateral order (hand, little, ring, middle, index, thumb; Penfield & Boldrey 1937), the
+// face zone has a nose area, and a throat (swallowing) area follows the tongue (Penfield's sequence ends with
+// swallowing); both hemispheres carry exactly the same set. Placed in the along-gyrus coordinate above, keeping every
+// measured anchor: the hand stays on the knob (0.235) and the thumb keeps its centre (0.3553, its core still ending at
+// the superior frontal sulcus junction, 0.38), with the four finger centres evenly between them, 0.02406 apart (little
+// 0.2591, ring 0.2831, middle 0.3072, index 0.3312); brow (0.5582, the inferior frontal sulcus junction) and jaw
+// (0.814, the gyrus apex) keep their centres, with eyelid, nose, lower face and lips evenly between them, 0.05116
+// apart; the throat takes the old ventral-end centre (0.9433) and scan_inferior moves to 0.981, the largest centre
+// whose extent still covers its core symmetrically. Every other centre and overlap is the audited one. Each moved or
+// new area's overlap keeps the audited ratio of overlap to core width (a new area takes its neighbour's ratio: the
+// fingers the index's, the nose the eyelid's, the throat the old ventral area's). The narrowest sub-band on the strip
 // is the hand's (core 0.03225 shared by up to five actions, 0.0065 each).
 const STRIP_RIGHT = [
   S('toes', 0.0179, 0.0163), S('ankle', 0.0379, 0.0162), S('knee', 0.0623, 0.0163), S('hip', 0.084, 0.0163),
@@ -476,7 +476,7 @@ const CONTENT = {
     label: `${c.Sc} toes`, shortLabel: `${c.Sc[0]} toes`, effector: `toes (${c.S} foot): the big toe and the four small toes`, bodySide: c.S, medialSurface: true,
     displayGroup: `${c.S}_leg`, pathway: 'corticospinal', laterality: 'contralateral',
     actions: [
-      // R558 (Message 14): the big toe is its own segment with its own long muscles, so it curls and lifts on its own
+      // R558: the big toe is its own segment with its own long muscles, so it curls and lifts on its own
       // (first MTP flexion 45, extension 70: AAOS); the four small toes curl and lift together (MTP 40 / 40: AAOS).
       { id: `${c.code}_big_toe_curl`, label: `Curl ${c.S} big toe`, joints: { [`hallux_flex_${c.J}`]: 45 },
         agonists: sided(c.S, 'flexor hallucis longus', 'flexor hallucis brevis', 'abductor hallucis'),
@@ -504,7 +504,7 @@ const CONTENT = {
       { id: `${c.code}_ankle_plantarflex`, label: `Point ${c.S} foot down (plantarflex)`, joints: { [`ankle_dorsi_${c.J}`]: -50 },
         agonists: sided(c.S, 'gastrocnemius', 'soleus', 'plantaris', 'fibularis longus', 'fibularis brevis', 'tibialis posterior'),
         antagonists: sided(c.S, 'tibialis anterior', 'fibularis tertius') },
-      // R558 (Message 14): foot inversion 35 / eversion 15 (AAOS).
+      // R558: foot inversion 35 / eversion 15 (AAOS).
       { id: `${c.code}_ankle_invert`, label: `Turn ${c.S} sole inward (invert)`, joints: { [`ankle_inv_${c.J}`]: 35 },
         agonists: sided(c.S, 'tibialis posterior', 'tibialis anterior'),
         antagonists: sided(c.S, 'fibularis longus', 'fibularis brevis'),
@@ -539,13 +539,12 @@ const CONTENT = {
     displayGroup: `${c.S}_leg`, pathway: 'corticospinal', laterality: 'contralateral',
     actions: [
       // R558 (latch; start posture: long sitting, legs straight forward, hips flexed 90). Lifting ends at 120 (AAOS,
-      // knee bent) and is held at 110 where the rigid thigh and belly meshes meet (BODY_POSTURE_LIMITS); a straight knee
-      // would stop the hip at 100 (ns-body HIP_KNEE_COUPLING, the hamstrings), so the knee is drawn giving way as the
-      // thigh rises (ns-body passiveKneeAngles). Extension swings the thigh down past the line of the trunk to 20
-      // degrees behind it (user Messages 47 and 48: hip extension must be achievable; the earlier action "lowered the
-      // thigh to the ground", 90, which is where the leg already rests, so it never moved). The invisible ground is
-      // where the bodies sit; it does not stop a limb. Abduction ends at 45 (AAOS); adduction stops at 0, the legs side
-      // by side.
+      // knee bent) and is held at 110 where the rigid thigh and belly meshes meet (BODY_POSTURE_LIMITS); a straight
+      // knee would stop the hip at 100 (ns-body HIP_KNEE_COUPLING, the hamstrings), so the knee is drawn giving way as
+      // the thigh rises (ns-body passiveKneeAngles). Extension swings the thigh down past the line of the trunk to 20
+      // degrees behind it (hip extension must be achievable; the earlier action brought the thigh down to the ground,
+      // 90, which is where the leg already rests, so it never moved). The invisible ground is where the bodies sit; it
+      // does not stop a limb. Abduction ends at 45 (AAOS); adduction stops at 0, the legs side by side.
       { id: `${c.code}_hip_flex`, label: `Lift ${c.S} thigh (hip flexion)`, joints: { [`hip_flex_${c.J}`]: 120 },
         agonists: sided(c.S, 'iliacus', 'psoas major', 'rectus femoris', 'sartorius', 'tensor fasciae latae', 'pectineus'),
         antagonists: sided(c.S, 'gluteus maximus', 'biceps femoris', 'semitendinosus', 'semimembranosus'),
@@ -566,7 +565,7 @@ const CONTENT = {
         agonists: sided(c.S, 'adductor magnus', 'adductor longus', 'adductor brevis', 'gracilis', 'pectineus'),
         antagonists: sided(c.S, 'gluteus medius', 'gluteus minimus'),
         note: 'Stops with the legs side by side (the source pose, knees nearly touching): the full 30 degrees of adduction would take the leg into the other leg.' },
-      // 20 November 2026 (BODYMAP; the owner, Message 204: "as many activation spots and encoded movements as possible"):
+      // 20 November 2026 (BODYMAP: the most activation spots and coded movements the map can hold):
       // the thigh's turn about its own length (hip_rot, until now turned only by a drag on the leg and the Space double
       // tap) gets its own two spots: outward to 45 and inward to 40 (AAOS, measured with the hip bent as in long
       // sitting: ns-body BODY_JOINT_LIMITS). The deep outward turners (piriformis, the obturators, the gemelli,
@@ -594,7 +593,7 @@ const CONTENT = {
     label: 'Trunk', shortLabel: 'Trunk', effector: 'trunk (abdominal and back muscles, both sides)', bodySide: 'midline', medialSurface: false,
     displayGroup: 'trunk', pathway: 'corticospinal', laterality: 'bilateral',
     actions: [
-      // R558 (Message 2): thoracolumbar flexion 80, extension 25, side bend 35, rotation 45 (AAOS).
+      // R558: thoracolumbar flexion 80, extension 25, side bend 35, rotation 45 (AAOS).
       // R558 (builder AN): the prime movers of trunk extension, the erector spinae columns (iliocostalis, longissimus,
       // spinalis; BodyParts3D 4.0 members) and quadratus lumborum (Z-Anatomy), are drawn now (packets/missing-muscles-r1),
       // so "Lean trunk back" names them again and the issue-hunt-2 stopgap (latissimus dorsi and gluteus maximus standing
@@ -623,11 +622,10 @@ const CONTENT = {
   shoulder: c => (c.H === 'right' ? {
     label: 'Left shoulder', shortLabel: 'L shoulder', effector: 'shoulder (left arm)', bodySide: 'left', medialSurface: false, isLeftArm: true,
     displayGroup: 'left_arm', pathway: 'corticospinal', laterality: 'contralateral_predominant',
-    // 20 November 2026 (BODYMAP; the owner, Message 204: "make sure there's clear movement for each brain activation
-    // area"): this area used to move nothing (the look and W/A/S/D carry the left arm). Its four movements now swing the
-    // whole left arm at the shoulder, on top of where the look and the keys hold the hand (ns-actions
-    // SHOULDER_ACTION_DEG), with the same muscles the reach keys light (ns-actions REACH_MUSCLES), as the right shoulder's
-    // four do on the right arm.
+    // 20 November 2026 (BODYMAP: every brain activation area must show a clear movement): this area used to move
+    // nothing (the look and W/A/S/D carry the left arm). Its four movements now swing the whole left arm at the
+    // shoulder, on top of where the look and the keys hold the hand (ns-actions SHOULDER_ACTION_DEG), with the same
+    // muscles the reach keys light (ns-actions REACH_MUSCLES), as the right shoulder's four do on the right arm.
     actions: [
       leftArm('shoulder_flexion', 'Raise left arm forward', [], [], [],
         ['clavicular part of left deltoid', 'left coracobrachialis', 'clavicular part of left pectoralis major'], ['spinal part of left deltoid', 'left teres major', 'left latissimus dorsi']),
@@ -644,7 +642,7 @@ const CONTENT = {
     label: 'Right shoulder', shortLabel: 'R shoulder', effector: 'shoulder (right arm)', bodySide: 'right', medialSurface: false,
     displayGroup: 'right_arm', pathway: 'corticospinal', laterality: 'contralateral_predominant',
     actions: [
-      // R558 (latch; start posture: the right arm straight forward, flexion 90). R558 (Message 2): flexion raises it on to
+      // R558 (latch; start posture: the right arm straight forward, flexion 90). R558: flexion raises it on to
       // 180 (AAOS, arm straight up beside the head); extension swings it down and back to -60 (AAOS). With the arm
       // forward, abduction swings it out to the side in the horizontal plane (ns-body turns abd before flex): 135 = 45
       // degrees behind the side line, the AAOS end of horizontal extension; adduction swings it back to straight
@@ -669,12 +667,12 @@ const CONTENT = {
         agonists: ['right pectoralis major', 'right latissimus dorsi', 'right teres major', 'right subscapularis'],
         antagonists: ['acromial part of right deltoid', 'right supraspinatus'],
         stabilizers: ['right serratus anterior', 'right pectoralis minor'] },
-      // 20 November 2026 (BODYMAP; the owner, Message 204: "as many activation spots and encoded movements as possible"):
+      // 20 November 2026 (BODYMAP: the most activation spots and coded movements the map can hold):
       // the upper arm's turn about its own length (r_shoulder_rot, until now turned only by a drag on the upper arm and
       // the Space double tap; the start posture holds it 35 outward) gets its own two spots: outward to 90 (AAOS external
       // rotation: ns-body BODY_JOINT_LIMITS) and inward to 40 (of the 70 the joint has: with the arm stretched along the
-      // body, tools/rom-sweep.mjs found the forearm 32 mm inside the thigh at 70, none at 40; and the owner, Message 160:
-      // "You probably overdid it with the internal or medial rotation with the arms").
+      // body, tools/rom-sweep.mjs found the forearm 32 mm inside the thigh at 70, none at 40; and the arms' inward turn
+      // had been too large).
       { id: 'lh_r_shoulder_out', label: 'Turn right arm outward (external rotation)', joints: { r_shoulder_rot: 90 },
         agonists: ['right infraspinatus', 'right teres minor', 'spinal part of right deltoid'],
         antagonists: ['right subscapularis', 'right pectoralis major', 'right teres major'] },
@@ -739,7 +737,7 @@ const CONTENT = {
     actions: [
       leftArm('wrist_flexion', 'Flex left wrist', ['FCR', 'FCU'], ['ECRL', 'ECRB', 'ECU'], ['FDS', 'FDP']),
       leftArm('wrist_extension', 'Extend left wrist', ['ECRL', 'ECRB', 'ECU'], ['FCR', 'FCU'], ['ED']),
-      // R558 (Messages 14 / 15): the right wrist bends sideways (radial 20 / ulnar 30, AAOS), so the left wrist area has
+      // R558: the right wrist bends sideways (radial 20 / ulnar 30, AAOS), so the left wrist area has
       // the same two spots. (21 November 2026, H8: the game arm's wrist bends sideways too now, ns-rig wrist_dev.)
       leftArm('wrist_radial_deviation', 'Bend left wrist toward the thumb (radial deviation)', ['FCR', 'ECRL', 'ECRB'], ['FCU', 'ECU'], [],
         null, null, LEFT_WRIST_SIDE_NOTE),
@@ -758,7 +756,7 @@ const CONTENT = {
       { id: 'lh_r_wrist_ext', label: 'Extend right wrist', joints: { r_wrist_ext: 70, r_wrist_flex: 0 },
         agonists: ['right extensor carpi radialis longus', 'right extensor carpi radialis brevis', 'right extensor carpi ulnaris'],
         antagonists: ['right flexor carpi radialis', 'right flexor carpi ulnaris'] },
-      // R558 (Message 14): radial deviation 20, ulnar deviation 30 (AAOS), about the palm's normal through the capitate.
+      // R558: radial deviation 20, ulnar deviation 30 (AAOS), about the palm's normal through the capitate.
       { id: 'lh_r_wrist_radial', label: 'Bend right wrist toward the thumb (radial deviation)', joints: { r_wrist_dev: 20 },
         agonists: ['right flexor carpi radialis', 'right extensor carpi radialis longus', 'right extensor carpi radialis brevis'],
         antagonists: ['right flexor carpi ulnaris', 'right extensor carpi ulnaris'] },
@@ -779,12 +777,12 @@ const CONTENT = {
           '0.008 (unitless). The factor is a display convention, not a measured grip law, EMG or force. Real power grip can ' +
           'co-activate the extensors: Motawar 2012 recorded extensor digitorum activity during maximal isometric power grip (right ' +
           'hand, right-handed adults; map-delta D07). This virtual left-hand display is an illustrative extrapolation.'),
-      // 18 November 2026 (SMALL, audit S18; the owner, Note 15: "Ensure anatomical symmetry across systems except where
-      // inappropriate"): "Relax / release left grasp" is no longer one of the hand area's movements, so both hands list
+      // 18 November 2026 (SMALL, audit S18: the body is anatomically symmetric wherever symmetry fits):
+      // "Relax / release left grasp" is no longer one of the hand area's movements, so both hands list
       // the same four (close, open, spread, together). Release lowers flexor and extensor drive; it is not active
       // extension and not cortical silence (Motawar 2012), and "Open" already brings a closed hand back first (the
       // latch rule). The game arm's relax_release itself stays (the grip's own release uses it).
-      // 25 November 2026 (READMOVE, fault 1): the open hand ends straight, the fingers spread and the thumb out
+      // 25 November 2026 (section 219, point 1): the open hand ends straight, the fingers spread and the thumb out
       // (ns-actions ACTION_TARGETS.open_hand), so the spreading muscles are agonists and the palmar interossei are reduced
       // (ns-actions ROLE_JOINS lights them so). The card names exactly the muscles that light: the game arm's muscle
       // catalog has no long thumb abductor, so the thumb's swing out is the short thumb extensor's (EPB) here (a check of
@@ -792,7 +790,7 @@ const CONTENT = {
       leftArm('open_hand', 'Open left hand', ['ED', 'EI', 'EDM', 'EPB', 'EPL', 'DI', 'ADM'], ['FDS', 'FDP', 'FPB', 'FPL', 'PI'], ['LUM'],
         null, null, 'Letting go of Space does not open the hand: it goes back to rest (natural release can be passive).'),
       leftArm('spread_fingers', 'Spread left fingers', ['DI', 'ADM'], ['PI'], ['ED', 'LUM']),
-      // R558 (Messages 14 / 15 / 6): the anatomical opposite of spreading (palmar interossei), as on the right hand.
+      // R558: the anatomical opposite of spreading (palmar interossei), as on the right hand.
       leftArm('fingers_together', 'Bring left fingers together', ['PI'], ['DI', 'ADM'], [])
     ],
     explanation: 'Hand area (the hand knob) for the LEFT hand in the right hemisphere: whole-hand grasp, opening, spreading and bringing the fingers together. Crossed corticospinal fibres, including direct cortico-motoneuronal connections that support fine finger control (Lemon 2008), reach the hand motor neurons. In the game, looking here, or holding Space for the fist, drives the existing left-hand actions, and the finger flexors or extensors take the same colour ramp as the brain. Huber 2020 measured left-hand grasp and retraction in the right motor cortex as overlapping, repeated action patches that differ between people, and natural grip release can be passive (Motawar 2012), so letting go of Space only lets the hand go back to rest.',
@@ -844,7 +842,7 @@ const CONTENT = {
     actions: [
       leftArm('thumb_mcp_flexion', 'Flex left thumb (MCP)', ['FPB'], ['EPB'], ['FPL']),
       leftArm('thumb_mcp_extension', 'Extend left thumb (MCP)', ['EPB'], ['FPB'], ['EPL']),
-      // R558 (Messages 14 / 15): the thumb's own base joint (CMC) turns it across the palm (opposition, 40 deg, the game
+      // R558: the thumb's own base joint (CMC) turns it across the palm (opposition, 40 deg, the game
       // arm's limit) or back out; the right thumb has the same two spots.
       leftArm('thumb_opposition', 'Turn left thumb across the palm (opposition)', ['OP', 'FPB'], ['EPL'], [],
         [CATALOG_NAMES.OP, 'left abductor pollicis brevis', CATALOG_NAMES.FPB], ['left abductor pollicis longus', CATALOG_NAMES.EPL]),
@@ -858,9 +856,9 @@ const CONTENT = {
     label: 'Right hand', shortLabel: 'R hand', effector: 'whole hand (right): close, open, spread, together', bodySide: 'right', medialSurface: false,
     displayGroup: 'right_arm', pathway: 'corticospinal', laterality: 'contralateral_predominant',
     actions: [
-      // R558 (Messages 14 / 15): the right hand moves each digit on its own (ns-body r_<digit>_flex); the whole-hand
+      // R558: the right hand moves each digit on its own (ns-body r_<digit>_flex); the whole-hand
       // actions set all five. Closing: fingers MCP 90 / PIP 104 / DIP 85, thumb CMC 30 / MCP 50 / IP 80 (BODY_JOINT_SHARES;
-      // AAOS ranges). 25 November 2026 (READMOVE, fault 1): opening ends with the fingers straight at all three joints
+      // AAOS ranges). 25 November 2026 (section 219, point 1): opening ends with the fingers straight at all three joints
       // (never past), spread 20 and the thumb straight and out 15, as the left hand's open does: an opening hand fans.
       // So the spreading muscles (dorsal interossei, abductor digiti minimi) and the long thumb abductor join its agonists
       // and the palmar interossei its antagonists.
@@ -935,7 +933,7 @@ const CONTENT = {
     label: 'Right thumb', shortLabel: 'R thumb', effector: 'thumb (right hand)', bodySide: 'right', medialSurface: false,
     displayGroup: 'right_arm', pathway: 'corticospinal', laterality: 'contralateral_predominant',
     actions: [
-      // R558 (Messages 14 / 15): the right thumb now has its own joints, like the left game thumb: MCP and IP bend (MCP
+      // R558: the right thumb now has its own joints, like the left game thumb: MCP and IP bend (MCP
       // 50, IP 80) and straighten (IP 20 into hyperextension), and the base joint (CMC) turns it across the palm
       // (opposition, 40, the same end as the left game thumb) or out from the palm (15).
       { id: 'lh_r_thumb_flex', label: 'Flex right thumb', joints: { r_thumb_flex: 90 },
@@ -958,7 +956,7 @@ const CONTENT = {
     label: 'Neck', shortLabel: 'Neck', effector: 'neck (head flexion, turning and side tilt)', bodySide: 'midline', medialSurface: false,
     displayGroup: 'neck', pathway: 'corticospinal+corticobulbar', laterality: 'bilateral_debated',
     actions: [
-      // R558 (Message 2): neck flexion 50, extension 60, rotation 80 (AMA), side bend 45 (AAOS / AMA).
+      // R558: neck flexion 50, extension 60, rotation 80 (AMA), side bend 45 (AAOS / AMA).
       { id: `${c.code}_neck_flex`, label: 'Bend head forward', joints: { neck_flex: 50 },
         agonists: [...both('sternocleidomastoid'), ...both('longus colli')],
         antagonists: [...both('splenius capitis'), ...both('semispinalis capitis'), ...both('semispinalis cervicis'), ...both('trapezius'), ...both('longissimus capitis'), ...both('longissimus cervicis'), ...both('iliocostalis cervicis')] },
@@ -992,7 +990,7 @@ const CONTENT = {
     label: 'Brow', shortLabel: 'Brow', effector: 'eyebrows (upper face, both sides): raise and frown', bodySide: 'midline', medialSurface: false,
     displayGroup: 'face', pathway: 'corticobulbar', laterality: 'bilateral',
     actions: [
-      // R558 (Messages 14 / 6): the frown is the brow raise's opposite (agonist and antagonist swap); temporoparietalis,
+      // R558: the frown is the brow raise's opposite (agonist and antagonist swap); temporoparietalis,
       // part of the scalp muscle with the frontalis, helps the raise.
       { id: `${c.code}_brow_raise`, label: 'Raise both eyebrows', joints: { brow_raise: 15 },
         agonists: ['frontal belly of left occipitofrontalis', 'frontal belly of right occipitofrontalis', ...both('temporoparietalis')],
@@ -1013,7 +1011,7 @@ const CONTENT = {
       { id: `${c.code}_eye_close`, label: 'Close both eyes', joints: { eye_close: 20 },
         agonists: both('orbicularis oculi'), antagonists: both('levator palpebrae superioris'),
         note: 'Levator palpebrae superioris is supplied by the oculomotor nerve, a separate pathway.' },
-      // R558 (Messages 14 / 6): opening the eyes wide is the closure's opposite.
+      // R558: opening the eyes wide is the closure's opposite.
       { id: `${c.code}_eye_open`, label: 'Open both eyes wide', joints: { eye_close: -15 },
         agonists: both('levator palpebrae superioris'), antagonists: both('orbicularis oculi'),
         note: 'Levator palpebrae superioris lights (it lies inside the eye socket, behind the eyelid muscles); it is supplied by the oculomotor nerve, a separate pathway, and the eyelids themselves are not modelled.' }
@@ -1027,7 +1025,7 @@ const CONTENT = {
     label: 'Nose', shortLabel: 'Nose', effector: 'nose: wrinkling and nostril flaring (both sides)', bodySide: 'midline', medialSurface: false,
     displayGroup: 'face', pathway: 'corticobulbar', laterality: 'bilateral',
     actions: [
-      // R558 (Message 14, "nose"): two opposite nose movements (Message 6), coloured from the face-muscle packet.
+      // R558 (the nose): two opposite nose movements, coloured from the face-muscle packet.
       { id: `${c.code}_nose_wrinkle`, label: 'Wrinkle the nose', joints: { nose_wrinkle: 15 },
         agonists: [...both('levator labii superioris alaeque nasi'), 'transverse part of left nasalis', 'transverse part of right nasalis'],
         antagonists: both('depressor septi nasi') },
@@ -1050,7 +1048,7 @@ const CONTENT = {
         note: c.face
           ? `${FACE_PACKET_NAME_CAP} adds these muscles: the smile is a simulated display level shown as colour on the ${c.S} cheek muscles, and the ${c.S} mouth corner moves up, out and back (the other a little; a game rule, exaggerated so it shows; the ${c.S} side receives most of this hemisphere's drive).`
           : `BodyParts3D 4.0 has no mesh for these muscles: the smile is a simulated display level only, and nothing moves or is coloured (the ${c.S} side would receive most of this hemisphere's drive).` },
-      // R558 (Messages 14 / 6): the smile's opposite: depressor anguli oris (with platysma) pulls the corner down.
+      // R558: the smile's opposite: depressor anguli oris (with platysma) pulls the corner down.
       { id: `${c.code}_mouth_down`, label: 'Pull mouth corner down', joints: { smile: -15 },
         agonists: sided(c.S, 'depressor anguli oris', 'platysma'),
         antagonists: sided(c.S, 'zygomaticus major', 'levator anguli oris'), lateralBias: c.S }
@@ -1064,7 +1062,7 @@ const CONTENT = {
     label: 'Lips', shortLabel: 'Lips', effector: 'lips: purse, stretch, upper lip lift, lower lip pout and pull-down', bodySide: 'midline', medialSurface: false,
     displayGroup: 'face', pathway: 'corticobulbar', laterality: 'contralateral_predominant',
     actions: [
-      // R558 (Messages 14 / 6): five lip movements in opposing pairs. Pursing also brings a lifted upper lip down
+      // R558: five lip movements in opposing pairs. Pursing also brings a lifted upper lip down
       // (orbicularis oris closes the lips), so it is the upper-lip lift's opposite.
       { id: `${c.code}_lip_purse`, label: 'Purse the lips', joints: { lip_purse: 15, upper_lip: 0 },
         agonists: ['orbicularis oris'], antagonists: [...both('zygomaticus major'), ...both('risorius')], lateralBias: c.S },
@@ -1096,7 +1094,7 @@ const CONTENT = {
         note: c.face
           ? `Masseter, temporalis and the medial pterygoid come from ${FACE_PACKET_NAME} and are coloured with the simulated display level; at rest the teeth are a little apart, so clenching closes the jaw that last little way and it returns; bite force is not modelled.`
           : 'Masseter, temporalis and the medial pterygoid have no BodyParts3D 4.0 mesh, so clenching shows no colour; at rest the teeth are a little apart, so clenching closes the jaw that last little way and it returns; bite force is not modelled.' },
-      // R558 (Message 14): side shift 10 mm (a usual adult lateral excursion). The pterygoids of one side push the chin
+      // R558: side shift 10 mm (a usual adult lateral excursion). The pterygoids of one side push the chin
       // to the OTHER side; the crossed hemisphere drives the opposite pterygoids more, so each hemisphere shifts the chin
       // toward its own side (a game choice from that crossed bias).
       c.H === 'right'
@@ -1124,9 +1122,9 @@ const CONTENT = {
     label: 'Throat (swallowing)', shortLabel: 'Swallow', effector: 'swallowing: the hyoid bone lifts (both sides)', bodySide: 'midline', medialSurface: false,
     displayGroup: 'face', pathway: 'corticobulbar', laterality: 'bilateral',
     actions: [
-      // R558 (Message 14, "swallowing / larynx"): the swallow lifts the hyoid (ns-body HYOID_LIFT, up to 15 mm); its
-      // opposite lowers it again. 25 November 2026: the opposite pulls the hyoid 3.75 mm below rest (-5), as the strap
-      // muscles below it can; at 0 it ended where the hyoid rests and could only strike that stop.
+      // R558 (swallowing and the larynx): the swallow lifts the hyoid (ns-body HYOID_LIFT, up to 15 mm); its
+      // opposite lowers it again. 25 November 2026: the opposite pulls the hyoid 3.75 mm below rest (-5), as
+      // the strap muscles below it can; at 0 it ended where the hyoid rests and could only strike that stop.
       { id: `${c.code}_swallow`, label: 'Swallow (lift the hyoid)', joints: { hyoid_elev: 20 },
         agonists: [...both('digastric'), 'anterior belly of left digastric', 'anterior belly of right digastric', 'posterior belly of left digastric',
           'posterior belly of right digastric', ...both('geniohyoid'), ...both('mylohyoid'), ...both('stylohyoid'), ...both('thyrohyoid')],
@@ -1184,7 +1182,7 @@ export const CATALOG_NAMES = Object.freeze({
  * without its qualifier. Keyed by CONTENT key; c = ctxFor(hemisphere). */
 const NO_FACE_MUSCLES = 'No facial-expression muscles exist in the dataset: nothing here moves or changes colour.';
 // R5-text: with the face-muscle packet loaded.
-// 20 November 2026 (FACE; the owner, Message 204): the face muscles move the face now (ns-face-move).
+// 20 November 2026 (FACE): the face muscles move the face now (ns-face-move).
 const FACE_COLOUR_ONLY = 'The face moves by a game rule, exaggerated so you can see it: a picture of the movement, not a measured one.';
 const SCAN_CAVEAT = 'Moves nothing in the game: any real role (planning, posture) is not simulated.';
 const REGION_CAVEATS = {
@@ -1226,7 +1224,7 @@ const REGION_CAVEATS = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Plain-language fields (round 3, R3-text: user R17, lead decision D3)
+// Plain-language fields (round 3, R3-text: R17, design decision D3)
 //
 // Written for a curious 12-year-old: short sentences, everyday words, technical names only in brackets. Each plain field
 // restates what the region's technical explanation, actions and notes already say; none adds a claim. c = ctxFor(h):
@@ -1463,7 +1461,7 @@ const PLAIN_REGION = {
 /** Everyday names of the muscle groups an action's lists name (the Latin names stay in agonists/antagonists). */
 const FINGER_BENDERS = 'finger and thumb muscles that close the hand';
 const FINGER_STRAIGHTENERS = 'finger and thumb muscles that straighten';
-// 25 November 2026 (READMOVE): the open hand also spreads the fingers and swings the thumb out
+// 25 November 2026 (section 219): the open hand also spreads the fingers and swings the thumb out
 const HAND_OPENERS = 'finger and thumb muscles that straighten, and small hand muscles that spread the fingers';
 const HAND_CLOSERS = 'finger and thumb muscles that close the hand, and small palm muscles that pull the fingers together';
 const PALM_DOWN_MUSCLES = 'forearm muscles that turn the palm down';
@@ -2010,17 +2008,17 @@ const NECK_CHOICE_PLAIN = 'This is a game choice: each half of the brain turns t
 /** Action plain notes (restating `note`), keyed like PLAIN_ACTION. */
 // R4-fix (review SL4-1): the body sits (round 4): knees bent about 45 deg, the right elbow bent about 85 deg on the
 // armrest, the right palm mostly down. These notes said the round-3 standing pose "starts out straight".
-// R558 (notes of 11 November 2026, "start with the limbs fully straight out", then "out straight forward" and "like a
-// stick"): the body sits on an invisible ground with every limb straight forward (ns-body BODY_POSTURES.open), so the
-// knees and the right elbow start straight and the right palm faces down.
+// R558 (11 November 2026: the limbs start fully straight and point forward): the body sits on an invisible ground with
+// every limb straight forward (ns-body BODY_POSTURES.open), so the knees and the right elbow start straight and the
+// right palm faces down.
 // 18 November 2026 (SMALL, audit S19): the body now lies back as on a sofa (BODY_POSTURES.open); the words that still
 // said "long sitting", "you sit with your legs straight out" or "the arm starts straight out in front" are reworded,
 // and the palm notes no longer say which way the palm starts (the limb switch and the start turn numbers decide it).
 const PLAIN_NOTE = {
-  // R558 (Messages 47 and 48): no ground under the legs; the knee bends all the way with the thigh level.
+  // R558: no ground under the legs; the knee bends all the way with the thigh level.
   knee_flex: () => 'Your thigh stays where it is and your lower leg swings down and back under it, all the way. ' +
     'The game has no ground under your legs.',
-  // 26 November 2026 (READMOVE): "Straighten knee" and "Straighten right elbow" now move the limb from the start (ns-body
+  // 26 November 2026 (section 219): "Straighten knee" and "Straighten right elbow" now move the limb from the start (ns-body
   // softBendRelease); these notes said they did not.
   knee_extend: () => 'Your knee starts a little bent, so this straightens it with the front thigh muscles (quadriceps), ' +
     'then it returns. The game still draws it slightly bent at the end. After you bend the knee, it straightens the knee again. ' +
@@ -2105,7 +2103,7 @@ const PLAIN_NOTE = {
  * two (about 124 each: that whole area is a 249 px2 sliver at the start view). The area outlines are unchanged. A display
  * control rule on one atlas brain and one view, not a cortical location: recompute it when the atlas mesh, the strip
  * coordinate or the start view changes (tests/browser-places.mjs measures it in the game).
- * 27 November 2026 (READMOVE): the game now fits the places to the view it shows each time that view settles, the area
+ * 27 November 2026 (section 219): the game now fits the places to the view it shows each time that view settles, the area
  * labels drawn over the strip left out (ns-brain VIEW_PLACES, fitViewPlaces); fitted to the start view without labels
  * they are this table to within 3 % of each area's drawn range (tests/view-places.test.mjs). This table stands until the
  * first fit, and for an area that shows less than a cell per movement.

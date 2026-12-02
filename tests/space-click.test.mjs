@@ -96,7 +96,7 @@ test('a click while something is carried never reaches through it', () => {
   // measured with the pointer captured at 1600x900: the mirror body carried, the look on the neck's area behind it
   const mirrorOverArea = { front: e('brain', 'area', 3.1), behind: e('mirror', 'muscle', 1.9), arrow: null };
   assert.equal(clickBehindCarried(mirrorOverArea, 'mirror'), true, 'the area behind the carried mirror body is not pressed');
-  assert.equal(clickBehindCarried(mirrorOverArea, null), false, 'nothing carried: the area is pressed (the lead decision: the look reaches through the bodies)');
+  assert.equal(clickBehindCarried(mirrorOverArea, null), false, 'nothing carried: the area is pressed (a design decision: the look reaches through the bodies)');
   assert.equal(clickBehindCarried(mirrorOverArea, 'brain'), false, 'the brain carried: its own area, with the mirror body in front of it, is pressed');
   // measured at 1600x900 (a review): the brain carried and pulled in with S, its clear glass in front of the mirror
   // body's trunk seen through it at (800, 200). The glass is see-through: the mirror body's muscle is tapped, as in

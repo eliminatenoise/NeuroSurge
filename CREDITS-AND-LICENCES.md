@@ -1,6 +1,6 @@
 # NeuroSurge experimental preview C410: credits and licences
 
-This preview keeps all 490 OBJ files byte-identical to the selected local C410 source. Project-owned manifests have had local filesystem provenance prefixes replaced with public placeholders. The three corresponding runtime manifest hashes are updated so byte verification remains active. Recorded provenance hashes inside those manifests continue to identify the original local source files. Public distribution hashes are in `SHA256SUMS` and `release-manifest.json`.
+This preview keeps all 490 OBJ files byte-identical to the selected local C410 source. Project-owned manifests give their recorded provenance paths relative to the folders the files were acquired in, not as absolute local paths. The three corresponding runtime manifest hashes are updated so byte verification remains active. Recorded provenance hashes inside those manifests continue to identify the original local source files. Public distribution hashes are in `SHA256SUMS` and `release-manifest.json`.
 
 The C410 game uses geometry-based poses and muscle deformation, separate superficial muscle displays, mirror-body rendering and simulated activity colours. These display changes do not establish validated joint mechanics, muscle force or registered functional cortex. Facial files retain the source conversion/transform and share-alike notices. All notices below are retained from the prior public distribution; its round-5 release wording is historical. C410 is the selected experimental preview.
 
@@ -123,12 +123,12 @@ the top of the NeuroSurge repository on GitHub.
 - The shipped packet file `packets/bodyparts3d-fullbody-r1/ATTRIBUTION-AND-LICENCES.txt` still describes the run-time
   changes as "whole-mesh rigid transforms". That wording is out of date; the statement above replaces it. The packet
   file is covered by the packet's `SHA256SUMS.txt` and was left byte-identical in this build.
-- For publication, the absolute local file paths recorded in the project's own provenance fields
+- For publication, the file paths recorded in the project's own provenance fields
   (`inputs/MESH-MANIFEST.json`, `inputs/FULLBODY-MESH-MANIFEST.json`, `inputs/MOVEMENT-MAP.json` and
-  `packets/bodyparts3d-fullbody-r1/ACQUISITION-RECORD.json`) were replaced by the placeholders `<claude-dev-root>/`
-  and `<neurosurge-project-root>/`. Nothing else in those files changed. The sha256 values recorded inside these
-  provenance fields (for example `complements.sha256` and the acquisition record's `outputs.manifest.sha256`) describe
-  the original files before this path replacement; the shipped files' own hashes are in `SHA256SUMS`.
+  `packets/bodyparts3d-fullbody-r1/ACQUISITION-RECORD.json`) are given relative to the folders the files were
+  acquired in, not as absolute local paths. The sha256 values recorded inside these provenance fields (for example
+  `complements.sha256` and that acquisition record's `outputs.manifest.sha256`) describe the original files, before
+  the paths were shortened and the provenance wording was edited; the shipped files' own hashes are in `SHA256SUMS`.
 
 **Disclaimer:** BodyParts3D is offered by its licensor as-is. As stated in CC BY 4.0, section 5, the licensor gives
 no warranties of any kind concerning the material and is not liable for its use.
@@ -147,12 +147,12 @@ The geometry is a single reference body: it is not the player, any measured pers
 
 ### 1.1 Packet `packets/pov-demo-assets/` (141 meshes)
 
-Acquired by the Root integration owner from the official archive. Contents: 50 left upper-limb muscles, 32 left
+Acquired from the official archive. Contents: 50 left upper-limb muscles, 32 left
 upper-limb bones and 59 brain meshes (including the left and right precentral gyri, FJ1800 and FJ1801, used as motor
 landmarks).
 
 - Combined manifest shipped with the game: `inputs/MESH-MANIFEST.json` (142 entries covering this packet and the next).
-- Immutable source manifest (Root's frozen packet, not shipped): `pov-demo-assets/MESH-MANIFEST.json`, sha256
+- Immutable source manifest (not shipped): `pov-demo-assets/MESH-MANIFEST.json`, sha256
   `719c40f6783af9056d0d0ff55bf1d8e365a3868f7899f423a0d6f9d74c4e5510`.
 - Source attribution file (not shipped; its BodyParts3D section is reproduced in this section):
   `pov-demo-assets/ATTRIBUTION-AND-LICENCES.txt`, sha256 `2a8fa39569da5fd594514b60343f40a8e4aeae3a30498856bd71f4d8ac4c4791`.
@@ -173,7 +173,7 @@ legacy embedded notice is retained.
 
 ### 1.3 Packet `packets/bodyparts3d-fullbody-r1/` (full body; 294 meshes when this file was written)
 
-Acquired on 2026-11-08 with the user's explicit authorisation, from the official host only, using the same rules. It
+Acquired on 2026-11-08 from the official host only, using the same rules. It
 contains the right arm, torso, pelvis, both legs, neck and head/face bones and muscles. The left arm and the brain stay
 in the packets above, and nothing is duplicated.
 
@@ -243,8 +243,8 @@ The source packets, their manifests, hash lists, acquisition records and licence
 
 Round 5 adds 54 mesh files (27 facial-expression and chewing muscles, left and right) taken from **Z-Anatomy**, the
 open source 3D atlas of anatomy, which is itself built on BodyParts3D. BodyParts3D 4.0 has no facial-expression or
-chewing muscles (except the platysma), so these meshes come from Z-Anatomy. They were downloaded after the user chose
-"Download open models" for the missing face muscles, from the source's own repository, after a licence check.
+chewing muscles (except the platysma), so these meshes come from Z-Anatomy. They were downloaded
+from the source's own repository, after a licence check.
 
 **Required credit (quoted exactly as the source asks):**
 
@@ -319,9 +319,8 @@ One muscle group is missing from the source file: the muscles around the ear (au
 
 R558 adds 111 mesh files for the large muscles the body packets lacked (the lower back, the belly, the inner thigh and
 the outer shin looked bare) and for every other muscle the game's motor map names that had no mesh: 93 BodyParts3D 4.0
-files and 18 Z-Anatomy derivatives. They were downloaded under the user's Messages 20 and 23 (free tools and freely
-licensed anatomy, pinned, credited, documented). Each muscle was looked up in BodyParts3D 4.0 first; Z-Anatomy was used
-only where BodyParts3D 4.0 has no file.
+files and 18 Z-Anatomy derivatives, all freely licensed, pinned, credited and documented. Each muscle was looked up in
+BodyParts3D 4.0 first; Z-Anatomy was used only where BodyParts3D 4.0 has no file.
 
 **BodyParts3D 4.0 files (93, `FJ*.obj`, CC BY 4.0).** Byte-exact members of the official archive
 `isa_BP3D_4.0_obj_99.zip`, fetched by HTTP range requests from the official host in two runs on 2026-11-11 (ZIP CRC32,

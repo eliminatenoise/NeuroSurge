@@ -1,6 +1,6 @@
-/** NeuroSurge tool (project code, CC0): the range-of-motion sweep (user notes of 17 November 2026: "test all major
- * ranges of motions for plausibility, specifically of the detachments and dislocations"; "No muscles or joints should
- * be pointy (unless naturally so), detached, dislocated").
+/** NeuroSurge tool (project code, CC0): the range-of-motion sweep (17 November 2026). It checks that every major
+ * range of motion stays plausible: no muscle comes off its bone, no joint comes apart, and nothing turns pointy
+ * unless the anatomy is.
  *
  * Every movement of the body map, and stacks of movements, is posed with the game's own rig and skin (the baked start
  * shape carried by each vertex's two bones, exactly what is drawn), and these things

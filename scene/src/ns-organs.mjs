@@ -1,7 +1,7 @@
 /** Organs in the opened chest (20 November 2026).
  *
- * The owner, 19 November: "Yes, it's nice to have a view within the body and the rib cage. Perhaps put some organs in
- * there for fun, but make sure the occluding muscles, neck muscles are gone, and the transition between is smooth."
+ * The design aim (19 November): the view inside the body, into the rib cage, is kept, with a few organs there as a
+ * light touch. The muscles that hide it (the neck muscles among them) are gone, and the change between is smooth.
  *
  * WHAT THIS IS. Simple, smooth shapes that READ as a heart, two lungs, the great vessels and the windpipe when you look
  * down into your own opened chest (the eye view ends your body at the collar: ns-scene-three EYE_COLLAR) or between the
@@ -410,7 +410,7 @@ function addLung(M, o, side, keep) {
  * the vessels and the windpipe in one mesh; ranges: each part's [first, end) triangles), triangles, parts: { lungs,
  * vessels, heart } (triangles), host }.
  * Positions in source mm (see the head of this file). An illustration: nothing here is measured.
- * 20 November 2026 (the owner: "a smaller and much flatter chest"): the organs pass through the same trunk rule as the
+ * 20 November 2026 (the chest is made smaller and much flatter): the organs pass through the same trunk rule as the
  * body's meshes (ns-body-shape trunkShapeField, `shape`; null leaves it out), so the flatter rib cage still holds them:
  * the rule moves every point at the same height and side by the same share of its depth in front of the spine, and
  * never changes which of two points is further forward. The numbers in ORGANS are those of the source body.

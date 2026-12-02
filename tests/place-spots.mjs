@@ -1,4 +1,4 @@
-// 27 November 2026 (READMOVE, ns-brain VIEW_PLACES): where to look at each movement in a browser check. The places are
+// 27 November 2026 (section 219, ns-brain VIEW_PLACES): where to look at each movement in a browser check. The places are
 // fitted to the view in the game (the area labels drawn over the strip left out), so a check no longer keeps fixed look
 // spots: it asks the game's own picker for every pixel of the strip (inspect({ placesAudit: { spots: true } })) and looks
 // at the middle of the largest square of each movement's place. Not a test file itself (the browser checks import it).

@@ -1,5 +1,5 @@
-/** The flat view (18 November 2026, late; the owner: "a very wide field of view, but a very narrow depth of field. So
- * things that are far away look extremely close to us"): the eye view is a longer lens from further back. Pure checks
+/** The flat view (18 November 2026, late: a broad view with very little depth, so that distant things seem very
+ * near): the eye view is a longer lens from further back. Pure checks
  * of the arithmetic only: where the camera stands, the near plane just behind the eye's own plane, the lens rule, and
  * that the view from outside eases out of both without a jump. Whether the picture reads as flat, and the limb
  * widths, were judged and measured in screenshots, not here. */
@@ -13,9 +13,9 @@ const launcher = readFileSync(new URL('../scene/example/eye-view-r558.mjs', impo
 const num = name => Number(new RegExp(`const ${name} = (-?[\\d.]+)`).exec(launcher)[1]);
 
 test('the launcher\'s lens is the long one and its look starts a little below level, toward the strip', () => {
-  // 19 November 2026 (the owner: "Both the brain and mirror body are far too low. The brain should actually be a lot
-  // higher"): this test asked for a start look between 48 and 60 degrees down and a camera table starting there; both
-  // are withdrawn. The look starts shallower and the brain stands above it in the picture.
+  // 19 November 2026 (the brain and the mirror body sat far too low in the picture, the brain above all): this test
+  // asked for a start look between 48 and 60 degrees down and a camera table starting there; both are withdrawn. The
+  // look starts shallower and the brain stands above it in the picture.
   const fov = num('EYE_FOV_Y_DEG'), pitch = num('START_LOOK_PITCH_DEG');
   const brain = Number(/BRAIN_START_PITCH_DEG = (-?[\d.]+)/.exec(launcher)[1]);
   assert.ok(fov >= 40 && fov <= 70, `a longer lens than the 100 degrees before (${fov})`);
@@ -41,13 +41,13 @@ test('at the start look the camera stands behind the eye\'s own plane and the ne
 });
 
 test('the camera keeps ONE stand-off at every look: nothing is magnified by a turn', () => {
-  // 19 November 2026 (the owner: "whenever you look to the far side of any screen, everything gets super magnified and
-  // is unusable"). Before, the camera came back to the eye for side, level and upward looks (this file tested that a
+  // 19 November 2026 (a look toward either edge of the screen magnified everything until the view could not be
+  // used). Before, the camera came back to the eye for side, level and upward looks (this file tested that a
   // look 40 degrees up put it AT the eye); at the eye the long lens draws your own arm across the whole picture.
   const E = NC.EYE_DOLLY, len = v => Math.hypot(v[0], v[1], v[2]);
   const d0 = len(NC.eyeDolly({ yaw: 0, pitch: num('START_LOOK_PITCH_DEG') * DEG }).offset);
   assert.ok(Math.abs(d0 - Math.hypot(E.backM, E.upM * Math.cos(E.headAboveLookDeg * DEG)) ) < 0.08 && d0 > 0.28);
-  // 19 November 2026, later (the owner: "a proper first person view"): that one stand-off holds from the start look
+  // 19 November 2026, later (a true first-person view): that one stand-off holds from the start look
   // upward and to every side. BELOW the start look it closes (EYE_DOLLY downFromDeg .. downToDeg): looking down at your
   // own body you look out of your own eyes, not down on your shoulders from behind your head.
   for (let yaw = -180; yaw <= 180; yaw += 15) for (let pitch = -88; pitch <= 88; pitch += 11) {

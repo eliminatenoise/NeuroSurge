@@ -195,12 +195,12 @@ test('the extra read of the boxes after the tutorial\'s marks moved passes the s
   }
 });
 
-// 2 December 2026 (a check of update 81's kept places joined with READMOVE's kept side, at 700x900: during "Right
-// sartorius" the tip's words changed three times at a resting pointer, and during "Left flexor carpi radialis" your own
-// hand grazed the tip by 9 px; both tips, slid off a label, went to the other side of the pointer and back: tipKeepsSide
-// keeps no slid tip, and the kept place needed the same words and no hand on it at all). While a movement runs, a tip at
-// a resting point keeps its place, slid or not, with new words too, while that place is still clear at the tip's size and
-// your own hand only grazes it.
+// 2 December 2026 (section 219, point 7: a check of update 81's kept places joined with the kept side of points 1 to 6,
+// at 700x900: during "Right sartorius" the tip's words changed three times at a resting pointer, and during "Left
+// flexor carpi radialis" your own hand grazed the tip by 9 px; both tips, slid off a label, went to the other side of
+// the pointer and back: tipKeepsSide keeps no slid tip, and the kept place needed the same words and no hand on it at
+// all). While a movement runs, a tip at a resting point keeps its place, slid or not, with new words too, while that
+// place is still clear at the tip's size and your own hand only grazes it.
 test('while a movement runs new words at a resting point keep the tip\'s place, slid or not, while it stays clear', () => {
   const doc = fakeDoc(), root = doc.createElement('div');
   const ui = createQuietUi({ doc, root });

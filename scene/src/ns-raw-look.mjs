@@ -1,10 +1,10 @@
 /** NeuroSurge: THE RAW LOOK (20 November 2026).
  *
- * The owner, Message 195: "The new look aesthetic you've provided in the recent most images is good. Apply it. But you
- * need more clear contrast and differentiation between muscle groups." Message 196: "New look for everything not just
- * body." (and: "Will raw render look improve performance?")
+ * The design aim: the game takes on the look of a set of recent pictures, with stronger contrast between the muscle
+ * groups so that each group stands apart, and the look covers every part of the picture, the body and all the rest.
+ * (Whether the raw render also draws faster was an open question.)
  *
- * "The recent most images" were close-ups drawn OFFLINE by a measuring tool, not by the game: muscle one flat rose red,
+ * Those pictures were close-ups drawn OFFLINE by a measuring tool, not by the game: muscle one flat rose red,
  * bone ivory, the room near-black, ONE light from up and to the side in front of the viewer, every surface shaded
  * 0.25 + 0.75 x |N.L| (matte, both sides alike, no gloss), back faces at 0.6 of that, and nothing drawn on top: no
  * outline, no ink, no tone bands, no hatching, no rim light. This module is that look as the game draws it:
@@ -19,25 +19,25 @@
  *    is drawn at this share. gamma: the tool multiplied the sRGB colour by the shade; the game lights in linear light, so
  *    the shade is raised to this power first (2.2 ~ the sRGB curve), and a resting colour facing the light is exactly its
  *    sRGB value, the deepest shade 0.25 of it, as in the pictures.
- *  - flat: false = the meshes' smooth normals (the owner, Message 184: bodies "sharp and not blurry or ... rough or
- *    patchy"); true = one normal per triangle like the tool (faceted).
+ *  - flat: false = the meshes' smooth normals (the bodies are to look sharp, with no blur and no rough or patchy
+ *    surface); true = one normal per triangle like the tool (faceted).
  *  - room: the room's darkest light, a little under the tool's background RGB [18, 18, 22] in linear light, so that with
- *    the room's own faint pool of light on the floor (ns-room ROOM.pool, the owner's "little bit of a gradient") the
+ *    the room's own faint pool of light on the floor (ns-room ROOM.pool, a slight gradient in the background) the
  *    picture measures about 18, 18, 22 above and 22, 24, 27 under the bodies.
- *    (20 November 2026, the owner, Message 206: "let's make the background more of a black abyss, but still with a
- *    gradient": the darkest light is near black, RGB about 4, 4, 5, and the floor's pool of light (roomPool) a little
+ *    (20 November 2026, a background nearer to a black abyss that still has its gradient: the darkest light is
+ *    near black, RGB about 4, 4, 5, and the floor's pool of light (roomPool) a little
  *    stronger than the old one, so the picture still falls off from about 15 under the bodies to black at the edges.)
  *  - bone: the tool's ivory, RGB [232, 224, 205].
- *  - muscleFloor (21 November 2026, a browser hunt, H28: "a raised right forearm in shadow goes almost black against
- *    the room"; section 168 listed it: "the darkest steps go nearly black on the shaded side"): the deepest shade of
+ *  - muscleFloor (21 November 2026, a browser hunt, H28: a right forearm raised into shadow turned almost black in
+ *    front of the room; section 168 listed it: the darkest steps are close to black in the shade): the deepest shade of
  *    the darkest rose tones (a quarter of their colour, 0.15 on a back face) measured 10 to 25 red, darker than the
  *    room. A muscle's shade is now kept, with a soft knee, from going under this LINEAR luminance (about RGB 53, 13, 14
  *    on the darkest tone: plainly dark red muscle, about twice the luminance of the room's 13 to 21 grey; 0.0065, about
  *    42, 9, 10, was tried first and measured level with the room under the raised arm); its colour is only scaled, so
  *    the hue stays, and never above the colour itself. The lighter tones are little touched (rose at the ambient shade
  *    45 -> 51 red); what is lit is not touched at all. Muscles only (the strip's black abyss and the room stay black).
- *  - muscleFloorKeep, muscleFloorRef (21 November 2026, section 188; the owner, Message 202: "muscles next to each other
- *    can be obviously told apart"): with the floor on the luminance every dark muscle met at the same dark red in the
+ *  - muscleFloorKeep, muscleFloorRef (21 November 2026, section 188; neighbouring muscles must be plainly
+ *    distinct from each other): with the floor on the luminance every dark muscle met at the same dark red in the
  *    deepest shade (section 187 listed it; measured on the screen, the raised right forearm's flexors in shadow differed
  *    by 0.007 to 0.013 in OKLab). The floor now keeps the colours' ratios (keep 1): one floor on the SHADE,
  *    muscleFloor / muscleFloorRef (ref = the darkest group tone's luminance, so that tone keeps exactly section 187's
@@ -49,13 +49,13 @@
  *    light; on a back face more). The darkest tone's LOWER step goes the other way, 58, 6, 14 -> 41, 3, 7 (half the
  *    light). The lit side and the room are not changed. Kept: a lower ref lifts every muscle further and flattens the
  *    shading of all of them (ref 0.031: rose 121, 54, 51); keep 0.75 would be a middle way (computed, not drawn).
- *  - ink (20 November 2026, the owner, Message 207: "And everything should get clear outlines."): ONE rule for every
+ *  - ink (20 November 2026: every part of the picture gets a clear outline): ONE rule for every
  *    outline in this look: the bodies' silhouettes and the lines where one limb or body lies over another (the game arm
  *    and the organs too; ns-outline through ns-scene-three RAW_OUTLINE), the motor strip's contour, the brain's outline
  *    and its eyes' and nerves', and the 3D arrows' contour (ns-arrows3d ARROW_LOOK_RAW): one near-black colour (sRGB
  *    0..1; hex the same), one width css (CSS px on a near thing), one opacity alpha. The line of a depth step inside a
  *    limb is lighter and thinner (innerCss, innerAlpha); a far body (the mirror body) keeps at least farShare of the
- *    width, so its limbs stay outlined. Before Message 207 the look drew no line at all except the strip's contour.
+ *    width, so its limbs stay outlined. Before this rule the look drew no line at all except the strip's contour.
  * The activation light (a lit muscle and its area almost white), the beams, the control glows, the light-blue glass for
  * hidden things and every HTML card are signals drawn over the scene and are not changed by this look.
  *
@@ -106,8 +106,8 @@ export function rawShadeGlsl(name = 'nsRawK', normalExpr = 'normal', viewPosExpr
  *    patch: the muscle's tone, its tendon white, the activation's white) x the raw shade, with no specular, so every
  *    patch that works on the emission (the activation glow) or on the final colour and alpha (behind the glass, the
  *    see-through windows) works as before;
- *  - (20 November 2026, a review of Body update 59; the owner, Message 203: "let's make the activation area as bright
- *    as possible") a muscle with the power-up patch (its shader has `vec4 nsPu =` and `uniform vec4 nsCharge`) keeps the
+ *  - (20 November 2026, a review of Body update 59; the aim: the brightest activation area that can be
+ *    drawn) a muscle with the power-up patch (its shader has `vec4 nsPu =` and `uniform vec4 nsCharge`) keeps the
  *    HDR boost of its power-up flash that the comic patches carried: while the HDR picture is on, the peaks (gain nsPu.x
  *    above nsHdrBoost.y) brighten the emission by nsHdrBoost.x x the excess, so the cores bloom (without it the flash
  *    was about 1.8 times dimmer in the raw look). The uniform nsHdrBoost is declared here; the scene binds it

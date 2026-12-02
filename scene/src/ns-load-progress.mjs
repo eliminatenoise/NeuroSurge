@@ -1,5 +1,5 @@
-/** NeuroSurge loading bar (19 November 2026; the owner: "The game is currently broken as it just stays on the loading
- * page forever. There should be a loading progress bar as well to indicate the loading pages does not go on forever").
+/** NeuroSurge loading bar (19 November 2026; the fault it answers: the game could hang on its loading page without
+ * end. A progress bar shows the player that the wait is not endless).
  *
  * One bar with a percentage for the WHOLE wait: the download (by bytes) and then every step the page takes to build
  * the game from the files (arm and brain, checking the body's files, the skeleton's joints, the pose, the muscle

@@ -1,12 +1,12 @@
 # NeuroSurge design decisions: interaction update, 10 November 2026
 
-Decisions 13 to 17 were made later the same day, after the user looked at pictures of the build: the brain's outline, what the ordinary view shows of your own body, upright windows, the pause at a look limit, and six defects a second reader found. Decisions 18 and 19 followed: a change of view that froze the game, and sixteen findings from two more readers. Where a later decision changes a number or a statement given earlier in this file, the earlier section says so.
+Decisions 13 to 17 were made later the same day, after a look at pictures of the build: the brain's outline, what the ordinary view shows of your own body, upright windows, the pause at a look limit, and six defects a second reader found. Decisions 18 and 19 followed: a change of view that froze the game, and sixteen findings from two more readers. Where a later decision changes a number or a statement given earlier in this file, the earlier section says so.
 
-Decisions 20 onward were made on 11 November, after the user's newest notes (eye camera, field of view, start posture, held movements, the strip filling the view, and the work still in progress listed under "What is left").
+Decisions 20 onward were made on 11 November, after newer requirements (eye camera, field of view, start posture, held movements, the strip filling the view, and the work still in progress listed under "What is left").
 
-Decisions 54 onward were made on 12 November, after the user played the build: Space as the one hand key, the R key for information, what each activation shows, a neon flash, gloss, slightly bent limbs, the mirror body in the view over the shoulder, and a second performance pass.
+Decisions 54 onward were made on 12 November, after a play-through of the build: Space as the one hand key, the R key for information, what each activation shows, a neon flash, gloss, slightly bent limbs, the mirror body in the view over the shoulder, and a second performance pass.
 
-Decisions 59 onward were made later on 12 November, after two more notes from the user: the game has to be much easier to use, and it is a learning tool for people learning motor neuroanatomy. They cover the brain above the mirror body, numbered movements with number keys, the order of the “Try this” guide, legs that reach every hip and knee movement, a card that waits for the look to rest, arrow keys that step along the strip, a shorter Esc page with sentences that teach, the words that name an area, and the frame rates of that build.
+Decisions 59 onward were made later on 12 November, after two more requirements: the game has to be much easier to use, and it is a teaching tool for people who are learning motor neuroanatomy. They cover the brain above the mirror body, numbered movements with number keys, the order of the “Try this” guide, legs that reach every hip and knee movement, a card that waits for the look to rest, arrow keys that step along the strip, a shorter Esc page with sentences that teach, the words that name an area, and the frame rates of that build.
 
 This file records what changed in this build, why, and what was actually observed. Where a decision replaces an earlier design instruction, it says which one. Nothing here is a claim about real brains: the signals and movements in the game are simulated and have no units.
 
@@ -20,9 +20,9 @@ For decisions 13 to 15 three more scripted checks were used, all with the same o
 
 A fourth check for 13 to 16 computes, outside the browser, which areas a crosshair ray can rest on for a grid of looks, using the game's own framing and gaze code; it gave the same four missing areas as the browser sweep.
 
-The code for 13 to 15 was then read by a second reviewer: another instance of the same model, given only the commit and what it was meant to do, not the author's conclusions. It confirmed the brain maths, the shading uniform, the mirror bound and the shader patches, and reported six defects in the recovery paths and the first-person rule. All six are fixed (see 17). That reading is not the independent review this project requires, which is still to come.
+The code for 13 to 15 was then read by a second reviewer, given only the commit and what it was meant to do, not the author's conclusions. It confirmed the brain maths, the shading uniform, the mirror bound and the shader patches, and reported six defects in the recovery paths and the first-person rule. All six are fixed (see 17). That reading is not the independent review this project requires, which is still to come.
 
-For decisions 18 and 19 the code was read twice more, again by fresh instances of the same model given the code and its purpose but not the author's conclusions: one reading of the frame loop and the input handling, one of the scene, the arrows and the picking code. Their sixteen findings are listed in 19. Four more scripted checks were added. A two-and-a-half-minute run of mixed input. A script that repeats the one input order that froze the game. A free-pointer scan that moves the pointer over each arrow, asks the game which arrow is under it, and compares that with the colour of the same pixel in a screenshot. And a program that compares the pick tree with a test of every triangle for rays that run exactly along an axis from a point exactly on a box face (87,222 rays). These readings are not the independent review either.
+For decisions 18 and 19 the code was read twice more, again by fresh reviewers given the code and its purpose but not the author's conclusions: one reading of the frame loop and the input handling, one of the scene, the arrows and the picking code. Their sixteen findings are listed in 19. Four more scripted checks were added. A two-and-a-half-minute run of mixed input. A script that repeats the one input order that froze the game. A free-pointer scan that moves the pointer over each arrow, asks the game which arrow is under it, and compares that with the colour of the same pixel in a screenshot. And a program that compares the pick tree with a test of every triangle for rays that run exactly along an axis from a point exactly on a box face (87,222 rays). These readings are not the independent review either.
 
 Firefox, Safari, touch screens, phones, screen readers and reduced-motion settings were not run. Window sizes were set in desktop Chromium; no phone or tablet was used.
 
@@ -121,7 +121,7 @@ Holding each key to its stop showed W ending at the arm's full length, S where t
 
 ## 13. The brain is drawn with its real outline
 
-**The note (10 November).** "The highlighted motor areas look far too low in the brain to be anatomically realistic, the brain is probably too narrow."
+**The requirement (10 November).** The highlighted motor areas sit at an anatomically realistic height in the brain, and the brain is not drawn too narrow.
 
 **Cause found.** The areas had not moved. They are painted on the atlas's own precentral fold, which in the atlas files runs from 36% to 72% of the brain's length behind its front end. What was wrong was the picture of the brain around them. With the 110-degree view and the motor areas filling the screen, the eye sat 0.7 brain lengths from the brain's centre: about 65 mm above the top of a 180 mm brain, in the brain's own scale. From that close you see only the top of the dome. The back of the brain shrank to a rim under the motor band and the front ran off far above the screen. Measured at 1600 by 900 from the game's own framing readback: the middle of the band was drawn 84% of the way back along the outline, and the outline's box was half as wide as it was long. The atlas brain is 139 mm wide and 180 mm long, a ratio of 0.77.
 
@@ -140,7 +140,7 @@ No single view from above shows those four. Computed with the game's own gaze te
 
 ## 14. In the ordinary view you see only what is in front of your face
 
-**The notes (10 November).** First: "the individual's head is entirely gone … I asked you to get rid of the floating head view on the ceiling when you looked up to the sky, not the whole individual's head and head/face muscles." Then: "Perhaps I'm mistaken. If that's the first person view, then the camera should really be sitting on top of the shoulder and not show the back of the body. Ultimately, your call on everything."
+**The requirements (10 November).** First: only the floating head that showed on the ceiling when looking up at the sky is removed; the head itself and the muscles of the head and face stay. Then: if the ordinary view is the first-person view, its camera sits on top of the shoulders, and the back of the body is out of the picture.
 
 **What was there.** No head or face mesh had been removed: they are loaded, the mirror body shows them, and the view from behind (E) draws them on your own body. But the ordinary view's camera is not at your eyes. To keep the whole left arm in view it backs away along your line of sight: 0.30 m behind the eye point at the start, more for a long reach. From there it saw the back of your own neck, shoulders and trunk across the lower third of the screen, and a neck that ended in a stump, because the head is never drawn around the camera. The two previews before this one show the same picture. With the floating face gone there was no head left in it anywhere.
 
@@ -211,9 +211,9 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 10. **Every error was treated as a display limit.** The recovery caught all errors, so a defect in the code would have shown as a held look and a two-and-a-half-second freeze before the game stopped. A TypeError, ReferenceError or RangeError now stops the game at once with its own message, as every error did before this update. None occurred in the runs listed below.
 
 **Scene, arrows and picking: six findings and one borderline case, all acted on.**
-1. **An arrow could take the click over a motor area.** The test for "a motor area is under the pointer" looked for a corner point of the area's mesh near the pointer. Inside a large triangle there is none. The exact question is now asked as well: does the ray through the pointer hit a drawn motor-area triangle? @@B1@@
+1. **An arrow could take the click over a motor area.** The test for "a motor area is under the pointer" looked for a corner point of the area's mesh near the pointer. Inside a large triangle there is none. The exact question is now asked as well: does the ray through the pointer hit a drawn motor-area triangle?
 2. **The faint copy of an arrow showed through motor areas.** The copy was drawn wherever anything nearer hid the arrow. It was meant for your arm, but a motor area in front of an arrow is nearer too, so the copy laid a faint veil over it. The copy is gone. Where your arm covers an arrow, that part of the arrow is now hidden.
-3. **Arrows in the wrong place after resizing a turned brain.** The arrows are placed round the motor band as it lies when the brain is not turned, and that box was measured only while the brain was not turned. Resize the window with the brain turned and the old box was kept. It is now measured through the brain's un-turned placement, which is known at every turn. @@B3@@
+3. **Arrows in the wrong place after resizing a turned brain.** The arrows are placed round the motor band as it lies when the brain is not turned, and that box was measured only while the brain was not turned. Resize the window with the brain turned and the old box was kept. It is now measured through the brain's un-turned placement, which is known at every turn.
 4. **The pick tree could miss a hit.** For a ray running exactly along an axis from a point exactly on a box face, the box test multiplied zero by infinity and could skip the box that held the hit. Such a ray is now handled on its own. On 87,222 such rays over a test mesh the earlier code disagreed with a test of every triangle 19,929 times; this build never does. In play a ray almost never lies exactly on an axis.
 5. **A hidden memory in the shading maths.** The function that computes surface directions remembered, per list of triangles, which points share a position. Two meshes with the same triangle list would have shared that memory. The caller now passes the memory in; the game keeps one per arm muscle.
 6. **A stored answer could be returned for a different question.** The whole-arm check stores answers under every number it reads. A missing number was stored as minus infinity, the same as a real minus infinity. Which numbers are present is now part of the key, and a number that is not finite is never stored.
@@ -221,11 +221,11 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 **Checked after these changes.** The stress tour twice (13 and 60 refused attempts, none skipped, no stop). The long run in 18. The drag, muscle-click, resize, rotate and first-person scripts, with the same results as before. Frame rates 60, 40, 56 and 41 in the four scenes of 2, so the two extra tests per pick cost nothing measurable.
 
-**Limit.** These are again readings by the same model that wrote the code, and scripted checks by the author.
+**Limit.** These are again readings that are not the independent review, and scripted checks by the author.
 
 ## 20. The camera sits at your eyes; your own body is always solid (11 November)
 
-**The note.** "Transparency effects should not be applied to your body when the glass brain is overlapping or near, it makes no sense. ... It's still weird how there's a floating arm with invisible body parts. No invisible or transparent body parts. Our solution is for the first person camera view to be from the person's eyes / between them (though the eyes will be locked to always looking forward."
+**The requirement.** Your own body gets no see-through effect when the glass brain overlaps it or is near it. A floating arm beside invisible body parts looks wrong: no body part is invisible or see-through. The first-person camera sits at the eyes, at the point between them, and the eyes stay locked looking forward.
 
 **Decision.** This replaces decision 14's camera. The preview page now loads its own launcher, `scene/example/eye-view-r558.mjs`, whose camera sits at the atlas-derived eye point, with no backed-off camera and no whole-arm display rule. `OWN_BODY_SOLID` in the renderer switches off every see-through effect on your own body: the window at the crosshair, the look-down translucency, the window over the brain outline and the first-person plane rule. The body is opaque; the glass brain blends over it where the brain is nearer.
 
@@ -233,15 +233,15 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 21. Field of view: 120, then 90 degrees
 
-**The notes.** "1st person view should have extremely wide field of view." Later: "Yes there is a very high fov, but ensure it is not absurd, leading to absurd optical perspective effects."
+**The requirements.** The first-person view has an extremely wide field of view. Later: the field of view stays very wide but not absurdly so, with no absurd perspective effects.
 
-**Decision.** First 120 degrees vertical (about 144 across at 16:9), the widest the source bounds allow. After the second note: 90 degrees vertical, about 121 across at 16:9. That is at the top of ordinary game settings. At the edge of a 144-degree picture a small object is drawn about ten times wider than at the centre; at 121 degrees about four times. The launcher's boot checks name the new value.
+**Decision.** First 120 degrees vertical (about 144 across at 16:9), the widest the source bounds allow. After the second requirement: 90 degrees vertical, about 121 across at 16:9. That is at the top of ordinary game settings. At the edge of a 144-degree picture a small object is drawn about ten times wider than at the centre; at 121 degrees about four times. The launcher's boot checks name the new value.
 
 ## 22. Start posture: sitting, every limb straight forward like a stick
 
-**The notes, in order.** "Let's also start with the limbs fully straight out at the start." Then: "when I said the limbs should be out straight I meant out straight forward front facing." "If we imagine an invisible ground, the mirror body should be touching the same ground. The ground is flat and has no incline or decline whatsoever." "The knees/thighs of the legs should not be so close together." Last: "Let's have all the limbs straight out like a stick (perpendicular from the torso), instead of the suggestive spread eagle pose you currently have them it."
+**The requirements, in order.** The game starts with every limb fully straight. Then: straight means pointing straight forward, to the front. The mirror body touches the same invisible ground as your own body, and that ground is flat, with no slope up or down. The knees and thighs are not close together. Last: every limb is straight like a stick, at right angles to the trunk, without any spread of the legs.
 
-**What was tried.** First a standing star: legs 20 degrees apart, the right arm out to the side (commit be2308f). After "forward": sitting, legs forward and 30 degrees apart (3204d5b). After "like a stick": the posture below (3d49cc9).
+**What was tried.** First a standing star: legs 20 degrees apart, the right arm out to the side (commit be2308f). After the change to straight forward: sitting, legs forward and 30 degrees apart (3204d5b). After the change to stick-straight limbs at right angles to the trunk: the posture below (3d49cc9).
 
 **Decision.** `BODY_POSTURES.open` (the default): you sit upright on an invisible flat ground. Both legs lie straight out in front, at right angles to the trunk (hips flexed 90 degrees, knees straight). Both arms point straight forward at shoulder height. The right shoulder is flexed 90 degrees with the elbow straight and the palm down, the same palm-down turn as the left game arm. The left game arm reaches forward toward the look point. Each hip is abducted only 6 degrees. In the source pose the thighs slope inward to the knees; 6 degrees makes them run parallel, so the knees stay about a hip width apart without any spread. No chair or floor is drawn.
 
@@ -249,7 +249,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 23. A movement stays until the opposing movement or a reset; the opposing area glows faintly
 
-**The note.** "Limbs do not return to previous position are muscle or brain activation to be clear, they need to be activated back into previous position or the whole thing reset. Maybe faintly highlight the opposing area on the brain to reset after brain activation. Same for (opposing) muscle as well? Agonist vs antagonist principles for brain and body?"
+**The requirement.** A limb does not go back to where it was by itself after a muscle or brain activation. It has to be activated back, or everything is reset. After a brain activation, the brain area of the opposing movement is faintly highlighted as the way back, and the opposing muscle likewise, on the agonist and antagonist principle for brain and body.
 
 **Decision (ns-actions, ns-bodymap, ns-body, ns-app, ns-scene-three).**
 - An activation moves its joints to the end of their range, and they stay there. Before this they eased back to rest after the one-second pulse. A joint comes back only when the opposing action is activated (knee straighten after knee bend) or Reset body is pressed. This applies to every body joint with an opposing pair of actions and to the left arm's opposing actions (`ARM_OPPOSITES`, for example elbow flexion and extension). Face display actions (brow, eyes, lips, smile) have no opposing pair and stay momentary. A weaker action on the same side never eases a held joint back.
@@ -268,17 +268,17 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 *Changed on 12 November: the strip now spans about half the width of the view (section 55).*
 
-**The notes.** "The primary motor cortex strip / motor homunculus should take up the entire view from top to bottom of screen and left to right of screen." "Motor strip again should take up entire panorama left to right so there is more cursor area for fine motor control." "Brain labels should be a little more transparent and match on both sides."
+**The requirements.** The primary motor cortex strip, the motor homunculus, fills the whole view from top to bottom and from side to side. It spans the full width of the panorama, so the cursor has more room for fine motor control. The brain labels are a little more see-through and match on both sides.
 
 **Decision.** At the start, the whole brain is brought nearer and scaled uniformly, so the strip's true shape fits the whole view with a 1.5 % side margin. The strip is never moved or reshaped on the brain. The far-eye picture is flatter: perspective factor 20, after 6, 12 and 16 were tried and cut off or hid the lateral areas. At 1600 by 900 (at 120 degrees) the strip covered 97 % of the width and 90 % of the height; before, 27 % by 24 %. Very wide windows (2560 by 1080) are limited by height. Labels are lighter (fill 0.62 to 0.46, edge 0.32 to 0.26, arm labels 0.92 to 0.72) and come in mirrored pairs about the strip's middle; a pair is dropped together, never one side alone. The info panel became a corner card, and the colour key folds behind key I in landscape.
 
 **Look-angle gain (at 120 degrees).** The median area grew from about 4.8 to about 7.3 degrees on its smaller side. The narrowest slivers at the outer lower ends stay under 1 degree wide. The field of view is now 90 degrees (21); the strip still fills the view.
 
-**Limits.** The four brain turn arrows were placed by a compact "rose" rule; that is being replaced (Message 7: V-shaped tips at the centres of the strip's 16:9 frame).
+**Limits.** The four brain turn arrows were placed by a compact "rose" rule; that is being replaced (V-shaped tips at the centres of the strip's 16:9 frame).
 
 ## 25. Issue hunt fixes: the look really moves the body; legs stay on the ground; both arms start forward
 
-**How found.** Three fresh reviewers (what the player sees, controls and text, code) went over the committed build. They are other instances of the same model, given the build and the user's notes but not the author's conclusions.
+**How found.** Three fresh reviewers (what the player sees, controls and text, code) went over the committed build. They were given the build and the requirements but not the author's conclusions.
 
 **Fixed.**
 - **The look delay was cancelled by any small mouse movement.** A tiny movement inside an area counted as a restart and dropped the waiting movement, so in real play a look almost never moved the body. A small movement now keeps the delay running. A waiting look is dropped while paused or while the brain is held.
@@ -289,7 +289,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 26. The motor strip on the atlas's own hand knob
 
-**The note.** "Make sure your primary motor cortex strip / motor cortex is as accurately placed as possible."
+**The requirement.** The primary motor cortex strip is placed on the brain as accurately as possible.
 
 **What was checked.** The strip is the atlas's own precentral gyrus in both hemispheres (BodyParts3D FJ1801 and FJ1800). It is drawn with exactly the glass brain's transform, with no offset or scale. In every 1 mm column seen from above, it lies behind the frontal gyri and in front of the postcentral gyrus. It continues onto the medial wall for the foot areas. Left and right are correct, and each hemisphere drives the opposite side.
 
@@ -299,27 +299,27 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 27. The mirror body is a literal reflection on the same ground
 
-**The notes.** "The mirror body should literally be a 1:1 perpendicular perfect reflection and it needs to be coming from the exact same reflection angle at the beginning until manipulated." "If we imagine an invisible ground, the mirror body should be touching the same ground. The ground is flat and has no incline or decline whatsoever. The arm placement and shoulder extension from the mirror often does not match your own, with the mirror's arm being much much higher."
+**The requirements.** The mirror body is an exact 1:1 reflection in a perpendicular plane, and it keeps that same reflection angle from the start until the player moves it. It touches the same invisible ground as your own body; the ground is flat, with no slope up or down. The mirror's arm and shoulder match your own in place and in extension; before, the mirror's arm was often much higher.
 
 **Decision.** At the start, and after a reset, the mirror body is the exact image of the own body in a vertical plane 5 cm beyond the foremost drawn point (0.85 m from the eye). The largest matrix difference from a pure reflection is 0; the determinant is -1 and the scale exactly 1. The lowest points of both bodies are at the same height to 0.0 mm through turns, pushes and carries, and the mirror is never tilted. Its top and bottom arrows and up/down drags slide it along the ground rather than tipping it. Its placement no longer depends on the brain. (Changed in 73: the top and bottom arrows and up/down drags now tilt it, and only when the player asks.)
 
 **The arm.** The mirror arm matched the drawn arm to 0.0 mm. The "much higher" arm was the drawn left arm itself, pinned high on the screen; that is fixed in 25.
 
-**Limits.** A literal reflection has its head at eye level, so it fills about 45 % of the view height when looking straight ahead; looking down about 17 degrees centres it. At the start it covers the strip's leg and foot areas; the start arrangement is being reworked (Message 12).
+**Limits.** A literal reflection has its head at eye level, so it fills about 45 % of the view height when looking straight ahead; looking down about 17 degrees centres it. At the start it covers the strip's leg and foot areas; the start arrangement is being reworked.
 
 ## 28. Muscle layers: the radial stack, chosen by three judges
 
-**The notes.** Message 1 (a Body Worlds stack, no transparency on muscles and bones), 7 (all groups, not weird), 8 (translucent outer layers if the stack cannot be made to look good), 9 (full muscles), and later 18 (anatomical realism, not a bodybuilder look).
+**The requirements.** A Body Worlds stack with no transparency on muscles and bones; all groups, without looking weird; translucent outer layers if the stack cannot be made to look good; full muscles; and later anatomical realism, not a bodybuilder look.
 
-**What was compared.** Two builders made competing designs. One was the radial lift with anchored ends plus a display fill, covering all 181 body and face muscles and all 45 arm muscles. The other had no lift and a translucent outer layer. Three independent judges (the user's words, anatomy, game art) scored both from the same six views and their own close-ups. They agreed on the lift: 47, 44 and 47 points of 70, against 33, 30 and 43. The translucent layer showed the ribs through the chest, against "no transparency effects to muscles and bones", and read thinner.
+**What was compared.** Two builders made competing designs. One was the radial lift with anchored ends plus a display fill, covering all 181 body and face muscles and all 45 arm muscles. The other had no lift and a translucent outer layer. Three independent judges (fit to the requirements, anatomy, game art) scored both from the same six views and their own close-ups. They agreed on the lift: 47, 44 and 47 points of 70, against 33, 30 and 43. The translucent layer showed the ribs through the chest, against the rule of no transparency on muscles and bones, and read thinner.
 
 **Kept from the alternative.** Its classification of all 226 muscles as outer or deeper, and a slightly darker solid shade for deeper muscles. Both are being added.
 
-**Limits.** The packet has no latissimus dorsi, erector spinae, rectus abdominis, gracilis, adductor longus, tensor fasciae latae or fibularis longus. The lower back and the inner thigh therefore have no stack. Nothing is invented for them. Muscle shape realism and the muscle look are being reworked after Message 18.
+**Limits.** The packet has no latissimus dorsi, erector spinae, rectus abdominis, gracilis, adductor longus, tensor fasciae latae or fibularis longus. The lower back and the inner thigh therefore have no stack. Nothing is invented for them. Muscle shape realism and the muscle look are being reworked (section 37).
 
 ## 29. One colour per motor area; a vivid glow, the same on all three
 
-**The notes.** "We want to make the glow look like an optogenetic glow activation but with different colors/shades for each are with the same corresponding color/shade across all 3 items for clarity." "All the connective lines might get a little confusing, you'll need a fix." "We want clear fluorescent glow correspondence across all 3 systems during activation."
+**The requirements.** The glow looks like an optogenetic activation. Each area has its own colour or shade, and the same colour or shade appears on all three items, so that the match is clear. The many connecting lines can confuse and need a fix. During an activation the fluorescent glow corresponds clearly across all three systems.
 
 **Decision.**
 - **Colours.** Each of the 44 areas has its own colour: blues for the left arm, oranges for the right arm, purples for the left leg, yellows for the right leg, greens for the trunk, pinks for the face and neck, and grey for the in-between areas. Neighbours alternate light and dark shades. Separation was checked under simulated colour blindness: mirrored limb areas are at least 0.168 apart in OKLab, neighbours at least 0.052.
@@ -328,15 +328,15 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 30. Arrows: V tips at the middle of each side of two frames
 
-**The note.** "Let's just make all the arrows basic v-shaped arrow tips ... think of the motor strip as a horizontal 16:9 frame and the mirror as a vertical 9:16 frame, the arrows will be at the centered edges of each frame perimeter side."
+**The requirement.** Every arrow is a plain V-shaped tip. Picture a horizontal 16:9 frame round the motor strip and a vertical 9:16 frame round the mirror: one arrow sits at the middle of each side of each frame.
 
-**Decision.** Each arrow is a chevron: grey-white for the brain, green for the mirror body. The brain's four sit at the middle of each side of the smallest 16:9 rectangle around the strip at rest. The mirror's four sit at the middle of each side of the smallest 9:16 rectangle around its on-screen box. A tip wins the click wherever it is drawn, the tips stay put when tapped, and the click that captures the mouse does nothing else. The ribbon arrows and the compass rose are gone. They are being made solid 3D chevrons, tilted with the point away and the tails near (Message 19).
+**Decision.** Each arrow is a chevron: grey-white for the brain, green for the mirror body. The brain's four sit at the middle of each side of the smallest 16:9 rectangle around the strip at rest. The mirror's four sit at the middle of each side of the smallest 9:16 rectangle around its on-screen box. A tip wins the click wherever it is drawn, the tips stay put when tapped, and the click that captures the mouse does nothing else. The ribbon arrows and the compass rose are gone. They are being made solid 3D chevrons, tilted with the point away and the tails near (section 38).
 
 ## 31. The Space dance of all four limbs
 
 *Changed on 12 November: Space is the hand key again, and the dance is the limb turn on a double tap (section 54).*
 
-**The note.** "Holding the space bar now more slowly shifts pronation/supination / external/internal rotation and between continuously like in a dance (think opening and closing up the body/limbs) simultaneously among all 4 limbs (though not coordinatively ...). The current rotational direction of each limb's rotation depends on previous actions. Same for double space bar which more quickly affects all limbs again ... Make sure feet are spread far enough that they do not overlap during simultaneous internal rotation."
+**The requirement.** While Space is held, all four limbs turn slowly and without a stop between pronation and supination and between internal and external rotation, as in a dance that opens and closes the body and limbs. The limbs move at the same time but are not coordinated with each other. Which way each limb is turning depends on what it did before. A double press of Space does the same to all limbs, faster. The feet are far enough apart that they do not overlap when both legs rotate inward together.
 
 **Decision.**
 - **Hold Space.** Each limb opens and closes between pronation with internal rotation and supination with external rotation, all of its joints together. The limbs are the forearm turns, the shoulder rotations (a new right-shoulder joint) and the hip rotations (new joints).
@@ -351,7 +351,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 32. The mouse turns your head; violent jerks; the same in third person
 
-**The notes.** "The cursor now will control head/neck movement with corresponding activity on the brain and mirror body ... if you look towards the head/neck motor areas of the glass brain, the head/neck will jerk accordingly ... a violent jerking movement, not a graceful shift." Also the third-person questions in Message 2, and "Ensure things are consistently sized across 1st/3rd person."
+**The requirements.** The cursor moves the head and neck, and the brain and the mirror body show the matching activity. A look toward the glass brain's motor areas for the head and neck jerks the head and neck to match: a violent jerk, not a smooth shift. The same holds in third person, and everything has the same size in first and third person.
 
 **Decision.**
 - **Range.** The look drives the neck: 70 degrees of turn, 45 of nod either way. Past that, the chest turns up to 40 and the trunk bends from the pelvis up to 35 forward and 25 back. Overall that is 110 degrees to either side, 80 down and 70 up, with the legs on the ground.
@@ -367,7 +367,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 *Changed on 12 November: the F key is gone; Space takes hold (section 54).*
 
-**The notes.** Message 2 asks for all three items to be handled with all the control keys: W/A/S/D move a grasped limb, brain or mirror body, clicking activates whatever it hits including your own body, and click-and-drag "shifts orbit or external/internal rotation". Message 12: "Ensure that your body, the brain and the mirror do not touch or collide ... they can be moved to and around each other but not through."
+**The requirements.** All three items are handled with all the control keys: W/A/S/D move a grasped limb, brain or mirror body, clicking activates whatever it hits including your own body, and click-and-drag changes the orbit or the external or internal rotation. The three items (your body, the mirror body and the brain) never touch or collide: each can be moved up to the others and round them, but not through them.
 
 **Decision (control scheme).**
 - **Hold F** grasps the item under the crosshair: one of your limbs, the brain or the mirror body. While F is held, W/A/S/D move it and the look carries it; the mirror body stays on the ground. Letting go of F leaves it where it is.
@@ -386,7 +386,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 34. More activation points, symmetric, with full ranges
 
-**The notes.** Message 14: "Ensure there are as many activation points across the motor strip and muscles as possible and that they are as detailed as possible." Message 15: "Ensure anatomical symmetry across systems except where inappropriate." Message 2: every movement to its maximum anatomically feasible range, never beyond.
+**The requirements.** The motor strip and the muscles carry as many activation points as possible, each as detailed as possible. The systems are anatomically symmetric, except where symmetry would be wrong. Every movement goes to its maximum anatomically feasible range, never beyond.
 
 **Decision.**
 - **Areas.** Each hemisphere now carries the same 27 areas, 54 in all (before: 44). There are separate little, ring, middle, index and thumb areas for both hands, plus nose and throat areas.
@@ -402,7 +402,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 35. The strip's areas follow the gyrus
 
-**The note.** "Make sure your primary motor cortex strip / motor cortex is as accurately placed as possible."
+**The requirement.** The primary motor cortex strip is placed on the brain as accurately as possible.
 
 **Decision.** The main strip of each hemisphere uses an along-the-gyrus coordinate instead of the medial-lateral fraction. It is a harmonic field on the welded precentral mesh: 0 at the medial-wall edge, 1 at the tip next to the Sylvian fissure. It is solved by conjugate gradients at load, in about 30 to 120 ms per hemisphere.
 
@@ -416,7 +416,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 36. Clean motor-area bands, clean glass
 
-**The notes.** Message 18: "Transparency effects too. We should be able to easily differentiate each brain node and muscle node from each other."
+**The requirement.** The transparency effects need work as well. Each brain node and each muscle node is easy to tell apart from the others.
 
 **Decision.**
 - **Bands.** More than half of the strip's triangles span two or more areas, which gave sawtooth borders and a patchwork of flat triangles. Each area is now drawn per pixel from the interpolated strip coordinate against the segmentation's own owner rule. A thin seam separates areas of one body part, a light line separates body parts, and the hovered and switched-on areas have inner outlines.
@@ -427,7 +427,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 37. Muscle shapes and the muscle look: anatomical realism
 
-**The note.** Message 18: "The muscles still need considerable work. We are going for anatomical realism and accuracy. It doesn't necessarily have to have a bodybuilder look ... visceral and fleshy but never disgusting."
+**The requirement.** The muscles need a good deal more work. The aim is anatomical realism and accuracy, which does not have to mean a bodybuilder look: fleshy and visceral, but never repellent.
 
 **Shapes.**
 - **Gaps and fill.** Lift gaps (trunk 16, thigh 20, upper arm 12, forearm 8 mm and so on) and the display fill (about 1 mm) are reduced to natural proportions. Tissue over bone is now near the atlas: chest 42 mm against the atlas's 35 (was 55), deltoid 33 against 29 (was 47).
@@ -446,7 +446,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 38. Arrows: solid 3D chevrons, point away, tails near
 
-**The note.** Message 19: "Let's make the arrows 3d and slightly chunky, with their vertex heads turning (further) away and their tail ends towards (closer)."
+**The requirement.** The arrows are 3D and a little chunky. The point of each V turns away from the viewer (farther) and its tail ends turn toward the viewer (nearer).
 
 **Decision.** Each arrow is the same V, extruded to about 0.6 of its stroke width with soft bevels and tilted 40 degrees, so its point is farther than its open ends. It is lit with a key light and a rim, and its far point is slightly dimmer. Inside a tip, back faces are culled and triangles are drawn far to near, so a tip never blends over itself. The hit shapes are re-fitted. The arrows stay at the frame side midpoints and stay put on taps, and the click that captures the mouse acts on nothing.
 
@@ -454,7 +454,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 39. Game engine: stay on Three.js and add free tools
 
-**The note.** Message 20: "Strongly strongly strongly consider downloading a free game engine to help. The final game will be an open source demo that will not be monetized. You whatever free tools open to you." Message 23: "Continue downloading and using whatever free software that can benefit."
+**The requirements.** A free game engine is to be considered very seriously as a help. The finished game is an open-source demo that earns no money, and any free tool may be used. Later: go on fetching and using any free software that helps.
 
 **Decision.** The game stays on Three.js r170. It is already a free, MIT-licensed web engine, and every part of the game is built on it. Moving to another engine would mean rebuilding the scene, picking, skinning, collisions and interface before any visible gain. Instead, free tools are added where they help:
 - Three.js's own add-ons from the same version.
@@ -466,7 +466,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 40. Forearms turn without plates at the elbow
 
-**The note.** Message 20: "The arm and face muscles look the most wrong and disgusting." Message 21: "The arm especially has bits coming out at the elbow joint."
+**The requirements.** Of all the muscles, those of the arm and the face look worst and must look right. On the arm, nothing sticks out at the elbow joint.
 
 **Cause.** Each forearm muscle followed one of three rigid frames (upper arm, forearm, hand). When the forearm turned, neighbouring triangles took different frames, so plates stuck out at the elbow, worst with the palm down. That is the start pose.
 
@@ -480,7 +480,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 41. Second issue hunt: third person over the shoulder, status lines that tell the truth
 
-**The note.** The user's standing order is to find and fix issues without asking. A second hunt by three fresh readers (controls and words, look, code) listed 9 control and wording faults. A separate fixer and checker pair then made 12 changes.
+**How found.** Finding and fixing issues is a standing task. A second hunt by three fresh readers (controls and words, look, code) listed 9 control and wording faults. A separate fixer and checker pair then made 12 changes.
 
 **Decisions.**
 - **Third person.** The camera now sits over your right shoulder, so the mirror body is in view beside your head. Before, it hid behind your back while its arrows sat on your body and caught the first click.
@@ -501,7 +501,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 ## 42. Carrying and stop-at-contact fixed; cheaper checks every frame
 
-**The note.** The second hunt found five carry and contact faults (Message 12: the three items "can be moved to and around each other but not through").
+**How found.** The second hunt found five carry and contact faults, against the rule of section 33 that the three items move up to one another and round one another but never through.
 
 **Decisions.**
 - **Mirror re-grab.** A carry held back at contact now becomes the mirror's new placement, so grasping it again with F no longer freezes.
@@ -517,19 +517,19 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 *Changed on 12 November: the power-up charge is now a neon flash (section 56).*
 
-**The notes.** Message 22: "Make them clinical instead. Everything should look clinical and surgical. And the fluorescent glow up should almost look like a video game power up charge." Message 24: "I liked the space black background." Message 25: "Let's not make things bland. Contrast and high dynamic range are still visually key."
+**The requirements.** The colours become clinical: everything looks clinical and surgical. The glow is fluorescent and comes up almost like the power-up charge of a video game. Then: the background is space black again. Then: nothing looks bland; contrast and a high dynamic range remain central to the look.
 
 **Decisions.**
 - **Muscles.** Muscles take six anatomy-model tones from salmon rose to clay rose instead of raw red. They are no closer to each other than before, so touching muscles still differ. The finish is satin, with pearly tendons and ivory-white bone.
 - **Power-up charge.** Each activation runs a charge in the area's own colour from one shared start on the brain area and on its muscles on both bodies. An energy front runs from origin to insertion in about 0.26 s, a bright flash peaks at about 0.3 s, then a calm pulsing hold and a 0.25 s power-down. A second click on a glowing area charges it again, at most 1.7 times a second. Opposing-movement hints stay calm, and reduced motion gets one gentle ramp.
 - **Neck glow.** The neck and trunk glow that follows the mouse look starts in its calm hold, without the flash. The head is turned almost all the time, so a flash at each turn was a stream of small flashes.
-- **Background and contrast.** After Messages 24 and 25 the slate background went back to space black. The flat fill light was lowered and the key and rim lights strengthened, so the bodies have depth again.
+- **Background and contrast.** After the two later requirements the slate background went back to space black. The flat fill light was lowered and the key and rim lights strengthened, so the bodies have depth again.
 
-**What is next.** Message 29 asks for a Borderlands-style look throughout (section 46).
+**What is next.** The look becomes Borderlands-style throughout (section 46).
 
 ## 44. Outlines where limbs and bodies overlap
 
-**The note.** Message 20: "If limbs are overlapping, make sure their clearly defined with outlines so they don't merge into each other."
+**The requirement.** Where limbs overlap, outlines define each one clearly, so that they do not merge.
 
 **Decision.** One hidden pass records, per pixel, which limb and which muscle is drawn and how far away it is. A screen pass then draws a dark line on the near side of each boundary:
 - **Strong:** between the two bodies, and between limbs that do not join.
@@ -538,7 +538,7 @@ Not acted on: where your own body fades in (a band of about 12 cm), a half-faded
 
 All meshes go into one batched draw, so the pass costs about 0.1–0.8 ms a frame and is skipped when nothing moved. The lines are drawn before the glass, motor areas and arrows, which stay on top. Soft crease shading uses the same depths and is drawn at full quality only.
 
-**Limit.** The hidden pass has no edge smoothing, so long shallow diagonals show small steps. Message 27 asks for lines that do not hurt the eyes, and Message 28 asks to keep them black. Section 46 covers both.
+**Limit.** The hidden pass has no edge smoothing, so long shallow diagonals show small steps. The lines must not hurt the eyes, and they stay black. Section 46 covers both.
 
 ## 45. What is picked is what is drawn: a body in front blocks the look
 
@@ -552,7 +552,7 @@ All meshes go into one batched draw, so the pass costs about 0.1–0.8 ms a fram
 
 ## 46. A Borderlands-style look throughout (in progress)
 
-**The notes.** Message 26: "Introduce some degree of visual segmentation for differentiation." Message 27: "Ensure the outline is not so harsh that it hurts the viewer's eyes. Well still want deep deep shades to light light shades." Message 28: "I'm referring to the black outlines just to be clear. I quite like the borderlands look." Message 29: "Perhaps the borderlands aesthetic should be applied throughout." Message 30: "The bone tips probably shouldn't be so spikey."
+**The requirements.** Some visual segmentation sets the parts apart. The black outlines are not so harsh that they hurt the eyes, and the shading still runs from very deep to very light. The Borderlands look is kept and applied throughout. The bone tips are less spiky.
 
 **Decision.** The 3D scene takes a cel-shaded comic look in the spirit of Borderlands, applied to clean, accurate anatomy:
 - **Ink outlines.** Near-black lines in a weight hierarchy: bold silhouettes, finer inner lines, and the finest partings between muscles. They are smoothed and stable while you look around, so they are not harsh.
@@ -565,7 +565,7 @@ The content stays clinical: no blood, gore or grime. Every ink line follows the 
 
 ## 47. A closed skull and real eyes; the muscle lift works again
 
-**The note.** Message 20: "The arm and face muscles look the most wrong and disgusting."
+**The requirement.** The arm and the face are where the muscles look worst; they must look right.
 
 **Cause in the face.** The muscle meshes were sound: none of the 186 face, neck and arm muscle meshes has a hole or a flipped face. The skull was open. The full-body packet has the frontal, temporal and facial bones but no parietal or occipital bone and no eyes. So from the front the scalp muscles stood up like horns over a white cap with empty eye sockets, and from behind you saw the inside of the face.
 
@@ -587,7 +587,7 @@ Each file was checked against the archive's own records, and the packet has a pi
 
 ## 48. The bodies in the Borderlands style, still clinical
 
-**The notes.** Messages 24, 25, 27, 28 and 29 (section 46), and Message 30: "The bone tips probably shouldn't be so spikey."
+**The requirements.** Those listed in sections 43 and 46, and bone tips that are less spiky.
 
 **Decisions for the bodies.** These apply to your body, the left arm and the mirror body:
 - **Light.** Four tone bands with narrow, smoothed steps. Deep shadows are a cool neutral dark, never brown-red. A cool rim on one side and crisp highlight spots on tendon and bone.
@@ -595,7 +595,7 @@ Each file was checked against the archive's own records, and the packet has a pi
 - **Colour.** Muscle tones are 1.2 times more saturated; touching muscles stay as distinguishable as before.
 - **Glow.** The scene is drawn into a high-dynamic-range target that holds the same values the screen would get, so everything at or below white is unchanged. Only light above white blooms, and muscle power-up peaks are pushed past white so their cores bloom. A flash keeps its colour: an orange area's core goes yellow-orange, not white. Bloom is lighter at the reduced render scales and off at the coarser quality levels.
 
-**Bone tips (Message 30).** There were three causes, two of them fixed:
+**Bone tips.** There were three causes, two of them fixed:
 - **Fixed: coarse source meshes.** The finger and toe bones of the reduced anatomy files end in coarse cones; the left thumb was a 25 mm cone. Every phalanx is now drawn from a smoothed copy, and the end bones get a rounded tip about 1.1 times the shaft's radius. Bones are only pushed outward, never lengthened, by at most 2.5 mm. This is a documented display change; the anatomy files are unchanged.
 - **Fixed: the lift on fingers and toes.** It floated tendons off the thin bones and hooked them back to their insertions. There is now no lift within about 4 mm of a phalanx.
 - **Fixed by the checker: dark talons.** The comic shading turned digit tips facing away from the light near-black. Bone and tendon now keep light grey shadows.
@@ -609,7 +609,7 @@ Each file was checked against the archive's own records, and the packet has a pi
 
 ## 49. Faster without drawing or deciding anything differently
 
-**The note.** The task asks for real smoothness repairs that keep the quality. After the merges, the Space dance ran at about 29 frames a second and a look sweep at about 26.
+**The requirement.** Smoothness is repaired for real, and the quality is kept. After the merges, the Space dance ran at about 29 frames a second and a look sweep at about 26.
 
 **Decision.** Only changes that leave what is drawn and decided exactly as before:
 - **Picks.** Three's own ray test for moving buffers, rewritten as a typed loop with the same arithmetic, which skips rays that miss the current box.
@@ -632,7 +632,7 @@ Idle stays at 60. At Auto quality, frames longer than 33 ms fell from about 30 t
 
 ## 50. Paired controls placed symmetrically
 
-**The note.** Message 31: "There are clear issues with the symmetry of button placement in some places. For example left/right arrows of mirror body do not match in height level. Fix this across the board."
+**The requirement.** Paired buttons are placed symmetrically everywhere. For example, the left and right arrows of the mirror body sit at the same height.
 
 **Cause.** Each arrow tip was slid along its own side to clear a hand, a label or a body. At 1600x900, the mirror body's left tip sat 120 px lower than its right tip.
 
@@ -652,7 +652,7 @@ Measured at the start: the mirror's side tips are 0 px apart in height at 1024x7
 
 ## 51. Third issue hunt: what the code review found, fixed
 
-**The note.** The standing order to look for issues. Two code readers went through tonight's merged changes, one on the rendering and one on the logic and collisions. Each claimed defect went to a second reader who tried to refute it. Fifteen survived.
+**How found.** Looking for issues is a standing task. Two code readers went through the day's merged changes, one on the rendering and one on the logic and collisions. Each claimed defect went to a second reader who tried to refute it. Fifteen survived.
 
 **Rendering, fixed.**
 - **Picks at Low quality.** Simplified body copies kept stale pick trees after skinning or the lift, so the crosshair could miss the drawn forearm.
@@ -678,13 +678,13 @@ The last two are being fixed.
 
 ## 52. The brain, the arrows and the outlines in the comic style
 
-**The notes.** Messages 24 and 26–29 (section 46).
+**The requirements.** Those listed in sections 43 and 46.
 
 **Folds from the atlas.** The motor strip is the atlas's own precentral gyrus, a closed volume of crown, banks and cut faces. Its own mesh does not say where the sulci are, but its neighbours do. Each strip vertex's fold depth is how far it lies below a 10 mm ball rolled over the outside of all 59 atlas brain meshes. That depth sets four light bands, dark banks, an ink line low on each bank (the central and precentral sulci) and hatching across the gyrus in shadow. No fold is invented; only the hatching is a procedural display choice.
 
 **Rest of the brain.** Area seams and body-part borders are ink lines. The glass has inked contours and a highlight with real size. The arrows have cel tones and an ink edge. Area colours, bands, picking and the strip's place are unchanged, checked on 65 fixed looks.
 
-**Outlines (Messages 27 and 28).**
+**Outlines.**
 - **Black and smooth.** They stay black. The hidden pass is drawn at twice the resolution and smoothed, so there are no stair-steps, and two frames a few degrees apart show no crawling.
 - **Weights.** 2.4 CSS px at silhouettes and overlaps, 1.2 for steps inside a limb and 0.8 for partings between muscles, all thinning with distance.
 - **Small features.** No rings of ink round specks or pinholes, and lines thinner than a pixel fade instead of breaking up.
@@ -694,9 +694,9 @@ The last two are being fixed.
 
 ## 53. The missing muscles, from the same two atlases
 
-**The notes.** Message 1, "No invisible ... body parts"; Message 18, anatomical realism. Several movements named muscles the anatomy set did not have: the lower back, the middle of the belly, the inner thigh and the outer shin were bare.
+**The requirements.** No body part is invisible (section 20), and the anatomy is realistic (section 37). Several movements named muscles the anatomy set did not have: the lower back, the middle of the belly, the inner thigh and the outer shin were bare.
 
-**Decision.** Add 111 muscle meshes as a new packet, `packets/missing-muscles-r1`, under the Message 20 and 23 rules:
+**Decision.** Add 111 muscle meshes as a new packet, `packets/missing-muscles-r1`, under the rules of section 39:
 - **From BodyParts3D 4.0:** 93 byte-exact files from the official archive (CC BY 4.0).
 - **From Z-Anatomy:** 18 derivatives (CC BY-SA 4.0, share-alike kept) for muscles BodyParts3D lacks: latissimus dorsi, rectus abdominis, internal oblique, transversus abdominis, quadratus lumborum, longus colli, extensor digitorum brevis and flexor hallucis brevis. They are converted the same way as the face packet, so the conversion reproduces all 54 face files exactly. The feet get one rigid correction per foot, about 14 degrees, fitted to the BodyParts3D foot muscles. Multifidus is left out, because the two atlases are 8–11 mm apart in the deep upper back.
 
@@ -712,14 +712,14 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 54. Space is the one hand key; R reads the information (12 November)
 
-**The notes.** Message 40: "I see now I gave confusing instructions. So holding the spacebar, get rid of F. Holding the spacebar should again be grasping. And so should one tap spacebar. But double tapping causes rotation, and double tapping and holding continues that rotation, but slowly." Message 48: "the grasping action, you can't see the grasping action at all", and "maybe R should, the letter R, the key R should replace the I key for information ... make sure the information isn't such an eyesore as it is now, and make sure that it starts off in that mode so you can see the information on the sides."
+**The requirements.** The F key goes. Holding Space grasps again, and so does a single tap of Space. A double tap turns the limbs, and a double tap that is held keeps the turn going, slowly. The grasp can be seen on screen. R replaces I as the key for the information. The information is less of an eyesore and is shown from the start, on the sides.
 
 **Decision.** This replaces section 31 (the Space dance) and the F key of section 33.
 - **Hold Space:** take hold of what you look at for as long as the key is down.
 - **Tap Space:** take hold and keep holding; the next tap lets go.
 - **Tap twice:** all four limbs turn once (forearms palm up or down, upper arms and hips inward or outward). Each limb carries on the way it last turned.
 - **Tap twice and hold:** the turn carries on slowly until the key is released.
-- **What a press acts on** (Messages 33 and 34, 11 November: "You should be able to grasp-move items even if they are behind another item." "Same for the other controls of course."). The look reaches a motor area even when your own body or the mirror body is in front of it. The “Looking at” card names the area and says what is in front, and every control acts on what the card names. Shift reaches the other thing on the line of sight: where an area is named, the body part in front of it (Shift + click taps its muscle, Shift + Space holds that limb or the mirror body, Shift + drag dials the limb or turns the mirror body); away from the strip, the thing behind what you see. This replaces the rule of section 45 that a body in front blocks the look.
+- **What a press acts on** (11 November: an item can be grasped and moved even when another item is in front of it, and the same holds for every other control). The look reaches a motor area even when your own body or the mirror body is in front of it. The “Looking at” card names the area and says what is in front, and every control acts on what the card names. Shift reaches the other thing on the line of sight: where an area is named, the body part in front of it (Shift + click taps its muscle, Shift + Space holds that limb or the mirror body, Shift + drag dials the limb or turns the mirror body); away from the strip, the thing behind what you see. This replaces the rule of section 45 that a body in front blocks the look.
 - **The hold is visible.** The left hand closes while Space holds and opens when the hold ends. The hand part of the left-arm strip lights, the information card names the key, the strip part, the movement and the muscles, and the crosshair shows a ring: white while the hand is closed on nothing, the accent colour while something is held.
 - **R reads the information.** R replaces I and steps through three states: the side cards (the start), the cards with More detail and the colour key, and everything hidden, with a small chip that says how to bring it back. The status card has shorter wording. Ctrl+R stays the browser's reload.
 
@@ -728,11 +728,11 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 **Limits.**
 - The closed hand is a sign of the hold only. The fingers do not wrap round what is carried.
 - A hold or a tap takes hold at the press itself, with no wait for a possible second tap. A double tap on an item therefore takes hold of it for a moment; it is let go before the limbs turn.
-- Message 46 also asks that the look swings a held item round you with the same face toward you, and that a press and drag turns it about itself. The first half is not built yet: the look still carries a held item up and down.
+- A further requirement is that the look swings a held item round you with the same face toward you, and that a press and drag turns it about itself. The first half is not built yet: the look still carries a held item up and down.
 
 ## 55. Each activation names its strip part, movement and muscles; the strip spans about half the view
 
-**The notes.** Message 43: "The brain is far too big, it should only take up 50% of the width of the panorama screen view." Message 48: "it's not clear which brain part is being activated by each body movement at all. So maybe you need to reintroduce linking lines ... The entire left arm region activates, where only small regions should be activating." Message 50: "it's not even showing which muscles are activating when we're using the D key and we're using the A key." Message 56: "the game is a educational game, essentially. It's a learning tool for people learning motor neuroanatomy."
+**The requirements.** The brain is only half as wide as the panorama view (50 % of its width). Each body movement shows clearly which part of the brain it activates, with linking lines brought back if needed. A movement of the left arm lights only the small parts that take part, not the whole left-arm region. The D and A keys show which muscles they activate. The game is a teaching tool for people who are learning motor neuroanatomy.
 
 **Decision.**
 - **Reach keys light only what moves.** W, A, S and D light the shoulder part of the left-arm strip, with the elbow part for W and S. The wrist and hand parts stay dark. This replaces the whole-arm display of the reach.
@@ -749,7 +749,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 56. A neon flash, gloss, and lighter ink
 
-**The notes.** Message 53: "instead of making it a glowing power up, level up, let's make it more of a neon fluorescent flash." Message 54: "it's very ugly and matte. Maybe we should add a bit of shine, a bit of glossiness." Message 49: "Maybe you've overdone it with the borderlands style?"
+**The requirements.** The activation is a neon fluorescent flash, not a glowing power-up. The surfaces are too matte and get some shine and gloss. The Borderlands style may be overdone.
 
 **Decision.**
 - **Neon flash.** An area and its muscles come on at once, flash once like a neon tube being switched on, and then glow steadily. The 0.26 s front that ran along each muscle, the slow pulse and the ripples of section 43 are gone, so the glow answers within 0.05 s. There is one flash for each activation and no flicker. The reduced-motion rule and the faint hint on the opposing area are unchanged.
@@ -760,7 +760,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 57. Slightly bent limbs; the mirror body backs away in the view over the shoulder
 
-**The notes.** Message 51: "let's have the extended arm and legs, you know, slightly bent. Not perfectly straight." Message 52: "if when you press E to go into third person, that your body gets further away, then the mirror body should also get further away equally. Otherwise, then it's just getting far too close."
+**The requirements.** An extended arm or leg is slightly bent, not perfectly straight. When E moves the view to third person and your body gets farther away, the mirror body gets farther away by the same amount; otherwise it comes far too close.
 
 **Decision.**
 - **Soft extension.** A fully stretched right elbow is drawn with about 12 degrees of bend and each knee with about 10. The drawn bend is the square root of (the joint's bend squared plus that minimum squared), so it joins the joint's own angle smoothly and never passes the joint's limit. Only the drawing changes: the game's joint angles, the limits and the body map still count from straight. The bend is applied before the ground rule of section 25, so the heels stay on the ground. *Section 61 retires the ground rule; the bent knee now lowers the heel a few centimetres.* The left game arm needs none, because its reach already stops at about 16 degrees of elbow bend. This replaces "like a stick" in section 22.
@@ -770,9 +770,9 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 58. Performance, second pass: less work in each frame, and the picture is kept
 
-**The notes.** Message 42: "Do everything you can do to fix game performance. It is horrible at the moment." Message 48: "there are serious performance issues here, so do what you've got to do." Message 50: "You may also have to simplify certain elements ... to maximize performance."
+**The requirements.** Game performance is poor and is to be fixed by every available means. Some elements may be simplified where speed needs it.
 
-**What was slow.** On the user's screen size (1920 by 1080) the frame time was the game's own work on the main thread, not the graphics card. Carrying an item stalled, and the automatic picture quality answered slow frames by lowering the picture, which made the picture rough and the frames no faster.
+**What was slow.** At a screen size of 1920 by 1080 the frame time was the game's own work on the main thread, not the graphics card. Carrying an item stalled, and the automatic picture quality answered slow frames by lowering the picture, which made the picture rough and the frames no faster.
 
 **Decision.** Each change gives the same picture and the same answers, and each was checked against the computation it replaces.
 - **Carrying no longer stalls.** A held item's own arrows rest while it is carried and are planned once when it is let go; before, they were hidden and planned again on every frame. The information panel writes only the parts that changed, so a moving number no longer makes the browser measure the whole layout again.
@@ -804,25 +804,25 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 59. The brain above, the mirror body below; numbered movements with number keys
 
-**The notes.** Message 55: "The game has to be a lot easier to use and play and more intuitive." Message 56: "And remember, the game is a educational game, essentially. It's a learning tool for people learning motor neuroanatomy." Message 43: "The brain is far too big, it should only take up 50% of the width of the panorama screen view." Message 7: "think of the motor strip as a horizontal 16:9 frame and the mirror as a vertical 9:16 frame, the arrows will be at the centered edges of each frame perimeter side". Message 47: "And the limbs should be manipulatable to any position by brain activation."
+**The requirements.** The game is much easier to use and to play, and more intuitive. It is a teaching tool for people who are learning motor neuroanatomy. The brain is only half as wide as the panorama view (section 55). One arrow sits at the middle of each side of a horizontal 16:9 frame round the motor strip and of a vertical 9:16 frame round the mirror (section 30). Brain activation can bring a limb to any position.
 
 **What was hard.** The mirror body and your own feet stood in front of the middle of the strip, where the leg and foot areas are (a limit noted in section 55). And an area with several movements gave no way to choose one: which movement a look took depended on where inside a small area the crosshair rested.
 
 **Decision.**
 - **Brain above, body below.** The glass brain sits in the upper part of the view and the mirror body below it. `BRAIN_VIEW.motorFloorNdc` in ns-brain keeps the strip's box above a set height of the view, and `brainFloorNdc(size)` in ns-app gives that height for each window size.
-- **The strip is a little under half the width.** To stay above that height the strip is drawn at 0.88 of the size section 55 gave it in a 1920 by 1080 window: 801 pixels, 42 % of the width, with the whole brain about 45 %. That is less than the 50 % of Message 43 and is recorded here as a departure from it.
+- **The strip is a little under half the width.** To stay above that height the strip is drawn at 0.88 of the size section 55 gave it in a 1920 by 1080 window: 801 pixels, 42 % of the width, with the whole brain about 45 %. That is less than the required 50 % (section 55) and is recorded here as a departure from it.
 - **Numbered movements.** The information card lists the movements of the area you look at, or looked at last, with numbers. Keys 1 to 9, on the top row or the number pad, do the movement with that number through the same activity event as a tap on one of its muscles, so one rule serves both. The list stays while you look down at the body. That is the loop the game teaches: look at the area, look at the body, press a number, watch the part move.
 - **The chosen movement stays on the card** until the look moves to another area or another movement of the same area is switched on.
 - **“Already there”.** A movement that would not move the body from where it is now is marked. The mark is read from the activity's own latch rule (`latchView().still`), not from a second copy of it.
 - **Latch rule.** A joint that a movement merely wants at its start angle now goes there with the rest of the movement, in the same activation: Purse the lips with the upper lip lifted is one example. Before, that counted as an opposing movement and needed an activation of its own. A truly opposing movement still takes its own activation (section 23).
-- **The brain's bottom arrow moved.** With the body below the brain, the middle of the lower side of the brain's frame is where the mirror body's top arrow sits. The brain's bottom arrow therefore moves up its own centre line into the hollow of the strip's U (`BRAIN_TIP_RULES` in ns-scene-three): 196 pixels up at 1920 by 1080 and 170 at 1600 by 900. This is a known departure from "the centered edges of each frame" for that one arrow. The other three brain arrows are on the middles of their sides or a few pixels out.
+- **The brain's bottom arrow moved.** With the body below the brain, the middle of the lower side of the brain's frame is where the mirror body's top arrow sits. The brain's bottom arrow therefore moves up its own centre line into the hollow of the strip's U (`BRAIN_TIP_RULES` in ns-scene-three): 196 pixels up at 1920 by 1080 and 170 at 1600 by 900. This is a known departure, for that one arrow, from the rule of an arrow at the middle of each side of its frame (section 30). The other three brain arrows are on the middles of their sides or a few pixels out.
 - **The clear space kept round the crosshair** went from 40 to 8 pixels (`R5_BIGBRAIN.crosshairKeepPx`). The mirror body's top arrow is 60 pixels above the crosshair at 1920 by 1080, 50 at 1600 by 900 and 43 at 1366 by 768.
 - **The keyboard picture** has a number row.
 
 **Checked.** `tests/move-key.test.mjs`, 13 cases: which movement a number picks, the “already there” mark and the latch rule. The strip's size and the arrow places were read in the browser at the three window sizes named above.
 
 **Limits.**
-- A number key does the whole movement, as a click does. Stopping a part half-way, or moving it by degrees while a key is held, is not built, so Message 47 is still open in that respect.
+- A number key does the whole movement, as a click does. Stopping a part half-way, or moving it by degrees while a key is held, is not built, so the requirement that brain activation can bring a limb to any position is still open in that respect.
 - The left shoulder, the tongue and the three in-between areas have no movements, so their cards list none.
 - The scene has to draw the list for the number keys to be offered. Where it does not, the keys do nothing and the guide leaves out the two goals that use them (section 60).
 - While the look is on the leg end of the strip the mirror body's legs are below the picture. You look down to watch them, and the card keeps the area.
@@ -832,7 +832,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 60. The guide starts with the learning loop
 
-**The notes.** Messages 55 and 56, quoted in section 59.
+**The requirements.** The game is much easier to use and more intuitive, and it is a tool for learning motor neuroanatomy (section 59).
 
 **Decision.**
 - The “Try this” guide has 12 goals. The first four are what the game teaches: look at a left-arm area, press a number from the card, look at another body part's area, then look down at the body and press a number to watch the leg. The hand, Space and arrow goals come after.
@@ -846,12 +846,12 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 61. Legs: every hip and knee movement can be reached
 
-**The notes.** Message 48: "it's really hard to get the legs to, you know, to extend the hip and such, and to lower the arm. These should all be achievable". Message 47, quoted in section 59. Message 10: "If we imagine an invisible ground, the mirror body should be touching the same ground."
+**The requirements.** Leg and arm movements such as extending the hip and lowering the arm were very hard to get; every one of them can be reached. Brain activation can bring a limb to any position (section 59). Earlier (section 22): the mirror body touches the same invisible ground as your own body.
 
 **What was wrong.** The ground rule of section 25 kept each heel on or above an invisible ground. From the sitting start a knee bend went only to about 41 degrees, and hip extension did nothing, because the thigh already lay on the ground.
 
 **Decision.**
-- **The ground rule is retired** (`groundLegAngles`). The invisible ground is where the two bodies sit at the start and after a reset, which is what Message 10 asks. It no longer stops a leg that moves.
+- **The ground rule is retired** (`groundLegAngles`). The invisible ground is where the two bodies sit at the start and after a reset, which is what the ground requirement asks. It no longer stops a leg that moves.
 - **A knee bends all the way** with the thigh level.
 - **Hip extension is a real movement.** The hip area's “swing down and back” takes the thigh down past the line of the trunk to 20 degrees behind it. The joint's own limit is 30 degrees, a textbook figure for an adult hip; ns-body names the source.
 - **The knee gives way under a high thigh.** With a straight knee the muscles at the back of the thigh stop a thigh lift at 100 degrees (`HIP_KNEE_COUPLING`). Instead of holding the thigh back there, the drawn knee bends just far enough for the lift to reach what was asked: at least (hip − 100) / 20 × 90 degrees of knee bend (`passiveKneeAngles` in ns-body). Only the drawn knee changes. This is a display rule for a muscle group that crosses two joints, not a measured muscle length.
@@ -864,11 +864,11 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 - A leg that swings down or back can leave your own view. The mirror body shows it.
 - Below the level the bodies sit on there is nothing: no floor is drawn and nothing stops a limb there.
 - Your own limbs still pass through each other (section 33). The adduction movement stops at the middle so that the two legs do not cross.
-- “Lower the arm” in the same note is not done for the left arm: its shoulder follows the look and the keys and has no movements of its own on the strip. It is on the list at the end of this file.
+- Lowering the arm, which the same requirements name, is not done for the left arm: its shoulder follows the look and the keys and has no movements of its own on the strip. It is on the list at the end of this file.
 
 ## 62. The information card takes an area when the look rests on it
 
-**The notes.** Messages 55 and 56, quoted in section 59.
+**The requirements.** The game is much easier to use and more intuitive, and it is a tool for learning motor neuroanatomy (section 59).
 
 **What was wrong.** The motor areas are small and lie side by side. A look that left a chosen area for the body crossed others on the way, and the card, with the area the number keys act on, ended on whichever area was crossed last.
 
@@ -884,7 +884,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 63. The left and right arrow keys step the look along the strip
 
-**The notes.** Messages 55 and 56, quoted in section 59.
+**The requirements.** The game is much easier to use and more intuitive, and it is a tool for learning motor neuroanatomy (section 59).
 
 **Decision.**
 - ← and → put the look on the next motor area toward that side of the screen, in the order of the body map along the strip. The information card follows at once.
@@ -905,7 +905,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 64. A shorter Esc page, and sentences that teach what the strip is
 
-**The notes.** Messages 55 and 56, quoted in section 59. Message 44: "Text is hard to read as it's all clumped together."
+**The requirements.** The game is much easier to use and more intuitive, and it is a tool for learning motor neuroanatomy (section 59). Text is easy to read, not clumped together.
 
 **What was wrong.** The Esc page opened 3.7 screens tall at 1920 by 1080, and its trackpad text broke after every word.
 
@@ -923,10 +923,10 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 65. The look line names the area, then its movement; the card names the strip part
 
-**The notes.** Message 56, quoted in section 59. Message 48: "it's not clear which brain part is being activated by each body movement at all."
+**The requirements.** The game is a tool for learning motor neuroanatomy (section 59). Each body movement shows clearly which part of the brain it activates.
 
 **Decision.**
-- The “Looking at” card reads “Looking at (motor area): Left knee · Bend left knee” for every motor area: the area first, then the movement the crosshair is on. The left arm no longer has a different opening.
+- The “Looking at” card opens with “Looking at (motor area):” for every motor area. The area comes first, then a “·” and the movement the crosshair is on, for example “Left knee” and then “Bend left knee”. The left arm no longer has a different opening.
 - The line under the card's title used to say “Motor area for another body part” for everything but the left arm. It now names the part of the strip, in the words of the labels on the brain, and the half the area is drawn on: “Right-leg motor area (brain’s left half)”, “Face-and-neck motor area (brain’s right half)”, “Belly-and-back motor area (brain’s left half)”.
 - That half is where the area is drawn. It is not a claim that only that half drives the part.
 - The left-arm and in-between tags are unchanged.
@@ -954,17 +954,17 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 **What this does and does not show.**
 - The script sends the same mouse and key input as in section 58, but the layout changed in section 59, so the views it passes are not the same pictures. The higher numbers for looking around are not a like-for-like gain and no speed-up is claimed for these sections.
 - No performance work was done in sections 59 to 65. The table shows that the changes did not make the game slower in this script.
-- Holding, carrying, the limb turn and the view over the shoulder still drop frames, and some frames take longer than a thirtieth of a second. Message 42 stays open.
+- Holding, carrying, the limb turn and the view over the shoulder still drop frames, and some frames take longer than a thirtieth of a second. The performance requirement of section 58 stays open.
 - One machine, one browser, three runs.
 
 ## 67. The card says when a press only brings a part back
 
-**The notes.** Messages 55 and 56, quoted in section 59. Message 6: "Limbs do not return to previous position are muscle or brain activation to be clear, they need to be activated back into previous position or the whole thing reset."
+**The requirements.** The game is much easier to use and more intuitive, and it is a tool for learning motor neuroanatomy (section 59). A limb does not go back to where it was by itself after a muscle or brain activation: it is activated back, or everything is reset (section 23).
 
 **What was wrong.** By the rule of section 23, a movement switched on while its part is held the other way only brings the part back to where it started. The movement itself takes one more activation. Nothing on the screen said so. With the thigh swung down and back, key 1 for “Lift left thigh” stopped the thigh level, and it looked as if the key had failed.
 
 **Decision.**
-- The numbered list marks such a movement “first press brings it back”. The card's Movement row adds “(the part is held the other way, so the first time only brings it back)”.
+- The numbered list marks such a movement as one that the first press only returns to its start. The card's Movement row adds, in brackets, that the part is being held in the opposite direction, so the first activation only returns it.
 - After a number key that only brought the part back, the bottom-left card says for five seconds: “Key 1 brought the part back to where it started. Press 1 again for the movement itself.”
 - After a number key that moved nothing it says: “Key 2: that movement is already there, so nothing moved. Try another number on the card.” The line is left out while the “Try this” line says the same thing.
 - The rule is asked in one place. `opposedJoints` (body) and `armOpposedLatch` (game arm) in `ns-actions.mjs` decide what an activation does, and the same two answer `latchView().back` and the card (`infoActionBack` in `ns-app.mjs`). The mark cannot disagree with what the key does.
@@ -977,19 +977,19 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 68. A held trunk bend keeps the view; a head movement says how to bring the head back
 
-**The notes.** Messages 55 and 56, quoted in section 59. Message 1: "The cursor now will control head/neck movement with corresponding activity on the brain and mirror body. And of course if you look towards the head/neck motor areas of the glass brain, the head/neck will jerk accordingly."
+**The requirements.** The game is much easier to use and more intuitive, and it is a tool for learning motor neuroanatomy (section 59). The cursor moves the head and neck, and the brain and the mirror body show the matching activity. A look toward the glass brain's motor areas for the head and neck jerks the head and neck to match (section 32).
 
-**What was wrong.** A held trunk bend was added to the look. Resting the look on “Belly and back” leaned the trunk back and threw the view 25 degrees up, off the area that had just been chosen. “Bend forward” threw it down. The brain left the view for a movement that is not about the head, and the numbered movements of the card could not be tried while watching the area. A held neck movement moves the view too. That is asked for in Message 1, but nothing on the screen said why the view had jumped or how to get it back.
+**What was wrong.** A held trunk bend was added to the look. Resting the look on “Belly and back” leaned the trunk back and threw the view 25 degrees up, off the area that had just been chosen. “Bend forward” threw it down. The brain left the view for a movement that is not about the head, and the numbered movements of the card could not be tried while watching the area. A held neck movement moves the view too. That is intended (section 32), but nothing on the screen said why the view had jumped or how to get it back.
 
 **Decision.**
 - A held trunk bend moves the trunk under the head. The neck takes up the difference as far as its range goes, so the head, and with it the view, stays where the look put it (`headPoseForLook` and `headLookRange` in `ns-app.mjs`). The trunk bends on your body and on the mirror body as before.
-- A held neck movement still moves the view. The camera is in the head, and Message 1 asks for the jerk.
+- A held neck movement still moves the view. The camera is in the head, and the jerk is part of the design (section 32).
 - When a neck movement that moves the view has just been taken, the bottom-left card says for five seconds: “Your head moved, so your view moved with it. Press 1 to bring your head back.” The number is the key of the opposite movement on the card that is shown (`headGoalTaken` and `headBackKey` in `ns-app.mjs`).
 - A turn of the head has no opposite on the same card: in this game the opposite turn belongs to the neck area on the other half of the brain. The line then says: “Your head turned, so your view turned with it. In this game the neck area on the other half of the brain turns it back; so does Reset body on the Esc page.”
 - When the card shown is not the neck card, no key is named: “Your head moved, so your view moved with it. The opposite neck movement brings it back; so does Reset body on the Esc page.”
 - The line goes away at once when the head is back where it started.
 
-**A fault found on the way.** The card that is kept after the look has left its area (“Last area shown”) had lost the mark “first press brings it back” of section 67. The kept card was built without the list of movements that would only bring a part back. It now gets the same lists as the card under the look. The fault came in with section 67 and was in no uploaded version: the second revision as uploaded had no such mark, and its kept card did show “already there”.
+**A fault found on the way.** The card that is kept after the look has left its area (“Last area shown”) had lost the mark of section 67. The kept card was built without the list of movements that would only bring a part back. It now gets the same lists as the card under the look. The fault came in with section 67 and was in no uploaded version: the second revision as uploaded had no such mark, and its kept card did show “already there”.
 
 **What follows from the decision.**
 - The neck can make up 60 degrees backward and 50 forward. “Bend forward” asks for 80 degrees. While you look up at the brain, the trunk is therefore drawn bent forward by less than that: about 40 degrees with the look at the height of the trunk area, 60 with a level look, and the whole 80 only with the look 20 degrees below level or lower. The held bend stays 80 and shows more as the look comes down. “Lean back” is 25 degrees and is drawn whole unless the look is more than 25 degrees below level.
@@ -1003,9 +1003,9 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 69. The short card shows each part whole or leaves it out
 
-**The notes.** Message 44: "Text is hard to read as it's all clumped together." Message 48: "you have to make sure the information isn't such an eyesore as it is now". Message 55, quoted in section 59.
+**The requirements.** Text is easy to read, not clumped together. The information on the screen is not an eyesore. The game is much easier to use and more intuitive (section 59).
 
-**What was wrong.** The short information card has a greatest height, 48 % of the height of the view. On a card with many lines the lead sentence gave way a pixel at a time and ended as a sliver of one line. In a window of 1280 by 720 every card ran over, and its last rows were cut through the middle of the letters. The mark beside a numbered movement (“already there”, “first press brings it back”) broke in two when the row was too narrow.
+**What was wrong.** The short information card has a greatest height, 48 % of the height of the view. On a card with many lines the lead sentence gave way a pixel at a time and ended as a sliver of one line. In a window of 1280 by 720 every card ran over, and its last rows were cut through the middle of the letters. The mark beside a numbered movement (“already there”, or the mark of section 67) broke in two when the row was too narrow.
 
 **Decision.**
 - The short card is tried with every part. While it runs over, one more part is left out, in this order: the lead sentence, the signal path, the muscles that work the other way, the muscles that pull (`fitInfoCard` in `ns-scene-three.mjs`; the mark `data-ns-trim` on the card, read by `neurosurge.css`).
@@ -1020,7 +1020,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 70. The card takes an area in the frame its movement is taken
 
-**The notes.** Messages 55 and 56, quoted in section 59.
+**The requirements.** The game is much easier to use and more intuitive, and it is a tool for learning motor neuroanatomy (section 59).
 
 **What was wrong.** By section 62 the card takes an area when the look has rested on it for about a third of a second, the same time after which the area's movement is taken. The two counted from different moments: the movement from the time before the first frame on the area, the card from the time after it. So the card took the area one frame after the movement. For most areas that cannot be seen. A neck movement moves the view, and in that one frame the look had often left the small neck area. Then the head jerked while the card still showed the area before, its number keys still acted there, and the line of section 68 could not name a key. It showed in one of the author's scripted runs and not in the others, with the same input.
 
@@ -1028,7 +1028,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 - The activity records the area whose movement the rest of a look has taken, and counts them (`lookTaken` in `ns-actions.mjs`).
 - The card treats that area as meant, the way it treats a click or a number key, in the frame of the movement (`infoTookId` in `ns-app.mjs`, given to `infoSettleStep`). It no longer depends on the two counts agreeing.
 
-**Checked.** `tests/look-taken.test.mjs`, 8 cases: the record appears in the frame the movement is taken and only once; a look that leaves early and a click record nothing; with the record the card takes the area in that frame, and without it the same frame still counts the area as only crossed. All 19 node tests (13 files) pass. Two browser runs at 1920 by 1080 after the change: both showed the neck card and the line naming key 1, and the picture of one showed “Tilt head back” marked “already there” and “Bend head forward” marked “first press brings it back”. The full scripted run of the game ended without an error.
+**Checked.** `tests/look-taken.test.mjs`, 8 cases: the record appears in the frame the movement is taken and only once; a look that leaves early and a click record nothing; with the record the card takes the area in that frame, and without it the same frame still counts the area as only crossed. All 19 node tests (13 files) pass. Two browser runs at 1920 by 1080 after the change: both showed the neck card and the line naming key 1, and the picture of one showed “Tilt head back” marked “already there” and “Bend head forward” with the mark of section 67. The full scripted run of the game ended without an error.
 
 **Limit.** Two browser runs do not show that the fault cannot come back by another way; the node cases cover the way that was found.
 
@@ -1053,12 +1053,12 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 - The three lowest holding runs are the third revision's: 45.8, 48.8 and 49.3, against a lowest of 51.3 for the second. That could be a slowdown of a few frames a second, so it was looked into. The script time per frame while holding was the same in both: 16.4 and 17.0 ms for the third revision, 16.6 and 16.7 ms for the second. A sampling profile of that step shows the same work in both, with one difference: the layout of the side cards is now worked out in the card fit of section 69 instead of where the cards' positions are read, at the same cost. No cause of a slowdown was found. The lower runs are put down to the difference between runs; a small slowdown is not ruled out.
 - The script time shows why holding drops frames. A frame at 60 a second has 16.7 ms, and while the mirror body is held the game's script alone takes about 16.5 ms of it. Looking around takes about 12 ms.
 - In the profiled run, a holding frame's script time went to: drawing the picture, 37 %; the check that keeps the held body out of the other things, 14 %; moving the skin of the two bodies, 14 %; fitting the left hand into the view, 7 %; finding what the look is on, 6 %; working out the space the held body takes up, 4 %; the rest in smaller parts. The profiler slows the script, so these are shares, not times.
-- Holding, carrying, the limb turn and the view over the shoulder still drop frames. One carrying frame in one run took 67 ms. Message 42 stays open.
+- Holding, carrying, the limb turn and the view over the shoulder still drop frames. One carrying frame in one run took 67 ms. The performance requirement of section 58 stays open.
 - One machine, one browser.
 
 ## 72. The left shoulder's muscles stay on the shoulder
 
-**The notes.** Message 36: "Now there seems to be a problem with the shoulder muscle jutting out." and, after it, "It looks to me the shoulder problem is should problem is on the left shoulder." Message 48: "And the shoulder literally detaches when you look to the far left, and the socket rips open and dislocates."
+**The requirements.** The shoulder muscle does not jut out; the fault shows on the left shoulder. At a far-left look the shoulder does not come off, and its socket neither tears open nor dislocates.
 
 **What was wrong.** Your left arm is its own model. The hand is held at a place in the view and the arm is worked out from there back to the shoulder. Every muscle of that arm moved with one or two of its bones, and the muscles round the shoulder (the three parts of the deltoid and the short muscles under them) moved rigidly with the upper-arm bone. On a body those muscles begin on the collarbone and the shoulder blade, which stay with the chest. So when the upper arm swung far from its rest direction, the top of the shoulder muscle swung away with it. Over 61 looks, each held still and measured, the place where the deltoid begins moved between 0.7 and 9.5 cm against the chest. At a far-left look that showed as a shoulder standing off the trunk with an open end. At a look to the left and down it showed as a pointed fin of muscle beside the view, at rest and during the limb turn.
 
@@ -1084,7 +1084,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 73. The mirror body turns all the way round, and its top and bottom arrows tilt it
 
-**The notes.** Message 45: "The body arrows for the body should also be for orbit not back and forth." Message 46: "But then if you click on that item and you move it around using the cursor, you are rotating it in relation to itself. So by doing that, you are orbiting it, as we would say." Message 10, earlier: "If we imagine an invisible ground, the mirror body should be touching the same ground. The ground is flat and has no incline or decline whatsoever."
+**The requirements.** The arrows by the mirror body orbit it; they do not move it away and back. A click on an item followed by a move of the cursor turns the item about itself, which is an orbit. Earlier (section 22): the mirror body touches the same invisible ground as your own body, and that ground is flat, with no slope up or down.
 
 **What was wrong.**
 - The top and bottom arrows by the mirror body, and a drag up or down on it, slid it away and back along the ground (27). The brain's top and bottom arrows turn the brain. Two sets of arrows that look alike did different things.
@@ -1093,9 +1093,9 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 **Decision.**
 - All four arrows by the mirror body turn it about its own centre, as the brain's do. The side arrows and a sideways drag turn it about the upright axis, with no limit. The top and bottom arrows and a drag up or down tilt it about the level axis across the screen: the top arrow shows it more from above, the bottom one more from below, and a drag down shows it more from above, the same way round as a drag on the brain. One click is 15 degrees, a held arrow goes on at 12 degrees a second, and a drag turns 0.3 degrees for each pixel (`MIRROR_ORBIT` and `MIRROR_ORBIT_DIRECTIONS` in ns-mirror, `DRAG_TURN` in ns-app).
 - The tilt ends at the view from straight above and from straight below, 90 degrees each way. Past that the body would only be upside down. Its back is reached with the side arrows.
-- Message 10 and Message 45 pull against each other, because a body tilted about its centre lifts its feet. The rule kept: at the start and after Reset brain view the tilt is 0 and the body is the exact reflection, upright, on the same ground. Only a tilt the player asks for lifts the feet, and tilting back or the reset puts them down. A turn about the upright axis and a carry keep every point at its height.
+- The ground requirement and the orbit requirement pull against each other, because a body tilted about its centre lifts its feet. The rule kept: at the start and after Reset brain view the tilt is 0 and the body is the exact reflection, upright, on the same ground. Only a tilt the player asks for lifts the feet, and tilting back or the reset puts them down. A turn about the upright axis and a carry keep every point at its height.
 - A turned or tilted body stands back along the ground by just what it needs, and comes forward again as it is turned back. Two things can need the room: the tilted body's box reaching nearer than the upright one (`mirrorTiltAwayM`), and the image of your hand's reach passing the mirror plane (`mirrorReachAwayM`). The body stands back by the larger of the two, not their sum. Both are 0 at the start, so the reflection is unchanged, and both depend on the angles only, so the same turn always gives the same place.
-- Nothing slides the mirror body away and back any more. To move it, carry it with Space. The view over the shoulder still moves it away by as much as your own body (Message 52) and keeps the stand-back.
+- Nothing slides the mirror body away and back any more. To move it, carry it with Space. The view over the shoulder still moves it away by as much as your own body (section 57) and keeps the stand-back.
 - Reset brain view also puts the mirror body back: no turn and no tilt.
 
 **Checked.**
@@ -1113,7 +1113,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 74. A white square at one exact look
 
-**What was seen.** While the mirror body's tilt was being checked at 1920 by 1080, one look, straight ahead and 8.02 degrees down, showed a pure-white square 278 pixels on a side a little right of the middle of the view (from x 997 to 1275, from y 229 to 507). One step of the look away it was gone. The third revision as uploaded shows the same square at the same look: 71,375 pure-white pixels, against a few hundred in the views next to it. No user note reports it.
+**What was seen.** While the mirror body's tilt was being checked at 1920 by 1080, one look, straight ahead and 8.02 degrees down, showed a pure-white square 278 pixels on a side a little right of the middle of the view (from x 997 to 1275, from y 229 to 507). One step of the look away it was gone. The third revision as uploaded shows the same square at the same look: 71,375 pure-white pixels, against a few hundred in the views next to it. It had not been reported.
 
 **Cause.** The scene is drawn into a picture with a wide range of brightness, and the glow of section 48 is made from a chain of smaller and smaller copies of it. The see-through layer of the glass brain brightens toward its rim by a power of one less the share of the surface that faces the eye. Where a surface faces the eye exactly, rounding in the graphics card can put that a hair below zero. The power of a negative number is not defined in a shader, and the pixel came out as a value that is not a number. At that look there was one such pixel, at (1133, 354). Every copy in the chain that took it in became such a value too, and the square is the smallest copy's footprint, drawn white.
 
@@ -1133,7 +1133,7 @@ Every new muscle has a stack level and a colour shared by both sides. Every move
 
 ## 75. No start page: the parts come together while they load (17 November)
 
-The user: "I don't want a start page anymore. Instead, don't have a loading page. Instead, have a visual of all the parts and components coming together. When they're loading, because obviously it takes time to load. So you can physically see the muscles and the bones and the parts of the brain and the mirror body load."
+The requirements: no start page and no loading page. Loading takes time, and while it lasts the game shows its parts assembling: the muscles, the bones, the brain's parts and the mirror body can be seen as they load.
 
 What the game did: it opened on a page with the instructions, a keyboard picture and a "Start now" button, and that page stayed until every file was in and for two seconds after.
 
@@ -1151,13 +1151,13 @@ Not done: the picture does not show your own seated body or the mirror body in i
 
 ## 76. The main controls for the first five seconds
 
-The user: "for the first 5 seconds, I want you to have an overlay of the main controls. WASD, ER, space, and trackpad with click."
+The requirement: for the first five seconds an overlay shows the main controls: W, A, S, D, E, R, Space and the trackpad with its click.
 
 Two small panels stand either side of the loading picture for the first five seconds of the page, then fade: on the left the keys W, A, S, D, E, R and Space with one word each (move, grab, view, info); on the right a trackpad with a moving finger and a click mark, and three pairs of words (move: look, click: press, drag: turn). The fade is a CSS animation, so it happens on time even while the page is busy. In a narrow or upright window the panels sit side by side along the bottom. On a computer that loads everything in under five seconds the panels stay over the first moments of play and take no input.
 
 ## 77. A quiet screen, and a tip that says what an area does
 
-The user: "Way too much text now. The amount of text is completely overwhelming." and "bring back the feature where if you highlight any part of the brain, you see what it does, its function essentially, and the brain turns into a bunch of buttons ... a control panel."
+The requirements: the screen carries far less text, because the amount of it was overwhelming. Highlighting a part of the brain again shows what that part does, and the brain works as a set of buttons, a control panel.
 
 Before, the first view carried about 25 pieces of text: a line of limits across the top, a preview note, a "Try this" card, a "Looking at" card with a second line of controls and a note about the model's name, an information card, a hint line, the words "Your left" and "Your right", and ten two-line names on the brain.
 
@@ -1169,13 +1169,13 @@ Now the game starts with the cards off (the state the R key already had as "off"
 
 R brings the cards back as they were (R: cards, R: More detail and the colour key, R: off). The long limits line across the top shows with the cards; with the cards off the small line at the bottom left says that the activity is simulated, and links to the notes.
 
-This overturns two earlier decisions: the cards on at the start (Message 48, section 54) and no name next to the crosshair (Message 37, section 51). The reason for Message 37 was a caption that changed with every pixel of movement; the tip names areas and parts only, and the number keys need their list somewhere once the card is off.
+This overturns two earlier decisions: the cards on at the start (section 54) and no name next to the crosshair (section 51). The reason for the second was a caption that changed with every pixel of movement; the tip names areas and parts only, and the number keys need their list somewhere once the card is off.
 
 Not done here: the look of the areas as buttons, and a stronger activation on the strip, are being built separately. The Esc page is still long.
 
 ## 78. The limb turn is led by the wrists and ankles
 
-The user: "with pronation, supination, / internal rotation, external rotation, you've gone way too far. What I really want is for the wrist / ankle to be the main moving element instead of the massive movements you're doing at the moment, where really the hip or the shoulder with the elbow and the knee are leading the movement ... any elbow or knee movement and minimal shoulder and hip movement follows from there. And really we're showing the overside muscles and then the underside muscles. That's the whole point of it."
+The requirements: the pronation and supination and the internal and external rotation go much too far. The wrist and the ankle are the main moving parts, in place of the large movements led by the shoulder or hip with the elbow and knee. Elbow and knee movement, and as little shoulder and hip movement as possible, only follow from the wrist and ankle. The point of the turn is to show the muscles of the overside, then those of the underside.
 
 Before (section 31), a Space double tap turned each forearm through its whole range and each upper arm from 70 degrees inward to 90 outward, and each hip from 40 inward to 45 outward; the legs had no other joint in the turn.
 
@@ -1183,45 +1183,45 @@ Now the far end of each limb leads and makes the whole turn: the forearm turns t
 
 Measured in the game: after one double tap the right forearm went from 160 to 0, the right upper arm from 0 to 14, both ankles from 0 to 35 and both hips from 0 to -7; after the next, 160, 0, -15 and 3.
 
-The rule "each limb keeps the direction it last moved in" and the two speeds are unchanged. The numbers 14 and 10 are a display choice, not a measurement of how much a shoulder or hip turns with the hand or foot.
+The rule that every limb goes on in the direction of its last move, and the two speeds, are unchanged. The numbers 14 and 10 are a display choice, not a measurement of how much a shoulder or hip turns with the hand or foot.
 
 ## 79. A wider view from the eyes, and a look that reaches further
 
-The user: "the field of view should be even wider, such that you can see everything from your eyes. Including everything from the neck down, essentially." and "you should be able to move the head around much more and see other parts of the body, just as you would in real life, because often limbs become out of view and you can't control them anymore."
+The requirements: the field of view is wider still, so that the eyes take in the whole body from the neck down. The head moves much further, as a real head does, so that other parts of the body can be seen: limbs often leave the view and then cannot be controlled.
 
-The view from the eyes is 108 degrees from top to bottom, about 136 across a 16:9 window. It was 90 since 11 November (section 23) and 120 before that, which the user then called absurd at the edges. At the start both arms and the legs down to the knees are now in view, where only the hands and feet were; looking 60 degrees down shows the chest, both arms and the legs together. A flat picture this wide stretches what is near its edges: your right arm, close to the eye at the side of a downward look, is drawn clearly too large. A view of everything from the neck down in one level look would need about 170 degrees, which a flat picture cannot show; a curved (fisheye) picture could, and has not been built.
+The view from the eyes is 108 degrees from top to bottom, about 136 across a 16:9 window. It was 90 since 11 November and 120 before that, which stretched things absurdly at the edges (section 21). At the start both arms and the legs down to the knees are now in view, where only the hands and feet were; looking 60 degrees down shows the chest, both arms and the legs together. A flat picture this wide stretches what is near its edges: your right arm, close to the eye at the side of a downward look, is drawn clearly too large. A view of everything from the neck down in one level look would need about 170 degrees, which a flat picture cannot show; a curved (fisheye) picture could, and has not been built.
 
 The head's range was not the limit: it was already the neck's and trunk's whole range, 120 degrees to each side, 80 down and 70 up, and no look was being refused. But one pixel of pointer travel turned the look 0.0025 radian, so the end of the turn was about 840 pixels away, several swipes on a trackpad. It is now 0.0038 radian, about 550 pixels. The dead band that keeps one pixel of jitter from restarting an area grew with it, from 0.2 to 0.31 degrees. The Esc page's look speed still scales it.
 
 ## 80. Hold with Space, move with the pointer (17 November)
 
-The user: "I want trackpad drag to move items essentially within the XY dimension, whilst WASD moves things in the XZ dimension. And click cursor to move things in the orbital rotation direction. So one of the main issues is when you grasp cursor, you're not actually moving things. When it comes to the mirror body, up and down, you need to be able to move up and down." and "ensure that you can control limbs if you're, say, grasping or clicking, even if the cursor moves away, as long as you're continuing those functions."
+The requirements: a trackpad drag moves an item in the XY plane, W, A, S and D move it in the XZ plane, and a click with the cursor turns it in orbit. A grasp with the cursor has to move the thing, which it did not. The mirror body can be moved up and down. A limb stays under control while its grasp or click lasts, even when the cursor has moved off it.
 
-Before (section 54, Message 46): while Space held a thing, the look carried it, so the camera turned and the thing stayed under the crosshair; on screen nothing seemed to move. The mirror body was carried along the ground only.
+Before (section 54): while Space held a thing, the look carried it, so the camera turned and the thing stayed under the crosshair; on screen nothing seemed to move. The mirror body was carried along the ground only.
 
 Now: while Space holds the brain, the mirror body or one of your limbs, the pointer moves THAT THING across the view, left, right, up and down, about a pixel of thing for a pixel of pointer, and the view stays where it is. The mirror body lifts off the ground and comes down again; its centre stays between about one body length below where it starts and two above, so it cannot be lost under the floor. Pushing a held thing past the comfortable part of the view turns the look, which carries it on. W, A, S and D stay level: A and D sideways, W farther, S nearer. A press and drag with the pointer button still turns a thing about itself. A hold or a drag keeps the thing it started on until it is let go, wherever the crosshair is meanwhile. The held thing also follows a free, uncaptured pointer.
 
-This replaces the swing-around-you reading of Message 46 for the pointer.
+This replaces the swing-around-you reading of section 54 for the pointer.
 
 ## 81. The mirror body: its trunk takes the whole body, its limbs are yours; both hands close
 
-The user: "if you grab the mirror body by the torso, you're controlling the whole body. But then if you target, grasp, or click specific limbs, then you're controlling those limbs such as you would your own." and "when you grasp-cursor, for the right hand to also grasp."
+The requirements: a grab of the mirror body by its torso controls the whole body, while a grasp or click aimed at one of its limbs controls that limb as it would your own. When the cursor grasps, the right hand grasps too.
 
 Space or a press on the mirror body's head, neck or trunk takes the whole mirror body, as before. On one of its arms or legs it now holds or turns YOUR matching limb, since the mirror body is your reflection: your limb moves and the reflection shows it. Directions are the ones seen on the mirror body: the pointer to the left moves the drawn limb to the left.
 
 While Space holds anything, the right hand closes like the left, and its finger-bending muscles and the right-hand part of the strip light on your body and on the mirror body.
 
-Considered and withdrawn by the user the same day: the right arm following the cursor all the time ("the cursor is already controlling the left arm, so it's quite confusing"). The right arm follows the pointer only while Space holds it.
+Considered and withdrawn the same day: the right arm following the cursor all the time. The cursor already moves the left arm, so a second arm on it would be confusing. The right arm follows the pointer only while Space holds it.
 
 ## 82. Moving lights what moves
 
-The user: "when you're moving the cursor around. That's naturally going to activate muscles of the shoulder, etc., muscles of the neck, etc."
+The requirement: moving the cursor around naturally activates muscles, those of the shoulder and of the neck among them, and the game shows it.
 
 Turning or nodding the head with the pointer lights the neck muscles of that direction, the trunk's when the trunk turns or bends, and the neck part of the strip; the left shoulder's muscles light as the left arm follows the look; every joint of a limb that is held or turned lights its own muscles and its area. The glow follows the speed of the movement and fades when it stops (`ns-move-glow.mjs`). The muscle lists are the body map's own, for the direction moved. These are simulated display values, like every glow in the game.
 
 ## 83. A living brain, and motor areas as keys
 
-The user: "The brain area looks awful, by the way. Maybe it should be far more fleshy and with far more colorful areas."; "neural activation should be much more obvious on the motor strip"; "the brain turns into a bunch of buttons essentially. So the brain turns into a control panel essentially."
+The requirements: the brain area looked poor. It is far fleshier and its areas far more colourful. Activation shows far more clearly on the motor strip. The brain works as a set of buttons, a control panel.
 
 Before: a dark grey glass shell with pastel, half see-through motor areas.
 
@@ -1231,15 +1231,15 @@ Every area keeps its body part's colour family (blues for the left arm, oranges 
 
 Each area is drawn as a separate raised key with a dark gap to its neighbours. The key under the crosshair lights in its own colour inside a white frame, and the tip beside the crosshair (section 77) names it and lists what it does. A new activation pushes the key down for a moment and it springs back. While an area is switched on, only that key sends out its colour far above white, so it has a halo, inside a white-hot frame, with a slow pulse and a ring running from its middle to its edges; every other key dims. A glow that only shows how the head is held stays a calm background light.
 
-Not built yet: the brain beating and reacting as an exposed brain does in surgery (asked for on 17 November). The loading picture's brain already beats (section 75).
+Not built yet: the brain beating and reacting as an exposed brain does in surgery (a requirement of 17 November). The loading picture's brain already beats (section 75).
 
 ## 84. The look reaches all the way round
 
-The user: "make sure the neck has extreme range of motion, so any part of the body is available from first person view", in the same note as "does not result in impossible ranges of motions and dislocations".
+The requirements: the neck has an extreme range of motion, so that every part of the body can be seen in the first-person view. The same requirement rules out impossible ranges of motion and dislocations.
 
 The look now reaches 180 degrees to either side, 88 down and 85 up (it was 120, 80 and 70). The drawn neck and chest are not turned further than before: past the end of their turn (the neck's 80 degrees and the chest's 40) the EYES turn the rest of the way, up to 60 degrees, so the camera turns in the head while the head stays at its end. Down and up, the neck and trunk already had the range; only the camera's own stops were nearer. Looking back over a shoulder and down now shows that shoulder and the back behind it.
 
-This replaces "the eyes never turn in the head" (section 32) for the part of a look the head cannot reach. A wrung neck would have been the other way to do it, and the same note asks for no impossible positions. The 60 degrees is a display choice, not a measured range of eye movement.
+This replaces the rule of section 32, that the eyes stay fixed in the head, for the part of a look the head cannot reach. A wrung neck would have been the other way to do it, and the same requirement asks for no impossible positions. The 60 degrees is a display choice, not a measured range of eye movement.
 
 ## 85. Small things of 17 November
 
@@ -1248,13 +1248,22 @@ This replaces "the eyes never turn in the head" (section 32) for the part of a l
 
 ## 86. Lying back as on a declined sofa; a look a little downward; the brain lower
 
-The user, in a run of notes on 17 November: "the field of view should be even wider, such that you can see everything from your eyes. Including everything from the neck down"; "Think about someone who is leaning laid back in a really leaning laid back chair, they can see everything at the front of their body from the chin down all at once, shoulders, chest and everything"; "Torso should be declining back in an invisible imaginary decline sofa"; "the shoulders rolled forward and the back convexly curved"; "see all of the front of the torso at once without the chest pumping out but depressed down/inwards"; "full neutral hip extension. The bend is from the back and not the hips"; "Almost full kyphosis/flexion of the spine for full view"; "what if we made the brain far lower so that the relevant body parts were always in view?"; "You will naturally be looking a little downwards and that is where the motor strip should naturally be."
+The requirements (17 November):
+- The field of view is wider still, so that the eyes take in the whole body from the neck down.
+- The body lies as a person does in a chair tipped far back, who sees the whole front of the body below the chin at once, shoulders and chest included.
+- The torso declines backward, as on a decline sofa that is not drawn.
+- The shoulders roll forward and the back curves outward (convex).
+- The whole front of the torso shows at once, with the chest sunk down and inward, not pushed out.
+- The hips are in full neutral extension; the bend comes from the back, not from the hips.
+- The spine is in almost full flexion (kyphosis), for the full view.
+- The brain sits much lower, so that the body parts that matter stay in view.
+- The look falls a little downward by nature, and the motor strip belongs there.
 
 Before: the body sat upright on the ground with the hips bent 90 degrees and the legs out in front (section 22). From the eyes an upright trunk is straight below the chin, so a level look showed the hands and feet only, and the brain was above eye level, so aiming at it took the body out of view.
 
 Now the body lies back as on a declined sofa (none is drawn). The hips are straight: the pelvis and legs lie level and in line. All of the bend is in the back and neck: the trunk is rounded forward 68 of its 80 degrees and the neck 22 more, which brings the head upright. The right arm is raised 68 degrees from the trunk so that it still points level forward. The game starts with the look 20 degrees below level, and the brain starts 20 degrees lower than it did. The first view now holds, from top to bottom: the whole motor strip, the mirror body under it, your feet, legs and pelvis, both arms, and your chest at the bottom edge.
 
-How it was reached. The posture is the neck and trunk bend of `BODY_POSTURES.open` (the bake keeps the skull in place, so bending the neck and trunk forward lays the body out ahead of the head). Five distributions were drawn and looked at: 30 + 12 with hips 48, 15 + 40 with hips 35, 40 + 25 with hips 25, then, after "full neutral hip extension", 40 + 50, 30 + 60 and 18 + 72 with straight hips; 22 + 68 is "almost full" flexion of the trunk and leaves the neck 28 degrees for the downward look.
+How it was reached. The posture is the neck and trunk bend of `BODY_POSTURES.open` (the bake keeps the skull in place, so bending the neck and trunk forward lays the body out ahead of the head). Five distributions were drawn and looked at: 30 + 12 with hips 48, 15 + 40 with hips 35, 40 + 25 with hips 25, then, after the requirement of full neutral hip extension, 40 + 50, 30 + 60 and 18 + 72 with straight hips; 22 + 68 is almost full flexion of the trunk and leaves the neck 28 degrees for the downward look.
 
 What had to change with it. The look's ranges are now counted from the posture's own neck and trunk bend (`headLookLimits` takes the rest angles), the head joints handed to the rig and the camera add that bend back, and the bend is no longer read as a held neck movement. Before these three fixes the camera stood behind the neck stump and looked down into the chest.
 
@@ -1262,7 +1271,7 @@ Limits. The rig bends the trunk at two joints below a rigid rib cage, so the rou
 
 ## 87. Muscles stay on their bones
 
-The user: "fix it when muscles essentially become detached, which is still a problem when they're moved into certain ranges of motion"; "Make sure clicking of the muscles does not result in impossible ranges of motions and dislocations and detachments of muscles, as currently happens"; "No muscles or joints should be pointy (unless naturally so), detached, dislocated"; "test all major ranges of motions for plausibility".
+The requirements: muscles no longer come off their bones, which still happened in some ranges of motion. A click on a muscle leads to no impossible range of motion, no dislocation and no detached muscle. No muscle or joint is pointed (unless it is so by nature), detached or dislocated. Every major range of motion is tested for plausibility.
 
 The cause. A muscle that crosses a joint was drawn as ONE rigid piece, a least-squares fit between the bones it attaches to (226 of the 232 muscles of the body cross a joint: 819 thousand of 844 thousand vertices). Near the start posture the fit is close. With a joint far from it, both ends of the muscle stand off their bones: the hamstrings and the calf at a bent knee, the hip flexors at a lifted thigh, the deltoid and the chest muscle at a raised arm, and, with the new posture, the belly muscles on the rounded trunk. Only the right hand's, the right forearm's and the neck's muscles were skinned per vertex (sections 40 and 53).
 
@@ -1287,7 +1296,7 @@ Joints: no hip, knee, elbow, ankle, wrist or finger joint opens by more than 4 m
 
 The sweep measures geometry in the game's own model. It does not see one part passing through another, it leaves out the right forearm's twisted muscles and the left game arm, and it does not judge whether joint angles are believable in combination: every angle stays inside its own single-axis range (the rig clamps it), and no rule yet limits combinations.
 
-Still open from the user's notes: the shoulder girdle's lift, the kneecap and the lower end of rectus femoris; a combined-range rule; pointed shapes (the sweep does not look for them). Linear blending also thins a muscle at a sharply bent joint. The left game arm has its own skinning and was not changed.
+Still open from the requirements: the shoulder girdle's lift, the kneecap and the lower end of rectus femoris; a combined-range rule; pointed shapes (the sweep does not look for them). Linear blending also thins a muscle at a sharply bent joint. The left game arm has its own skinning and was not changed.
 
 ## 88. Number keys with the cards off
 
@@ -1295,7 +1304,7 @@ With the cards off (the start, section 77) the number keys did nothing, because 
 
 ## 89. A brain that beats and reacts (18 November)
 
-The user: "Perhaps let's also get a beating reacting brain as you would see in neurosurgery."
+The requirement: the brain beats and reacts, like a brain seen in neurosurgery.
 
 Before, only the brain in the loading picture moved. Now the game's brain beats: a quick rise and a slower fall about once a second, on a slow swell like breathing, with the same wave and the same clock as the loading picture. The wet highlights slide over the folds with it, the tissue flushes a little at the top of a beat, and fine red vessels with twigs and blue-violet veins along the groove lips lie on the surface.
 
@@ -1314,7 +1323,7 @@ Limits. Nothing was watched in motion by anyone: the beat, the wobble and the ri
 
 ## 90. A back that bends at every vertebra; a diagonal downward gaze (18 November)
 
-The user on 17 November: "Think about the shoulders rolled forward and the back convexly curved"; "see all of the front of the torso at once without the chest pumping out but depressed down/inwards"; "Almost full kyphosis/flexion of the spine for full view". On 18 November, on the ninth upload: "I want flat depressed chest not booby pumped out chest. And you are gazing diagonally downwards. You should be able to see your own shoulders and stomach/abs."
+The requirements of 17 November (section 86): the shoulders roll forward and the back curves outward; the whole front of the torso shows at once, with the chest sunk down and inward, not pushed out; the spine is in almost full flexion (kyphosis), for the full view. On 18 November, on the ninth upload: the chest is flat and sunk, not pushed out. The gaze goes diagonally downward. Your own shoulders and your stomach are in view.
 
 Before, the trunk bent at two joints under a rigid rib cage (section 86), the eyes looked 20 degrees below level, and the chest hid the belly.
 
@@ -1330,7 +1339,7 @@ From the eyes at the start, the chest now lies in about the lower fifth of the p
 
 Three builders worked on this in turn, each after an independent checker had tested the one before. The checkers found, and the later builders fixed: two trunk movements stacked pulled the chest apart; any trunk turn tore the chest open from the eyes (the eyes now ride on the body as drawn); "Lean back" stopped the game; the shoulder blade stood off the ribs when the right arm was raised.
 
-Not achieved, and still asked for.
+Not achieved, and still required.
 - Neither shoulder is in the start picture. The shoulder joints lie 7 cm behind the eyes and 15 cm below them, and no gaze of 36 to 45 degrees with this field of view reaches them. They come into the lower corners past about 55 degrees down.
 - The chest is not flat. It is lower and smaller, but it is the same deep chest of the source model: two rounded mounds from the eyes, a dome that fills the lower half when you look straight down.
 - The crosshair does not start on the motor strip. It starts on your own knees, about 22 degrees under the strip, and every area is smaller to aim at than before.
@@ -1344,12 +1353,18 @@ A next package is given the two things the three builders did not allow themselv
 
 ## 91. Slumped back, the whole torso in view, the motor strip under the ankles (18 November)
 
-The user, after the tenth upload with its rounded back, in a run of notes: "maybe I was wrong about the spinal flexion. I think we need to go into spinal extension, quite frankly. while still leaning quite a bit back"; "we want maximum posterior pelvic tilt with some degree of neck flexion so that you can look down upon your body. And then we want the motor strip, the middle bit, to be below our ankles, essentially, so that the body is actually above the motor strip, even if that means parts of the body occlude parts of the motor strip. And perhaps we do want a slightly wider and larger motor strip, which will probably also mean a larger brain"; "there's essentially minimal elbow and knee flexion initially, although they must still look naturalistic, but yet be fully extended out"; "all of the torso has to be visible at once, even if that means you're a little flat-chested. Maybe we need an even greater field of view."
+The requirements, after the tenth upload with its rounded back:
+- The spinal flexion was a mistake. The spine goes into extension, and the body still leans well back.
+- The pelvis has the greatest posterior tilt and the neck some flexion, so that you look down on your own body.
+- The middle of the motor strip lies below the ankles, so that the body is above the strip, even where parts of the body then hide parts of the strip.
+- The motor strip may be a little wider and larger, which probably means a larger brain too.
+- Elbows and knees start with as little bend as possible: stretched right out, yet natural to look at.
+- The whole torso shows at once, even at the price of a somewhat flat chest. An even wider field of view may be needed.
 
 Before (section 90): the whole back was rounded, the chest lay as two mounds under the chin, neither shoulder was in the start picture, the crosshair started on your knees and the brain was drawn at half size above your feet.
 
 Now the body is slumped back as on a sofa.
-- The pelvis is rolled under by 55 degrees, a bend of the low back only (a new posture term, `pelvic_tilt`). The upper back is straight, 5 degrees into extension, and leans back. The neck is bent 40 degrees. The hips are neutral and the legs level, spread 7 degrees each, with the knees 6 degrees soft. (The eleventh upload had them 12 degrees apart; the user: "I'm not sure that the ankles should be so wide apart ... as long as when we're showing the overside, the toes and the front of the feet don't merge into each other, it's really no problem". At 7 the feet stay clear of each other on the overside, checked in a picture; narrower leaves no room for the feet to turn toward each other.) The right arm is stretched toward the knee with the elbow at 8 degrees. The trunk's own forward bend stops at 30 degrees from this posture.
+- The pelvis is rolled under by 55 degrees, a bend of the low back only (a new posture term, `pelvic_tilt`). The upper back is straight, 5 degrees into extension, and leans back. The neck is bent 40 degrees. The hips are neutral and the legs level, spread 7 degrees each, with the knees 6 degrees soft. (The eleventh upload had them 12 degrees apart, wider than needed: the ankles may be closer, provided that on the overside the toes and the fronts of the feet do not run into each other. At 7 the feet stay clear of each other on the overside, checked in a picture; narrower leaves no room for the feet to turn toward each other.) The right arm is stretched toward the knee with the elbow at 8 degrees. The trunk's own forward bend stops at 30 degrees from this posture.
 - The picture is taken from 12 cm above the eyes, on the head's own upward line, and 1 cm back, with a field of view of 116 degrees (it was 108). The look starts 41 degrees below level and goes down to 75. For upward and far sideways looks the view point eases back to the eye.
 - The chest muscles are drawn at about two thirds of the source model's depth (13 mm where the source has 21 in the part from the breastbone); their hold on collar bone and breastbone is kept. The two straight belly muscles are closed at the midline, where the source meshes left a slot through which the spine showed.
 - The brain stands beyond and below the feet, larger than it has been: the strip is about 800 px wide on a 1600 px picture (640 before the tenth upload, about 400 in it). The middle of the strip is just under your ankles and shows between your legs; the crosshair starts there. The mirror body stands in the hollow of the strip, above your feet.
@@ -1369,7 +1384,7 @@ What it costs and what is not right.
 
 ## 92. A double tap is a quick switch between the underside and the overside (18 November)
 
-The user: "we start the game in an underside view of the limbs. And of course, if you double tap, you'll get the overside. And then if you double tap and hold, you will continuously slowly switch between the two. But if you just double tap, it will be a quick switch."
+The requirements: the game starts with the limbs seen from the underside. A double tap gives the overside, and it is a quick switch. A double tap that is held keeps switching slowly between the two sides.
 
 Before (section 78): a double tap turned each limb to its own next end in about a second, each limb by its own history, so limbs could end on different sides; the game started with the right palm down, the left thumb up and the soles level.
 
@@ -1379,24 +1394,24 @@ Checked in the browser: from the underside a double tap had both ankles at their
 
 ## 93. The bodies are painted, not banded (18 November)
 
-The user on 17 November: "we want a hyper-detailed hyper-real glossy fleshy but not gory or bloody yet still somewhat viscerally disturbing telltale games art style rather than borderlands". On 18 November: "Some rough patchy small-poxy muscles need work such as pelvis / hip flexors."
+The requirements. On 17 November: the art style is that of the Telltale games, not of Borderlands: very detailed, very real, glossy and fleshy, somewhat disturbing at a visceral level, yet with no gore and no blood. On 18 November: some muscles look rough, patchy and pock-marked and need work, for example at the pelvis and the hip flexors.
 
 Before, muscle was shaded in two or three hard bands with hatching and bold black outlines. Now (`ns-flesh.mjs`) the light runs smoothly from a warm deep shadow to the lit side; each muscle carries fibre bundles that run along it and fan where it narrows, each bundle with a streak of wet highlight; a muscle seen edge-on stays one smooth piece. Contours are thin and of even weight; the bold loops round the fingers resting on the thighs are gone. The lower belly is clean: rectus abdominis has its own smooth border where it crosses the oblique sheet, without the saw-tooth edge, the islands and the row of specks. A lit muscle keeps its area's colour under the highlight.
 
-It was built by one helper, checked twice by independent checkers and fixed twice. The first check found a new shimmering, pock-marked patch on the left shoulder at grazing angles, less gloss and a narrower range of tone than before (measured on paired pictures), and the lower belly only partly cleaned; the second found that a lit belly lost its colour under yellow and white bands and that fibres ran crosswise on some strap muscles of a lifted thigh. Those are fixed.
+It was built by one builder, checked twice by independent checkers and fixed twice. The first check found a new shimmering, pock-marked patch on the left shoulder at grazing angles, less gloss and a narrower range of tone than before (measured on paired pictures), and the lower belly only partly cleaned; the second found that a lit belly lost its colour under yellow and white bands and that fibres ran crosswise on some strap muscles of a lifted thigh. Those are fixed.
 
 Limits. Fibres follow each mesh's long line, not the anatomy: on oblique sheets (external oblique, parts of trapezius, gluteus maximus) and on meshes that hold several muscles the lines run along the mesh. Very coarse meshes show flat facets close up (under the armpit). A dotted dark line along rectus abdominis' tendinous lines and a dark strip at the costal margin remain. Bones have no warmer ends and there is no cartilage tint; arrows and eyes were not restyled. Iliacus and psoas themselves, the feet, the face and the mirror body near were not seen close up. Frame rates were measured on a loaded machine and are not shown clean.
 
 ## 94. Joints: a kneecap that stays on the knee, a rule for angles in combination, feet that turn 90 degrees, and the skinning that was off (18 November)
 
-The user: "Make sure clicking of the muscles does not result in impossible ranges of motions and dislocations and detachments of muscles"; "test all major ranges of motions for plausibility"; "when we mean underside, overside for the legs, really, the ankles and the feet should be traveling the full 90 degrees either way"; "make sure limbs can't be put into impossible positions"; "introduce subtle, natural, physiological details during movements, such as joint varus/valgus during rotation".
+The requirements: a click on a muscle leads to no impossible range of motion, no dislocation and no detached muscle (section 87). Every major range of motion is tested for plausibility. For the legs, underside and overside mean that the ankles and feet turn a full 90 degrees each way. No limb can be put into an impossible position. Movements carry small, natural details of physiology, such as varus or valgus at a joint while it rotates.
 
 A fault found on the way, and its reach. From the tenth upload to the twelfth the game drew EVERY muscle as one rigid piece: the per-vertex skinning of section 87 did not run. The right forearm's twisted skin kept its map numbers in 8 bits; when section 90 took the rig from 41 to 93 segments the numbers no longer fitted, the first skin call failed, and the game fell back to rigid muscles from the first frame without saying so. The checks of sections 90 and 91 measured the skinning in software and in tests, where it ran, and did not catch it; an independent checker of this package saw it in the game (finger tendons standing straight beside a bent wrist, a needle at the top of the shoulder). The slots are 16-bit now and the game reports the skin as running. The price is real: while things move, the game is about a fifth slower than those three uploads, which skinned nothing.
 
 What else is built.
 - The kneecap turns with the shin and sinks between the condyles (0.1 to 0.9 mm from the thigh bone at every angle); the front thigh muscles wrap round the end of the thigh bone with it.
 - A combined-range rule in the joint clamp (`COMBINED_RANGE`): the knee by the hip, the hip's turn and spread by its bend, a lifted thigh against a bent trunk and a rolled pelvis, neck tilt by turn, trunk side bend by turn, wrist side bend by bend, foot turn-in, finger spread in a fist, the shoulder's raise against its lift to the side. Each number carries its textbook source or says it is a display choice. A single movement's goal is now the end that is drawn: "Bend knee" from the start posture goes to 120 degrees, not 135, because the hips are straight there.
-- The leg turn (`leg_turn_L`, `leg_turn_R`): a graded twist of the whole leg led by its far end, the foot first, then the shank at the soft knee, then the thigh in the hip. The joint reaches 90 degrees either way (outward: foot 15 + shank 20 + thigh 35 degrees; inward: foot 40 + shank 30 + thigh 40), and the thighs part just enough for two inward feet not to meet. The Space double tap uses 45 degrees of it either way: the user first asked for "the full 90 degrees either way" and then, the same day, "Maybe let's make the foot turn 45 degrees and to have feet that are, you know, completely flat when they're turned outward would be an extreme amount of flexibility. So just imagine a V followed by an A when they're turned inward." So the game starts with the feet 45 degrees outward, a V (the underside), and a double tap turns them 45 degrees inward, an A (the overside) (`ns-dance.mjs` `LEG_TURN_ENDS`).
+- The leg turn (`leg_turn_L`, `leg_turn_R`): a graded twist of the whole leg led by its far end, the foot first, then the shank at the soft knee, then the thigh in the hip. The joint reaches 90 degrees either way (outward: foot 15 + shank 20 + thigh 35 degrees; inward: foot 40 + shank 30 + thigh 40), and the thighs part just enough for two inward feet not to meet. The Space double tap uses 45 degrees of it either way: the first requirement was the whole 90 degrees each way, and the same day it became 45, because feet lying quite flat when turned outward would take extreme flexibility; the picture is a V, and then an A with the feet turned inward. So the game starts with the feet 45 degrees outward, a V (the underside), and a double tap turns them 45 degrees inward, an A (the overside) (`ns-dance.mjs` `LEG_TURN_ENDS`).
 - Small coupled movements in the pose only, zero again when the movement is undone: the shank turns inward 6 degrees over the first 30 of knee bend; a little varus or valgus with the leg turn; the sole turns in with pointing the foot and out with pulling it up; the wrist drifts to the little-finger side as it bends and to the thumb side as it bends back; a high thigh lift brings 6 degrees of outward turn and 3 of spread.
 - "Shift the jaw" turns the jaw about the joint head of that side (joint opening 9.9 to 0.7 mm). The belly wall no longer tears into shards when the trunk straightens, arches or turns. The deep hip muscles stay on the pelvis when the thigh lifts. The right shoulder's muscles wrap through a half-way frame instead of pinching to a point.
 - The sweep (`tools/rom-sweep.mjs`) now poses the muscles as the game draws them and also measures stretched edges, blades, bone through muscle and part through part, over 47 more poses and, with `--combos`, 313 pairs.
@@ -1405,7 +1420,7 @@ Not right or not done. The joint's own inward end (90 degrees) asks foot, knee a
 
 ## 95. A room instead of the black void (18 November)
 
-The user: "And perhaps something should be done about the endless black space." Earlier: "Everything should look clinical and surgical"; and on 11 November, "I liked the space black background".
+The requirement: something is done about the endless black space. Earlier requirements: the whole picture looks clinical and surgical, and, from 11 November, the background is space black (section 43).
 
 The brain, your body and the mirror body now hang in a very large, round, dark operating theatre seen out of focus (`ns-room.mjs`): a tiled floor far below with a soft blue-green pool of light under the brain, a dark curtain wall for a horizon all the way round, three lamp heads overhead, a few motes of dust, and soft shadows on the floor under the brain and the mirror body. It stays a dark picture: looking away from the light the room is the old space black. The light is 5 % brighter at the top of each beat of the brain and 12 % brighter while a movement is switched on; with reduced motion it does neither and the dust stands still. The loading picture shows the same room, so the backdrop does not jump at the hand-over. Nothing in it carries words or symbols. It is drawn first, in one pass of its own; frame rates were within the run-to-run spread of the build before.
 
@@ -1415,11 +1430,18 @@ An independent checker found that the three lamp heads read as a face and that a
 
 After an independent check of section 91's view (it found the stomach a 50 px band, the body cut off at the waist by the brain from outside, a third fewer frames while looking around, and no way to put the crosshair on your own chest), a second builder changed it: the picture is taken from higher and further back through a field of view of 100 degrees (it was 116), the chest muscles are drawn at a quarter of their height above their own rib side, the left arm starts stretched along the left thigh as the pair of the right arm, and where your own neck leaves the chest a dark shape closes the opening that showed ragged muscle ends. The view point moves with the look, up to about 30 cm.
 
-Not right, as a second check found: the dark shape at the neck's root reads as a black hole at the bottom of the picture and is not anatomy; far to a side and down the trunk shows opened from above; the stomach and pelvis are still a narrow band; the limbs are still thin and small; from outside (E) the brain is so large that the body is a small figure on it; the left hand keeps its place on the screen and rides up when the look turns; the mirror body is not nearer or larger and the brain's down arrow is not in the picture. The user has since described the view they want (a very wide but very flat picture, in which far things look near) and a new package rebuilds the projection on that; this section records the state published in the meantime.
+Not right, as a second check found: the dark shape at the neck's root reads as a black hole at the bottom of the picture and is not anatomy; far to a side and down the trunk shows opened from above; the stomach and pelvis are still a narrow band; the limbs are still thin and small; from outside (E) the brain is so large that the body is a small figure on it; the left hand keeps its place on the screen and rides up when the look turns; the mirror body is not nearer or larger and the brain's down arrow is not in the picture. The next view is a very wide but very flat picture, in which far things look near; a new package rebuilds the projection on that, and this section records the state published in the meantime.
 
 ## 97. Bulkier limbs, wider far ends, chunky fingers and toes, a thicker neck, muscles that swell (18 November)
 
-The user: "Undeveloped muscles need work, such as the abdomen. And if we're going with such an extreme POV, point of view, perhaps we should go bulkier with the muscles, especially for the limbs. So indeed, more of a bodybuilder aesthetic."; "We actually want wider wrists, wider ankles, wider feet, wider hands, wider forearms, wider forelegs."; "Again, fingers and toes should never be spiky like knives, but potentially even chunky."; "Maybe you also need a thicker neck too."; "ensure naturalistic stacking deformation during muscle contraction."; "changing the proportions of your own body also changes that of the mirror body."
+The requirements:
+- Muscles that look undeveloped, such as those of the abdomen, get more work.
+- With so extreme a point of view the muscles are bulkier, most of all on the limbs: more of a bodybuilder's look.
+- Wrists, ankles, feet, hands, forearms and lower legs are all wider.
+- Fingers and toes never end in knife-like spikes; they may even be chunky.
+- The neck may be thicker too.
+- Muscles that contract deform and stack on each other in a natural way.
+- When your own body's proportions change, the mirror body's change with them.
 
 All of it is done on the shapes at load, so your body, the mirror body and the left game arm get the same proportions. The model is deliberately moved away from the source body; the amounts are these.
 - Limb muscles move straight out from their bone in proportion to their height above it, most at the belly and nothing at the joints (upper arm by 0.42 of that height, with extra at the biceps and triceps; the deltoid cap 1.55 times its thickness).
@@ -1433,7 +1455,7 @@ Not right or not done. The swell was not seen working in the game: the views are
 
 ## 98. Vessels that are anatomy, and a brain that is not the colour of muscle (18 November)
 
-The user: "And let's get the vascularity right, especially with the cerebral veins and etc. and for all other items as well."; "And make sure the brain and the body are noticeably different, or at least noticeably different shades."
+The requirements: the blood vessels are right, the cerebral veins above all, and those of every other item as well. The brain and the body look clearly different, or at least differ clearly in shade.
 
 The brain's surface is now a pale, cool pearl-grey rose and the muscles a deeper, warmer red-brown: at the start view their lightness (L*) was 3.3 apart and is 13.9 apart.
 
@@ -1447,7 +1469,7 @@ Not right or not done. The arteries are a saturated red and outline the brain at
 
 ## 99. The limb switch turns the whole arm over (18 November)
 
-The user: "But again, with the upper limbs, there should be quite a dramatic change in which muscles are visible between the overside and underside. Because of the turnover or turn under of the limbs, including the forelimbs and upper limbs. That's the whole point of limb rotation."
+The requirement: on the arms, which muscles are in view changes strongly between the overside and the underside, because the whole limb turns over or under, forearm and upper arm alike. That change is what the limb turn is for.
 
 Before, the forearm turned 160 degrees and the upper arm only followed by 14. Now the upper arm has two ends of its own: 35 degrees outward on the underside and 65 degrees inward on the overside (the right arm; the game arm turns as far as keeps its elbow within 12 cm of where it lies, about 39 degrees inward at its start bend). The forearm turns over the first 70 % of a stroke and the upper arm over the last 70 %, so the hand leads. The game starts on the underside with both upper arms outward. Raised straight up, the upper arm's turn narrows by the combined-range rule. Seen from the eyes, the underside shows the palms, the forearm flexors and the front and inner side of the upper arm; the overside shows the backs of the hands, the forearm extensors and the outer side of the upper arm.
 
@@ -1455,17 +1477,17 @@ Not right or not done. On the overside the right hand swings about 15 cm inward 
 
 ## 100. A flatter view through a longer lens (18 November)
 
-The user: "What we want is a very wide field of view, but a very narrow depth of field. So things that are far away look extremely close to us, but things we can still see a very wide pan, side to side ... a very wide view, but a very flat view as well, where things that are very far away still are very close within reach, despite being far away. That's the visual illusion that we're going for."; "we essentially want a much larger set of four limbs, and perhaps that involves dialing down the field of view to some extent."
+The requirements: the view is very wide from side to side and very flat in depth, so that far things look near, as if within reach; that flat look is the illusion aimed at. The four limbs are drawn much larger, with a narrower field of view if that is what it takes.
 
 The eye view is now taken from 0.30 m back on the line of sight and 0.10 m up, through a lens of 54 degrees (it was 100), with the look starting 52 degrees down. Far things shrink much less than before: at the start, on a 1600 by 900 picture, a thigh measures 143 px across (65 before), a shin 56 (25), the right upper arm 117 (61). The whole torso is in the picture, both shoulder caps in the lower corners; the legs run up over the middle of the strip and the crosshair starts on the strip between the knees. Your own neck muscles and vertebrae are drawn in place of the black plug at the neck's root. The mirror body stands above your feet, 313 px tall (223 before), and stays in the picture with the crosshair on the outermost area of either side. Every arrow can be reached: a covered arrow slides to a free place on its side, and the brain's down arrow is visible and works. From outside (E) the whole strip is in the picture beside the body. The left arm starts along the left thigh. The head sits back over the shoulders (carried 4 degrees forward, not 11).
 
 What this is and is not. It is a longer lens from further back, which flattens depth; the wide sweep from side to side comes from turning the look, not from the lens. A true dolly-zoom option is built and switched off. The camera is not at the eyes.
 
-Not right or not done. Looking around was measured at 13 frames a second against 22 before, cause not found. A dark soft patch remains at the bottom centre where the neck leaves the chest. The collar bones and shoulder caps are partly cut by the bottom edge. The mirror body is drawn at 0.68 of a true reflection's size and 1.0 m lower: it is larger on screen only because the lens enlarges far things, it is not magnified as asked, and it no longer stands on the same ground as your body (earlier notes asked for an exact reflection on the same ground). The brain's side arrows sit outside the brain on the backdrop. The game arm still follows the look on the screen and rides up when you look up. Reduced motion and the first prompt with the crosshair already on the strip were not checked. Published before its independent check.
+Not right or not done. Looking around was measured at 13 frames a second against 22 before, cause not found. A dark soft patch remains at the bottom centre where the neck leaves the chest. The collar bones and shoulder caps are partly cut by the bottom edge. The mirror body is drawn at 0.68 of a true reflection's size and 1.0 m lower: it is larger on screen only because the lens enlarges far things, it is not magnified as the design requires, and it no longer stands on the same ground as your body (an earlier design aim is an exact reflection on the same ground). The brain's side arrows sit outside the brain on the backdrop. The game arm still follows the look on the screen and rides up when you look up. Reduced motion and the first prompt with the crosshair already on the strip were not checked. Published before its independent check.
 
 ## 101. A colour code from scratch, links between an area and its part, and what activity looks like (18 November)
 
-The user: "Let's essentially redo the entire corresponding color coding of the motor strip and its corresponding areas from scratch ... And the wiring or clarity or indications in between the items, such that things are as easy to understand and as obvious as possible."; "let's introduce a neon glowing blinking effect, shuddering effect upon activity and corresponding activity".
+The requirements: the colour code of the motor strip and of the parts its areas move is made again from nothing. What joins an area to its part is shown, so that the picture is easy to read and obvious. Activity, in an area and in the part it moves, shows as a neon glow that blinks and as a shudder.
 
 The colours follow three rules. Every key in the brain's right half, which moves your left side, is a cool colour, and every key in the left half is warm. Each body chunk has its own family: leg, trunk, arm, hand, neck, face, mouth. Inside a chunk the keys step from light to deep. A wide dark gap separates chunks on the strip and a thin seam separates keys inside one. Group labels wear their chunk's colour and match on both halves.
 
@@ -1477,17 +1499,17 @@ Not right or not done. Areas hidden behind your legs have no marker. During the 
 
 ## 102. Detail: the layered stack again, smoother shading, cartilage (18 November)
 
-The user: "notice some muscles have become detached and are sticking out, such as around the hips. This needs to be fixed for all muscles, and everything should be in as much detail as possible without destabilizing the game".
+The requirements: no muscle hangs loose or sticks out, as some did round the hips; this holds for every muscle. The body shows as much detail as the game can carry and stay stable.
 
-A second fault that had gone unnoticed: the layered stack of muscles (outer muscles floating slightly over deep ones, asked for on 11 November) had been silently off since the reclined posture of 17 November. The rule that smooths the belly sheet's relief read "forward" in the drawn frame, pushed the oblique muscles past the cap, and the game refused the lift for the whole body. It is drawn again; outer muscles float 4 to 20 mm and anchored muscle ends turn tendon-white. Round the hips, gluteus maximus no longer hangs off as a shell with a flap under the buttock. Shading normals of the coarse meshes are evened out at load (real creases kept, no vertex moved), so highlights no longer break at triangle edges. Joint surfaces carry bluish-white, glossier cartilage caps, and the costal cartilages are bluish white.
+A second fault that had gone unnoticed: the layered stack of muscles (outer muscles floating slightly over deep ones, a design decision of 11 November) had been silently off since the reclined posture of 17 November. The rule that smooths the belly sheet's relief read "forward" in the drawn frame, pushed the oblique muscles past the cap, and the game refused the lift for the whole body. It is drawn again; outer muscles float 4 to 20 mm and anchored muscle ends turn tendon-white. Round the hips, gluteus maximus no longer hangs off as a shell with a flap under the buttock. Shading normals of the coarse meshes are evened out at load (real creases kept, no vertex moved), so highlights no longer break at triangle edges. Joint surfaces carry bluish-white, glossier cartilage caps, and the costal cartilages are bluish white.
 
 Not right or not done. The shoulder girdle and back are not fixed: serratus anterior, latissimus, rhomboid major, the ascending trapezius and sternocleidomastoid are torn or stretched in the start posture. Gluteus maximus still shows a jagged free edge from below. Finer geometry was tried and taken out: it added hundreds of thousands of triangles and seconds of loading for no visible gain. Not done: tendon glisten, pearly aponeuroses, smooth joins of tendon and bone, nails. The cartilage caps are a geometric estimate. Published before its independent check.
 
 ## 103. Small fixes from an audit of every earlier note (18 November)
 
-The user: "and go over the previous messages as well. Regarding the small fixes and small improvements."
+The requirement: every earlier requirement is gone over again for small fixes and small improvements still open.
 
-Seven readers went through every note since 11 November against the game and listed 26 small, 9 medium and 2 large things still open. Done from that list so far:
+Every requirement since 11 November was checked against the game, and the check listed 26 small, 9 medium and 2 large things still open. Done from that list so far:
 - Looking at a motor area no longer moves the body: the look arms the key (it lights, the tip and the hint show); a click or a number key does the movement. This is the author's decision on a point the audit raised; before, resting the look for a moment pressed the key, so reading the tip moved the body.
 - Number keys act on the area the look rested on, also after the look has passed other areas on its way down.
 - The first press of a movement does it (a joint a few degrees off its start no longer swallows the press). Holding a number key moves the limb part-way and it stops there when the key is let go.
@@ -1537,11 +1559,11 @@ The human reference series covers bones turning and bending in living volunteers
 
 ## 110. The whole mirror body, whatever part you take (19 November)
 
-The user: “Forget about controlling individual elements of the mirror, just allow full control of the mirror body.” Since 17 November a hold or a drag on an arm or leg of the mirror body moved your own matching limb. Now any part of the mirror body is the mirror body: Space on it carries all of it and a drag turns all of it. The older rule's code stays behind one switch (`MIRROR_LIMBS_ARE_YOURS` in `ns-app.mjs`).
+The requirement: the mirror body is controlled as one whole; its single parts are no longer controlled one by one. Since 17 November a hold or a drag on an arm or leg of the mirror body moved your own matching limb. Now any part of the mirror body is the mirror body: Space on it carries all of it and a drag turns all of it. The older rule's code stays behind one switch (`MIRROR_LIMBS_ARE_YOURS` in `ns-app.mjs`).
 
 ## 111. Calmer to look at (19 November)
 
-The user: “The game currently physically hurts to look at with your eyes”; “Body is probably too glossy and it makes everything really hard to differentiate from each other”; “the beating of the brain is way too obvious. It should be far more subtle”; “when you look up and down, the pelvis pops out”. A first pass that changes numbers only:
+The requirements: the game is easy on the eyes (it hurt to look at); the body has less gloss, so that its parts can be told apart; the brain's beat is far more subtle; the pelvis does not pop out when the look goes up or down. A first pass that changes numbers only:
 
 - A switched-on area gives a steady light. The three strike pulses and the flicker of section 102 are gone, and the standing quiver of the tissue with them; a small settle at the moment an area switches on is kept.
 - The brain's beat, slide and flush are about a third of what they were.
@@ -1567,7 +1589,7 @@ This changes one atlas muscle. The unchanged deep bend still has 104 severe edge
 
 ## 114. The plain look of the loading picture, and a lighter game (19 November)
 
-The user: “Performance and reliability should be our number one priority. even if that means extreme simplicity and streamlining. And perhaps visually, there should be a major visual overhaul and everything should look a lot more like the loading screen models instead of what you have right now, which is overkill and overcomplicates everything.” And: “Let's go back to far more black of a background, but with a little bit of a gradient.”
+The requirements: speed and reliability come first, even at the price of a very simple, streamlined game. The whole look is made over so that everything resembles the models of the loading picture; the look before it was too much and made things too complicated. The background is much nearer black again, with a slight gradient.
 
 The game is now drawn the way its loading picture draws its models. One switch, `SIMPLE_LOOK` in `ns-scene-three.mjs`, leaves out the comic bands, painted fibres, wet highlights and ink of the bodies, the ink outline pass, the hidden-limb ghost pass and the bloom; `PLAIN_GAME` in `ns-app.mjs` leaves out the vessels (the cerebral arteries were 80 files and about 9 MB to fetch), the contraction swell and the limb-contact model. The muscles take the loading picture's reds in six steps of lightness, so that neighbours still part; bone stays pale. The backdrop is nearly black with a faint pool of light that fades with distance: no tile lines, no lamps, and its light no longer swells with the beat or a movement. The older look's code stays behind the two switches.
 
@@ -1577,14 +1599,14 @@ Measured in one headless desktop Chromium at 1600 by 900 on one computer's own g
 
 ## 115. Chunked overlays, plain movement lists, reading on at the start, a playable tutorial (19 November)
 
-The user: “You didn't take my visual chunking feedback seriously. Things should be chunked together and those chunks should be spaced away from each other.” “It's not clear what the numbers do and it just adds to confusion on the menu. And reader should be on by default.” “And there should be a playable tutorial to learn how to use the game ... and to master the controls quickly.”
+The requirements: things that belong together stand in one chunk, and the chunks stand well apart. What the numbers do is made clear; on the menu they only confused. The reading level is on from the start. A tutorial that is played teaches the game and makes the controls quick to master.
 
 - **Chunks.** The five-second controls card is four framed groups set well apart: W over A S D, the E R pair, Space, and the trackpad with its three actions. The Esc page is four titled groups side by side (look and press, move, hold and carry, views and reading) and Settings as a fifth; it fits without scrolling at 1280 by 720. The tip and the card show the name, what it does and the choices as separate groups.
 - **The numbers.** A movement is a key cap with its word beside it; opposite movements sit together; the row a click does is filled and carries a pointer. A newcomer sees one line, “Click, or press a number”, for the first three presses. A list of movements is never on screen twice: the tip has it while you look at an area, the card when you look away.
 - **Reading on.** The short reading level is on from the start: the tip, the tutorial line and one small card at the bottom right once an area has been looked at. R cycles short, full, off.
 - **Tutorial.** Eight steps in a small card at the top left, each one action and done the moment you do it (look at an area, click it, hold a number, carry the brain with Space, drag to turn it, W A S D, E and back, R), with a count, Enter to skip a step, and Hide / Start again on the Esc page. It starts by itself.
 
-Built by one helper and looked at by the author in its pictures and in the merged game; its independent check was not run.
+Built by another contributor and looked at by the author in its pictures and in the merged game; its independent check was not run.
 
 ## 116. A coarser mirror body (19 November)
 
@@ -1592,25 +1614,25 @@ The mirror body, a figure about 300 px tall, cost 2.0 of a frame's 4.6 million t
 
 ## 117. A wait of seconds, not minutes: mesh packs and a plain loading bar (19 November)
 
-The user: “The game is currently broken as it just stays on the loading page forever. There should be a loading progress bar as well”; “Game should not take long to load at all. Minutes are a liability”; “the loading bar should be much more obvious, and it shouldn't fully load the whole bar until the game's ready to go.”
+The requirements: the game never stays on its loading page without end. A load takes seconds; a load of minutes is not acceptable. A progress bar shows the load, is easy to see, and is full only when the game is ready to play.
 
-Measured first: before it was ready the game fetched 667 OBJ text files, 166.9 MB, in 721 requests. At 20 Mbit/s that is over a minute of download alone, at 10 Mbit/s over two: the user's “minutes” and “forever”.
+Measured first: before it was ready the game fetched 667 OBJ text files, 166.9 MB, in 721 requests. At 20 Mbit/s that is over a minute of download alone, at 10 Mbit/s over two: the wait of minutes that the requirement rules out.
 
 - **Mesh packs.** The game now loads six files, 19 MB for what it waits for, from `packs/` (`tools/build-mesh-packs.mjs`, format in `scene/src/ns-pack.mjs`). A pack is a lossless compact copy of what the game reads from each OBJ file: for every file the decoded mesh is bit for bit what the parser reads from the source. Each mesh records the size and SHA-256 of its source file and the game checks both against its pinned manifests, as it did for a fetched file. The source packets, their hashes and licence records stay unchanged; a pack keeps the licence of its sources. If a pack is missing or cannot be read, that packet's OBJ files are fetched as before.
 - **The bar.** A large bar with a word and a percentage is on the page before any script arrives. It covers the whole wait, the download and then every build step, keeps moving while a step holds the page's thread, and reaches 100 % only as the game appears.
 - **No dead ends.** Every request has a 20 s limit without an answer or a byte; when nothing has advanced for 20 s the page says so with a “Try again” button, and a failed load names the first request that failed.
 
-On the author's computer, with files from the local disk, the game is ready in about 10 s as before: that time is the page building the bodies, which the packs do not change. Coarser meshes and a shorter build are the next steps. Built by one helper; its independent check has not finished.
+On the author's computer, with files from the local disk, the game is ready in about 10 s as before: that time is the page building the bodies, which the packs do not change. Coarser meshes and a shorter build are the next steps. Built by another contributor; its independent check has not finished.
 
 ## 118. The brain a lot higher, and a look that is never held (19 November)
 
-The user: “Both the brain and mirror body are far too low. The brain should actually be a lot higher, I was wrong about that before.” “After I move the brain up, the camera view to locked down. The camera view should be free to move wherever it wants.” “The head should not be locked.” “whenever you look to the far side of any screen, everything gets super magnified and is unusable.” “For third-person view, the head should not be shifted to the right.”
+The requirements: the brain and the mirror body stand higher, the brain a lot higher (this reverses the earlier placement). The view stays free to turn anywhere, also after the brain has been moved up; it had then been held looking down. The head is never locked. A look far to one side of the screen magnifies nothing. In the view from behind, the head does not stand off to the right.
 
-This withdraws the strip below the ankles of section 92. The game starts with the look 24 degrees below level (it was 52): the whole motor strip stands clear above your hands and feet, the mirror body directly under it between your hands, your own body below. The look goes all the way up, down and round; where the neck and trunk stop the eyes carry on, and nothing holds the look after the brain or the mirror body has been moved. While Space holds a thing the pointer still turns the head and the held thing goes with the look. The camera keeps one distance behind the eyes at every look, so nothing changes size in a turn. From outside (E) the camera stands straight behind the head. Built by one helper, whose work on carrying with W / A / S / D continues; the author looked at the start picture, far looks and the view from outside in the merged game.
+This withdraws the strip below the ankles of section 92. The game starts with the look 24 degrees below level (it was 52): the whole motor strip stands clear above your hands and feet, the mirror body directly under it between your hands, your own body below. The look goes all the way up, down and round; where the neck and trunk stop the eyes carry on, and nothing holds the look after the brain or the mirror body has been moved. While Space holds a thing the pointer still turns the head and the held thing goes with the look. The camera keeps one distance behind the eyes at every look, so nothing changes size in a turn. From outside (E) the camera stands straight behind the head. Built by another contributor, whose work on carrying with W / A / S / D continues; the author looked at the start picture, far looks and the view from outside in the merged game.
 
 ## 119. A look turns the head and the eyes, not the trunk; no last-resort search for the hand (19 November)
 
-The user: “when you look up and down, the pelvis pops out”; “Performance and reliability should be our number one priority.”
+The requirements: the pelvis does not pop out when the look goes up or down; speed and reliability come first.
 
 Two things made looking around the most expensive thing in the game, and one of them was new in body update 28.
 
@@ -1627,7 +1649,7 @@ At 145 degrees of elbow flexion and 160 degrees of forearm turn from palm up, 11
 
 ## 121. Coarser meshes: 3.2 MB and about a quarter of the triangles (19 November)
 
-The user: “Game should not take long to load at all. Minutes are a liability. Perhaps game is way too big at the moment leading to performance problems.” “We want the game to be as light load on the machine as possible.”
+The requirements: the load is short, never minutes; the game may be too big, and its size may be what slows it. The game asks as little of the machine as it can.
 
 The packs of section 117 now hold coarser copies of the source meshes: 652,084 triangles in place of 2,395,434 (27 %), 3.2 MB in five files in place of 19 MB (and of 157 MB of OBJ text). `packs/README.md` states how a coarse mesh is made (`tools/simplify-mesh.mjs`): vertices are removed one at a time by sliding each onto a neighbour, so every kept vertex is a vertex of the source file; a removal is refused when it would change how the surface is connected, turn a triangle over, make an edge longer than 10 mm, or leave any source vertex more than 0.5 mm from the coarse surface (measured, not estimated). The source packets, their hashes and licence records are untouched; the tests measure every pack against its sources on every run. The cerebral arteries are no longer packed or loaded (section 114).
 
@@ -1635,17 +1657,17 @@ On the author's computer the game is now ready about 4 to 5 seconds after the pa
 
 ## 122. A dark edge on every limb, and pale fingertips and toes again (19 November)
 
-The user: “There should be clear outline / contrast between limbs so that they don't merge and mush into each other, and surely there should be still exposed white bone, such as for fingertips and toes.”
+The requirement: a clear outline or contrast parts one limb from the next, so that limbs do not run into each other, and bare white bone still shows, at the fingertips and the toes for example.
 
 The plain look of section 114 gets one small shader patch (`patchPlainShaders` in `ns-scene-three.mjs`), with no extra pass. The lit colour of every muscle and bone falls to about a third toward its silhouette, where the surface turns away from the eye, so each limb and muscle has a dark edge of its own and two overlapping limbs part. And the per-vertex tendon value the meshes already carry turns a surface toward bone white: tendon ends, and the sleeves round the finger and toe bones, are pale again (the plain look had drawn them in the muscles' red).
 
 ## 123. One fast carry for the brain and the mirror body; a cleaner start picture (19 November)
 
-The user: “XZ plane with grasp WASD should be consistent between the mirror body and the brain should move much faster.” While Space holds the brain or the mirror body, W / S carry it away and nearer and A / D sideways by one rule and much faster than before, and the look goes on turning the head and view, with the held thing going with it (section 118). The older hold-and-move mode, in which the pointer moved the held thing and the view stood still, is removed. Also from the same helper: no dark hollow at the bottom of the start picture and no ragged neck stumps when the head is turned far; the left hand starts beside the left knee at the height of the right hand.
+The requirement: W, A, S and D carry a held thing over the level plane by one rule for the brain and the mirror body, and much faster. While Space holds the brain or the mirror body, W / S carry it away and nearer and A / D sideways by one rule and much faster than before, and the look goes on turning the head and view, with the held thing going with it (section 118). The older hold-and-move mode, in which the pointer moved the held thing and the view stood still, is removed. Also in this change: no dark hollow at the bottom of the start picture and no ragged neck stumps when the head is turned far; the left hand starts beside the left knee at the height of the right hand.
 
 ## 124. Matte, flat-toned and outlined again; a larger, brighter strip; one hand per control (19 November)
 
-The user, after body update 31: “Maybe we were much better off with the matte look that we had from the original Telltale Borderlands look, similar to that.” “And we have to make the [motor] strip far more obvious, probably a good deal larger and far brighter and more colorful.” “And the spacebar only grasps the left hand, whilst clicking grasps the right hand.” “And again, let's make blood flow and brain beating far less noticeable. But there, if you really, really pay attention.”
+The requirements, after body update 31: a matte look again, like the game's first look, which followed the Telltale Borderlands style. The motor strip is far more obvious: a good deal larger, much brighter, with more colour. Space closes the left hand only and a click closes the right hand. The blood flow and the brain's beat are far less noticeable, and still there for whoever looks closely.
 
 - **Matte comic look, still one cheap patch.** The plain look's patch (section 122) now leaves the specular light out altogether, steps the lit colour into four flat tones with a soft join, and draws a thin dark line where a surface turns away from the eye, inside the wider edge shade. That is the look of the earlier comic style, bands and outlines on matte tissue, without its outline pass, hatching, fibres or gloss. The brain's wet sheen and glint are off as well.
 - **The strip.** A resting motor area shows its whole colour and lights itself strongly (`AREA_LOOK.restValue` 0.72 to 1, `restLift` 0.06 to 0.5), so the strip is the brightest, most colourful thing in the picture before anything is pressed; and it is drawn larger (`BRAIN_START_MOTOR_FRAC` 0.46 to 0.58, about 930 px across at 1600 by 900). Its outermost face areas now start above the top edge of the picture; a look upward brings them in.
@@ -1654,7 +1676,7 @@ The user, after body update 31: “Maybe we were much better off with the matte 
 
 ## 125. Drag a limb to turn and bend it; turn a held thing while carrying it (19 November)
 
-The user: “when we click on a limb and go left and right, that gives us rotation of the limb. But if we go up and down with the cursor, that gives us extension / flexion of the limb. And we're talking about full range of motion here, according to how far we push it on the trackpad or mouse.” And: “simultaneous controls where we might be moving something in the horizontal plane ... or the vertical plane ... And then if we click whilst ... grasping, then we can do orbital shift at the same time.”
+The requirements: after a press on a limb, moving the pointer left or right turns the limb, and moving it up or down straightens or bends it, through the whole range of motion, as far as the pointer is pushed on the trackpad or mouse. Controls also work together: while a held thing is carried in the level plane or the upright plane, a press turns it about itself at the same time.
 
 - **A limb.** Press on one of your limbs and drag (`LIMB_DRAG` in `ns-app.mjs`). Left and right turn it about its own length, half a degree a pixel. Up bends it and down straightens it, 0.55 degrees a pixel: a press on the upper arm or the thigh moves the shoulder or the hip, a press anywhere below moves the elbow or the knee. The joint goes as far as the drag goes, through its whole range, and stays there; its muscles and its strip area light as for a movement switched on from the brain. (Before, a drag only rolled the limb, by a rule that mixed both directions.) The left arm, which has its own rig, turns as before and comes nearer or reaches farther with up and down, inside the short reach its fit still allows.
 - **A held thing.** While Space holds the brain or the mirror body, the pointer carries it with the look, W / A / S / D carry it away, nearer and sideways, and a press-and-drag now turns it about itself at the same time; while the button is down the view stays, and when it comes up the pointer carries the thing with the look again. (Before, a press during a hold did nothing.)
@@ -1663,16 +1685,16 @@ Checked by the author in the browser: the right thigh raised to 110 degrees by a
 
 ## 126. A strip without its lines; every muscle its own shade; what has been tried stays marked; bony fingertips (19 November)
 
-The user: “the motor strip is just very, very hard to look at right now because it's so liney ... There has to be a better solution, an overhaul.” “Make sure every single muscle is differentiated from each other in shade, and that upon activation of any brain region or any body part, the shade changes. So everything gets marked out upon activation, so you can see what's still left ... to activate. And for the fingertips, make sure the fingertips are still bony, so they actually should be skinnier when they're away from the finger joints and chunkier towards the joints, and including the tip.”
+The requirements: the motor strip is made over so that it is easy to look at; its many lines made it hard. Each muscle differs in shade from every other. When a brain area or a body part is switched on, its shade changes and stays marked, so that what is still untried can be seen. The fingertips stay bony: thinner away from the finger joints, thicker toward the joints and at the tip.
 
 - **The strip.** Its inked relief lines are gone (the gyrus contour nearly, the sulcus and bank lines wholly), the seam between two areas of one body part is a hairline, the keys' bevels are barely there and the strip has no gloss: each area is one clean block of its own bright colour, and only the gaps between body parts stay dark.
 - **Every muscle its own shade.** On top of its tone a muscle takes one of nine lightness steps and a small warm or cool shift from its own name (`muscleOwnShadeInto` in `ns-colors.mjs`), the same on its left and right side, so two neighbours of one tone still differ.
 - **Tried or not.** A muscle that has been switched on (activity 0.5 or more; a look's faint tint does not count) keeps a darker resting shade for the rest of the session, and a motor area switched on earlier rests at under a third of its brightness (`VISITED`). What is still bright and saturated has not been tried.
 - **Fingers and toes.** The sleeves round the finger and toe bones are no longer made (`DIGIT_PADS.on` false): the bones show with their own shape, a thin shaft between a thick base and head and the tuft at the tip.
 
-- **Blacks, not greys.** The user: “Let's have much darker blacks instead of ugly grays.” The backdrop is about a third as bright again and neutral, the strip's in-between areas are near black instead of mid grey, the ink edge is nearly black, and a tried muscle is darker in its own hue rather than greyer.
+- **Blacks, not greys.** The requirement: the dark parts are a much deeper black and no longer grey. The backdrop is about a third as bright again and neutral, the strip's in-between areas are near black instead of mid grey, the ink edge is nearly black, and a tried muscle is darker in its own hue rather than greyer.
 
-Not in this version, from the same notes: the chest still stands in front of the belly in the eye view (the user: “a smaller and much flatter chest ... and a more observable bottom torso”; three quick tries with posture and camera numbers each pushed the whole torso out of the picture, so it needs a change of the trunk's shape), and the leg turn still shows the front of the legs on both of its sides (the user: flexors on the underside, extensors on the overside).
+Not in this version, from the same requirements: the chest still stands in front of the belly in the eye view (required: a smaller, much flatter chest and a lower torso that is easier to see; three quick tries with posture and camera numbers each pushed the whole torso out of the picture, so it needs a change of the trunk's shape), and the leg turn still shows the front of the legs on both of its sides (required: flexors on the underside, extensors on the overside).
 
 ## 127. The whole drag reaches the game (19 November)
 
@@ -1682,10 +1704,10 @@ In Chromium on AMD Vulkan, a 100-pixel drag between frames turned the mirror bod
 
 ## 128. Back to the early comic look, with little gloss; a pinker brain; blacker blacks (19 November)
 
-The user, of the plain look of updates 26 to 35: “Muscles and bones look awful. Extremely low quality. Can we please go back to the art style before the overhaul a while ago. Back when it was borderlands-telltale.” Then: “Yes, more of the early Borderlands look without very much gloss at all.” And: “surely the brain should be a little more pinkish, fleshy.”
+The requirements, on the plain look of updates 26 to 35, whose muscles and bones looked poor and of very low quality: the art style from before the earlier overhaul comes back (the Borderlands style of Telltale, in its early form with very little gloss), and the brain is a little pinker and more like flesh.
 
-- **The look.** The body is drawn by the comic shader the game had before the painted look of 18 November: flat tone bands, a hatch in the shade, ink outlines (`BODY_STYLE` is `'cel'`; the shader is `patchComicShadersCel`, the old function word for word). The plain look is off (`SIMPLE_LOOK` false) and stays in the code as an option. The gloss of that early look is nearly gone (`BODY_CEL_EARLY`: the glint core is zero and the highlight strength 0.02 on a muscle belly, 0.05 on tendon and bone), because the user asked for it and because gloss was what made neighbouring muscles run together.
-- **Kept from the plain look**, because the user asked for each: every muscle has its own shade, a muscle or area that has been switched on rests darker, the finger and toe bones are bare, the strip has no ink lines, vessels and swelling stay off.
+- **The look.** The body is drawn by the comic shader the game had before the painted look of 18 November: flat tone bands, a hatch in the shade, ink outlines (`BODY_STYLE` is `'cel'`; the shader is `patchComicShadersCel`, the old function word for word). The plain look is off (`SIMPLE_LOOK` false) and stays in the code as an option. The gloss of that early look is nearly gone (`BODY_CEL_EARLY`: the glint core is zero and the highlight strength 0.02 on a muscle belly, 0.05 on tendon and bone), because little gloss is required and because gloss was what made neighbouring muscles run together.
+- **Kept from the plain look**, because each is a requirement: every muscle has its own shade, a muscle or area that has been switched on rests darker, the finger and toe bones are bare, the strip has no ink lines, vessels and swelling stay off.
 - **Tones.** The six salmon and rose muscle tones of 18 November are back under the per-muscle shades.
 - **The brain** is pinker: crown `[0.93, 0.74, 0.73]`, grooves `[0.6, 0.33, 0.36]`, still matte.
 - **Black.** The darkest the room gets is now nearly black and neutral (`ROOM.black` 0.0008, 0.0009, 0.0011; it was the blue-black 0x05070b), and the lit air round the brain and the bodies is halved. What is left of the gradient is the floor's pool of light, brightest under you.
@@ -1694,7 +1716,7 @@ Measured on this machine (Chromium, AMD Vulkan, 1600 × 900, each case 3 s): sta
 
 ## 129. A look switches an area on; a press drives hard, eases back a little, and repeats (19 November)
 
-The user: “Let's also go back to activation simply by cursor highlight. The number overview is very confusing and creates feedback delay. Let's make it activates heavily relaxes slightly and repeats that process with each further click from highlight.” And: “we want the movements from the neural correlates to be as exaggerated and obvious as possible within reason, such that they're still realistic. But imagine an extremely intense electroshock that causes a fierce contraction with acceleration and inertia. As if moving something heavy.”
+The requirements: an area switches on again when the crosshair simply rests on it. The numbered overview goes, because it confuses and delays the feedback. A switched-on movement drives hard, eases back slightly, and does so again at each further click while the area is highlighted. The movements an area causes are as large and obvious as they can be and still look real: like a very strong electric shock that makes the muscle contract fiercely, with acceleration and inertia, as though the part moved something heavy.
 
 - **Look.** Resting the look on a motor area does its movement (`LOOK_ARMS.on` false; the arming rule of 18 November stays as an option of the activity and is still tested). The tip names the area and the one movement under the look; the numbered lists are gone from the tip and the card (`NUMBER_LISTS` false). The number keys still work for whoever knows them, and the Esc page says so in one row.
 - **The jerk.** `JOINT_LATCH`: a slower, heavier spring with far less damping (omega 50 → 21, zeta 0.35 → 0.26) and a harder rebound off the joint's end (0.4 → 0.55). The part gathers speed over four or five frames, hits its end, is thrown back about a quarter of its travel and swings in again two or three times.
@@ -1706,7 +1728,7 @@ The user: “Let's also go back to activation simply by cursor highlight. The nu
 
 These are display rules of this game. The spring, the rebound and the kick are not measured movement speeds, forces or nerve signals, and nothing here says how a muscle answers a real stimulus.
 
-Not done from the same notes: the left arm (its own rig) still eases into its movements without the heavy jerk; “hands and feet far more forward and far more back”, “limbs longer”, “the two bodies more level”, the brain turned to face the player with eyeballs and their nerves, and the smaller, flatter chest are open.
+Not done from the same requirements: the left arm (its own rig) still eases into its movements without the heavy jerk; a much longer travel of hands and feet forward and back, longer limbs, the two bodies on one level, the brain turned to face the player with eyeballs and their nerves, and the smaller, flatter chest are open.
 
 ## 130. Loading: finer coarse meshes by kind, the rig from the source meshes, and no dead ends (19 November)
 
@@ -1716,13 +1738,13 @@ The loading lane's second half, merged here.
 - **The rig comes from the source meshes.** Built from coarse meshes, 53 joint centres moved by more than 1 mm and 40 muscles rode another bone. `packs/BODY-RIG.json` is built offline from the source meshes and the game checks its rig against it; a test fails when the body code changes and the file is not rebuilt (`node tools/build-mesh-packs.mjs`).
 - **No dead ends.** A guard that needs no other file is the page's first script: a missing or silent script, pack or mesh ends in a panel with “Try again”, and a pack that fails is asked for once more past the browser's cache before the game falls back to the source files.
 - **The bar** is on the page before any script arrives, moves from the first moment with the packs' bytes, and says “Waiting” after five silent seconds.
-- **The loading picture is off** (`LOADING_PICTURE` false): with a load of about four seconds there was no time to read it (switching it off did not change the load time). The user asked for the game's own models, innards first, as the loading picture; the game has no organ meshes, and building the real scene piece by piece needs the finished rig first. That request is open.
+- **The loading picture is off** (`LOADING_PICTURE` false): with a load of about four seconds there was no time to read it (switching it off did not change the load time). The requirement is the game's own models, innards first, as the loading picture; the game has no organ meshes, and building the real scene piece by piece needs the finished rig first. That requirement is open.
 
 Measured on this machine from the local server, cache off: ready in 3.7 to 4.0 s (9.3 s from the source files).
 
 ## 131. Cones of light between a movement's key and its muscles (19 November)
 
-The user: “Instead of making the corresponding connection a curved light beam, let's make it a direct sort of conical light stream beam, almost angelic in nature, and like the light beam of the Isaac Newton glass triangle prism from one to many light beam, but I guess the corresponding color ... make it direct and make it match the relevant surface area of both brain and muscle. So that's the shape of the cone.” “like a sort of halo ... or in any UFO movie where there's a massive light beam.” “Ensure it's precise to its correlates.” “Of course, the beam should be focused and not touch any irrelevant areas.” “It's basically an Iron Man pulse going both ways, but fitting those areas.” And, on seeing the first build: “way too bright at the moment, and there should be some transparency involved so that you can still see which muscle is being activated and which brain part is being activated.”
+The requirements: the link between an area and its muscles is no longer a curved line of light. It is a straight cone of light, almost angelic, that fans from one to many as light does through Newton's glass prism, in the colour of its area. Each end of the cone matches the surface it meets, on the brain and on the muscle; that gives the cone its shape. It looks like a halo, or like the great beam of light in a film about a UFO. Its ends are exact, the beam is focused, and it touches no area that is not part of the movement. A pulse like Iron Man's runs along it both ways and stays inside those surfaces. After the first build: the beam is much less bright and partly see-through, so that the muscle and the brain part being switched on stay visible.
 
 - **One to many.** The single curved line from an area to the middle of a muscle group is gone. From the part of the area that does the movement (its key) a straight cone of light goes to each muscle that movement drives, up to ten a body, on the mirror body and, where the muscle is in the picture, on your own (`LIGHT_BEAM` in `ns-links.mjs`; `emitBeam`, `emitAreaBeams` in `ns-scene-three.mjs`).
 - **Precise ends.** The key is found with the picker's own rule (`regionActionAt`, asked for every vertex of the area when the brain is built), so the beam of “Bend right knee” leaves the part of the knee area that a look takes for that movement. Its width at the brain is the width of that key as seen across the beam, and at the body the width of that muscle, both measured each frame from sample points of the key and of the muscle's own mesh in its present pose. The beam is drawn at 85 % of those widths and fades to nothing at its edge, so its light stays inside both. It starts at the middle of the key (light laid over the whole key spilled onto the areas beside it).
@@ -1734,21 +1756,21 @@ The beam is a picture of this game's own rule “this key drives these muscles�
 
 ## 132. Lit areas almost white; a glossy brain; carried things pass through everything (19 November)
 
-- **White.** The user: “let's make brain activation almost bright white.” A lit area's light is 80 % white (`AREA_LOOK.areaWhite`) with its gain lowered from 1.8 to 1.3, because white carries all three channels and at 1.8 its bloom hid the key's shape and its neighbours.
-- **A brain like food.** The user: “let's make the rest of the brain look a little yummy, like food. So it's actually okay for the brain to be a little glossy and slimy.” The cortex has its wet sheen and glint back, a little stronger and broader than on 18 November (`BRAIN_FLESH` sheen 0.34 at power 16, glint 0.6, grooves 0.75 drier). The body and the strip's keys stay matte.
-- **Through anything.** The user: “we can move both the mirror body and the brain into ourselves. And basically through ourselves and through anything.” `CARRY_THROUGH` in `ns-reference-graph.mjs`: the brain's key range is twice its start distance (to you, through you and as far again behind), the mirror body has no near limit and can be taken at any distance, and the stop-at-contact guards of the brain and the mirror body are off. This withdraws the rule of 11 November that things stop where they would touch. The collision code stays in place behind the constant.
+- **White.** The requirement: a switched-on brain area is nearly a bright white. A lit area's light is 80 % white (`AREA_LOOK.areaWhite`) with its gain lowered from 1.8 to 1.3, because white carries all three channels and at 1.8 its bloom hid the key's shape and its neighbours.
+- **A brain like food.** The requirement: outside the lit areas the brain looks a little appetising, like food, so it may be slightly glossy and slimy. The cortex has its wet sheen and glint back, a little stronger and broader than on 18 November (`BRAIN_FLESH` sheen 0.34 at power 16, glint 0.6, grooves 0.75 drier). The body and the strip's keys stay matte.
+- **Through anything.** The requirement: the brain and the mirror body can be carried into your own body, through it, and through any other thing. `CARRY_THROUGH` in `ns-reference-graph.mjs`: the brain's key range is twice its start distance (to you, through you and as far again behind), the mirror body has no near limit and can be taken at any distance, and the stop-at-contact guards of the brain and the mirror body are off. This withdraws the rule of 11 November that things stop where they would touch. The collision code stays in place behind the constant.
 
 ## 133. The view package's second half (19 November)
 
-Merged from the view lane, built and checked by helpers: a click on one of your limbs (right arm, right leg, left leg) takes control of it, and W/A/S/D then move its end while the look stays free (`LIMB_CLICK` in `ns-grasp.mjs`); the mirror body stands in the hollow of the motor strip at the start; the outside view (E) stands nearer; the root of the neck is closed by a small cap, so a look straight down no longer shows the inside of the neck; a Space hold captures the pointer. The user has since described new limb controls (keys 1 to 4 and a double click choose the limb): the click rule is the base for those and will be replaced by them.
+Merged from the view lane, built and checked by other contributors: a click on one of your limbs (right arm, right leg, left leg) takes control of it, and W/A/S/D then move its end while the look stays free (`LIMB_CLICK` in `ns-grasp.mjs`); the mirror body stands in the hollow of the motor strip at the start; the outside view (E) stands nearer; the root of the neck is closed by a small cap, so a look straight down no longer shows the inside of the neck; a Space hold captures the pointer. New limb controls have since been required (keys 1 to 4 and a double click choose the limb): the click rule is the base for those and will be replaced by them.
 
-Not done from the notes of this day: the brain turned half a turn with eyeballs and their nerves (done later the same day, section 136); the limb keys 1 to 4, the double click, the number view, a highlight for every control, the whole natural range for every limb and the faster slow turn; the roll gesture; longer limbs and the two bodies more level; a smaller, flatter chest.
+Not done from the requirements of this day: the brain turned half a turn with eyeballs and their nerves (done later the same day, section 136); the limb keys 1 to 4, the double click, the number view, a highlight for every control, the whole natural range for every limb and the faster slow turn; the roll gesture; longer limbs and the two bodies more level; a smaller, flatter chest.
 
 ## 134. Keys 1 to 4 choose the limb; a double click steps on; the chosen limb lights up; a faster slow turn (19 November)
 
-The user: “You can now switch between which of the four limbs you want to control ... your left arm using 1, your left leg using 2, your right leg using 3, your right arm using 4 ... that becomes the main limb you're controlling with all the control keys ... double clicking will shift you from left to right, and when you get all the way to right, then right to left ... there should be a number view that's active ... you start off on 1.” “if you do double click and then hold, it will slowly shift between 1, 2, 3, 4, 4, 3, 2, 1.” “let's have the whole limb highlight when we're switching between them, just so it's obvious.” And of the limb turn of a held double tap of Space: “it's far too slow. It needs to be quite a bit faster than that, but not as fast as would happen when you just double tap the spacebar.”
+The requirements: one of the four limbs is chosen for control at a time. Key 1 chooses the left arm, 2 the left leg, 3 the right leg and 4 the right arm, and every control key then moves the chosen limb. A double click steps the choice from left to right and, at the right end, back from right to left. A number view shows which limb is chosen. The game starts on 1. A double click that is then held steps slowly through 1, 2, 3, 4 and back: 4, 3, 2, 1. The whole limb lights up when the choice changes, so that the change is obvious. The limb turn of a held double tap of Space is a good deal faster than it was, and still slower than the turn of a plain double tap.
 
-A first build, by the lead, on top of the view package's click-a-limb control:
+A first build, on top of the view package's click-a-limb control:
 
 - **The choice** (`LIMB_KEYS` in `ns-app.mjs`). Keys 1 to 4 choose the left arm, left leg, right leg or right arm; the game starts on 1. W/A/S/D move the chosen limb's hand or foot: the left arm by its own rig as before, the other three through the solver of `ns-grasp.mjs`. One limb is always chosen: E, looking away and a click on nothing no longer end it. A click on one of your limbs chooses it.
 - **The numbers' older meaning is gone.** They no longer do the movements of the area looked at (those lists left the screen this morning).
@@ -1759,11 +1781,11 @@ A first build, by the lead, on top of the view package's click-a-limb control:
 
 - **The view turns to the chosen limb** (added an hour later, `LIMB_KEYS.view`, `lookFramingPoint`). When a leg or the right arm is chosen the look eases over about a third of a second (at once under reduced motion) so that its foot or hand stands in the middle of the picture left to right and 0.6 of the way up it. The pointer takes the look back the moment it moves. The left arm's hand already keeps its place in the view, so choosing it turns nothing.
 
-Not in this build, from the same notes: the view does not yet keep the limb's end at one height in the frame while the keys move it; the left arm still moves inside its window of the view, so its range still depends on the look (the user: “Any limited range of motion that's unnatural needs to be fixed”); hands and feet do not yet travel “far more forward and far more back”; the other controls have no new highlight of their own; the roll gesture is not built. The band is a flat overlay and looks it.
+Not in this build, from the same requirements: the view does not yet keep the limb's end at one height in the frame while the keys move it; the left arm still moves inside its window of the view, so its range still depends on the look (required: no limb's range of motion is cut short in a way that is not natural); hands and feet do not yet travel much farther forward and back; the other controls have no new highlight of their own; the roll gesture is not built. The band is a flat overlay and looks it.
 
 ## 135. Toes that grip with the hands, fingers and toes that close as you look down, and a smaller inward arm turn (19 November)
 
-The user: “small details like when we grasp our left hand, our left toes and foot also grasp and flex, and same with the right.” “as we look down, the fingers close and the toes close more and more. And as we look up, they expand, for whether it's underside or overside ... for all fingers and toes at once, collectively.” “You probably overdid it with the internal or medial rotation with the arms.” “probably less elbow varus / valgus for external / internal rotation.”
+The requirements: when the left hand grips, the left foot and its toes grip and flex with it, and the right side does the same. A look down closes all the fingers and toes together, more the further down it goes, and a look up spreads them, on the underside and the overside alike. The arms turn inward less than they did. The elbow swings less to the side (varus and valgus) when the arm turns outward or inward.
 
 - **Toes with the grip** (`GRIP_FEET` in `ns-app.mjs`). While Space closes the left hand the left foot's small toes curl 40 degrees, its big toe 45, and the foot points 14 degrees, by the grip's own eased share; a held click does the same on the right.
 - **The look closes and opens them.** From 8 to 75 degrees of look below level all the toes curl, more and more, and the right hand closes to 85 % of a fist; from 8 to 60 degrees above level the toes lift (25 and 30 degrees) and the right hand opens and spreads. The same on either side of the limb turn. The left hand, which has its own rig, does not follow the look yet.
@@ -1772,16 +1794,16 @@ The user: “small details like when we grasp our left hand, our left toes and f
 
 Measured in the game (drawn angles): at the start look, 25 degrees down, the toes are curled 7 degrees and the right hand closed 13; looking fully down 40, 45 and 77; looking up -25, -30 and the hand open 25; Space held: left toes 40, left ankle -14.
 
-Not done from the same notes: the flexors lighting up when the limbs arrive at the underside and the extensors at the overside; the mirror body toe to toe with you and level (done with the brain's new start picture, section 136); limbs pushing limbs out of the way (the model of 18 November is still switched off).
+Not done from the same requirements: the flexors lighting up when the limbs arrive at the underside and the extensors at the overside; the mirror body toe to toe with you and level (done with the brain's new start picture, section 136); limbs that push other limbs aside (the model of 18 November is still switched off).
 
 ## 136. The brain turned half a turn, with two eyeballs; the mirror body toe to toe (19 November)
 
-The user: “it would be much better from a control standpoint, ease of use standpoint, and learning standpoint if we were to invert the brain altogether so that the motor strip changed direction. But to make clear the direction of the body, let's also include eyeballs with nerves connected to the brain.” Then: “turning it 180 degrees, such that the U becomes an inverted U, almost an N. Lowercase n, that is.” and “the eyeballs will be at the bottom.” And, the same day: “let's have the mirror body so close that the toes are almost touching and they're level, of course.”
+The requirements: the brain is turned right round, so that the motor strip runs the other way; that makes the game easier to control, to use and to learn. Eyeballs, joined to the brain by their nerves, show which way the body faces. The turn is 180 degrees: the strip's U becomes an upside-down U, close to a lowercase n, and the eyeballs are at the bottom. The same day: the mirror body stands so near that its toes almost touch yours, on the same level.
 
-- **The turn.** The brain is drawn turned half a turn about the axis from its top toward you (`BRAIN_VIEW.spinDeg` 180 in `ns-brain.mjs`). Its top still faces you. Its front is at the bottom of the picture and its right half is on your left, as on someone who faces you. The strip is an n: the leg areas at the top in the middle, the arms down each side, the face areas at the lower ends. The areas for your left arm and leg are now on your left, over your own left side, and those for your right side on your right. Nothing inside the brain moved: the same meshes, areas and picking, turned as one. **The crossing is unchanged**: the brain's right half still moves the left side of the body. The game says so in one place, the Esc page's paragraph on the brain, and on every area's card (“This spot in your brain's right half tells your left elbow …”).
+- **The turn.** The brain is drawn turned half a turn about the axis from its top toward you (`BRAIN_VIEW.spinDeg` 180 in `ns-brain.mjs`). Its top still faces you. Its front is at the bottom of the picture and its right half is on your left, as on someone who faces you. The strip is an n: the leg areas at the top in the middle, the arms down each side, the face areas at the lower ends. The areas for your left arm and leg are now on your left, over your own left side, and those for your right side on your right. Nothing inside the brain moved: the same meshes, areas and picking, turned as one. **The crossing is unchanged**: the brain's right half still moves the left side of the body. The game says so in one place, the Esc page's paragraph on the brain, and on every area's card (“This spot in your brain’s right half tells your left elbow …”).
 - **What had to follow.** The left and right arrow keys still step to the area on that side of the screen; the step reads, at each press, on which side each half of the brain is drawn, so the walk's own order did not change. The brain's upper turn arrow still brings round the side it stands on, which is now the brain's back, and its words say “back” (the lower one “front”); the side arrows say “the side on your left / right”. In the fuller reading level the side labels name the brain's own half (“Brain's right half” on the left) and no longer carry an arrow. A link from an area to its limb no longer crosses the brain's midline in the picture, so the bright knot that marked the crossing no longer appears; the rule itself is unchanged.
 - **The start picture.** The look and the brain's placement are as before (25.5 and 13 degrees below level). The top of the n is pinned just under the top edge and its lower ends stay above your own toes (`BRAIN_START`, `BRAIN_FLOOR` in `ns-app.mjs`), so the whole strip is in the picture, face areas included: about 780 px across at 1600 by 900 and 850 px at 1600 by 1000 (before, about 860 px with the outer face areas above the top edge).
-- **The mirror body** is the literal reflection again (`MIRROR_NEAR` in `ns-mirror.mjs`): your own size, on your own level, its toes 10 cm from yours. It sits facing you inside the arch of the n, its head just under the leg areas, and covers no arm or face area. From outside (E) it keeps its size and height; it still slides away with the camera there, as asked on 12 November.
+- **The mirror body** is the literal reflection again (`MIRROR_NEAR` in `ns-mirror.mjs`): your own size, on your own level, its toes 10 cm from yours. It sits facing you inside the arch of the n, its head just under the leg areas, and covers no arm or face area. From outside (E) it keeps its size and height; it still slides away with the camera there, a design decision of 12 November.
 - **The eyeballs and their nerves** (`ns-brain-eyes.mjs`) are **an illustration that shows which way the brain faces**. They are built in code, in the brain's own frame, and drawn in its group, so they are placed, turned and carried with it. They are **not a traced anatomy and not part of the game's signal**: no motor area, no activity, no link; the tip names them “Eyeball” and “Optic nerve” and Space on one takes the brain. Taken from the atlas: how far each eye is from the midline (29.8 mm), how high it is, and its size (24.4 mm across; the atlas's scleras are 24.6 to 26.3). Not from the atlas: each eyeball is moved 30 mm straight forward, because in the atlas the eyes lie under the frontal lobes and would be hidden from above; the nerves, the chiasm and the short tracts, which no packet holds, are smooth tubes through hand-placed points under the brain; and the eyes look forward and 40 degrees up, toward whoever looks at the brain from above, because looking straight forward each iris would be a thin edge. About 2 950 triangles in two meshes; no work of their own each frame.
 - **What does not hold, said plainly.** At the start the eyeballs are **not in view**. From the top of the strip to the eyeballs the turned brain is 1.2 times as tall as the strip is wide, so at a strip of this size its front is about 950 px below the top of the picture, behind your own body. With the mirror body toe to toe with you there is no brain size at which the whole strip and both eyeballs are in the start picture clear of the two bodies. They are seen from outside (E), when you look down or to a side (as two white balls partly behind your own arms), and whenever the brain is lifted or carried. `BRAIN_START.keepEyes` keeps them in the start picture instead and costs about 40 % of the strip's size; it is off.
 
@@ -1789,19 +1811,19 @@ These are display choices judged on pictures. The eyeballs say nothing about vis
 
 ## 137. Eyeballs that follow your look, a brain that takes the picked colour, the loading picture back, controls shown for the whole load (19 November)
 
-The user: “when we move our head around, the eyes also move ... The eyes attached to the brain, of course. And they move in accordance to our head direction. Even if that isn't necessarily accurate.” “can we also please have the whole brain light up slightly, faintly, with whatever color area is being picked?” “Currently, I can't see the models being built on the loading page, which they should be there, and the controls switch off halfway through. And the controls should stay visible the entire time while loading.” “the wrist/ankle being 3/4 up the height of the frame.”
+The requirements: the eyeballs on the brain turn as the head turns and follow the direction of the look, even where that is not accurate anatomy. The whole brain lights up faintly in the colour of the area that is picked. The loading page shows the models being built, and the controls stay on screen for the whole load; they had gone off half way through. The wrist or ankle of the chosen limb stands three quarters of the way up the frame.
 
 - **The brain's eyeballs turn with your look** (`updateBrainEyes`, `BRAIN_EYE_TURN` in `ns-scene-three.mjs`). Each eyeball is now its own mesh about its own centre. It turns by 0.7 of the look's turn from where the look started, at most 38 degrees either way, meant as a mirror would: look down and they look down (seen in pictures); look left and they should look to the left of the screen (the sign is set by reasoning: no picture confirmed it, because a look far enough to show it carries the eyeballs out of the frame). Written only when the look has changed. A picture of which way you are looking; not eye anatomy.
 - **The whole brain takes the picked colour, faintly** (`BRAIN_PICK_TINT`). While an area is looked at or switched on the cortex gets 6 % of that area's glow colour added, a little more on its lit side, eased in and out over about a fifth of a second. One uniform in the cortex shader; no new pass. (Since section 187 a gain on the cortex's own colour: the added light turned the matte cortex lilac or grey-blue.)
-- **The loading picture is back on** (`LOADING_PICTURE` true in the launcher). On a fast line it is short. It does not yet show the eyeballs joining the brain, which the user also asked for.
+- **The loading picture is back on** (`LOADING_PICTURE` true in the launcher). On a fast line it is short. It does not yet show the eyeballs joining the brain, which is also required.
 - **The controls card stays for the whole load.** It no longer fades after five seconds whatever happens: it stays until the game is ready, then fades 1.5 s later, or later still so that it has been up for at least five seconds in all.
 - **The chosen limb's end stands three quarters of the way up the frame** when the view turns to it (`LIMB_KEYS.view.frameUp` 0.75; 0.6 this morning). The view still turns once and does not yet hold the limb there while the keys move it.
 
-Not done from the same notes: the strip centred on either side of the mirror body's head “like hair”, with a wider gap between the halves; the patchy muscles of the mirror body's head; its eyes; more detail on the optic nerves; the eyeballs in the loading picture; the right arm crossing the body.
+Not done from the same requirements: the strip centred on either side of the mirror body's head like hair, with a wider gap between the halves; the patchy muscles of the mirror body's head; its eyes; more detail on the optic nerves; the eyeballs in the loading picture; the right arm crossing the body.
 
 ## 138. The head: whole eyes and face muscles that cover the skull (19 November)
 
-The user: “let's fix the mirror body's head because the muscles are very patchy at the moment and smallpoxy. And let's fix the eyes of the mirror body. And of course, that also means your own body to some extent.”
+The requirements: the head of the mirror body is mended; its muscles are patchy and pocked. Its eyes are mended too. The same holds, as far as it applies, for your own body.
 
 - **Cause.** The coarse meshes. The face's 54 muscles are sheets a millimetre or two thick lying on the skull, and the head's eyes are three thin shells one inside the other (sclera, iris, lens). Their coarse copies dipped under the bone in patches, and one eye came out as a dark hole and the other as a grey ball.
 - **The face muscles and the eyes are their source files again** (`coarseKinds` in `tools/build-mesh-packs.mjs`): 138 meshes are now kept exactly as the source, 78 before. The download grows from 4.6 to 5.7 MB and the scene from 878 thousand to 1.05 million triangles.
@@ -1813,7 +1835,7 @@ Not done: the same offset for the head of your own body seen from outside (E); t
 
 ## 139. The view holds the chosen limb; every limb moves through its whole range; every control lights what it moves (19 November)
 
-The user: “that becomes the main limb you're controlling with all the control keys and the camera view ... just like you do for your left arm currently with shoulder control ... with the wrist staying in the same view, which is roughly 3/4 up”; “Any limited range of motion that's unnatural needs to be fixed”; “the wrist/ankle being 3/4 up the height of the frame and staying there basically”; “the right arm ... when you go left all the way and it's unable to cross the body”. Built by the limbs package on top of section 134.
+The requirements: the chosen limb is the one that every control key and the view work on, as the left arm already is through its shoulder control. Its wrist or ankle keeps one place in the view, about three quarters of the way up the frame, and stays there. No limb's range of motion is cut short in a way that is not natural. The right arm can cross the body when it is moved all the way to the left; it could not. Built by the limbs package on top of section 134.
 
 **One rule for all four limbs** (`LIMB_KEYS.view` in `ns-app.mjs`, `hold: true`).
 - The look carries the chosen limb. Its hand or foot keeps its place in the picture: it goes to where the line of sight through that place meets the ball its end can move on with the elbow or knee left as it is (the ball round the shoulder or hip). So a look up or down is flexion and extension at the shoulder or hip, and a look to a side swings the limb out or across. Where the joints end the limb waits; its place in the picture is remembered and it is picked up again when the look comes back. `lookCarries: false` turns this half off (the pointer then never moves a limb).
@@ -1841,7 +1863,7 @@ The user: “that becomes the main limb you're controlling with all the control 
 - A keyed or carried leg or right arm lights the motor area and the muscles of every joint that moved, as a held limb did.
 - The second click of a double click only steps the limb. It no longer presses the area under the look a second time.
 
-**Small things from the same notes.**
+**Small things from the same requirements.**
 - The limb turn lights the flexors as the underside comes up and the extensors as the overside does (`TURN_SIDES`): held 0.9 s after the turn and faded over 0.7 s (under reduced motion held for both and then off, with no fade). Which muscles count is a word list over the muscle names, a display choice.
 - The left hand closes as the look goes down and opens as it goes up, with the toes and the right hand (`digitsForLook`).
 - The arm's overside is turned 10 degrees less far in at the shoulder (`ARM_TURN.shoulder.closed` -15).
@@ -1868,7 +1890,7 @@ Frame rate on the test machine, quiet: the timed frame table reads 60 / 59 / 59 
 - **Not a first-person picture when a limb is framed.** With the wrist or ankle 0.75 up, the look is 50 to 59 degrees down. The eye view's camera stands half a metre behind the eye and above the head, at one distance for every look (`EYE_DOLLY` in `ns-camera.mjs`), so at that look it sees your own shoulders and collar bones from above, with the cap that closes the root of the neck as a red disc at the lower edge. The build of section 134 draws the same picture after 1 to 4. An earlier rule brought the camera to the eye for steep downward looks; it went when the stand-off became one distance, after far side looks magnified everything. Left as it is here: it is a decision on the camera, with its own test (`tests/flat-view.test.mjs`), not on the limbs.
 - **The roll gesture** (two keys at once roll the held thing) is not built.
 - No arrow or trail shows which way a key moves the limb; the answer is the glow, the lit area with its beam, and the view following.
-- The start card of controls is unchanged (its four chunks were asked for as they are); 1 to 4 are shown by the number chips in the game.
+- The start card of controls is unchanged (its four chunks stay as designed); 1 to 4 are shown by the number chips in the game.
 - While you look at the brain the chosen limb is carried up in front of the strip. `lookCarries` is the switch.
 - The game does not start framed at 0.75 (see above).
 - On a limb at full stretch W does little, and a level move sideways bends the elbow or knee because the end stays level. With a hip at its back end (30 degrees) W and S move the foot 6 cm.
@@ -1881,16 +1903,16 @@ Frame rate on the test machine, quiet: the timed frame table reads 60 / 59 / 59 
 
 ## 140. Looking down at your own body, you look out of your own eyes (19 November)
 
-The user: “a proper first person view.” The limb work (section 139) holds the chosen limb's hand or foot three quarters of the way up the picture, which puts the look 50 to 60 degrees below level. From the eye camera's stand-off, half a metre behind and above the head at every look (set this morning so that a turn to the side magnifies nothing), that was a view of your own shoulders and collar from above with the neck's cap at the lower edge: not out of your eyes.
+The requirement: a true first-person view. The limb work (section 139) holds the chosen limb's hand or foot three quarters of the way up the picture, which puts the look 50 to 60 degrees below level. From the eye camera's stand-off, half a metre behind and above the head at every look (set this morning so that a turn to the side magnifies nothing), that was a view of your own shoulders and collar from above with the neck's cap at the lower edge: not out of your eyes.
 
 - **The stand-off closes as the look goes down** (`EYE_DOLLY` `downFromDeg` 27, `downToDeg` 60, `downShare` 0.12 in `ns-camera.mjs`). At the start look and above, and to every side, the camera stands where it stood. From 27 degrees below level it comes forward, eased, and from 60 degrees down it stands at 12 % of the stand-off: 6 cm behind the eye. Looking down your body you see your chest, belly and legs from your own eyes.
 - **The price.** The camera travels about 2 cm for each degree of look in that range (up to 8 mm a quarter of a degree; elsewhere the bound stays 3 mm). The morning's rule “one stand-off at every look” now holds from the start look upward; three tests that pinned it everywhere are restated.
 
-Seen in pictures at 1600 × 900: the start picture is unchanged; with a leg chosen and pulled in, the view is down the chest and belly to the thighs. Still not right: between about 30 and 50 degrees down the camera is part of the way and your collar and the neck's cap are still in the lower edge of the picture; straight down (88 degrees) the picture is your own upper chest and ribs from very near; and the chest fills the lower half of every downward look, which the user has asked to be smaller and flatter.
+Seen in pictures at 1600 × 900: the start picture is unchanged; with a leg chosen and pulled in, the view is down the chest and belly to the thighs. Still not right: between about 30 and 50 degrees down the camera is part of the way and your collar and the neck's cap are still in the lower edge of the picture; straight down (88 degrees) the picture is your own upper chest and ribs from very near; and the chest fills the lower half of every downward look (a smaller, flatter chest is an open requirement).
 
 ## 141. Bones where the head was; sharper pictures on slow machines; a look that is never pinned; areas that answer a passing look; a jerk that comes half way back (19 November)
 
-The user's notes of the evening, in their words: “get rid of the red plate where the head used to be. If we're not going to have a head, let's just have bones then.” “Resolution for the body and the mirror body are far, far too low ... sharp and not blurry or extremely pixelated. Or rough or patchy.” “The muscle color tone is far too dark initially.” “problems with the camera view getting locked to a downward angle, especially when the neck is activated from the brain.” “highlighting specific areas of the brain with our cursor just by running over, those body parts not activating ... They have to activate at least once.” “They jerk one way and then they partially return back.” “I like the zoom ... dolly effect, but you've definitely gone overkill with it.” Then: “there should essentially be no zoom effect when moving ... the camera view up and down.”
+The requirements: the red plate in the place of the head goes; with no head drawn, bones show there. Both bodies are drawn at a far higher resolution: sharp, and never blurred, heavily pixelated, rough or patchy. The muscles' first colour tone is lighter; it was much too dark. The view is never held at a downward angle, as it was above all when the neck was switched on from the brain. A brain area that the crosshair merely runs over switches its body part on at least once. A switched-on part jerks one way and then comes part of the way back. The zoom and dolly effect is welcome but was far overdone. Then: a look up or down brings almost no zoom.
 
 - **The neck's cap is gone** (`EYE_COLLAR.cap.on` false). The root of the neck is open and shows the top of the rib cage, the spine and the collar bones.
 - **Resolution.** The cause was the automatic quality controller: on slow frames it halved the picture's resolution and then swapped the bodies for copies clustered at 4 to 7 mm. Its steps are now 1, 0.9, 0.8, 0.7, then 0.7 and 0.6 without the outline passes, and none of them touches a mesh (`QUALITY_LEVELS`). A slow machine gets a slower frame, not a rough body. The mirror body's own copy is unchanged (5 mm cells): drawn from the full meshes, or from a 3 mm copy, looking around fell from 59 to between 47 and 49 frames a second here, so that is open.
@@ -1898,19 +1920,19 @@ The user's notes of the evening, in their words: “get rid of the red plate whe
 - **The look is never pinned** (`headLookRange`). The view is the look alone since this morning, but its range still moved with a neck angle held by the neck area, and the look was kept inside what was left. The range is now the view's own, whatever the neck holds.
 - **A passing look switches an area on** (`GAZE_DWELL.latchS` 0.3 s to 0.07 s).
 - **Jerk and come half way back** (`JOINT_LATCH` driveS 0.3, relax 0.5): the part is driven to its end, held there for 0.3 s and comes back half of its swing; each click does it again.
-- **No zoom with the look.** The camera's closing on the eye for a look down (section 140) is switched off again (`EYE_DOLLY.downShare` 1): the stand-off is one length at every look. The price is section 140's fault back: with a limb framed, the look is steep and the picture is your own shoulders from above. A zoom tied to W/A/S/D, which the user allows, is not built.
+- **No zoom with the look.** The camera's closing on the eye for a look down (section 140) is switched off again (`EYE_DOLLY.downShare` 1): the stand-off is one length at every look. The price is section 140's fault back: with a limb framed, the look is steep and the picture is your own shoulders from above. A zoom tied to W/A/S/D, which is allowed, is not built.
 
 Frame table after these, four runs: standing still 60; looking around 45, 49, 59 and 59; looking down and up 50 to 57; limb turn 55 to 60. The two looking cases are slower and less steady than this morning's 59 and 60. Now that a passing look switches areas on, a sweep of the look across the strip sets parts jerking, and that work is in every such frame; the cause was not traced further.
 
-Not done from the same notes: organs inside the opened chest and a clean, smooth end for the neck's muscles; the light-blue glass outline for everything that is hidden behind something; W and S moving a limb's end along the straight line between its proximal and distal joints with A and D as pure abduction and adduction; extreme neck movements from the look showing on the mirror body.
+Not done from the same requirements: organs inside the opened chest and a clean, smooth end for the neck's muscles; the light-blue glass outline for everything that is hidden behind something; W and S moving a limb's end along the straight line between its proximal and distal joints with A and D as pure abduction and adduction; extreme neck movements from the look showing on the mirror body.
 
 ## 142. A slight punch-in while a movement is switched on (19 November)
 
-The user: “Maybe let's get rid of all zoom, pan, dolly effects and just have slight punch-in effects. And punch out as soon as activation stops.”
+The requirement: no zoom, pan or dolly effect is left. The one camera effect is a slight punch-in, and the lens goes back out the moment the activation stops.
 
 `PUNCH_IN` in `ns-app.mjs`: for the first 0.3 s of a movement being switched on (the time its joints are driven, `JOINT_LATCH.driveS`) the lens is 4 % tighter, eased in over about 0.05 s and out over about 0.1 s. Nothing else moves the camera's lens or place by itself: the look-down dolly is off (section 141). Not under reduced motion. The first Body update 48 applied the effect to the eye lens, then blended to the outside lens. That left a settled outside view at its rest angle throughout an activation. The repair applies the same scale after blending the two lenses. Rendering and pointer picks share the resulting projection. The crosshair ray stays centred. Pausing restores the resting lens, while the simulation saves its pulse and pose. The next movement can still punch in. The lens effect requires an arm, body or rotation action in the active pulse. A highlight-only pulse still lights its marker and keeps the lens steady.
 
-The view's turn to a newly chosen limb and its hold on that limb's hand or foot (sections 134 and 139) are left as they are: the user asked for those by name the same day. If “all pan effects” was meant to include them, they are one switch each (`LIMB_KEYS.view`).
+The view's turn to a newly chosen limb and its hold on that limb's hand or foot (sections 134 and 139) are left as they are: both are requirements of the same day, stated by name. If the removal of every pan effect is meant to include them, they are one switch each (`LIMB_KEYS.view`).
 
 ## 143. The brain's up arrow in the opening picture
 
@@ -1920,13 +1942,13 @@ At 1600 × 900 the motor strip spans about 49% of the opening view. Section 59's
 
 ## 144. No set height for the chosen limb; sharp bodies that keep the frame rate steady (19 November)
 
-The user: “Perhaps the problem with the zoom in, zoom out fixes we look up and down is the 3/4 height rule. Disregard that rule. And also find a way for it, the bodies to be high resolution, yet not destabilize performance.”
+The requirements: the rule that holds the limb's end three quarters of the way up the frame is dropped, as the likely cause of the zoom in and out when the look goes up and down. The bodies are drawn at high resolution without making the frame rate unsteady.
 
-**The rule is gone.** `LIMB_KEYS.view.frameUp` is `null`. Until now the view put a newly chosen limb's wrist or ankle in the middle of the picture, three quarters of the way up, and kept it at that height while W, A, S and D moved it. To do that the look pitched 50 to 60 degrees down by itself, and went on pitching with every key. The eye view's camera stands half a metre behind the eye on the line of sight, so each of those pitches swung the camera up over your head and back: a camera move nobody had asked for. Now the view turns only to keep the limb's end in the picture (`keepInFrameTurn`): when a limb is chosen and while the keys move it, the look turns just far enough to bring the end inside 0.55 of the half width and `bandUp` 0.6 of the half height, and not at all when it is there already. At the start look all four ends are, so choosing a limb there moves nothing but its highlight. The end is no longer brought to the middle left to right either; that turned the view half away from your body for an arm held out to the side. Your look still carries the chosen limb, and the keys still move it.
+**The rule is gone.** `LIMB_KEYS.view.frameUp` is `null`. Until now the view put a newly chosen limb's wrist or ankle in the middle of the picture, three quarters of the way up, and kept it at that height while W, A, S and D moved it. To do that the look pitched 50 to 60 degrees down by itself, and went on pitching with every key. The eye view's camera stands half a metre behind the eye on the line of sight, so each of those pitches swung the camera up over your head and back: a camera move that no requirement called for. Now the view turns only to keep the limb's end in the picture (`keepInFrameTurn`): when a limb is chosen and while the keys move it, the look turns just far enough to bring the end inside 0.55 of the half width and `bandUp` 0.6 of the half height, and not at all when it is there already. At the start look all four ends are, so choosing a limb there moves nothing but its highlight. The end is no longer brought to the middle left to right either; that turned the view half away from your body for an arm held out to the side. Your look still carries the chosen limb, and the keys still move it.
 
-**What still changes when you look up and down, and why it was left.** Measured on the game's own numbers at a run of looks. Below the start look the camera still swings about your eye at half a metre: from the start look to straight down it travels about 0.6 m, and the mirror body is drawn 8 % larger at 56 degrees down and 23 % larger at straight down; your own body is then seen from above your shoulders. A camera that only turned where it stands would look down at your own back, and one at the eye itself is the view the user called “super magnified” on 18 November, so the stand-off stays. Above the start look the camera only turns, and the mirror body's size changes by about 2 % up to 20 degrees above level. The swing was not changed without the user's word.
+**What still changes when you look up and down, and why it was left.** Measured on the game's own numbers at a run of looks. Below the start look the camera still swings about your eye at half a metre: from the start look to straight down it travels about 0.6 m, and the mirror body is drawn 8 % larger at 56 degrees down and 23 % larger at straight down; your own body is then seen from above your shoulders. A camera that only turned where it stands would look down at your own back, and one at the eye itself is the view that magnified everything at a far side look, ruled out on 18 November, so the stand-off stays. Above the start look the camera only turns, and the mirror body's size changes by about 2 % up to 20 degrees above level. The swing was left unchanged; changing it is an open design decision.
 
-**Why the game stuttered when a movement switched on.** A profile of the script while the look passed over the strip found two faults, both in the lead's own recent work.
+**Why the game stuttered when a movement switched on.** A profile of the script while the look passed over the strip found two faults, both in recent changes.
 - The punch-in of section 142 changes the lens on every frame for a third of a second, and the arrows round the brain and the mirror body were planned again whenever the lens changed: the motor areas' whole screen grid, about 10 ms of script a frame. The arrows are now planned for the lens without the punch (`planLensFov`, `fovScaleBase`).
 - The touch-free range of the hips (`hipRotationClearRange`) was taken on nearly every frame while a leg movement from the strip was under way, at 4 ms or more each. A range now poses the body twice instead of up to 36 times: a hip turn moves the shank, foot and toes as one rigid piece about one line, so the other turns are a rotation of the points already found. It is checked on every call and against the old way in `tests/hip-range.test.mjs`. A goal that changes frame after frame is taken every six frames, and no range is taken within six frames of the last. The nearest-distance search over every pair of points is an exact grid search.
 
@@ -1942,7 +1964,7 @@ Not measured: a slow graphics card. The lead's machine is not one, so the large 
 
 ## 145. W and S move a limb along its own line; A and D swing it sideways (19 November)
 
-The user: “when we're doing WS or SW controls, we want the limbs to move in a straight line from between proximal and distal joints, so wrist and shoulder and ankle and hip. They're moving in a straight line, and they're not rotating internally or externally while moving. They're just moving in a straight line. We only introduce some rotation if we're combining key functions, I suppose, like forward and back whilst doing left and right at the very same time. Whilst A and D functions, left and right functions, are really moving between medial and lateral, so abduction, adduction.”
+The requirements: W and S move a limb's end along the straight line that joins its near joint and its far joint: shoulder and wrist, hip and ankle. The limb does not turn inward or outward on the way. Some turn may come in only when keys are combined, forward or back together with left or right. A and D move the limb toward the midline and away from it: adduction and abduction.
 
 Until now the keys moved the chosen limb's hand or foot level over the ground: W away from the view, S toward it, A and D across it, whichever way the limb pointed. Now (`LIMB_KEYS.view.keys` is `'limb'`, `limbKeyMove` in `ns-app.mjs`):
 - **W and S** move the end along the straight line from the shoulder or hip through it: W out, S in. Only the elbow or knee and the shoulder's or hip's own flexion change.
@@ -1959,9 +1981,9 @@ The green up arrow could start above the picture. The usual mirror frame uses an
 
 ## 147. Whatever is hidden behind something shows through it as light-blue glass (19 November)
 
-The user: “The under torso or under any body of flesh outline is great. That sort of bluish transparent outline is great. We actually want that for everything now. Whenever anything is occluded behind something, we want to see it through as well with a highlighted outline, light bluish glass thing.”
+The requirement: the bluish, see-through outline of a limb hidden under the torso or other flesh stays and now applies to everything. Whatever is hidden behind another thing shows through it, as light-blue glass with a bright outline.
 
-Until now only a limb hidden behind another limb or the trunk of the same body showed through, in its limb's colour (section 112; `ns-see.mjs`). The look the user liked was the left arm's, which was blue.
+Until now only a limb hidden behind another limb or the trunk of the same body showed through, in its limb's colour (section 112; `ns-see.mjs`). The look to keep was the left arm's, which was blue.
 
 - **One look.** Every ghost is a light-blue line round the hidden part, a thin dark keyline just inside it, and for some things a faint cool fill (`SEE.glass`). The ghosts no longer carry a limb's colour; the strip, the beams and the muscles keep theirs. The colour stays under the level at which the bloom starts, so a ghost does not glow.
 - **Things.** The pass works on things: on each body its four limbs and its trunk with the neck and head; the brain's surface; the eyeballs with their nerves; and the motor strip, by the groups its own labels name (the left arm's areas, the face and neck's, and so on; each half of the brain its own). A thing never shows through itself, and a part joined at a joint to the part in front is not hidden.
@@ -1974,7 +1996,7 @@ Until now only a limb hidden behind another limb or the trunk of the same body s
 Measured here (Chromium, AMD Vulkan), by the graphics card's own timer round the pass, per frame on which the camera or a body moved: 1.4 ms at 1600 × 900 and 1.6 ms at 3200 × 2000, against 0.95 and 1.1 ms with the three new rules switched off. (The pass as it was before this work, timed the same way on its own branch earlier in the day: 1.0 to 1.15 ms and 1.3 to 1.5 ms.) On the main thread the pass takes 0.2 to 0.4 ms. With a limb moved by a held key and with the brain carried through the body the frame rate is the same with the pass on, with only the old rules, and with the pass off. The frame table on this branch, three runs: standing still 60, looking around 59, down and up 60, limb turn 57 to 60; the same script on the lead branch in the same hour gave 60, 45 to 59, 59 to 60 and 58 to 60. Under reduced motion six pictures of a picture at rest, 0.2 s apart, are the same pixel for pixel.
 
 Not done, or not as good as it should be:
-- The nerves and eyeballs behind the brain are always in the opening picture: an X of light-blue line in the middle of the brain and two circles over your chest. They are what was asked for, and they are the first thing a newcomer sees. One number (`SEE.fillEyes`) or one switch (`SEE.rules.brain` takes the rest of the brain's ghosts with it) changes that; a switch for the eyeballs alone was not added.
+- The nerves and eyeballs behind the brain are always in the opening picture: an X of light-blue line in the middle of the brain and two circles over your chest. They are what this section requires, and they are the first thing a newcomer sees. One number (`SEE.fillEyes`) or one switch (`SEE.rules.brain` takes the rest of the brain's ghosts with it) changes that; a switch for the eyeballs alone was not added.
 - The strip behind your limb shows as group outlines and a faint tint, not in its colours. Which area is under the crosshair is said by the tip, as before.
 - A motor area hidden behind the brain's own surface (the strip seen from underneath) gets no ghost: the strip is one piece with the brain here.
 - Where the trunk is behind the root of its own limb (an upper arm or thigh), it is not a ghost, so a trunk's ghost under a forearm stops at the elbow without a closing line.
@@ -1983,11 +2005,11 @@ Not done, or not as good as it should be:
 
 ## 148. No loose lines over the open neck; the start check follows the compass rule (19 November)
 
-The user: “make sure the occluding muscles, neck muscles are gone, and the transition between is smooth. So you don't just have, part of a muscle ripped off and detached.”
+The requirement: the neck muscles that block the view are gone, and the body ends there in a smooth transition, with no piece of muscle left torn off and loose.
 
-In the eye view your own body ends at the collar: a box over it is not drawn (`EYE_COLLAR`, section 141 took its cap away, so the bones show). The outline pass keeps its own picture of the bodies, and that picture did not know about the box: the pieces of neck and shoulder muscle the game leaves out were still in it, and their outlines were inked over the open neck as loose dark lines. The outline's picture is now cut by the same box (`setClip` in `ns-outline.mjs`; Three's clipping chunks in its three vertex shaders and its fragment shader), for your own trunk and head only. A limb is never cut there, so a hand in front of your face keeps its line. Seen in pictures at the start look and at 71 degrees down: the lines are gone. The muscles that run up to the skull still end at the box's level plane, a straight cut, not a modelled end. Organs inside the chest, which the same note asks for “for fun”, are not built: the project's packets hold no organ meshes.
+In the eye view your own body ends at the collar: a box over it is not drawn (`EYE_COLLAR`, section 141 took its cap away, so the bones show). The outline pass keeps its own picture of the bodies, and that picture did not know about the box: the pieces of neck and shoulder muscle the game leaves out were still in it, and their outlines were inked over the open neck as loose dark lines. The outline's picture is now cut by the same box (`setClip` in `ns-outline.mjs`; Three's clipping chunks in its three vertex shaders and its fragment shader), for your own trunk and head only. A limb is never cut there, so a hand in front of your face keeps its line. Seen in pictures at the start look and at 71 degrees down: the lines are gone. The muscles that run up to the skull still end at the box's level plane, a straight cut, not a modelled end. Organs inside the chest, an optional extra of the same requirement, are not built: the project's packets hold no organ meshes.
 
-The launcher's start check (`?case=boot`, `assertConfiguredBoot` in `eye-view-r558.mjs`) required every arrow tip of the brain to sit on the centre line of its frame side. Section 143 (the other maintainer's) plans the tips in the player's own opening view so that all of them start inside the picture and clear of the motor colours; a tip may then slide along its side, and the check failed from that change on (the left and right tips stand 68 px above the middle of their sides at 1600 by 900). It went unnoticed in two uploads because the lead read only the first 240 characters of the check's output. The check now accepts a tip on the centre line of its side or on the side itself, and passes.
+The launcher's start check (`?case=boot`, `assertConfiguredBoot` in `eye-view-r558.mjs`) required every arrow tip of the brain to sit on the centre line of its frame side. Section 143 plans the tips in the player's own opening view so that all of them start inside the picture and clear of the motor colours; a tip may then slide along its side, and the check failed from that change on (the left and right tips stand 68 px above the middle of their sides at 1600 by 900). It went unnoticed in two uploads because only the first 240 characters of the check's output were read. The check now accepts a tip on the centre line of its side or on the side itself, and passes.
 
 ## 149. Separate places for the arrows seen from behind
 
@@ -1997,7 +2019,7 @@ When the outside camera settles, the game checks each arrow's full picking and h
 
 ## 150. A wheel turn can no longer throw you out of the game (19 November)
 
-Found by the author's own hunt for faults (the user's standing word of 11 November: look for them and fix them), with sessions of random input: keys, clicks, drags and wheel turns for a minute or so each, checked for script errors, numbers that are not numbers, a camera that is not finite, and a game that is no longer there.
+Found by the author's own hunt for faults (a standing rule since 11 November: look for them and fix them), with sessions of random input: keys, clicks, drags and wheel turns for a minute or so each, checked for script errors, numbers that are not numbers, a camera that is not finite, and a game that is no longer there.
 
 One session ended on a blank page. The browser had gone back in its history, to the page before the game, and everything in the game was gone. It took three inputs: Shift held, a move of the pointer, one turn of the wheel. In Chromium on Linux a wheel turn with Shift held that the page does not use is the browser's “back”; the game asks you to hold Shift (to reach the thing behind another), and it used the wheel for nothing. On other systems a sideways two-finger swipe on a trackpad does the same.
 
@@ -2008,18 +2030,18 @@ Two of the first seven sessions left the game this way; in one the same gesture 
 
 ## 151. The motor strip either side of the mirror body's head; the two halves of the brain drawn apart (19 November)
 
-The user: “let's center the motor strip on either side of the head of the mirror body. So maybe we'll keep a bigger gap between the hemispheres. So it looks like almost hair coming out of either side of the mirror body's head.”
+The requirement: the motor strip stands centred to the left and right of the mirror body's head, with a wider gap between the two halves of the brain, so that the strip reads almost as hair growing from both sides of that head.
 
 - **The picture.** At the start the mirror body's head stands **in the gap between the two halves of the strip**, level with the middle of their inner ends (the two leg areas, at the top of the n). The two halves run outward and down from either side of it: left leg and right leg beside the head, the arms beyond, the face areas at the lower ends. Until now the head stood under the leg areas and touched their inner edges.
 - **A gap between the halves.** The two halves of the brain are drawn 6 mm further from the midline each (`HEMI_GAP` in `ns-brain-part.mjs`), so the gap between the two leg areas is 14 mm where the atlas has 2 mm: about 90 px for a head 56 px wide at 1600 by 900. **This is a display choice and not anatomy.** Nothing inside a half changes: the same meshes, the same areas of the same sizes. The parts in the middle that belong to neither half stay where they are and show at the bottom of the gap: the brainstem, the cerebellum, the hypothalamus and the ventricles of the midline (21 of the 59 brain meshes; the other 38 move, 19 a side). The move is made once, on the loaded points, before anything is built from them (`partedBrainAssets` in `ns-app.mjs`), so the areas, the picker, the labels, the light beams, the turn arrows, the outline and the hidden-things picture all come from the parted brain and agree with what is drawn. The eyeballs go out with their halves; the chiasm stays on the midline and can now be seen from above, through the gap, a little under the crosshair.
-- **What moved, and what did not.** The look (25.5 degrees down) and the mirror body (the literal reflection, toe to toe, asked for the same day) are untouched. The brain moved: the strip's top no longer stands 15 px under the top edge but 67 px under it at 1600 by 900, where the middle of the leg areas is level with the head (`BRAIN_START.headUpDeg`, `legShare` and `brainStartCeilNdc` in `ns-app.mjs`; the head's height was read off the start picture). The rule holds for every window shape: where the width decides the strip's size (4:3 and upright windows) the strip is shorter and its top comes further down to the head. `BRAIN_START_MOTOR_FRAC` 0.58 became 0.64 because that share now counts the gap.
-- **The price, said plainly.** The floor did not move (your own fingertips and toes), so on a 16:9 window **the whole brain is drawn 0.88 of the size it had**: the strip spans 757 px with its gap (it was 780 without one), and each half is 12 % smaller than before. The head cannot be level with the middle of the strip's whole height: the n is 375 px tall and the head is 130 px under the top edge, so the strip would be cut or less than half its size; and at that height the hollow of the arch is 320 px wide, which is the picture this note replaces.
+- **What moved, and what did not.** The look (25.5 degrees down) and the mirror body (the literal reflection, toe to toe, of section 136) are untouched. The brain moved: the strip's top no longer stands 15 px under the top edge but 67 px under it at 1600 by 900, where the middle of the leg areas is level with the head (`BRAIN_START.headUpDeg`, `legShare` and `brainStartCeilNdc` in `ns-app.mjs`; the head's height was read off the start picture). The rule holds for every window shape: where the width decides the strip's size (4:3 and upright windows) the strip is shorter and its top comes further down to the head. `BRAIN_START_MOTOR_FRAC` 0.58 became 0.64 because that share now counts the gap.
+- **The price, said plainly.** The floor did not move (your own fingertips and toes), so on a 16:9 window **the whole brain is drawn 0.88 of the size it had**: the strip spans 757 px with its gap (it was 780 without one), and each half is 12 % smaller than before. The head cannot be level with the middle of the strip's whole height: the n is 375 px tall and the head is 130 px under the top edge, so the strip would be cut or less than half its size; and at that height the hollow of the arch is 320 px wide, which is the picture this requirement replaces.
 - **The arrows.** With the strip lower, the band above the arm areas is free: the brain's own up arrow stands above the left arm areas, clear of the colours (on the lead it lay faint over the mirror body's head at 1280 by 720 and 1024 by 768), and the mirror body's up arrow stands in the gap above its own head.
 - **The start check** (`?case=boot`) has a new rule for a landscape window: the mirror body on the middle of the strip, the top of its head within the height of the leg areas, and hardly any of it behind a motor colour.
 
-**The optic nerves read as nerves** (`ns-brain-eyes.mjs`, `nerveParts` / `buildNerves`). They were one plain tube each. Now each leaves its eyeball in a sheath, thick at the eyeball and tapering, that ends in a small step; beyond it the nerve is striped along its length and two fine red vessels run along its upper side. At the chiasm, which now lies in the gap between the halves where it can be seen from above, each nerve parts in two: a thicker strand crosses the midline, one passing over the other (the lower one darkened where they cross), and a thinner strand stays on its own side. Behind the chiasm each tract runs back and outward and fans into three thin bundles where it ends in the brain. That about half the fibres cross is textbook anatomy; which strand passes over, their thicknesses and the open X are choices made so that the crossing shows. An illustration, not a traced anatomy: 2 800 triangles for the nerves, built once. Seen in the start picture (the X shows through the gap, under the mirror body's legs), from outside (E) and with the brain carried near. Built by the helper; the lead finished it when the helper stopped and looked at those three pictures.
+**The optic nerves read as nerves** (`ns-brain-eyes.mjs`, `nerveParts` / `buildNerves`). They were one plain tube each. Now each leaves its eyeball in a sheath, thick at the eyeball and tapering, that ends in a small step; beyond it the nerve is striped along its length and two fine red vessels run along its upper side. At the chiasm, which now lies in the gap between the halves where it can be seen from above, each nerve parts in two: a thicker strand crosses the midline, one passing over the other (the lower one darkened where they cross), and a thinner strand stays on its own side. Behind the chiasm each tract runs back and outward and fans into three thin bundles where it ends in the brain. That about half the fibres cross is textbook anatomy; which strand passes over, their thicknesses and the open X are choices made so that the crossing shows. An illustration, not a traced anatomy: 2 800 triangles for the nerves, built once. Seen in the start picture (the X shows through the gap, under the mirror body's legs), from outside (E) and with the brain carried near. Built by another contributor and finished by the author, who looked at those three pictures.
 
-The eyeballs and nerves in the loading picture (Message 176) are NOT done: the helper stopped before that part.
+The eyeballs and nerves in the loading picture are NOT done: the work stopped before that part (section 152 adds them).
 
 Not right, or not done:
 - At 1280 by 720 the labels “Belly and back” and “Face and neck” are placed in the hollow of the arch, over the mirror body's arms (on the lead only “Belly and back” sat there).
@@ -2029,11 +2051,11 @@ Not right, or not done:
 
 ## 152. The eyes come together and join the brain in the loading picture (20 November)
 
-The user (19 November): “And this also means on the loading page, you'll also see the eyes come together and connect to the brain.”
+The requirement (19 November): the loading page also shows the eyes coming together and joining the brain.
 
 The loading picture (`ns-assembly-core.mjs`) builds your body, the mirror body and a larger brain as their files arrive. Once the brain's strip has lit (or could not be lit), the two eyeballs and the optic nerves now come in last (`ASSEMBLY_EYES`): the eyeballs fly in from far apart, in front of and below the brain, and close on their places while the nerves come up under the brain to meet them; each flashes as it lands, like every other part. They are built by the game's own builders (`buildEyeballs`, `buildNerves` in `ns-brain-eyes.mjs`), so they are the same illustration the game draws. The loading picture's brain is also drawn with its two halves apart, as the game draws it (section 151), so the eyeballs, which follow their halves, sit where the game puts them. Under reduced motion the loading picture has no parts at all (a still progress bar), as before.
 
-The brief for this work said the loading picture's brain was still the old way round. It was not: it is seen from in front, with its front toward the viewer and the strip as an arch, which is how the game's brain stands since it was turned (section 136). Nothing was turned.
+The loading picture's brain was thought to be still the old way round. It was not: it is seen from in front, with its front toward the viewer and the strip as an arch, which is how the game's brain stands since it was turned (section 136). Nothing was turned.
 
 Seen in pictures taken while one late pack was held back so that the loading picture kept running: the eyeballs flying in from either side and the nerves appearing, and the two joined under the brain a second and a half later.
 
@@ -2041,15 +2063,15 @@ Found and not fixed: on a slow connection the loading picture shows no parts for
 
 ## 153. White finger and toe tendons; muscles a step darker (20 November)
 
-The user: “Finger/toe tendons should be there and white-ish.” And: “Muscles probably a little too light now.”
+The requirements: the tendons of the fingers and toes are drawn, in an off-white. The muscles are a little darker; they had become too light.
 
 **The tendons were there, in muscle colour.** The atlas's long finger and toe muscles run on as their tendons right to the fingertips and toe tips (the deep finger flexor reaches z 666 mm, the fingertip's last bone ends at 653), and so do the small muscles of the palm and the short toe muscles. The game draws a muscle's tendon parts in a pearly white where its stack rule finds them anchored on bone (`TENDON_FROM_STACK`), and the tendons along the fingers and toes lie free of bone, so they stayed orange-red. Now (`DIGIT_TENDONS`, `digitTendonKind`, `digitTendonWeights` in `ns-scene-three.mjs`) the parts of those muscles beyond the wrist or the ankle are tendon by their place: the long finger and thumb muscles below the wrist (full below z 815 mm of the atlas, none above 860; the wrist joint is at 800), the long toe muscles below the ankle's level (full below 95, none above 150; their bellies end above that), the short toe muscles and the big toe's short muscles forward of the toes' joints with the foot, and the lumbricals and interossei below the knuckles. The higher of this and the stack's own estimate is kept, so nothing that was white turns red. Seen on pictures of both hands and both feet at the start: the strands along the fingers are pale now, the bellies in the forearm and on the sole keep their colour. A display rule from the joints' places, not a dissection record of where each tendon begins; tested on the game's own body (`tests/digit-tendons.test.mjs`).
 
-**Muscles a step darker.** Half of the lift of section 141 is taken back: each of the six muscle tones 0.035 darker (it was 0.07 lighter), and the cel look's two shade bands 0.24 and 0.49 (0.3 and 0.56 since section 141; 0.08 and 0.34 before it, which was “far too dark”).
+**Muscles a step darker.** Half of the lift of section 141 is taken back: each of the six muscle tones 0.035 darker (it was 0.07 lighter), and the cel look's two shade bands 0.24 and 0.49 (0.3 and 0.56 since section 141; 0.08 and 0.34 before it, which was much too dark).
 
 ## 154. A circle drawn while pressing turns the brain or the mirror body clockwise or anticlockwise (20 November)
 
-The user (19 November): “And if we click and then use two fingers on our trackpad, or if we make a great big circling motion, clockwise or anti-clockwise on our trackpad or mouse whilst clicking, instead of going straight up and down and left and right, instead of orbiting and shifting forward or backwards in a particular direction, we can turn it clockwise or anti-clockwise, any object basically, any item.”
+The requirement (19 November): any object can be turned clockwise or anticlockwise in the picture. The gesture is a press followed by two fingers on the trackpad, or a large circle drawn with the trackpad or mouse while pressing. A circle, unlike a straight drag up, down, left or right, turns the object and does not orbit or shift it.
 
 The brain and the mirror body could be turned left and right and tilted; they could not be turned in the picture's own plane. Both now have a roll: a turn about the line from your eye, positive clockwise as you see it (`orbitRoll` in `ns-brain.mjs` brainViewTransform, applied after the orbit and before the squash and the carry; `roll` in the mirror body's orbit, `mirrorOrbitRoll` in `ns-mirror.mjs`, applied about the view's own axis after the yaw and the tilt). Everything drawn on them, aimed at on them and labelled on them follows, since all of it is built from their transforms. Reset brain view puts both back.
 
@@ -2059,7 +2081,7 @@ Not done: the two-finger turn on a trackpad. A web page is not told about it (Sa
 
 ## 155. Through the gap between the halves you see into the brain (20 November)
 
-The user: “Through the gap, you should be able to peak into the brain's inner structures.”
+**The requirement.** The inner structures of the brain can be seen through the gap between the halves.
 
 Since section 151 the two halves are drawn apart, and looking down into the parting one saw only each half's inner wall of cortex and, at the bottom, the parts of the middle. Now **each half's cortex is cut away next to the gap**, and what that lays open is drawn in the colours of an anatomy atlas, the loading picture's (`ASSEMBLY_TIER_COLOURS`): the white matter cream, the lateral ventricles and the third ventricle pale blue, the deep grey parts (hippocampus, pineal, habenula) grey, the internal capsule a lighter cream, the cortex's own cut a grey-pink. Looking down into the gap one sees, from the outside in, the cut edge of the cortex, the white matter's inner face, the lateral ventricle and, in the middle, the third ventricle over the midbrain. Resting the crosshair on one of them names it in the tip (“White matter”, “Lateral ventricle”, “Third ventricle”, …); they are not motor areas and do nothing, like the eyeballs (Space there takes the brain).
 
@@ -2074,7 +2096,7 @@ Frame table (standing still, looking around, down and up, limb turn), timed runs
 The gap's back end (package LAYOUT eases each half's step off behind the strip, on its own branch): nothing is cut or coloured outside the stretch of the ventricles, so the halves standing closer together behind the strip are untouched; checked with that change merged in a scratch copy (tests, the start picture and the view from outside).
 
 Not done, or not as good as it should be:
-- The atlas has no thalamus, caudate, putamen, pallidum or corpus callosum, so the deep grey nuclei the brief named cannot be shown; what shows is the white matter, the ventricles and the middle parts. The hippocampus and most of the internal capsule lie too far out and too deep to be seen from above.
+- The atlas has no thalamus, caudate, putamen, pallidum or corpus callosum, so the deep grey nuclei cannot be shown; what shows is the white matter, the ventricles and the middle parts. The hippocampus and most of the internal capsule lie too far out and too deep to be seen from above.
 - In the start picture the mirror body stands in front of most of the opening: the white matter and the ventricles show as bands either side of it. With the brain carried near (Space, S), from outside (E), or turned, the opening is in full view.
 - The cut walls are straight: seen from above they are edge-on lines; with the brain turned the white matter's inner face fills the opening as one smooth cream surface.
 - The arteries and the hand-laid veins are not picked (as before), so the tip can name an inner part behind a vessel. Near a switched-on leg area the tissue's own glow tints the inner parts too. Once, in the carried view, the tip said “Fourth ventricle” over a surface that read mauve, not blue; which of the two it was is not traced.
@@ -2082,7 +2104,7 @@ Not done, or not as good as it should be:
 
 ## 156. The loading picture and the controls from the start of the load, also on a slow connection (20 November)
 
-The user (19 November): “Currently, I can't see the models being built on the loading page, which they should be there, and the controls switch off halfway through. And the controls should stay visible the entire time while loading.”
+**The requirement (19 November).** The loading page shows the models as they are built. The controls stay on screen for the whole load; they do not switch off part of the way through.
 
 **What was wrong.** Section 152 recorded it: on a slow connection the loading picture drew nothing for most of the load. Both the picture and the controls card were started by the launcher (`eye-view-r558.mjs`), whose module runs only once all its static imports are in, about fifty files. Measured at 600 kB/s from the local server: the card came at 17.6 s, the picture's first part at about 29 s, and the game was ready at 30.6 s. The local server also sent no validators, so the picture's worker downloaded Three.js a second time.
 
@@ -2114,15 +2136,15 @@ The page's own time spent copying the pack meshes for the picture is 9 ms in all
 - On a slow line the first seconds still show only the controls, the bar and the empty room. The first part needs Three.js in the worker and the whole of the first pack (1.1 MB). That takes 6.4 s at 600 kB/s from a host that compresses, and 12.7 s from the local server, where Three.js shares the line with the uncompressed scripts.
 - On a first load the picture does not know how long the load will take, so it paces its layers for a 5 s load. On a slow line each layer comes in quickly once its pack is in, in bursts rather than as a steady build. Later loads are paced by the time the last one took.
 - The picture's arrangement is unchanged: your own body stands in the lower left, partly behind the bar.
-- Not tried: the published site itself, a real slow connection, HTTP/2 (the stand-in server speaks HTTP/1.1), other browsers, the owner's own laptop.
+- Not tried: the published site itself, a real slow connection, HTTP/2 (the stand-in server speaks HTTP/1.1), other browsers, a laptop.
 
 ## 157. Four faults of the start layout of section 151 (20 November)
 
-Section 151 listed four faults of the new start picture; the owner has not been asked about them. The owner's standing wishes for the layout were kept: the strip either side of the mirror body's head “like hair”, every strip area whole and aimable at the start, the mirror body toe to toe with you at your own size, your torso in the lower part of the picture, labels sparse and never over a body, every control obvious. The look, the brain's framing and the mirror body's place did not move.
+Section 151 listed four faults of the new start picture; they are mended here without a new design decision. The standing aims for the layout were kept: the strip either side of the mirror body's head like hair, every strip area whole and aimable at the start, the mirror body toe to toe with you at your own size, your torso in the lower part of the picture, labels sparse and never over a body, every control obvious. The look, the brain's framing and the mirror body's place did not move.
 
 - **Labels over the mirror body (1280 by 720).** Cause: the strip's labels kept clear only of shapes worked out for your left arm as seen from the eye (`armAvoidShapes`). Since the camera stands half a metre behind and above the eye (section 140), those shapes lie far from the arm as drawn; at 1280 by 720 they covered the face areas of the brain's left half, so “Face and neck” could not sit on its areas and went into the hollow of the arch, over the mirror body's arms, where “Belly and back” already sat; the mirror body was no obstacle at all. Now the labels keep clear of both bodies as drawn (`bodyLabelBoxes` in `ns-scene-three.mjs`): every bone of your body, your left arm and the mirror body, projected with the camera as it draws, padded by 2.5 cm of flesh, gathered on a 4 px grid into a few dozen boxes; what the eye view does not draw of your own body (above the collar) is left out. Made again when the camera, a pose or the mirror body changes, at most every fourth frame while that goes on (0.2 to 0.4 ms each time, measured while looking around). The old arm shapes are used only if the bodies' boxes cannot be made. A label now tries its places in half steps (`LABEL_LAYOUT.ringFrac` 0.5), so one that touches the mirror body's head by a few pixels moves a little instead of a whole half width onto its neighbour's place; “Belly and back”, whose areas are two thin bands, moves at most one ring (`LABEL_NEAR`) or is not shown (two rings away it sat on the arm areas). Result: at 1280 by 720 “Face and neck” sits on the face areas, nothing is in the hollow, “Belly and back” is not shown; the leg labels sit just above the leg areas (beside the head there is no room). At 1600 by 900, 1920 by 1080 and 1600 by 1000 at density 2 all eight labels show, each on its own areas (at 1600 by 900 “Belly and back” was not shown before). In an upright window and at 4:3 six labels show, each on its own areas.
 - **Faint turn arrows in an upright window (800 by 1200).** Cause: the mirror body's arrows were planned from the brain's placement direction (13 degrees down) while you start at 25.5 degrees down; in an upright window they came out about 170 px off in the real picture, the left and right ones over the face areas, where the rule that fades a tip over a motor colour drew them at a third of their strength. They are now planned in the opening view in an upright window (`openingPortrait` in `updateArrows`). The left and right arrows stand beside the mirror body's thighs at full strength. A landscape window keeps its plan and its own correction of the up arrow (section 146); planning the brain's arrows in the opening view in an upright window was tried and is worse (its up arrow then lies on the mirror body's head, faint), so the brain's plan was left.
-- **“Optic nerve” on screen at the start (4:3 and near-square windows).** The start look rests in the gap between the halves, under the mirror body, where the chiasm shows through. On the current build the tip showed at 1280 by 1024 (measured; at 1024 by 768 the crosshair started a few pixels from the nerve). Where the chiasm lands on screen follows the brain's framing, which the layout wishes above fix; moving it out of the crosshair's way for every window shape would break one of them. So now nothing under the crosshair is named until the look first moves a degree from the start look or the view leaves the eye (`QUIET_START` in `ns-app.mjs`): no body part, eyeball or nerve. A motor area still is (the start look rests on none). Checked at 1280 by 1024 and 1024 by 768: no tip at the start; after a look of about a degree the nerve is named as before.
+- **“Optic nerve” on screen at the start (4:3 and near-square windows).** The start look rests in the gap between the halves, under the mirror body, where the chiasm shows through. On the current build the tip showed at 1280 by 1024 (measured; at 1024 by 768 the crosshair started a few pixels from the nerve). Where the chiasm lands on screen follows the brain's framing, which the layout aims above fix; moving it out of the crosshair's way for every window shape would break one of them. So now nothing under the crosshair is named until the look first moves a degree from the start look or the view leaves the eye (`QUIET_START` in `ns-app.mjs`): no body part, eyeball or nerve. A motor area still is (the start look rests on none). Checked at 1280 by 1024 and 1024 by 768: no tip at the start; after a look of about a degree the nerve is named as before.
 - **A dark notch at the back of the gap, seen from outside (E).** Cause: each half was moved 6 mm whole, so the gap ran open to the back; behind the cerebellum, whose back end is about 22 mm in front of the occipital poles, nothing lies under it, and from behind and above one looked through it into the room. Now each half's step eases off behind the motor strip (`HEMI_GAP.back` in `ns-brain-part.mjs`: the whole 6 mm in front of atlas y −38 mm, none behind y −10, a smooth step between; the precentral gyri end at y −39), so behind the cerebellum the two halves lie as close as in the atlas. The strip, its areas, the leg areas and the gap beside the mirror body's head are exactly as before (tested); behind the strip each half is bent toward the midline by up to 6 mm, a display choice like the gap itself. The loading picture uses the same function.
 
 Checked: 357 tests; `?case=boot` at 1600 by 900, 1280 by 720, 1024 by 768, 1920 by 1080 and 1600 by 1000 at density 2 (at 800 by 1200 it fails as on the lead branch, on its lens rule); the brain-compass, mirror-compass, brain-eyes and startup browser tests, and the two compass tests also in an upright window with touch; frame table 59.9 / 59.6 / 60.0 / 59.9 against 59.8 / 59.1 / 60.1 / 57.9 on the lead branch in the same hour. Pictures looked at before and after at all six window sizes, from outside, and looking up from outside at the brain's back end.
@@ -2137,7 +2159,7 @@ Not right, or not done:
 
 ## 158. Organs in the opened chest; the neck's muscles left out of the eye view instead of cut (20 November)
 
-The user (19 November): “Yes, it's nice to have a view within the body and the rib cage. Perhaps put some organs in there for fun, but make sure the occluding muscles, neck muscles are gone, and the transition between is smooth. So you don't just have, part of a muscle ripped off and detached.”
+**The requirement (19 November).** The view into the body and its rib cage stays. Organs may be placed inside it. The neck muscles that block the view are left out, and the body ends smoothly there: no muscle is left as a torn, loose piece.
 
 **The organs.** Looking down from the eyes, your body ends at the collar (section 148) and you look through the top opening of the rib cage. It was empty: the packets hold bones and muscles and no organs. Both bodies now have a heart, two lungs, the great vessels and the windpipe inside the rib cage (`ns-organs.mjs`, drawn by `makeOrgans` / `applyOrgans` in `ns-scene-three.mjs`). They are illustrations built in code and placed by proportion, not traced anatomy, and not part of the game's signal: no motor area, no activity, no link, no collision, and the crosshair cannot take them. Where they lie was chosen from the inside of the game's own rib cage, measured every 10 mm of height on its ribs, cartilages, breastbone and thoracic vertebrae; each organ keeps a few millimetres inside those walls (tested on the page's own body: `tests/organs.test.mjs`). In the start posture the whole cage moves with its sixth thoracic vertebra to within 1 to 3 mm, so the organs ride on that segment and move with the trunk as one piece (seen on a side bend from the strip).
 - The heart: a rounded cone, base up, back and to the right, apex down, forward and to the left; dark red, the atria a little darker, the grooves between the chambers painted pale (the fat along the coronary vessels). It swells by 3 % with the living brain's beat (the same wave and clock, faster as areas come on) through one value given to its shader each frame; under reduced motion it does not move.
@@ -2155,7 +2177,7 @@ Not done: a rounded end per muscle at the box's plane (the vertex shaders of the
 
 ## 159. The left arm jerks and comes part of the way back, like every other part (20 November)
 
-The user (19 November): “They have to activate at least once, and then if you keep clicking, they continue activating and relaxing. And now we're doing it so it's with activation and relaxation, not just activation. So the neck moves and then returns, and then same for all the body parts. They move and then return. But they don't have to return fully, just partially. So we're really thinking about a bit of a jerking movement. They jerk one way and then they partially return back.”
+**The requirement (19 November).** Every body part activates at least once, and each further click activates and relaxes it again. An activation is a movement followed by a relaxation: the part jerks one way and then comes part of the way back, not all of it. This holds for the neck and for every other body part.
 
 Every body joint has done this since section 141 (`JOINT_LATCH`: driven hard to its end, held there 0.3 s, then half of its swing back, and each click again). The left arm has its own rig, and its strip movements did not: a look or a click latched the movement, the arm eased into it in a few frames and stayed, and a further click changed nothing. Section 129 listed this as not done.
 
@@ -2247,7 +2269,7 @@ Not done or not right:
 
 ## 161. From outside: the look stops with the camera, every arrow can be aimed at, the brain's arrows keep off the mirror body (20 November)
 
-Faults found by a bug hunt in the browser on the build of 20 November; none of these changes asks the owner anything new.
+Faults found by a bug hunt in the browser on the build of 20 November; none of these changes needs a new design decision.
 
 **The look stops where the outside camera stops** (`followReach` in `ns-camera.mjs`, used in `ns-app.mjs`). The outside camera follows the look only so far: its pitch stops 5 degrees above level and its turn 130 degrees to either side (`followMaxPitchDeg`, `followYawMinDeg`, `followYawMaxDeg`; with the 14 degrees of `followPitchBiasDeg` that is a look from 66 degrees down to 19 degrees up). The look itself ran on, unseen, to the eye view's own ends (88 degrees up, 170 round), so on the way back the mouse did nothing for up to a few hundred pixels, and E opened the eye view wherever the hidden look had got to: from 80 degrees up, a black picture. From outside the look is now kept inside the range the camera follows. The picture moves at once on the way back, and E opens the eye view facing where the camera faced (from the top stop, 19 degrees up, with the brain at the foot of the picture; from the turn's end, 130 degrees round). E then E with no look between still returns exactly to the eye view's look, also from a look the outside range does not have; while you are outside, the drawn head then stands at the range's end.
 
@@ -2302,7 +2324,7 @@ Not done or not right:
 
 Three faults found by the review and the browser hunt of updates 49 to 56.
 
-**No beam from a key that is not in the picture.** Since section 131 the left hand's grip area keeps its colour on the hand but sends no beam while Space carries the brain or the mirror body (it stood across the picture, a wall of light once the brain was near). A press of Space on nothing still drew it: with the brain carried behind you and let go, a cyan beam a quarter of the screen wide ran from the bottom corner of the picture to the mirror body's left hand. The helper's first fix took the beam away for every Space grip; the lead kept the beam (with the brain in its place the same press draws eight beams from the hand area into your left hand and eight into the mirror body's, which is what the press is meant to show) and instead draws no beam whose key on the strip is behind the eye or more than 15 % of the picture's half size outside its edge (`LIGHT_BEAM.keyInView`, `beamKeySeen` in `ns-links.mjs`, used by `emitAreaBeams` in `ns-scene-three.mjs`). A beam is then always seen to start at its area.
+**No beam from a key that is not in the picture.** Since section 131 the left hand's grip area keeps its colour on the hand but sends no beam while Space carries the brain or the mirror body (it stood across the picture, a wall of light once the brain was near). A press of Space on nothing still drew it: with the brain carried behind you and let go, a cyan beam a quarter of the screen wide ran from the bottom corner of the picture to the mirror body's left hand. A first fix took the beam away for every Space grip; the final fix keeps the beam (with the brain in its place the same press draws eight beams from the hand area into your left hand and eight into the mirror body's, which is what the press is meant to show) and instead draws no beam whose key on the strip is behind the eye or more than 15 % of the picture's half size outside its edge (`LIGHT_BEAM.keyInView`, `beamKeySeen` in `ns-links.mjs`, used by `emitAreaBeams` in `ns-scene-three.mjs`). A beam is then always seen to start at its area.
 
 **The tutorial's first step waits for a look that switches an area on** (`lookStrip` in `ns-guide.mjs`). “Look at a colour on the brain: a part moves” was done by the crosshair merely being on an area, so carrying the brain under the crosshair with Space finished it, although looks are silent while Space holds and nothing moved (the next line then said “Click it: it jerks again”). Now the step is done by the look's own switch-on of an area that moves something (an `activate` event from the look, not a click; the left shoulder area, which moves nothing of its own, does not count). The app no longer sends the bare `look` event.
 
@@ -2315,7 +2337,7 @@ Not done or not right:
 
 ## 164. Longer limbs, a flatter chest, a belly that comes forward; the two bodies level (20 November)
 
-The user (19 November): “Let's make the limbs longer. And make the two bodies more level, your body and the mirror body.” And: “for you keep making a mistake with the chest and front of the torso being the abs and stomach and so forth. The chest should not be significantly in front. In fact, we want essentially the bottom of the torso to come out more and be more obvious and more visible. Not for the chest to take the whole torso as it is now. So a smaller and much flatter chest essentially, and a more observable bottom torso.” From the notes of 17 and 18 November: “limbs that do not look small in the start picture”.
+**The requirements (19 November).** The limbs are longer. The mirror body and your own body stand more level with each other. The chest is smaller and much flatter and does not stand far in front of the rest of the torso; it no longer takes up the whole torso. The lower torso (the belly) comes further forward and is easier to see. An earlier requirement (17 and 18 November): in the start picture the limbs must not look small.
 
 **Why the limbs looked short and the chest big.** Measured on the body as the page prepares it: the source model has ordinary proportions (thigh 0.246 of its 1710 mm height, shin 0.238, forearm 0.148, against the usual 0.245, 0.246 and 0.146); only the upper arm is short (0.158 against 0.186). The start picture looks at the body from behind and above your own head, down the trunk along its own axis (about 5 degrees off it) and along the shins: at 1600 by 900 a shin is drawn at 21 px for every 100 mm of its length, the thigh at 46, the arms at 55, and the hip and the shoulder are only 51 px apart up the picture. So whatever stands out at the top of the trunk hides what lies beyond it: in an offline count of the start picture the chest and the shoulders took 40 % of the body's pixels, the arms 30, the legs 24 and the belly wall under 1 %.
 
@@ -2325,7 +2347,7 @@ The user (19 November): “Let's make the limbs longer. And make the two bodies 
 
 **The arms' start.** With the longer arms the start posture's hands rose into the motor strip (your fingertips over the face areas, the mirror body's hands over the arm and leg areas, whose labels then had no place). The arms now start 33 degrees forward of the trunk and 5 out (37 and 8 before), the left arm's start place turned the same way and moved out by the arm's gain so its elbow is as softly bent as before.
 
-**The two bodies are level.** The mirror body is the literal reflection of your posed body in an upright plane (section 136): every part of it is at exactly the height of the same part of yours (hips, ankles, shoulders and eyes measured in the room), neither is tilted, and its toes are 10 cm from yours (the plane moved out with your longer legs, so its toes stay there). What reads as uneven is the view: you see your own body end on, from its head, and the mirror body from its feet almost face on, so it reads as a figure standing on your toes. Nothing was changed for this; tilting or lowering the mirror body would end the literal reflection the user asked for (“toe to toe … and they're level”), and a lower camera would change the start picture.
+**The two bodies are level.** The mirror body is the literal reflection of your posed body in an upright plane (section 136): every part of it is at exactly the height of the same part of yours (hips, ankles, shoulders and eyes measured in the room), neither is tilted, and its toes are 10 cm from yours (the plane moved out with your longer legs, so its toes stay there). What reads as uneven is the view: you see your own body end on, from its head, and the mirror body from its feet almost face on, so it reads as a figure standing on your toes. Nothing was changed for this; tilting or lowering the mirror body would end the literal reflection that the design requires (the two bodies toe to toe and level), and a lower camera would change the start picture.
 
 These are display choices, illustrations of a body drawn for the game, not measurements of real bodies. Checked: the start picture at 1600 by 900 and 1280 by 720, the view from outside, each limb chosen with keys 1 to 4 and moved with W, A, S and D, the hands and feet close up, the loading picture; `?case=boot`, the four browser tests, the unit tests (new: `tests/body-shape.test.mjs`) and the frame table (60.1, 59.4, 60.0, 60.0 against the lead's 60.0, 59.4, 59.8, 59.7). Shaping costs about 85 ms of the load in the page.
 
@@ -2338,8 +2360,8 @@ Not done or not right:
 - Tests changed with the body (each says why in place): a muscle edge at the knee and the elbow, the anconeus's count of fixed vertices, the external oblique's shave (now 25 mm, was 17), the organs checked in the source body's numbers, the bulk test without the shape.
 
 **After the review of this section.** With the longer forearm, pulling the right arm in from the start pose (4, S) lays
-the forearm along the right thigh, and the limbs' push (`LIMB_PUSH`) moves the leg aside by a few degrees, as the owner
-asked limbs to do (Message 174; a pushed limb stays until you move it back). The push applied the leg's joints the way
+the forearm along the right thigh, and the limbs' push (`LIMB_PUSH`) moves the leg aside by a few degrees, as limbs
+are meant to do (a pushed limb stays until you move it back). The push applied the leg's joints the way
 the chosen limb's are applied, which also lit the leg's motor area and put "Right hip" on the card although only the arm
 was moved. A pushed limb now moves without lighting its area or taking the card (`applyLimbJoints` with light false);
 the card shows the arm's own joint ("Right elbow"). Two small faults the review's mesh sweep found remain: two triangles
@@ -2382,7 +2404,7 @@ clear of your own four limbs, each taken as two rods (shoulder to elbow, elbow t
 knee, knee to ankle): where it would come within 7 cm of a rod it is moved straight away from the rod, but only across
 the line of sight (`EYE_CLEAR`, `eyeClearOfRods` in `ns-camera.mjs`; `clearEyeCamera` in `ns-app.mjs`). It is never
 moved along the line of sight, so nothing in the picture grows or shrinks and a look up or down does not change its
-distance (Messages 187 and 189); the move starts from nothing, and a camera place that passes an arm is taken round it,
+distance; the move starts from nothing, and a camera place that passes an arm is taken round it,
 eased (it follows within about a tenth of a second). In the hunt's scenario the camera stays 6 cm or more from the forearm's line
 at every frame of a slow turn, with no step larger than 8 mm a frame (the turn itself moves it 4 to 5 mm a frame); the
 hand is seen whole at the edge of the picture. The chosen limb's hold works from the camera before this move, otherwise
@@ -2434,11 +2456,11 @@ Not done or not right:
 
 ## 167. The Esc page says what the look and the limb keys do now; four browser tests follow the current rule (20 November)
 
-Four of the other maintainer's browser tests had failed since Body update 49 and were not run. Three
-(`browser-keyboard-aim`, `browser-limb-controls`, `browser-limb-touch`) waited for the view to turn to every newly
-chosen limb, the rule the user withdrew on 19 November: “Perhaps the problem with the zoom in, zoom out fixes we look
-up and down is the 3/4 height rule. Disregard that rule” (section 144). At the start look all four wrists and ankles
-are inside the picture's band, so choosing a limb there turns nothing, and the tests waited forever. The game was right.
+Four browser tests had failed since Body update 49 and were not run. Three (`browser-keyboard-aim`,
+`browser-limb-controls`, `browser-limb-touch`) waited for the view to turn to every newly chosen limb, the
+three-quarter-height rule, dropped on 19 November as the likely cause of the zoom in and out when the look goes up and
+down (section 144). At the start look all four wrists and ankles are inside the picture's band, so choosing a limb
+there turns nothing, and the tests waited forever. The game was right.
 The tests now check the current rule: after a choice the limb's wrist or ankle is inside the band (`LIMB_KEYS.view`
 `band` and `bandUp`), with no turn when it was inside already. To keep the turn itself tested, `keyboard-aim` and
 `limb-controls` first look up until the end is out of the band; the view then turns down until it is back inside, also
@@ -2460,15 +2482,14 @@ still calls the beam from a switched-on area a “soft line”. `README.md` (its
 
 ## 168. The raw look on everything, each muscle group in its own tone of one rose red, touching muscles apart (20 November)
 
-The owner, Message 195: "The new look aesthetic you've provided in the recent most images is good. Apply it. But you
-need more clear contrast and differentiation between muscle groups." Message 196: "New look for everything not just
-body." (and the question "Will raw render look improve performance?"). Then Message 199: "Let's make the brain black
-areas where there's no mapped activity, just transparent." Message 202: "And each muscle group, bundle, spindle, fiber,
-whatever you want to call it, activation group, should have its own sort of shading system, such that muscles next to
-each other can be obviously told apart, and you don't mix them up as one amorphous group." Three variants were built
-and compared by a judge panel; this one (tones by group) was kept, with the panel's corrections below.
+**The requirements.** The look of the newest pictures is applied, with a clearer contrast between muscle groups. It is
+applied to everything, not only to the bodies. (Whether the raw look also draws faster is answered under Performance
+below.) The brain's black areas, where no activity is mapped, become transparent. Every muscle group (a bundle, a
+spindle, a fibre group: whatever is switched on as one) has its own shading, so that muscles lying next to each other
+are plainly told apart and do not read as one shapeless mass. Three variants were built and compared by a judge panel;
+this one (tones by group) was kept, with the panel's corrections below.
 
-"The recent most images" were close-ups drawn offline by a measuring tool, not by the game: one light from up and to
+The newest pictures were close-ups drawn offline by a measuring tool, not by the game: one light from up and to
 the side in front of the viewer, every surface shaded 0.25 + 0.75 x |N.L| (matte, both sides alike), back faces at 0.6
 of that, rose-red muscle (RGB 196, 92, 88), ivory bone (232, 224, 205), a near-black room (18, 18, 22), and nothing drawn
 on top: no outline, no ink, no tone bands, no hatching, no rim light.
@@ -2479,14 +2500,14 @@ eyeballs and optic nerves, the 3D arrows and the loading picture's models take t
 `patchRawShaders` in `ns-raw-look.mjs`): the scene's own lights are not computed for them at all, their colour is
 multiplied by the raw shade and nothing is glossy. The light turns with the view, as in the pictures, so every look is
 lit the same way. The meshes keep their smooth normals: the faceting of the pictures came from the tool's one normal per
-triangle, and on the game's meshes it reads as the "rough or patchy" surface of Message 184 (both were drawn and
+triangle, and on the game's meshes it reads as a rough or patchy surface, an earlier fault (both were drawn and
 compared; `RAW_LOOK.flat` gives the faceted one). The bones are the pictures' ivory, the room their near-black (a
-little under it, so the faint pool of light on the floor lands on it). The brain keeps a fleshy pink of its own
-(Message 153), lighter and pinker than the muscles; the gloss and slime of Message 163 give way to this later note, and
+little under it, so the faint pool of light on the floor lands on it). The brain keeps a fleshy pink of its own (section 128),
+lighter and pinker than the muscles; the gloss and slime of section 132 give way to this later requirement, and
 its pale rim now only shows while you hold it (the held cue). The strip's areas keep their colours and are drawn in the
 same light, without ink lines, hatching or dark sulcal floors inside them; a switched-on area is pure white with its
-glow (Message 203). The arrows keep their colours, without highlight or rim. (Their ink was meant to be off; the
-shader still drew it, a review fault: since Message 207 it is drawn on purpose, section 176.)
+glow (section 173). The arrows keep their colours, without highlight or rim. (Their ink was meant to be off; the
+shader still drew it, a review fault: since section 176 it is drawn on purpose.)
 
 **The comic look is a switch away.** `RAW_LOOK.on` false brings the early comic look of 19 November back everywhere
 (`BODY_STYLE` follows it); none of its code was removed.
@@ -2521,15 +2542,15 @@ lightness x 0.86, hue and chroma kept (`VISITED_RAW`, `visitedLightnessInto`). T
 (a sheet's thin border, which laid a grey haze over the pectoral) is cut (`RAW_TENDON_CUT`); the tendon ends on bone and
 the white finger and toe tendons stay.
 
-**Lines.** (Message 207 put clear outlines on everything: section 176.) The outline pass drew no line on the bodies and no depth shading over them (`RAW_OUTLINE`, `setInk` in
-`ns-outline.mjs`; the pictures with and without the strong line between limbs, Message 138, were compared: the tones
+**Lines.** (Section 176 puts clear outlines on everything.) The outline pass drew no line on the bodies and no depth shading over them (`RAW_OUTLINE`, `setInk` in
+`ns-outline.mjs`; the pictures with and without the strong line between limbs (section 122) were compared: the tones
 part the limbs). The motor strip keeps a thin dark contour (1.4 CSS px), so its pale bands do not melt into the pink
 brain. The outline's ID picture is still drawn when something moves, because the light-blue glass that shows what is
 hidden (`ns-see.mjs`) reads it. The activation light, the beams, the control glows, the limb flash and every card are
 signals drawn over the scene and are unchanged. (A review of Body update 59: the HDR boost of a muscle's power-up
 flash lived only in the comic patches and was lost here; section 176 puts it back.)
 
-**No black bands on the strip.** (Message 206 made them a black abyss again: section 176.) The strip's inter-effector areas (SCAN), where no movement is mapped, were drawn near
+**No black bands on the strip.** (Section 176 makes them a black abyss again.) The strip's inter-effector areas (SCAN), where no movement is mapped, were drawn near
 black. They are pieces of the brain's own surface (the strip's meshes are not in the brain's shell, so leaving them out
 would open a hole into the dark), so they are now drawn as the brain is: the cortex's crown colour, opaque, in the same
 light, with no key bevel, press frame or dark gap of their own, and the strip's contour leaves them out
@@ -2558,7 +2579,7 @@ Not right, or not done:
 
 ## 169. Five small faults from a review of update 58 (20 November)
 
-A review of the packages of sections 165 to 167 and the lead's last fixes found five faults; each was shown on the code
+A review of the packages of sections 165 to 167 and of the last fixes found five faults; each was shown on the code
 (and the label one in a test) and is fixed:
 - While the view changed to or from outside (E), the camera's step aside from your raised arm (section 166) faded out on
   its own clock before the change of view had moved the camera, and on the way back started again from nothing, so for a
@@ -2574,12 +2595,12 @@ A review of the packages of sections 165 to 167 and the lead's last fixes found 
 
 ## 170. No punch-in (20 November)
 
-The user: "Let's get rid of all zoom and punch-in effects, as they're really confusing."
+**The requirement.** The game has no zoom effect and no punch-in effect of any kind; they confuse the player.
 
 The movement lens of section 142 (a press tightened the picture by 4 % for 0.3 s and let it out again, `PUNCH_IN` in
 `ns-app.mjs`, drawn through `pulseFovScale` in `ns-scene-three.mjs`) is switched off (`PUNCH_IN.on` false; the code stays
-for the switch). The lens is now the same at every press, in both views, with or without reduced motion. The other
-maintainer's browser test of the punch (`tests/browser-punch-in.mjs`) is restated with a dated note: the lens stays at
+for the switch). The lens is now the same at every press, in both views, with or without reduced motion. The
+browser test of the punch (`tests/browser-punch-in.mjs`) is restated with a dated note: the lens stays at
 rest through every press and through a repeated movement (it checked 0.958 to 0.975 at the peak before); everything
 else it checks is unchanged.
 
@@ -2588,7 +2609,7 @@ magnification from outside (`MIRROR_OUTSIDE.magnifyBy` 1). What remains that can
 eye view's camera, which stands half a metre behind and above the eye, swings round the eye as you look further down,
 so the mirror body is drawn up to about 23 % larger at a look straight down (section 144 left it; it is the camera's
 place, not a lens). Taking that away needs the camera at the eye itself or fixed in place; both were tried before and
-both had faults (sections 139 and 140); the user is asked.
+both had faults (sections 139 and 140); the question stays open.
 
 Also: the pack loader's timing test (`tests/pack.test.mjs`) took the next pack's start within a 150 ms window, which
 the timers under the full parallel test run sometimes missed (302 ms against 290); its stalled-pack case now runs with
@@ -2596,11 +2617,10 @@ the job's times three times as long.
 
 ## 171. A neck without a scarf; neck movements you can see from the eyes (20 November)
 
-The user: "Let's ensure that the human neck looks natural. Right now it looks like there's a scarf around the neck. And
-let's ensure, certainly in first person view and all other views, neck movement is exaggerated, so you can see it's
-moving up and down, left and right, extension, flexion, etc." Still standing: "the camera view getting locked to a
-downward angle, especially when the neck is activated from the brain ... so the camera view is always flexible" (185)
-and no zoom or punch-in (197).
+**The requirements.** The neck looks natural; it must not look as if a scarf lay round it. In the eye view and in every
+other view the neck's movements are exaggerated, so that each one is seen: left and right, up and down, bending forward
+and tilting back. Still standing: the view is never locked at a downward angle, in particular when the neck is switched
+on from the brain, so the look stays free (section 141); and no zoom or punch-in (section 170).
 
 **The scarf was the platysma.** It is the thin sheet in the skin of the neck that runs from the lower jaw over the collar
 bones onto the upper chest. In the source model it is one smooth sheet. The start posture bends the neck forward 40 of
@@ -2671,9 +2691,8 @@ Not right or not done:
 
 ## 172. No muscle disappears or turns see-through: the collar box cuts nothing, the glass is lines only over a body, no halo; the eyes are never glass (20 November)
 
-The user: "ensure, especially with the right arm, that muscles do not become transparent under certain angles, because
-in previous versions, if you hold the arm up in certain angles, muscles will disappear and turn transparent. That
-shouldn't be happening."
+**The requirement.** No muscle turns see-through or disappears at any angle, the right arm's least of all. In earlier
+versions muscles disappeared and turned transparent when the arm was held up at certain angles.
 
 The cause. The box that ends your own body at the collar in the eye view (sections 148 and 158, `EYE_COLLAR` in
 `ns-scene-three.mjs`) cut with clipping planes, and the planes were on every material of your own body; the muscles of a
@@ -2684,7 +2703,7 @@ their insides showing; the arm's own deltoid and rotator cuff and the trunk musc
 pectoralis major, latissimus dorsi, serratus anterior, the collar bone and the shoulder blade) went into the box the same
 way. The outline's picture and the glass cut only the trunk and the head, so the cut arm kept its ink lines and its
 glass over a hole: muscles that disappear and turn transparent. The left arm is the game arm, drawn with its own
-materials and never cut: hence "especially with the right arm". No leg reached the box at any look tried.
+materials and never cut: hence the fault on the right arm. No leg reached the box at any look tried.
 
 The change. `EYE_COLLAR.cut` is false: the box cuts nothing, in the picture, the outline's picture and the glass. The
 neck's meshes mostly inside it are still not drawn in the eye view (`hide`, section 158), so the head and neck are not
@@ -2707,15 +2726,15 @@ section 166, the see-through over the brain (off since `OWN_BODY_SOLID`).
 the right arm raised in front of the strip, the areas behind it were outlined on it with a light-blue fill (0.2), and
 with the arm folded over the right thigh the thigh counted as locked away (34 % of it seen, under the 35 % of the rule)
 and its strong fill (0.42) lay over the forearm, which read as blue glass; a leg behind the other thigh washed that thigh
-the same way. The user's word wins over the fill: wherever a body part is in front (yours, the mirror body's, the game
+the same way. The requirement wins over the fill: wherever a body part is in front (yours, the mirror body's, the game
 arm), a hidden thing is shown by its light-blue line alone (`seeFillOver` in `ns-see.mjs`; the ink pass asks the same
 for each sample, `fillOver`); where the brain is in front the fill stays, so a body behind the brain is still one glass
 figure (seen with the brain pulled in front of the mirror body). The fill strengths, the locked-away rule and what the
 crosshair takes are unchanged; a locked-away limb is now marked by its line. Its line reads clearly on dark muscle; on
 pale muscle and tendon it is thinner to the eye than the old fill was.
 
-**The eyeballs and their nerves are never glass.** The user, a little later: "And I'm not sure how important it is to
-have transparency outline effects for the eyes and their nerve cords." The eyeballs, the optic nerves with their sheaths
+**The eyeballs and their nerves are never glass.** For the eyeballs and their nerves the see-through outline
+matters little. The eyeballs, the optic nerves with their sheaths
 and the chiasm are no longer a ghost anywhere (`SEE.eyesGlass` false): not behind a body part, not behind the brain's own
 surface. The two circles and the X they drew under your body in every opening picture (section 147's own "not right"
 list) are gone. They still cover what lies behind them, and a body part behind an eyeball still shows through it; every
@@ -2738,8 +2757,8 @@ box (it went in at 54 steps, in the picture at 11, in three runs alike; with the
 
 ## 173. Thinner, fainter light beams (20 November)
 
-The user: "let's have the corresponding pulses be a lot thinner and a lot less opaque. As right now they're obstructing
-the view."
+**The requirement.** The light pulses that go with an activation are much thinner and much fainter; they were blocking
+the view.
 
 The cones of light from a strip area to its muscles (`LIGHT_BEAM` in `ns-links.mjs`, section 131) are now about
 40 % as bright (alpha 0.12 to 0.05, core 0.1 to 0.04, rim 0.04 to 0.015, white 0.45 to 0.3), cover a third as much of
@@ -2748,19 +2767,17 @@ never more than 5 cm across at either end (`maxHalfM`; the left hand area's beam
 in a picture of Space closing the left hand: the beam is a thin cyan line through which the brain, the strip and the arm
 show; the area it starts from and the hand it ends on still read.
 
-**The lit area as bright as possible.** The user, the same evening: "And let's make the activation area as bright as
-possible." A switched-on area's light is now pure white (`AREA_LOOK.areaWhite` 0.8 to 1) at more than twice the strength
+**The lit area as bright as possible.** A second requirement of the same day: a switched-on area is as bright as
+it can be. A switched-on area's light is now pure white (`AREA_LOOK.areaWhite` 0.8 to 1) at more than twice the strength
 (`areaGain` 1.3 to 3, its rim 1 to 2). In the pictures the lit part was already at display white, so the change shows
 mostly as a stronger glow round it where the bloom runs (the full quality level); the earlier worry that a strong glow
-hides the area's shape and its neighbours (section 132) gives way to the user's word.
+hides the area's shape and its neighbours (section 132) gives way to this requirement.
 
 ## 174. Space grips with all four limbs; a click never grips (20 November)
 
-The user: "Also, now right-click shouldn't lead to any grasping function. Let's just make spacebar grasping for all of
-the limbs at once. Because it gets confusing if right hand is grasping and you're trying to see what movement is being,
-it's confusing if right hand is grasping whilst you're clicking, activating specific brain areas, and you can't see what
-movement is being isolated." This replaces the rule of section 124 (from Message 141: "the spacebar only grasps the left
-hand, whilst clicking grasps the right hand").
+**The requirement.** A right-click grasps nothing. Space alone grasps, with all the limbs at once. A right hand that
+grasps on every click, while the clicks switch on particular brain areas, hides which movement each area isolates. This
+replaces the rule of section 124 (there Space grasped with the left hand only, and a click with the right hand).
 
 - **A click grips nothing.** The mouse or trackpad button, left or right, no longer closes the right hand, curls the
   right foot's toes, lights the right hand's area or its finger benders, or lights the right hand with its control glow.
@@ -2782,17 +2799,17 @@ hand, whilst clicking grasps the right hand").
   picture's Space line, the full instructions, the grip's information card (now "Hands and feet: grip", its strip parts
   the four areas, the toe benders with the finger benders) and the player guide say that Space closes both hands and
   curls the toes, and that a click never closes a hand. The tutorial taught no click grip (its click step presses an
-  area); its carry step's full line now says that both hands and feet grip. The other maintainer's browser test of the
-  Esc page's Space row (`tests/browser-play-settings.mjs`) is restated with a dated note quoting the user, and so is the
+  area); its carry step's full line now says that both hands and feet grip. The browser test of the
+  Esc page's Space row (`tests/browser-play-settings.mjs`) is restated with a dated note, and so is the
   card's word in `tests/chunking.test.mjs`.
 
 ## 175. A clear movement for every motor area, both ways (20 November)
 
-The user: "make sure there's clear movement for each brain activation area. And you can clearly identify what type of
-movement it is for each area. And make sure that the movement is as precise as possible with as many activation spots
-and encoded movements as possible without game destabilisation." And: "That goes both ways for when you're moving the
-body and the brain area is activating. But again, without game destabilization." (The same evening the user asked for
-no permanent movements: an activation contracts and returns, Message 206; how an activation runs is another change.
+**The requirements.** Every activation area of the brain gives a clear movement, and the kind of movement can be told
+for each area. The movements are as precise as they can be, with as many spots to activate and as many movements
+encoded as the game can carry while it stays stable. The same holds the other way round: when you move the body, the
+matching brain area lights, again only as far as the game stays stable. (A requirement of the same day rules out
+permanent movements: an activation contracts and returns, section 177; how an activation runs is another change.
 Here each movement is judged by its contraction.)
 
 **The audit.** Every area's every movement was switched on from the start posture, in the game's own model (the joints'
@@ -2843,23 +2860,22 @@ The map had 132 movements in 45 of its 54 areas. Found:
 body's face is about 40 pixels tall at the start: a lift of a few millimetres would be under two pixels). The in-between
 areas still move nothing (the map's own reason: stimulation there moves no single part). The toe areas stay on the
 inner wall (moving them is a change to the strip's layout on the brain). The seven movements that end where the part
-already is still move nothing; with no permanent movements (Message 206) nothing is ever held for them to bring back,
+already is still move nothing; with no permanent movements (section 177) nothing is ever held for them to bring back,
 so they need a rule of their own in how an activation runs (a short twitch off the end stop and back, for example) or
 another movement. The two hemispheres' trunk, neck-bend, face, jaw and swallow areas move the same parts the same way
 (midline muscles get input from both halves); they are not neighbours on the strip.
 
 ## 176. The strip as separate blocks over a black abyss, the toes turned up to face you, and clear outlines on everything (20 November)
 
-The owner, Message 206: "And perhaps let's go back to making the non-active parts of the motor strip a black abyss,
-and let's make the background more of a black abyss, but still with a gradient. And let's actually make the motor
-strip completely segmented, so it's a bunch of slice blocks with a little bit of gap in between." Message 207: "And
-everything should get clear outlines." With them, the BODYMAP audit (section 175) found the toe areas of both halves
-on the brain's inner wall, facing the gap between the halves: in some 6 000 looks from the start view one spot of one
-toe movement was hit, so all eight were effectively dead (Message 204: "make sure there's clear movement for each
-brain activation area").
+**The requirements.** The parts of the motor strip that are not active are a black abyss again. The background becomes
+a deeper black abyss as well, but keeps a gradient. The motor strip is fully segmented: a row of separate blocks with a
+small gap between each two. Everything gets a clear outline. With them, the BODYMAP audit (section 175) found the toe
+areas of both halves on the brain's inner wall, facing the gap between the halves: in some 6 000 looks from the start
+view one spot of one toe movement was hit, so all eight were effectively dead, against section 175's requirement of a
+clear movement for every motor area.
 
 **A black abyss.** The strip's inter-effector areas, where no movement is mapped, are near-black again (`SCAN_AS_BRAIN`
-false; Message 199 had them drawn as the brain, section 168). The room's darkest light is RGB about 4, 4, 5
+false; section 168 had them drawn as the brain). The room's darkest light is RGB about 4, 4, 5
 (`RAW_LOOK.room`) with a stronger pool of light on the floor (`RAW_LOOK.roomPool`), so the picture still falls off: at
 the start view the corners measure 12 to 13 (they were 20 to 21) and under the bodies about 21 (25); from outside the
 corners 4 to 5 (15 to 16). The light-blue glass, the beams and the white lit area read as before.
@@ -2867,7 +2883,7 @@ corners 4 to 5 (15 to 16). The light-blue glass, the beams and the white lit are
 **Blocks with a gap.** Every motor area is a block of its own. Where two areas meet along the strip, the strip's own
 shader (`REGION_SLICE`, in the area pass of `ns-scene-three.mjs`) draws a gap of the abyss's black, matte, with no
 glow: 0.001 of the strip coordinate a side and never under 1.0 CSS px a side, so a far strip keeps its blocks; the
-gaps are anti-aliased like the old seams. The colours, the pure-white lit area (Message 203), the labels, the key
+gaps are anti-aliased like the old seams. The colours, the pure-white lit area (section 173), the labels, the key
 tips and the parts seen through the gap between the halves are unchanged. The picker reads the same gap
 (`classifyRegionGaze` `sliceHalfS`): a look into it takes no area ('glass', via 'gap'), so the area taken is the
 block drawn. The gap is a little wider in the picture than for the picker only from far away (at most about a pixel a
@@ -2900,8 +2916,8 @@ near thing), one opacity (0.95) for every outline of the raw look; a depth step 
   limb or body lies over another and the silhouette of each body against the room or the brain, so limbs never merge,
   with its old rules against specks (no ring round a small hole, thin lines round slim pieces such as fingers, the
   line tapering at tips) and its supersampled, anti-aliased coverage. No line between touching muscles (the pass can
-  draw one; not tried over the tones in this round): the group tones and the steps between touching muscles (Message
-  202) part them.
+  draw one; not tried over the tones in this round): the group tones and the steps between touching muscles
+  (section 168) part them.
 - The brain and its eyeballs: `setBrain` draws the brain's surface and the eyeballs into the outline pass's coverage
   picture beside the strip (one channel each, combined by MAX, tested against the bodies' depth, following the living
   brain's wobble and blooms); the edge pass marks their outlines and the ink pass draws them like the strip's, and a
@@ -2936,7 +2952,7 @@ measured before FACE was merged).
   purpose, by the one ink rule above (`ARROW_LOOK_RAW` takes `RAW_LOOK.ink`).
 - The power-up flash: the HDR boost of a muscle's flash (the emission brightened by the excess of its peak over
   `HDR_BLOOM.muscleFrom`) lived only in the comic patches, which the raw look replaces, so the flash was about 1.8 times
-  dimmer and might not bloom. `patchRawShaders` now carries it for a muscle with the power-up patch (Message 203: the
+  dimmer and might not bloom. `patchRawShaders` now carries it for a muscle with the power-up patch (section 173: the
   activation as bright as possible).
 - The steps between touching muscles: the optimiser compared a model lightness (the tone's plus step x 0.08), but the
   drawn colour is clamped to 0.35 .. 0.82, clipped to the gamut and darkened by its storey, so many contacts it counted
@@ -2961,18 +2977,17 @@ Not right, or not done:
 
 ## 177. No permanent movements: every activation contracts, then simply returns (20 November)
 
-The user: "I think it's better actually if there are no permanent movements. ... And what I mean by no permanent
-movements is that when you tap any area of the brain, you activate any area, it will contract, then return to its
-previous place. But in returning to its previous place, you won't see corresponding activity and muscle activation. It
-will just return." This replaces Message 185's "They don't have to return fully, just partially" (section 141, and
-section 159 for the left arm) and the latch the game has had since 11 November: a movement switched on from the brain
-was driven to its end, eased back half way and held there until the opposite movement or Reset body.
+**The requirement.** No movement is permanent. When any area of the brain is tapped or otherwise activated, its part
+contracts and then goes back to the place it had before. The way back shows no activity and no muscle activation: the
+part simply returns. This replaces the partial return (section 141, and section 159 for the left arm) and the latch the
+game has had since 11 November: a movement switched on from the brain was driven to its end, eased back half way and
+held there until the opposite movement or Reset body.
 
 **Contract, then return** (`JOINT_LATCH`, `contractBody`, `contractArm` and `integrate` in `ns-actions.mjs`). Every way
 of switching a movement on (a look that rests on an area, a click, a muscle tap, the arrow keys' step, and a number key
 in the code that still accepts one) now does the same two things:
 - **the contraction**: for 0.4 seconds from the press the part is driven to the movement's end by the same spring as
-  before (the electroshock of Message 154): it slams into the end at about 0.1 s, is thrown back off it, slams in again at
+  before (the electroshock jerk): it slams into the end at about 0.1 s, is thrown back off it, slams in again at
   about 0.25 s and has a moment there. The hold used to be 0.3 s; at 0.3 the return began right on the second slam, so
   the lit muscles could hardly be read;
 - **the return**: then it goes back, on a soft spring with no wobble, to where it was just before the press, and stays.
@@ -3009,7 +3024,7 @@ the head and which key brought it back (`headGoalTaken`, `headBackKey`), and the
 on its way back), and `inspect()` shows it as `motion`, with `areasShown` (the area levels drawn). The right shoulder's
 rule that the later of its two planes wins (`JOINT_CONFLICTS`) now holds at the peak of a contraction: from a raised
 arm, "Swing right arm out to the side" is out to the side at its peak, and both joints then return to where they were.
-The used-muscle mark (Message 143) stays. "Already there" stays only where the left arm cannot move: a straighten of a
+The used-muscle mark (section 126) stays. "Already there" stays only where the left arm cannot move: a straighten of a
 straight elbow, and its two sideways wrist bends.
 
 **Two findings of the BODYMAP audit (section 175).**
@@ -3020,8 +3035,8 @@ straight elbow, and its two sideways wrist bends.
   end now has it. Checked for all 114 body movements from the start posture: none passes its end, all return to the
   start posture, none lights anything on the way back (`tests/motion.test.mjs`).
 - *A movement that ends where the part already is* (clench the jaw, relax the throat, turn the right palm up, bring
-  the right fingers together, each on both halves) showed nothing at all under contract-and-return, against Message 204's
-  "clear movement for each brain activation area". Its contraction now strikes the joint's stop: the part is thrown into
+  the right fingers together, each on both halves) showed nothing at all under contract-and-return, against section 175's
+  requirement of a clear movement for every motor area. Its contraction now strikes the joint's stop: the part is thrown into
   it and rebounds half of the joint's range off it (at most 38 degrees), then is drawn back onto it, a short twitch
   (measured: the jaw opens 12 degrees and shuts, the right palm turns 30 degrees and back, the right fingers spread 8, the
   throat bone moves 8). Only when the whole movement would otherwise show nothing ("Purse the lips" also wants the upper
@@ -3046,7 +3061,7 @@ Not right or not done:
   for players who open it) still names it.
 - The chosen limb follows the look (section 139): looking around during a contraction of that limb ends the contraction
   of its joints at once (the look places the limb, as a drag does).
-- The other maintainer's `tests/browser-keyboard-aim.mjs` fails at times at its third step ("ArrowLeft did not select an
+- `tests/browser-keyboard-aim.mjs` fails at times at its third step ("ArrowLeft did not select an
   area", from the inferior end of the strip): seen on this branch (6 of 11 runs) and on the integration branch without this
   change (4 of 9 runs, the same failure). The walk then goes on from the area the information card shows, the end of the
   walk; when the test passes, the card had taken another area on the free pointer's way to the mirror body. Since a
@@ -3057,10 +3072,9 @@ Not right or not done:
 
 ## 178. A limb never gets stuck (20 November)
 
-The user: "And there are ranges of motions where the limbs get stuck. The limb should never get stuck." Still standing:
-"Any limited range of motion that's unnatural needs to be fixed ... We want full range of motion on all axes" (162);
-W / S along the line between the shoulder or hip and the hand or foot, A / D round that joint (186); a hand stops at your
-own trunk; no limb thrown about (section 166).
+**The requirement.** No limb is ever stuck, anywhere in its range of motion. Still standing: every unnatural limit on a
+joint's range is removed, and each limb has its full range on every axis; W / S along the line between the shoulder or
+hip and the hand or foot, A / D round that joint; a hand stops at your own trunk; no limb thrown about (section 166).
 
 **How the cases were found.** A script plays one limb hard: keys singly, in pairs and held for seconds, the look
 carrying the limb far, keys while the look moves, the limb turn, Space, another limb moved into it, keys in the view from
@@ -3142,10 +3156,10 @@ place beyond the joints.
 
 ## 179. Face movements you can see (20 November)
 
-The user: "make sure there's clear movement for each brain activation area. And you can clearly identify what type of
-movement it is for each area." (Message 204; earlier, Message 154: movements "as exaggerated and obvious as possible
-within reason".) Section 175 found that the face areas' 26 movements (brows, eyelids, nose, mouth corners, lips, on
-both halves) only changed the colour of the face muscles: no part of the face moved.
+**The requirement.** Every activation area of the brain gives a clear movement, and the kind of movement can be told
+for each area (section 175). An earlier requirement: movements are exaggerated and plain to see, within reason.
+Section 175 found that the face areas' 26 movements (brows, eyelids, nose, mouth corners, lips, on both halves) only
+changed the colour of the face muscles: no part of the face moved.
 
 **What the player sees now.** Each face movement moves the face's muscles, the way that movement pulls them, on your
 own head (seen from outside) and on the mirror body:
@@ -3199,7 +3213,7 @@ muscles from their source positions).
 
 ## 180. The arrow keys walk the same way whenever they are pressed: after Space, and during a neck movement (20 November)
 
-The finding. The other maintainer's `tests/browser-keyboard-aim.mjs` failed on a busy machine at its first arrow key
+The finding. `tests/browser-keyboard-aim.mjs` failed on a busy machine at its first arrow key
 after carrying the mirror body in the outside view ("ArrowLeft did not select an area", from the inferior end of the
 strip, no area tried), and passed on a quiet one. Traced frame by frame, the cause is not the machine's speed as such
 (nor the picture quality, a pick buffer or the brain's place: the step classifies on the brain's own geometry):
@@ -3240,9 +3254,8 @@ at once when the head is still. The arrow tip's hover still trails a step (and a
 
 ## 181. Every movement from the brain returns, unlit; a limb that rejoins its place glides (20 November)
 
-The user: "when you tap any area of the brain, you activate any area, it will contract, then return to its previous
-place. But in returning to its previous place, you won't see corresponding activity and muscle activation. It will just
-return." (Message 206) and "The limb should never get stuck." (207). A review of updates 60 and 61 (each finding
+**The requirements.** A part moved from any brain area contracts and then goes back to the place it had, and nothing
+lights on the way back (section 177). No limb is ever stuck (section 178). A review of updates 60 and 61 (each finding
 confirmed by two further readers) found five places where sections 177 and 178 did not hold. Each was shown first, then
 fixed, then shown fixed.
 
@@ -3315,7 +3328,7 @@ machine (load 13 to 15), this branch 60.1 / 59.1 / 60.1 / 59.4 and 60.0 / 59.9 /
 
 ## 182. A still view is idle again; the face and the eyeballs agree with what is drawn (20 November)
 
-From a review of updates 60 and 61 (each fault confirmed by two skeptics, each shown before and after its fix):
+From a review of updates 60 and 61 (each fault confirmed by two further readers, each shown before and after its fix):
 - Since section 176 the heart's outline followed its 3 % beat, and that counted as a change of the picture, so the
   outline's passes and the whole light-blue glass pass ran on every frame even with the view and the bodies still. A
   change of the heart's beat alone no longer counts; on every frame that redraws the outline the heart's line takes that
@@ -3329,12 +3342,11 @@ From a review of updates 60 and 61 (each fault confirmed by two skeptics, each s
 
 ## 183. The right elbow bends fully without folding its muscles; S draws a hand across the chest in to the shoulder; the right wrist has a control (21 November)
 
-The user: "Any limited range of motion that's unnatural needs to be fixed ... We want full range of motion on all axes";
-"there's problems with some limbs, such as the right arm having a full range of motion, especially when you go left all the
-way and it's unable to cross the body, the torso"; earlier: "You probably overdid it with the internal or medial rotation
-with the arms", "arm movement range of motion can be limited when looking up whilst in internal rotation". The list of
-what was not done: "the right elbow at its full bend still folds its muscles; with the right arm across the chest, S leaves
-the hand where it is".
+**The requirements.** Every unnatural limit on a joint's range is removed, and each limb has its full range on every
+axis. Some limbs lack their full range: the right arm above all, which cannot cross the torso when it is carried as far
+left as it goes. Earlier: the arms' inward (medial) turn was probably overdone; with the arm turned inward, a look up
+can limit the arm's range of movement. Still open before this change: at its full bend the right elbow folded its
+muscles, and S did not move the hand of a right arm held across the chest.
 
 **What each control reaches** (a browser script, 1600 by 900, each probe from a fresh start: the look carried far up,
 down, across and out, the keys held for seconds singly and in turn, the limb turn; the upper arm's direction read in the
@@ -3380,7 +3392,7 @@ was not one of the joints the keys' solve moves, so bending the elbow swung the 
 upper arm about its length (`LIMB_CHAIN.rightArm.spin` in `ns-grasp.mjs`), and only there: round a bent elbow (from 20 to
 70 degrees of bend), with the hand's place in across the body from the elbow, and only for a step that pushes the
 shoulder's raise or sideways swing past what the range or the combined-range rule gives. Everywhere else W and S turn
-nothing (the user, Message 186: "they're not rotating internally or externally while moving"); from the start position S
+nothing (a limb moved by these keys does not turn inward or outward about its own length); from the start position S
 still folds the arm with the upper arm's turn untouched. Across the chest S now brings the hand in to 14 cm of the
 shoulder, 12 degrees off its line (offline), turning the upper arm inward to between -35 and -55 (in the browser,
 held or tapped; a person turns the upper arm inward to bring the hand to the other shoulder). **How the turn is shared with the limb turn:** the double tap of Space still sets the
@@ -3409,14 +3421,13 @@ S from the start turns nothing; a straight arm swung across is never turned). `?
   arm's drag reaches the whole 60.
 - The upper arm's outward turn past 35 degrees is reached only by a drag on the right upper arm; the left arm's upper arm
   turns only with the limb turn (50 of the ordinary 160 degrees), and the left wrist still has no control.
-- The limb turn's inward end stays 15 degrees (the user found more inward turn overdone, Message 160).
+- The limb turn's inward end stays 15 degrees (more inward turn was found overdone).
 
 ## 184. Switching movements on: only what you look at or click, and the movement you started (21 November)
 
-The user: "when you tap any area of the brain, you activate any area, it will contract, then return to its previous
-place. But in returning to its previous place, you won't see corresponding activity and muscle activation. It will just
-return." (Message 206) and "make sure there's clear movement for each brain activation area. And you can clearly
-identify what type of movement it is for each area." (204). A browser hunt of Body update 62, each fault reproduced by
+**The requirements.** A part moved from any brain area contracts and then goes back to the place it had, and nothing
+lights on the way back (section 177). Every activation area gives a clear movement whose kind can be told
+(section 175). A browser hunt of Body update 62, each fault reproduced by
 a second player, found eight places where switching movements on did not keep to that (H1 to H8). Each was reproduced
 on this branch first with the hunt's own scenario, fixed, and shown fixed with the same scenario.
 
@@ -3478,14 +3489,14 @@ on the lead; the count of 33 ms frames per click is the same (5 to 8).
 area nearest the crosshair whichever key was pressed; from the start view that was the throat area at the lower left, so
 the right arrow turned the view to the left. It now starts from the nearest area on the key's side of the crosshair
 (the nearest of all only when none lies on that side): from the start view the right key goes to the lower-right throat
-area, the left key to the lower-left one. Two of the other maintainer's browser tests stepped with the right key to
+area, the left key to the lower-left one. Two browser tests stepped with the right key to
 reach the lower-left area; they are restated with dated notes (`browser-keyboard-aim`, `browser-punch-in`).
 
 **The left wrist bends sideways** (H8; `wrist_dev` in `ns-rig.mjs`). The "Bend left wrist toward the thumb" and "...
 toward the little finger" spots lit their area and muscles and moved nothing (section 177 listed it): the game arm's
 hand had one wrist axis. It now has the second: the hand turns at the wrist about the axis across the palm, after the
-flexion, to the commonly cited ends of 20 degrees toward the thumb and 30 toward the little finger (as the right wrist,
-Messages 14 and 15), contracts and returns like every other movement, and the mirror body's hand follows. The words on
+flexion, to the commonly cited ends of 20 degrees toward the thumb and 30 toward the little finger (as the right wrist),
+contracts and returns like every other movement, and the mirror body's hand follows. The words on
 the card, the tip and the map say so; the "already there" dimming of these two spots and three unit tests that pinned
 "moves nothing" are restated.
 
@@ -3512,9 +3523,9 @@ in them is measured.
 
 ## 185. The limb keys never whip or spin the view; no pair of keys and no brush with your chest leaves a limb stuck; a push stops when the pusher stops (21 November)
 
-The user: "The limb should never get stuck" (Message 207); "Let's get rid of all zoom and punch-in effects" (197); the
-view shifts "so that those [limbs] ... stay within the frame" (167) without the three-quarter height (190); a limb that
-collides "will push them out of the way rather than going through them" (174). Five faults from the browser hunt of
+**The requirements.** No limb is ever stuck (section 178). There is no zoom and no punch-in (section 170). The view
+turns so that the limbs being moved stay in the picture, without the three-quarter-height rule (section 144). A limb
+that meets another pushes it aside and does not pass through it (section 139). Five faults from the browser hunt of
 update 62 (H9 to H12, H24), each reproduced on this branch first with the hunt's own scenario.
 
 **The view's follow while the keys move a limb** (`followTurnStep`, `keepOutBy`; `LIMB_KEYS.view` `followFrom`,
@@ -3528,7 +3539,7 @@ empty dark room (H24). With the hand left out of the picture by a look straight 
 third of a second and the camera 58 cm (H9). Now:
 - only a wrist or ankle that is in the picture (or just past its edge, `followFrom` 1.1 of the half width and height, in
   front of the camera) is kept there. One the player's own look has left outside is not fetched: the view stays where the
-  player put it, as the player guide says ("it turns only when the hand or foot would leave the picture");
+  player put it, as the player guide says (the view turns only when a hand or foot is about to go out of the picture);
 - each turn is measured from where the camera really stands: a trial look on each axis, the frame's own camera turned to it
   and moved as the stand-off moves (`NC.eyeDolly`). An axis on which the end moves less than `followMinGain` (0.35) of the
   turn, or the wrong way, does not turn at all (the end may then reach the edge of the picture or leave it);
@@ -3618,7 +3629,7 @@ is never one jump.
 
 ## 186. Words, labels, cards and the tutorial: each says what is there, where it is drawn (21 November)
 
-Faults from the browser hunt of Body update 62 (H13, H15 to H23), each reproduced by a second agent, reproduced again on
+Faults from the browser hunt of Body update 62 (H13, H15 to H23), each reproduced independently, reproduced again on
 this branch first, and shown fixed with the same scenario and pictures. Nothing here changes a control.
 
 **The strip's labels keep off the limb buttons** (H13, H23). With the look 16 to 20 degrees up the strip lies at the foot
@@ -3642,8 +3653,8 @@ label just beside its own small block, a little nearer the big arm area's anchor
 label goes there only when nothing else is left, faded. At 800 by 600 the arm labels now sit on their own areas at every
 reading level; with the tutorial's line at the top the leg labels have no place by their blocks and are not shown (at the
 full level, where that line gives way to the cards, they stand above their blocks). Counted over eight window sizes, the
-three reading levels, the tutorial running and finished and six looks each (2 304 label places, `s-labstat.mjs` in the
-package's work folder), lead and here: labels shown 708 and 646; clearly nearer another part's anchor (the rule above) 174
+three reading levels, the tutorial running and finished and six looks each (2 304 label places),
+lead and here: labels shown 708 and 646; clearly nearer another part's anchor (the rule above) 174
 and 4 (the four: the required arm pair, faded, in one view, 390 by 844 looking down at the full level); nearer at all 212
 and 73; faded 67 and 92 (a required arm-label pair with no clean place on its own areas is now drawn faded there, where the
 lead drew it plainly on a neighbour's area).
@@ -3684,7 +3695,7 @@ game is paused, so it stayed, cut by the Esc card's edge; it now hides when the 
 card ran to 16 px from the bottom and the "Simulated activity · experimental preview · notes and credits" line, which stands
 above everything, lay across its Space key at 800 by 600; the card now ends above that line in every window shape.
 
-**W, S, A and D in words** (H22). Message 186 and section 145: W and S move the hand or foot straight out along the limb and
+**W, S, A and D in words** (H22). Section 145: W and S move the hand or foot straight out along the limb and
 back in, A and D swing the limb. The Esc page's Move rows said "move it forward or back" and "move it left or right", and the
 full Controls rows "forward", "left/right" and "back/closer"; for a limb that points up or aside W does not move the hand
 forward. They now say "reach it out or draw it in" and "swing it left or right", as the note under them did; the same in the
@@ -3712,12 +3723,12 @@ Not done or not right:
 - The Tongue still moves nothing (the area has no movement in this body); only the tutorial says so. The key card's
   movement rows for W and S still describe the start pose ("The arm lifts forward (shoulder flexion)").
 - `PLAYER-GUIDE.md` already says W reaches out and S draws in, but the Controls list of `PREVIEW-NOTES.html` still says
-  "W/S move the left hand forward and back; A/D move it left and right" (the lead writes that page).
+  "W/S move the left hand forward and back; A/D move it left and right" (another contributor keeps that page).
 
 ## 187. Five faults of the look: the brain's eyeballs in a roll, the pick tint, a rod in the right fist, a lit forearm, a black forearm (21 November)
 
-A browser hunt of Body update 62 found these, each reproduced by a second agent (H14, H25 to H28); each was shown again on
-this branch, fixed, and shown fixed with the same scenario. The owner's matte look, the group tones and the outlines
+A browser hunt of Body update 62 found these, each reproduced independently (H14, H25 to H28); each was shown again on
+this branch, fixed, and shown fixed with the same scenario. The matte look, the group tones and the outlines
 stay.
 
 **The eyeballs stay on the brain while it rolls (H14).** During a quick circle roll an eyeball sank into the brain, and its
@@ -3733,7 +3744,7 @@ behind the brain was drawn across it, in still views too. That picture now carri
 (`patchCoverageNear`, 8 bits over the brain's size, about a millimetre a step): an eye's line is drawn only where the eye
 is in front. Where an eyeball goes behind the brain, the brain's own line now crosses it (176 listed it as not drawn).
 
-**The pick tint is faint (H25).** Message 177's whole-brain light in the picked area's colour (`BRAIN_PICK_TINT`, section
+**The pick tint is faint (H25).** The whole-brain light in the picked area's colour (`BRAIN_PICK_TINT`, section
 137) added 6 % of the area's saturated glow colour to the cortex. On the matte brain, pale and mostly in shade, that
 turned the cortex lilac on a violet area and grey-blue on a cyan one: its hue (OKLCH) moved up to 20 degrees where the
 brain faced the light and 15 to 150 in deep shade. It is now a gain on the cortex's own colour (`BRAIN_PICK_LOOK`, `brainPickGainInto` in
@@ -3787,10 +3798,9 @@ noise of the other browsers running at the time.
 
 ## 188. Touching muscles told apart on the screen, in light and in shade (21 November)
 
-The owner, Message 195: "The new look aesthetic you've provided in the recent most images is good. Apply it. But you
-need more clear contrast and differentiation between muscle groups." Message 202: "each muscle group, bundle, spindle,
-fiber, whatever you want to call it, activation group, should have its own sort of shading system, such that muscles
-next to each other can be obviously told apart, and you don't mix them up as one amorphous group." Section 168 gave each
+**The requirement.** The new matte look is kept and applied, with clearer contrast between the
+muscle groups. Each muscle group (each bundle, each activation group) has a shading of its own, so that neighbouring
+muscles are plainly told apart and never read as one shapeless mass. Section 168 gave each
 group a tone and each muscle one of three lightness steps; sections 176 and 187 left two things open: clusters of four
 or more touching muscles, and the deepest shade, where every dark group met at the same dark red. The work was done in
 two parts on the same day; the second measured the first again with its own views and went on from what was left.
@@ -3823,7 +3833,7 @@ of hue of 8 degrees with the chroma (muscles read orange and pink, the candy cod
 0.65 on every tone (the chest read grey-brown); a fuller second step (x 1.8: fire-engine red). A fibre texture or a
 pattern per muscle was not tried in the game: the clusters that failed are parallel-fibred (the forearm's flexors, the
 triceps, the quadriceps), so a texture along the fibres would not part them, and a striped or smooth pattern is the
-"rough or patchy" surface of Message 184.
+rough or patchy surface that the look rules out.
 
 **The muscles seen side by side count too.** The steps were given out only from the muscles that touch in the drawn
 start posture (shared cells of the meshes). A table of the pairs the game's own pictures show side by side, from the
@@ -3870,7 +3880,7 @@ pairs; a sample over 1.1 is dropped: there the boundary lies on a muscle's white
 a seen pair, besides the rules above, by the distance of its two colours AS DRAWN under each of those lights (colour x
 light, which in OKLab is the colour's vector x the cube root of the light): the mean squared shortfall from
 `light.goal`, x `light.weight`. So a lightness step goes the way the light goes, and where the light falls both ways (a
-left and a right muscle share one colour, Message 15) the pair takes a warm step instead. Counted before it was built,
+left and a right muscle share one colour) the pair takes a warm step instead. Counted before it was built,
 from the recorded lights (each probed contact's screen distance predicted for any choice of steps; the prediction's
 error against the measured distances is 0.014 to 0.018 rms): with the lights 4 nearly equal and 103 weak where the first
 part had 20 and 225; and held out, the lights taken from half of the views and the contacts counted in the other half,
@@ -3883,7 +3893,7 @@ quieter step on the dark tones (52 against 40 held out).
 
 **Every warm step has a cost** (`MUSCLE_STEP.warm.cost` 1e-4 -> 0.03, `costLow` 0.01 -> 0.03). With the lights and the
 old costs the body was drawn and looked at: 74 muscles on the fuller step, the chest crimson (RGB 141, 7, 30), the whole
-body redder than the group tones the owner approved. Now a muscle takes a warm step only where a long contact needs it:
+body redder than the group tones of section 168. Now a muscle takes a warm step only where a long contact needs it:
 25 muscles the quieter one, 30 the fuller one, 109 of 164 their group's own colour (the first part: 28, 71 and 65). The
 chest's sternocostal part was a rose red again (about RGB 169, 45, 43), not dusky (and see the check of the colours
 below). Counted on both sets of recorded lights (4 890 contacts): 24 nearly equal and 302 weak, against 29 and 298 with
@@ -3969,12 +3979,12 @@ luminance; section 190 read 55, 6, 13 for the lead's colours by its own measure)
 162 contacts, 16 nearly equal, 43 weak, in shade 13 of 69.
 
 **A check of the colours, and what changed (22 November).** An independent check, confirmed by a second reviewer, found
-the quieter warm step breaking the owner's colour rule (rose red; no pink, grey or brown): the big pale muscles a pale
+the quieter warm step breaking the colour rule (rose red; no pink, grey or brown): the big pale muscles a pale
 PINK (the rectus abdominis 246, 175, 172, where update 63 had 216, 120, 124; the tibialis anterior, the gracilis, the
 short head of the biceps), the dark ones a dusty MAUVE that went grey-brown in shade (the clavicular and abdominal
 pectoral and the palmaris longus 139, 75, 78, the pronator quadratus 105, 48, 55); and the fuller step drove the dark
 tones to the screen's limit, a blood crimson with the green channel at 0 to 8 (the flexor carpi radialis 141, 7, 30, the
-sternocleidomastoid 175, 8, 45; Message 22 asks for 'clinical', not 'bloody'). Changed in `MUSCLE_STEP`
+sternocleidomastoid 175, 8, 45; the look is to be clinical, not bloody). Changed in `MUSCLE_STEP`
 (`ns-colors.mjs`): a light colour's quieter step (`warm.lowLight` [-0.2, 0] above a drawn lightness of 0.64) loses less
 chroma and its hue never goes under the rose's 22 degrees (`warm.lowLightHue`): the pale pink 246, 175, 172 becomes a
 pale salmon 252, 172, 164, the 198, 131, 136 becomes 205, 128, 125. A dark colour's quieter step (`warm.lowDark` [-0.25,
@@ -4053,13 +4063,13 @@ three strict views; `?case=boot` ok. Not run again then: the whole unit suite, t
   the lighter step (0.78 as the check proposed: the pale group's lighter step nearly vanishes, and more contacts fail).
 - The fuller step on the dark tones is still a strong red (the sternocostal pectoral 134, 28, 37, the
   sternocleidomastoid 166, 37, 53), redder than update 63's maroon (106, 23, 35); the dark quieter step is a wine red
-  (119, 47, 55; the long head of the triceps 139, 58, 67). The owner should judge how red is too red: `gamut` lower for
+  (119, 47, 55; the long head of the triceps 139, 58, 67). How red is too red is still to be judged: `gamut` lower for
   less.
 - The darkest tone's lower step in its deepest shade (about RGB 41, 3, 7) is darker than section 187's floor: the first
   part's floor keeps the ratios from the darkest tone, not from its darkest step. Against the abyss of section 190 it is
   well above the black, and in the pictures of the raised arm it reads as a very dark wine red held by its outline. A
   lower `RAW_LOOK.muscleFloorRef` would lift it and flatten the shading of every muscle; it stays 0.0621.
-- A left and a right muscle share one colour (Message 15), so where a pair meets at the midline (the rectus abdominis,
+- A left and a right muscle share one colour, so where a pair meets at the midline (the rectus abdominis,
   the frontalis, the lips, the upper serratus posterior) the two halves are one colour; they are left out of the counts.
 - The light groups' shaded side and the tendons' are flatter than in section 168's pictures: their deepest shade is
   lifted about twice (the floor that keeps the ratios, above).
@@ -4070,12 +4080,11 @@ three strict views; `?case=boot` ok. Not run again then: the whole unit suite, t
 
 ## 189. Every movement of the strip moves from the start look, the way it is named, and rests at its end long enough to read (21 and 22 November)
 
-The user: "make sure there's clear movement for each brain activation area. And you can clearly identify what type of
-movement it is for each area. And make sure that the movement is as precise as possible with as many activation spots
-and encoded movements as possible without game destabilisation." (Message 204) "That goes both ways for when you're
-moving the body and the brain area is activating." (Message 205) Still standing: an activation contracts, then returns
-to where the part was, with nothing lit on the way back (Message 206); no zoom or punch-in of any kind (Message 197);
-neck movements exaggerated in every view (Message 200).
+**The requirement.** Every area of the strip moves its part clearly, and the kind of movement can be told for each
+area. The movements are as exact as they can be, with as many spots and encoded movements as the game can carry while
+it stays stable. The same holds the other way round, when the player moves the body and the brain area lights up. Still
+standing: an activation contracts, then returns to where the part was, with nothing lit on the way back; no zoom or
+punch-in of any kind; neck movements exaggerated in every view.
 
 All 142 movements of the body map were switched on one by one in the browser, on Body update 63 as published and on
 this branch, and the travel of the moved part was measured on screen, on your own body and on the mirror body, in the
@@ -4083,12 +4092,12 @@ start view and in the outside view (how: "Measured", below). That found faults i
 
 **Twelve movements moved nothing when switched on from the start look (a tap on one of their muscles), and from the lower
 part of their areas.** From a look resting on their own spot, five of them already moved in update 63 ("Open left hand",
-"Straighten left little finger", both big toes' lift, the left small toes' lift; by an independent check, and the first
-helper's look sweep found the right small toes' lift moving from its spot too); six were dead from there as well (the
+"Straighten left little finger", both big toes' lift, the left small toes' lift; by an independent check, and a look
+sweep found the right small toes' lift moving from its spot too); six were dead from there as well (the
 left index, middle and ring finger's straighten, the left thumb's straighten and swing out, "Turn left palm up").
 - *Seven of the left hand* ("Open left hand", "Straighten left index / middle / ring / little finger", "Straighten
   left thumb at the knuckle", "Move left thumb out from the palm"), whenever the look was more than 8 degrees under
-  level. The rule of 19 November that closes the fingers as you look down ("as we look down, the fingers close") drew,
+  level. The rule of 19 November that closes the fingers as you look down drew,
   per joint, the more closed of the look's pose and the pose the movement asked for. The closing begins 8 degrees
   under level, and every left-hand area lies across that line (the looks of their spots run from 14 to 5 degrees under
   level), so from the lower half of those areas the look's pose, the relaxed hand closed by less than 2 %, beat every
@@ -4185,7 +4194,7 @@ the crosshair keeps off your own left hand's box on the screen when a placement 
 `ns-quiet.mjs`, with the box the region labels already keep off, `armAvoidShapes`, now worked out once a frame for both);
 before, it covered the palm and thumb at the hand's areas.
 
-**"Bend head forward" bows the upper body with the neck, seen from outside (22 November; Message 200).** `NECK_BOW`
+**"Bend head forward" bows the upper body with the neck, seen from outside (22 November).** `NECK_BOW`
 (`ns-app.mjs`): while the neck is bent forward beyond its start angle by its movement (nothing else holds it there), the
 upper body bows with it, 15 degrees at the neck's end, in proportion to how far the neck has come (its 10 degrees of
 room), and returns with it. It is drawn as the trunk's bend under the head (`headPoseForLook`'s `bowDeg`, in `bendDeg`,
@@ -4203,13 +4212,13 @@ top under 3 degrees), handed to the head pose by the frame (`neckBowStep`, the o
 (the eye, the hold, the camera trials) gets one. From outside at 0.4 s your skull comes up 89.9 px and the mirror body
 moves 24.9 px; in the eye view during the hold the pectorals show again where the open chest rose. The eye camera's place
 changes by 148 mm during the movement with the bow and without it: that is the eye view's own dip, a turn about the eye
-with the camera standing behind it. (Asked in the round: keep the bow out of the left shoulder's frame. Tried in a
+with the camera standing behind it. (Considered: keeping the bow out of the left shoulder's frame. Tried in a
 picture from outside at 0.4 s: the left arm's shoulder then stays behind while the bowed trunk's shoulder goes on, and a
 bone shows between them; the shoulder follows the bow as before. The hand's kept place no longer moves for it: the bow
 is not drawn in the eye view, where the look carries the hand, and the rule below counts the bow as part of the
 trunk.)
 
-**The chosen limb keeps its place through your own neck and trunk movements and through E (update 65; Message 206).**
+**The chosen limb keeps its place through your own neck and trunk movements and through E (update 65).**
 A check of update 64 found the left hand left moved after "Bend head forward" with the bow (16.5 mm, twice 31 mm, with
 Space during the hold 8.9 mm), and, on every build since the free hand, after "Bend trunk forward" alone (38 mm; neck then
 trunk 112 mm; the wrist ended at −12 against −9.6, its clamp at the hand's new distance). The cause is the view's hold of
@@ -4248,7 +4257,7 @@ movement at all (86.9, 0.001), for the left arm; the legs and the right arm like
 makes with no look too. Each movement alone: 0 mm for the left arm and the legs; the right arm 1.4 mm after "Bend trunk
 forward", as in update 64. W during "Bend trunk forward" moves the hand 11.8 mm (W alone 9.3; update 64 137).
 
-**Space and a change of limb during a trunk movement (update 66; Message 206).** A check of update 65 pinned down two
+**Space and a change of limb during a trunk movement (update 66).** A check of update 65 pinned down two
 older faults (both in update 64 as well). While Space holds the brain or the mirror body, your left hand is not held by
 the view and rides with your body; letting go during "Bend trunk forward" handed its place in the room back in one
 frame, a throw of 107.6 mm. Now it goes back to that place at most `HOLD_BODY.rejoinMps` (0.6 m a second, 10 mm a frame
@@ -4334,7 +4343,7 @@ lips through their lift offsets (section 179's remark that the lips' outline wou
 pictures of the start view a smile tilts the dark lip line, a purse shrinks it to a small ring, closing the eyes changes
 the eye rings and opening the jaw stretches the lips' outline down; without the ink these read only by the lit muscle.
 No light, colour or shading of the face is changed, and nothing is added in the eye view (no lid or brow cue: the
-owner's no-blink rule). Update 65: the forehead muscle (the brow line) is out again. It is thin and the head's own parts
+no-blink rule). Update 65: the forehead muscle (the brow line) is out again. It is thin and the head's own parts
 poke through it in small spots; in a code of its own each spot became a strong line (the two codes do not join), so a
 check found the mirror body's forehead dotted dark in every frame, at rest too. In pictures of the start view the
 forehead is clean again and "Raise both eyebrows" reads by its light and the forehead's bulge.
@@ -4379,8 +4388,8 @@ eye view dips 15 degrees) without the throw the other way. The stop strikes, fra
 the mirror body and 4.3 on your jaw from outside (the jaw opens 11.7 degrees and shuts), "Lower the throat bone again"
 1.6, "Turn right palm up" 28.2 / 15.8, "Bring right fingers together" 7.6 / 4.1, as before. Every movement followed to
 2.1 s ended with every bone of both bodies exactly where it was (0.0 mm), nothing lit after the contraction's light, and
-the eye view back at the pointer (after "Tilt head back" 0.6 degrees of its swing were still easing out). No value was
-not a number. The table of all 142, before and after, is with the round's notes (`seemove-table.md`).
+the eye view back at the pointer (after "Tilt head back" 0.6 degrees of its swing were still easing out).
+No value was not a number.
 
 Pictures, each opened: the start view at rest and 0.3 s after the press, update 63 beside this branch, cut round the
 moved part, for "Straighten left index finger", "Open left hand", "Lift left big toe", "Turn left palm up" (0.07 s),
@@ -4418,7 +4427,7 @@ the source). `tests/arm-jerk.test.mjs` (two tests restated for the hold), `tests
 the see, see-pass, outline-idle, face-move, head-hold, neck, limb-hold, limb-follow, limb-keys, look-taken, arm-jerk,
 small-fixes, hold-move, quiet, limb-pair-push and fix63 files, 136 tests, pass; the start check prints `"ok":true`;
 browser tests `startup`, `keyboard-aim` and `limb-controls` pass; both checks' hold sequences as above. The whole unit suite: 526 pass (517 on the lead, nine new), on 21 November; after the
-changes of 22 November only the package's own and the touched test files were run (the round's processor): the
+changes of 22 November only the package's own and the touched test files were run: the
 package's file with the outline, see, limb-hold, face-move, shader-safe, neck, head-hold, look-range, look-fixes,
 hud-layout and quiet files, all pass. The start check prints `"ok":true`. Browser tests `startup`,
 `keyboard-aim`, `punch-in` and `limb-controls` pass. Frame table (frames a second: still / look / up and down / limb turn),
@@ -4490,11 +4499,11 @@ second with a still look and 45 with a moving one, where the rule it replaced to
 
 ## 190. The background is an abyss: a deep black, faintly lit round the brain and the bodies (21 November)
 
-The owner, Message 208, after looking at Body update 63: "Background should still be more of an abyss." (Its second
-sentence, the edge glow of the strip's black blocks, is section 191.) Before it, Message 206: "let's make the background
-more of a black abyss, but still with a gradient"; Message 135: "far more black of a background, but with a little bit
-of a gradient. So not exactly pitch black, with the gradient changing as you go further or closer away"; Message 89:
-"perhaps something should be done about the endless black space".
+**The requirement.** In Body update 63 the background is not yet enough of an abyss. (The edge glow of the strip's
+black blocks, required with it, is section 191.) The earlier requirements still hold: the background is a black abyss
+that keeps a gradient; it is much blacker than it was, with a slight gradient, so not pitch black, and the gradient
+changes as a thing comes nearer or goes further away; and, the earliest of them, something is done about the endless
+black space.
 
 Where it stood (Body update 63, measured on the screen at 1600 by 900; the numbers are RGB steps of 255): behind
 everything was the room of 18 November, a dark operating theatre out of focus, since section 176 with a black of 4, 4, 5
@@ -4513,9 +4522,9 @@ pool and its shader are not changed.
 outside, the dark is lit by the old halo's rule, without its rim and fainter: brightest behind the thing's middle, falling
 off through its outline into the black over about one of its sizes (brain 0.008 of white in linear light with a spread of
 1.1 of its size; a body 0.0025 with a spread of 1). It is measured in the thing's own size, so in the picture it grows as
-the thing comes nearer and shrinks as it goes away (Message 135). Its tint is a cool grey (0.86, 0.93, 1).
+the thing comes nearer and shrinks as it goes away. Its tint is a cool grey (0.86, 0.93, 1).
 
-**A wide, faint light round the brain.** `ROOM.abyss.far`: with the glow alone (the variant the first helper left,
+**A wide, faint light round the brain.** `ROOM.abyss.far`: with the glow alone (the first variant,
 "a2"), every look past the things was one flat, dead black: straight up 2 everywhere, straight down 3, a look to the
 left 3 over two thirds of the picture, from outside 2 down both edges. So the brain, the largest thing, also lights the
 whole side of the dark it stands on: 0.003 x the brain's size in the view (its radius over its distance, 0.45 at the
@@ -4533,7 +4542,7 @@ it. The brain's and the mirror body's keep 0.7 and 1.6.
 
 **The loading picture and the page are the same abyss.** The loading picture (`ns-assembly-core.mjs`) drew the room as
 the game's first picture sees it. It now draws the abyss as its OWN viewer sees it, lit round its own brain and its two
-bodies (`ASSEMBLY.abyss`: their sizes as balls). (The first helper's draft hung the glow of the game's first brain in
+bodies (`ASSEMBLY.abyss`: their sizes as balls). (A first draft hung the glow of the game's first brain in
 the loading picture: a grey haze of 17 to 20 across the middle with no thing in it, lighter than the room it replaced.)
 The page's very first paint (`.ns-app` in `assembly.css`) is the abyss's tones (11 in the middle to 2 at the edges)
 instead of the old room's greys, and the loading canvas before its first frame shows the same (it was one flat #05070b):
@@ -4608,7 +4617,7 @@ alike, and one real-time test of the pack loader failed on both.)
   the top to 4 to 5 at the bottom, a look far to the left from 2 to 5. On most screens that is a black, a little less
   black toward the brain. A stronger wide light shows more and greys the start view: `ROOM.abyss.far.light` 0.005
   gives 3 to 6 looking up and 8 to 9 in the start view's corners, 0.007 gives 3 to 7 and 10 to 12 (worked out with
-  `roomLight`, not looked at in the game). 0.003 is a choice for the black, and the owner may want the other.
+  `roomLight`, not looked at in the game). 0.003 is a choice for the black, and the other choice stays open.
 - By the brain's outline the start view now measures 14 where the room measured 30. If the gradient should show more
   there, raise the brain's glow (`ROOM.abyss.glow.brain`, its first number) before the wide light.
 - A body held nearer than about 1.4 m loses its glow again (the rule "none from inside a thing" starts at 1.6 of its
@@ -4626,13 +4635,12 @@ alike, and one real-time test of the pack loader failed on both.)
 
 ## 191. A glow that is there on every machine, in each area's own colour, and never too much; the black blocks' edge glow (21 November)
 
-The owner, 21 November, evening: "The glow needs to be fixed, and the glow for the black parts of the motor strip also
-need to be fixed. Right now, there's essentially no glow, and it's too much before as well." Message 208: "The black
-motor parts should have some edge glow." Still standing: Message 2 ("an optogenetic glow activation but with different
-colors/shades for each are with the same corresponding color/shade across all 3 items"), Message 159 ("let's make brain
-activation almost bright white"), Message 177 ("have the whole brain light up slightly, faintly, with whatever color
-area is being picked"), Message 203 ("as bright as possible"), and the three times it was too much (Message 133, the
-blinking; Message 170, "way too bright"; Message 198, "obstructing the view").
+**The requirement (21 November).** The glow needs mending, and so does the glow of the motor strip's black
+parts: as it stood there was next to no glow, and before that there was too much. The strip's black parts get a glow
+at their edges. Still standing: an activation glows like an optogenetic light, each area in its own colour or shade,
+and that colour or shade is the same on all three items; a lit brain area is nearly a bright white, and as bright as
+it can be; the whole brain lights up a little, faintly, in the colour of the area being picked; and the glow is never
+too much, as it was three times (it blinked, it was far too bright, it hid the view).
 
 What was wrong, measured before anything was changed. The only thing that spread light beyond a lit block was the
 full-screen bloom pass, and that pass is the first thing the automatic picture quality gives up (`HDR_BLOOM.offFromLevel`
@@ -4668,8 +4676,8 @@ over four of the narrow finger blocks beside it and turned them from teal to lil
 there): the eye takes about one block width for the pool.
 Strengths: a contraction 1 (`lit`, times the area's own glow strength, so the halo rises and ends with the area's light
 and nothing of it stays on the way back); the look 0.8 (`look`; 0.4 at first, then 0.55: two independent checks
-found the pool round a looked-at block only next to its edge, +1 to +8 of 255 in the band round it, and the lead asked
-for a glow seen at a glance at normal size); a Space grip's areas 0.4 (`held`); a held posture's calm light (the neck
+found the pool round a looked-at block only next to its edge, +1 to +8 of 255 in the band round it, and the aim is
+a glow seen at a glance at normal size); a Space grip's areas 0.4 (`held`); a held posture's calm light (the neck
 while the head is turned) none.
 On the tissue the pool takes the halo's colour and keeps the tissue's own light and shade (`tissue.mix` 0.6 at the
 block's edge, `gain` 1.12, `lift` 0.12, plus `add` 0.3 of added light so the pool also shows in the shade of a fold;
@@ -4690,8 +4698,8 @@ bloom pass runs) give way to the halo. One capsule on the crown: the visible ban
 surface is cut away over the strip), so the pool sat on the crown only. The along-strip direction from regressing
 position on the strip coordinate: wrong for a bent block, widths from 2 to 39 mm.
 
-**The lit block keeps its white-hot core and shows its colour (`AREA_LIT`).** Its middle is white (Messages 159, 203:
-`areaWhite` stays 1). Toward its two borders along the strip (5 CSS pixels in, at most a third of the block's width
+**The lit block keeps its white-hot core and shows its colour (`AREA_LIT`).** Its middle is white
+(`areaWhite` stays 1). Toward its two borders along the strip (5 CSS pixels in, at most a third of the block's width
 from each side; the outer two fifths of that the colour whole, `rimFull`, the rest running into the white) and down
 its banks (from 1.5 to 5 mm of relief depth) its light is the area's own vivid colour at 1.15
 times display white on its brightest channel, the colour whole; its fresnel rim is that colour too (it was white x 2).
@@ -4710,7 +4718,7 @@ the look is on it and comes back when the look leaves; the marking itself is unt
 look's strength, steadily: eased in and out over 0.15 s (`AREA_HALO.easeS`), no pulse, at once under
 `prefers-reduced-motion`. It is a pointer light, not activity: it starts no movement, no beam and no muscle light.
 
-**The whole-brain tint follows the look (`BRAIN_PICK_TINT.look`, `pickTintWant`).** Message 177's faint cast followed
+**The whole-brain tint follows the look (`BRAIN_PICK_TINT.look`, `pickTintWant`).** The faint cast followed
 only the strongest link that draws a line, and since the look's own link went (section 184) that was the 0.4 s of a
 contraction, hardly eased in before it eased out. It now takes the colour of the area the look rests on for as long as
 the look stays (a lit area during its contraction first, as before), eased over 0.18 s as before. How much is unchanged:
@@ -4726,7 +4734,7 @@ frame is drawn in the same light blue, 1.4 CSS pixels wide (`framePx`), in place
 the block throws the look's halo in that colour at 0.6 of the look's strength, on the tissue only. (At first: sRGB
 150, 170, 205 at half strength, 4 pixels in, and also a glow along the gyrus's outline as seen, where the surface
 turns from the eye. The check saw a thin steel-grey line with a streak along the lower bank, and under the look a hard
-white outline; the owner, Message 146: "much darker blacks instead of ugly grays". The outline term is off, `face` 0.
+white outline; the look's rule is deep blacks, not greys. The outline term is off, `face` 0.
 Then 0.6 of the colour, 6 pixels, falloff (1 - t)^2: a second check still saw at rest a thin dark-blue line, its peak
 66, 89, 133, darker than the pink beside it, because the brightest part of the squared falloff lay under the ink and
 the gap's cover.)
@@ -4750,7 +4758,7 @@ light above white (`pulseGlow` 0.3 -> 0).
 darkens and a dark frame closes in for 0.2 s at each new activation count) came, for a look, 0.5 s after the look
 started, when its 0.4 s of light had just ended: between the lit block and the look's glow it was a dark dip of about
 0.1 s (the check measured the block's middle 221 lit, 99, then 170 under the look; 254, 74, 139 on update 63), one
-blink per activation (the owner, Message 133). The key is now pressed by the count's SOURCE (`KEY_PRESS.bySource`):
+blink per activation (against the no-blink rule). The key is now pressed by the count's SOURCE (`KEY_PRESS.bySource`):
 ns-app hands `updateRegions` the step's activation marks (`ns-actions` `stepGated`), and a key is pressed when its
 count rose and a click was marked on its area in the same step (a click, a tap on a muscle, a number key), never for
 the look's count. So the light falls from lit to the look's glow without a dip, on every area. (The first version told
@@ -4765,7 +4773,7 @@ black blocks they are now never drawn switched on: under the look they glow in t
 click presses the key and gives a soft glow (below), and they keep their mark. Their card now says "No tongue movement or muscle colour change. It
 glows while you look at it and keeps a mark once tried." (it said "This area can still light up"), and the three
 longer texts say "marks" for "can light and mark". `tests/browser-punch-in.mjs` read the tongue's light rising on a
-click; it now reads that it does not rise (restated with the lead's agreement).
+click; it now reads that it does not rise.
 
 **A click on an area that does not flare glows softly (`CLICK_GLOW`, `clickGlow`).** With no flare, a click on the
 tongue or a black block showed only the key's press (the second check: the block's middle 185, then 137 for about six
@@ -4821,8 +4829,7 @@ colour by 30 to 45 of 255 at both levels, and the two levels agree within about 
 before is as bright as an untried one (it was darker than its neighbours), with a pool of 20 to 40 round it. The tint
 moves the cortex far from the block by 3 to 9 of 255 toward the area's colour (azure: green +3, blue +6; orange: red
 +7 to +9, blue -1 to -3). The black block's middle stays black; before, it turned white for a second under the look
-(block mean 254, 254, 254 in the first second), now never. Frame times of the sheets and the pictures are in the
-work folder of the round (not in the repository).
+(block mean 254, 254, 254 in the first second), now never.
 
 After the independent check (the changes above), at the game's real speed, the same look path as before (the
 lead / this branch before the check / now; "ring" as above, "annulus" the band 28 to 70 px round the crosshair):
@@ -4885,7 +4892,7 @@ at the low level.
 **Not done, or not right.**
 - Seen at the game's real speed in five runs (the full and the cheapest level, reduced motion once) and by the
   independent check. The first table's numbers were taken with the page's clock slowed twelve times, before the
-  check's changes. The owner's display was not examined.
+  check's changes. The display on which the fault was reported was not examined.
 - The look's glow round a block now shows at a glance where tissue lies beside it (the right elbow's band 28 to 70 px
   +12 to +17 of 255 over the lead, the gold hand block) and as a soft fringe over the gaps; round a block among blocks
   (the left elbow) the band is still only +4 to +6 over the lead: more would hide the neighbours' colours.
@@ -4897,8 +4904,8 @@ at the low level.
   s: no dark dip, but a small undershoot.
 
 - A click on an area with no movement (the black blocks, the tongue) gives only the key's press and the soft click
-  glow round it: no light of its own on the block. That "only what moves lights up" is this package's rule (the
-  brief's and the lead's decision), not the owner's; he was not asked.
+  glow round it: no light of its own on the block. That "only what moves lights up" is this package's rule (a
+  design decision), not a stated requirement.
 - A black block's edge glows along its two ends on the strip only; at the strip's outline (its other two sides) the
   strip's dark ink line is all there is. Both halves of the brain use the one cool light blue (the colour table's own
   pale glow colour for the left half's black blocks is a warm one, unused).
@@ -4918,15 +4925,13 @@ at the low level.
 - `PREVIEW-NOTES.html` has no entry for this change: its entries are numbered by published update.
 - Muscles on the full quality level still flash white with the bloom pass at switch-on (not touched here).
 
-## 192. The electrical map: M shows the nervous system as lines of light, and the signals are seen to travel, brain to body and body to brain (21 November)
+## 192. The electrical map: M shows the nervous system as lines of light, and the signals are seen to travel from brain to body and from body to brain (21 November)
 
-The owner, 21 November: "Let's continue working on the neurosurge game. And let's try an electrical mapping view, like
-you see in functional neuroscience, connectomic live maps, dynamic maps." And on 20 November: "we want a view of brain
-activity, a very specific view of brain activity, like a connectomic activity map, or something like that, or a
-functional neuroscience map where we can actually see activity, color-coded, etc. And that's probably what we want to
-update the neuroscience game with, rather than just a simple motor strip, so we can actually see electrical storms and
-electrical activity and neural activity and networks and pathways, etc., etc., throughout the entire body, from brain to
-body and body to brain. And then we can tie that to muscle contraction."
+**The requirement (20 and 21 November).** The game gets an electrical mapping view of the kind functional neuroscience
+shows: a live, dynamic connectomic map. It is a view of brain activity in which the activity itself is seen,
+colour-coded, and it goes beyond a plain motor strip: electrical storms, electrical and neural activity, networks and
+pathways are seen through the whole body, from brain to body and from body to brain. That activity is then tied to the
+contraction of muscles.
 
 **What the player gets.** Press M: the picture goes dim and the nervous system appears over it as fine lines of light:
 fibres fanning from every block of the motor strip down through the brain to the brainstem, a cord down the mirror
@@ -4946,7 +4951,7 @@ outside view (E); Reset body clears the lit routes and leaves the map as the pla
 control and no movement, and with the map off the ordinary picture is not changed in any way: nothing of the map is
 drawn and its part of a frame does not run. The map is a separate picture with its own light rules: traces, travelling
 beads and the report on the way back are allowed here, although the ordinary view shows nothing on a movement's way
-back (Message 206, section 177). M is on every list of keys: the Shift rationale in `ns-controls.mjs`, the Esc page's
+back (section 177). M is on every list of keys: the Shift rationale in `ns-controls.mjs`, the Esc page's
 rows and its "Views and reading" group, the keyboard picture (`KEYBOARD_PICTURE_ROWS`: right of N), the capture line ("Click to look around · M: electrical map · Esc: controls"),
 `PLAYER-GUIDE.md` and `PREVIEW-NOTES.html`.
 
@@ -5082,8 +5087,8 @@ area's route stays while the look is elsewhere, so no text comes and goes as the
 level: nothing.
 The first More detail was 26 lines of small type under the short card (about 1070 letters; the card 590 px tall) and
 lay ON the game's own information panel, which at that level stands at the bottom right and is up to 66 % of the
-window high: two texts on top of each other (seen in a picture). The owner's standing note is "Way too much text
-now". At "more" the legend is now one low, wide card above that panel (532 px wide, More detail a column to the left
+window high: two texts on top of each other (seen in a picture). The standing rule is far less text on the
+screen. At "more" the legend is now one low, wide card above that panel (532 px wide, More detail a column to the left
 of the short card, which keeps the right edge; never taller than the room above the panel), and its words are at most
 nine short lines (at most 311 letters for an area's route, 406 for the general words). The bracketed anatomical terms
 of an area's sentence are left to the information panel beside it, which gives the area's text in full.
@@ -5105,9 +5110,9 @@ draw) switches the map off for the session and keeps the reason in `inspect().em
 
 ### Part 3: the map becomes a live brain scan with electrical storms (22 November)
 
-The owner, 22 November about 01:25, about the map as it was (a dark veil, faint grey wiring, one lit route per
-movement): "I mean like a live brain scan map where you have electrical wire, electrical storm activity going
-everywhere." What is above stays (the key, the veil, the routes, the report, the legend, the load at the first press);
+**The requirement (22 November).** The map as it was (a dark veil, faint grey wiring, one lit route per
+movement) falls short: the map is to look like a live brain scan, with electrical wiring and storms at work
+all over it. What is above stays (the key, the veil, the routes, the report, the legend, the load at the first press);
 the scan and the storms are added and are now the map's main picture. Everything in them is made up for the game.
 
 **The brain as a live scan** (`emapScanShaders`, `scanSurfaces` in `ns-emap-three.mjs`; `EMAP_STORM`, `SCAN_STOPS`
@@ -5174,7 +5179,7 @@ that the travel is slowed, and by how much, is said under More detail).
 
 ### After an independent check, for update 65 (22 November)
 
-A checker and a reviewer found three major faults; the lead decided how to mend them. These replace the numbers of
+A checker and a reviewer found three major faults; they are mended as below. These replace the numbers of
 part 3 above where they differ.
 - **The strip's blocks vanished under the scan**, the game's main targets. The motor areas are no longer in the scan's
   copy (it was the glass and the areas merged; now the glass only, and of the glass only its outer pieces:
@@ -5205,14 +5210,14 @@ part 3 above where they differ.
 - **A throw in the frame step** left the dark ground and a frozen map for the session: the step is guarded, and a
   failure switches the map off and hides every mesh of it, as a failure in the palette does.
 - **Lanes and traffic in one pixel came to four a second.** Beads at 1.0 a second down and 1.2 up instead of 1.5 and
-  2.2 (`EMAP.bead`); the lead asked for 1.2 and 1.4, which still summed to four in the test of the summed lanes.
+  2.2 (`EMAP.bead`); a first choice of 1.2 and 1.4 still summed to four in the test of the summed lanes.
 - **Large stacked discs on contracting muscles**: up to 14 px instead of 24, 1.1 times the mark instead of 1.6.
 - **Every player loaded the map's code at the start**: its modules are fetched at the first press of M beside its
   data (`PAGE_SCRIPTS` stays as without the map).
 - **Objects made every frame**: none any more in the storms' step, the activations or the view's call.
 - **Words**: the legend's head says "Press M to hide" (it said "M: off" while the map was on); the Esc page's M row
   says the scan and its storms are made up and drawn like a brain scan, not a recording; M is off the five-second
-  controls card again (the owner's own four chunks).
+  controls card again (its four specified chunks).
 
 A second checker then went through that round (the yellow bar gone, the mirror body readable, the merge whole, the
 lazy load safe) and found more; the third pass, also 22 November:
@@ -5331,7 +5336,7 @@ Checks of the fifth pass:
   quality, at rest, the look still, 3.5 s (`s-shimmer`; a crop of the brain's middle): pixels that rose and fell four
   or more times in a second, map on 107 at a 16-level step and 23 at a 32-level step (the worst 9 a second), map off
   100 and 33 (the worst 17); the worst pixels lie on the mirror body's edge in both, which the map does not draw. Not
-  the 0 the lead asked for: the ordinary view's own shimmer is as large. The frame table at High, twice each in turns:
+  the 0 aimed for: the ordinary view's own shimmer is as large. The frame table at High, twice each in turns:
   18930 59.8 / 38.5 / 38.6 / 49.7 and 60.0 / 41.0 / 44.7 / 54.0; map off 58.3 / 36.3 / 50.3 / 47.6 and 60.0 / 33.6 /
   44.5 / 51.7; map on 58.8 / 37.4 / 44.0 / 37.1 and 60.0 / 38.3 / 28.5 / 47.3 (the look as fast as with the map off,
   so the storm slots and the hidden network were left as they are; single up-and-down and limb-turn runs read low).
@@ -5355,7 +5360,7 @@ Checks of the fifth pass:
   boxes' surface points; the colour scale (violet at rest, near white only at the top, never more than 0.74 laid on,
   the tone knee); storms over two minutes (one every one to three seconds, a quarter to a half of them where the look
   rests, hops, several at once, cord volleys in a sixth to a half); a hop flares when its front arrives, weaker, and
-  the front is dark ahead and lit behind from either end; the owner's rule on the curves: through a minute of storms
+  the front is dark ahead and lit behind from either end; the no-flicker rule on the curves: through a minute of storms
   no point of 60 on the brain brightens and darkens more than three times in any second, the traffic passes a point
   at most twice in a second, a fibre's point under a storm every two seconds at most three; the resting sources'
   periods; reduced motion: no storms and a scan that does not change at all over ten seconds; a lit area the hottest
@@ -5400,8 +5405,8 @@ Checks of the fifth pass:
   measured.
 - Part 3 (the live scan) was looked at in four runs of pictures at real speed after the last changes of its look
   (high, low, reduced motion; the start view and the brain close, looking at a hand area), not played by a person, and
-  not at all on narrow or upright windows. Whether it reads as "electrical storm activity going everywhere" is the
-  owner's call: at rest the brain is mostly deep blue with one or two storms rolling over it at a time, and the dense
+  not at all on narrow or upright windows. Whether it reads as electrical storms at work all over the brain is still
+  to be judged: at rest the brain is mostly deep blue with one or two storms rolling over it at a time, and the dense
   network in the middle of the picture is the busiest part.
 - The network's fibres in front of and behind the mirror body still cross it as a fine tangle (behind it at 0.5 of
   their light); the mirror body is harder to read with the map on than without.
@@ -5422,7 +5427,7 @@ Checks of the fifth pass:
 - The scan's heat is summed at the vertices of the brain's copy (101 672 triangles) and laid between them, not at each
   pixel: the JS sum the tests check (scanHeatAt) is exact at a vertex only.
 - No person has played the map; nothing here says how it feels in the hand. Until 22:55 every picture was taken while
-  seven helpers shared one processor (a frame took 0.3 to 2.3 s): the bursts that show the front travelling were taken
+  seven jobs shared one processor (a frame took 0.3 to 2.3 s): the bursts that show the front travelling were taken
   then, with the page's clock slowed to the frame time. The later pictures were taken alone on the processor, in real
   time, and only ONE run of pictures was taken after the nerve data's final state and the last changes of this
   section; the bursts of a face area, the trunk area and an in-between block, and the mirror body turned, are from
@@ -5472,10 +5477,10 @@ Checks of the fifth pass:
 
 ## 193. The data of the drawn nerves: which nerve serves each muscle, from which level, along which course; and the brain's typical links (21 November)
 
-The owner, 20 November: "we want a view of brain activity ... so we can actually see electrical storms and electrical
-activity and neural activity and networks and pathways, etc., etc., throughout the entire body, from brain to body and
-body to brain. And then we can tie that to muscle contraction." 21 November: "let's try an electrical mapping view, like
-you see in functional neuroscience, connectomic live maps, dynamic maps." (Neither message has a number in the notes.)
+**The requirement (20 and 21 November).** A view of brain activity in which electrical storms, electrical and neural
+activity, networks and pathways are seen through the whole body, from brain to body and from body to brain, and which
+is then tied to the contraction of muscles: an electrical mapping view of the kind functional neuroscience shows, a
+live, dynamic connectomic map.
 
 The atlas the game draws has muscles, bones and a brain, but no spinal cord and no nerves (section 192 draws the map).
 This section is the DATA those drawn routes come from: one pure module, `scene/src/ns-wiring-data.mjs` (no imports, no
@@ -5847,10 +5852,10 @@ rest pose hides. What was found, and what was done:
 
 ## 194. The faults a review and a play-through found in Body update 63 (21 November, evening)
 
-The user: W and S "are not rotating internally or externally while moving" (Message 186); "in returning to its previous
-place, you won't see corresponding activity and muscle activation. It will just return." (206); a look or a click
-switches on what the crosshair is on (148); a limb that collides "will push them out of the way rather than going
-through them" (174). Body update 63 was read by a review (three findings confirmed by two readers each, C1 to C3;
+**The requirements.** W and S move a limb without turning it inward or outward on the way; a part that goes
+back to where it was shows no activity and no lit muscle: it only goes back; a look or a click switches on
+what the crosshair is on; a limb that meets another pushes it aside and does not pass
+through it. Body update 63 was read by a review (three findings confirmed by two readers each, C1 to C3;
 twelve more that nobody had checked, U1 to U12) and played by testers (two findings seen by one tester). Each was
 shown here first (offline on the game's own body, in the browser, or, for U1 and U3, from the code and by arithmetic:
 said where it applies), then fixed in the function it was in, with a test that fails on update 63. A check of the
@@ -6014,9 +6019,9 @@ hint slot, which the style sheet hides; their comment says so.)
 - U11 (the review: the gate of section 184 "removes the looked-at link that drives ... the whole-brain pick tint").
   True: the tint follows the strongest glow link, and since `LOOK_ARMS.on` gates the soft link of the area the look
   rests on, an area that is only looked at has no link once its contraction's light has ended (in the browser, the look
-  resting on the right toes' area: no glow link). The whole brain's faint light in the area's colour (Message 177)
+  resting on the right toes' area: no glow link). The whole brain's faint light in the area's colour
   therefore shows for the 0.4 s of a contraction and for a muscle under the crosshair, no longer for an area the look
-  rests on. Left to the package that is rebuilding that light.
+  rests on. Left to a separate change that rebuilds that light.
 - The play-through's second finding ("as a toes area's return begins, the brain tissue next to it turns lilac and fades
   only slowly"). Shown as numbers on update 63, and it is the tissue's own light (`BRAIN_LIVE.bloom` and the area loop
   of `ns-scene-three.mjs`), by two of its rules. The tissue round the area under the crosshair keeps a bloom of
@@ -6069,7 +6074,7 @@ keys' solve of the right arm one more point of the posed arm.
   without its comments); a behavioural test would be a browser run, not written.
 - The keyboard picture still lights the number keys 5 to 9, which do nothing since the numbers choose a limb (its rows
   take the movement keys' list); the README's opening paragraphs on the update of 11 November still say Space takes
-  hold of a limb; the README's and the preview notes' sentences on the lights were left to the package rebuilding them.
+  hold of a limb; the README's and the preview notes' sentences on the lights were left to the separate change that rebuilds them.
 - U11 and the tissue's light (above) are handed over, not changed.
 - The keys' record of their own turn (`spinTurn`) is in the solve's memo, which the app keeps for the whole game: a
   turn the keys left in place gives the leave again in a later hold of the same arm too, while the hand's place is on
@@ -6078,10 +6083,10 @@ keys' solve of the right arm one more point of the posed arm.
 
 ## 195. Limbs that never whip, flicker or pass through each other, and a neck step that keeps its block in view (22 November)
 
-The owner: "the limb keys never whip" (section 185's heading, from Message 186: A and D swing a limb "between medial and
-lateral, so abduction, adduction", W and S along its line); no blinking or flicker, "the game currently physically hurts
-to look at with your eyes"; a limb that collides pushes the other "out of the way rather than going through them"
-(Message 174); "no permanent movements" (206); neck movement exaggerated "so you can see it's moving" (200). A browser
+**The requirements.** A limb key never whips a limb (the heading of section 185; A and D swing a limb toward the midline
+or away from it, abduction and adduction, and W and S move it along its line); nothing blinks or flickers, because
+flicker hurts the eyes; a limb that meets another pushes it aside and does not pass through it; no movement is
+permanent (section 177); the neck's movement is exaggerated so that it is plainly seen. A browser
 hunt of Body update 64 found, each reproduced by a second tester: H1, the folded right arm thrown round the shoulder by
 A or D; H2, the shoulder's light flickering at the end of the arm's range; H3, a leg swung out going through the arm on
 its side; H27, a step onto a Neck block throwing the view 30 degrees up. A check of the SEEMOVE rounds found the right
@@ -6139,20 +6144,20 @@ trunk came back.
 **A limb pushed during a trunk movement goes back with it** (the SEEMOVE check's K4 and K3; `PUSH_BACK` in
 `ns-limb-pace.mjs`, `stepPushBack` in `ns-app.mjs`). With the right arm chosen, "Bend trunk forward" carried the arm onto
 the right thigh, the arm pushed the leg, and the leg stayed 87 mm off its place: the push rule keeps a pushed limb where
-it was pushed (Message 174: "to put them back in place, of course, you've got to grasp them and move them"), but this
-push came from a movement that returns by itself (206). A limb pushed while the trunk (or the neck's bow) is not at rest
+it was pushed (the player puts it back by taking hold of it and moving it), but this push came from a movement that
+returns by itself (section 177). A limb pushed while the trunk (or the neck's bow) is not at rest
 now keeps the angles it had before the first push of that movement, and goes back to them in step with the trunk's way
 back (`holdArmBack`, the rule of the right arm let go during a movement), unlit, exactly at rest. A push at rest stays,
-as Message 174 asks; a pushed limb chosen before the trunk is back is the player's and stays where it is.
+as the push rule requires; a pushed limb chosen before the trunk is back is the player's and stays where it is.
 
 **"Tilt head back" keeps its block in the picture** (H27; `NECK_VIEW.upKeepShare` 0.5 and `upRiseS` 0.12 in `ns-app.mjs`,
-`neckViewStep` given the picture's height). Since every movement starts from the bowed posture (206), the tilt travels
+`neckViewStep` given the picture's height). Since every movement starts from the bowed posture (section 177), the tilt travels
 the neck 100 degrees, and `extendShare` 0.3 gave the view 30 degrees up: at 1600 by 900 the picture's whole half height,
 so the block the step had put under the crosshair, and the mirror body's neck, went to the bottom edge and out. The view
 now goes up at most half the picture's half height (13.5 degrees at 1600 by 900, half of its 27-degree half height;
 section 171 measured 15 on a click when a press
 still started from the last one), and its rise is eased over 0.12 s (it took 0.15 s for 26 degrees). The swing stays:
-Message 200 asked for the neck movement to be exaggerated. Without the picture's height (the pure default) the rule is
+the neck movement is meant to be exaggerated. Without the picture's height (the pure default) the rule is
 as it was.
 
 **Second pass, after a check of the package** (22 November; the check confirmed H2, H27 and the 87 mm leg fixed, and
@@ -6167,7 +6172,7 @@ the frame and stopped the game.
   alone on an arm whose hand is nearer the shoulder than 0.6 of its reach turns the arm as one piece, judged by the
   upper arm: the elbow point goes toward the right or left on its ball round the shoulder and the hand is carried
   rigidly, the hand at the keys' step unless the elbow would outrun its pace, and no further than the upper arm pointing
-  straight along the body's right or left. That is the sideways lift the owner named for A and D (Message 186). Where
+  straight along the body's right or left. That is the sideways lift A and D stand for (section 145). Where
   the swing cannot be followed (the folded arm hanging and brought across, which the combined-range rule allows no
   room for that low), the frame falls back to the turn of the line, so A still brings the folded arm across the chest.
   A straight or part-bent arm is moved as before. Not for the legs (`LIMB_PACE.leg.swing` false): a thigh's sideways
@@ -6268,34 +6273,33 @@ this branch against port 18930 in turns): 59.7 / 35.9 / 53.5 / 54.0 against 59.7
 
 ## 196. Holding and letting go: no light on the way back, no hang, arrows that stay, and a brain you can find again (22 November)
 
-The user: "Performance and reliability should be our number one priority" (Message 134); "when you tap any area of the
-brain ... it will contract, then return to its previous place. But in returning to its previous place, you won't see
-corresponding activity and muscle activation. It will just return." (206); the beams were cut twice, "way too bright"
-(170) and "obstructing the view" (198); and the keys carry the brain and the mirror body "through ourselves and through
-anything" (159). A browser hunt of update 64 found five faults round holding and letting go (H5 to H9); each was
-reproduced again here before the change, on the lead's server, with the hunt's own scenarios, and run again after it
-on this branch with the same scenarios.
+The requirements. Performance and reliability come first. A tap on any brain area starts a movement that contracts and
+then goes back to where it was; the way back shows no activity and no muscle light, the body part only returns. The
+beams were cut twice, once as far too bright and once as blocking the view. The keys carry the brain and the mirror
+body through the player and through everything else. A browser hunt of update 64 found five faults round holding and
+letting go (H5 to H9); each was reproduced again here before the change, on the lead's server, with the hunt's own
+scenarios, and run again after it on this branch with the same scenarios.
 
 **Letting go of Space no longer lights the left hand's opening** (H5; `GRIP_RELEASE.openOnRelease` in `ns-actions.mjs`,
-true before, false now). Since 18 November (Message 48) the release switched on the left hand's "open hand" movement for
+true before, false now). Since 18 November the release switched on the left hand's "open hand" movement for
 `spaceOpenSeconds` (0.6 s): the hand opened past its rest pose, its finger straighteners and the strip's Left hand area
 were lit, and with that area in view a cyan beam ran from it to both bodies. Before, on the lead (mirror body held, not
 moved, let go): 13 beams at 76 ms after the release, then 5 on each body up to 508 ms, the Left hand area at 0.98 to 1
 until 340 ms and still 0.4 at 508 ms, the hand's opening at 1; the right hand and the toes were dark at 164 ms. Only the
-left hand did this, because only the game arm has a timed open action; the rule was older than Message 206 and the four
-limbs that close and open together (section 174). Now the release only lets the grip go: the left hand eases back to its
-place with the others (the pose's own ease, about 0.1 s) and nothing is switched on. The grip's own light fades in about
-0.1 s like the right hand's, and **once the grip is let go its fading links send no beam** (`ns-app.mjs`, the rule after
-the carry's own "no beam while held"): the carry's rule ended at the release, so for a few frames after every carry the
-fading grip drew a beam that had not been there during the carry. The body map's hand card says that letting go of
-Space lets the hand go back to rest (it called the opening a game convention). The grip card's "let go" page is no
-longer shown (it described the opening), and **the fading grip's areas are left out of the "switched on now" card**
-(`ns-app.mjs` `updateInfo`): without the opening, the fading Left hand area became that card for a few frames and then
-stayed as the last card shown, a "Left hand" card nobody had asked for (seen in the first run after the change); the
-card that was there before the grip comes back, as before. After, the same scenario on this branch (three releases:
-carried and not moved, carried aside with A, and let go with a second tap): no beam in any of the 52 frames after the
-releases, the hand's opening never driven, the Left hand area 0.41 at 68 ms and 0.02 at 131 ms, all four limbs' areas
-dark from about 150 ms, together.
+left hand did this, because only the game arm has a timed open action; the rule was older than the return without light
+and the four limbs that close and open together (section 174). Now the release only lets the grip go: the left hand
+eases back to its place with the others (the pose's own ease, about 0.1 s) and nothing is switched on. The grip's own
+light fades in about 0.1 s like the right hand's, and **once the grip is let go its fading links send no beam**
+(`ns-app.mjs`, the rule after the carry's own "no beam while held"): the carry's rule ended at the release, so for a few
+frames after every carry the fading grip drew a beam that had not been there during the carry. The body map's hand card
+says that letting go of Space lets the hand go back to rest (it called the opening a game convention). The grip card's
+"let go" page is no longer shown (it described the opening), and **the fading grip's areas are left out of the "switched
+on now" card** (`ns-app.mjs` `updateInfo`): without the opening, the fading Left hand area became that card for a few
+frames and then stayed as the last card shown, a "Left hand" card nobody had asked for (seen in the first run after the
+change); the card that was there before the grip comes back, as before. After, the same scenario on this branch (three
+releases: carried and not moved, carried aside with A, and let go with a second tap): no beam in any of the 52 frames
+after the releases, the hand's opening never driven, the Left hand area 0.41 at 68 ms and 0.02 at 131 ms, all four
+limbs' areas dark from about 150 ms, together.
 
 **Letting go of the brain no longer hangs the game** (H6). The hunt measured one frame of 83 to 117 ms at every release
 of a carried brain. Here, before (this branch's base, the game's own frame callback timed round the keyup, one heavy
@@ -6371,7 +6375,7 @@ three resets after the carries (before, the brain's side tips came back 40 px lo
 
 **A brain carried behind you and let go: the tip says where it is and how to get it back** (H9;
 `BRAIN_BEHIND` and `brainBehind` in `ns-reference-graph.mjs`, `TIP.brainBehind` in `ns-text.mjs`, `ns-app.mjs`). The keys
-carry the brain through you and as far again behind (section 132, Message 159), and that stays. Before, on the lead
+carry the brain through you and as far again behind (section 132), and that stays. Before, on the lead
 (Space on the brain, S for 6 s, let go): the brain's centre was at z 1.86, behind the eye at 0.46, in neither view; no
 line anywhere said so, at the release, 2.5 s later, in the view from behind (E) or with the full cards (R). The game's
 "Lost the brain?" line knew only the look's carry (`out.brainView.offset`), and it sits on the full cards' note, which the
@@ -6380,29 +6384,30 @@ along the start's straight-ahead direction (level, x and z) and the look is not 
 angle between them below 0); with nothing else under the crosshair the tip beside it says "The brain is behind you" and
 "Turn round, or press Esc, then Reset brain view." (the same kind of tip as "Holding the brain"), and the full cards'
 lost-brain line says it too. Turned round, the brain is in view again and the tip goes. A limit on how far behind was
-not chosen: it would take back what Message 159 asked for, and a brain only just behind you is out of sight as well.
-The look's own carry, the case the lost-brain line was made for, had the same trouble (the line only with R): with
+not chosen: it would take back the carry through you and behind, and a brain only just behind you is out of sight as
+well. The look's own carry, the case the lost-brain line was made for, had the same trouble (the line only with R): with
 nothing under the crosshair the tip says "The brain is out of sight" and "Look round, or press Esc, then Reset brain
 view." there (`hudFrame` returns `brainAway`, `TIP.brainAway`), since the second pass only while none of the brain is in
 the picture (below). After, the same scenario on this branch: the tip was on the screen at the release, 2.5 s later and
 in the view from behind; with the full cards the lost-brain line too; turned round (about 170 degrees) the tip named the
 muscle under the crosshair again.
 
-**Second pass, after a check of this package** (22 November; the checker's report and pictures are kept with the round's
-notes). Four things were wrong or not done; each was changed and run again.
+**Second pass, after a check of this package** (22 November). Four things were wrong or not done; each was
+changed and run again.
 - **Kept mirror arrows over the moved brain's motor areas** (`ARROW_REPLAN.keepClearOfMotor`, `keptTipsClear` in
   `ns-arrows3d.mjs`). The first pass kept the mirror body's tips at a brain release and checked them against nothing:
   after ordinary sideways carries by the look (170 px left twice, 120 px right) a kept tip lay over the brain's Face and
   neck or in-between area at its new place, and a click there turned the mirror body instead of switching the area on
-  (against Messages 55 and 56); on the lead the mirror body was planned again and no tip lay there. Now, on the frame
-  before the plan, each kept tip's click box in the view in use is tested against the motor areas' points as drawn
-  (`motorCoversRect`, the test the faint "over a motor area" look uses), and a tip outside the picture in the mirror
-  body's own plan view (`motorRestGrid`); one hit and the mirror body's frame is planned again, afresh (the first try
-  took the start's plan back, whose key had not changed, and put the tip on the same area again). A reset that takes
-  the brain's start plan back now takes the mirror body's back too. After, the check's own arrow scenario on this
-  branch: after the five sideways carries no mirror tip lay over a motor area (first pass: 3 of 5), the tips planned
-  again came out where the lead's do (within 2 px: after 170 px left forward [1418, 66], left [1198, 122]; after 120 px
-  right [716, 279]), and at the look-up-and-S releases the mirror body's tips still did not move (the main H7 case).
+  (against the rule that a tip never lies over what the player aims at); on the lead the mirror body was planned again
+  and no tip lay there. Now, on the frame before the plan, each kept tip's click box in the view in use is tested
+  against the motor areas' points as drawn (`motorCoversRect`, the test the faint "over a motor area" look uses), and a
+  tip outside the picture in the mirror body's own plan view (`motorRestGrid`); one hit and the mirror body's frame is
+  planned again, afresh (the first try took the start's plan back, whose key had not changed, and put the tip on the
+  same area again). A reset that takes the brain's start plan back now takes the mirror body's back too. After, the
+  check's own arrow scenario on this branch: after the five sideways carries no mirror tip lay over a motor area (first
+  pass: 3 of 5), the tips planned again came out where the lead's do (within 2 px: after 170 px left forward [1418, 66],
+  left [1198, 122]; after 120 px right [716, 279]), and at the look-up-and-S releases the mirror body's tips still did
+  not move (the main H7 case).
 - **The "out of sight" tip and "behind you" at 86 degrees** (`brainLostWords` in `ns-reference-graph.mjs`, `brainSeenShare`
   in `ns-scene-three.mjs`). The first pass said "out of sight" by the old line's angle (the look 0.7 rad from the brain's
   carry) while the brain's frame was 56 % and 38 % on screen and its strip filled a third of the picture, and "behind you"
@@ -6474,17 +6479,17 @@ taking the start's plan back, which was then fixed.
 - H5: the grip's own light still fades over about 0.1 s after the release, on all four limbs together (the right hand and
   the toes did so before); it is not cut in one frame.
 - A few tests still read source lines (that the scene feeds the decisions); the decisions themselves are tested. The whole
-  unit suite was not run here (the lead runs it on the merged work).
+  unit suite was not run here (it is run on the merged work).
 
 ## 197. Every word true, short and whole: Space on your own limb, the full instructions cut by more than half, the short Esc page, the cards at 800 by 600, the card's title, the tutorial on a black area, the notes page (22 November)
 
-The owner: "Way too much text now. The amount of text is completely overwhelming." (Message 57); "a visual chunking
-principle for easy learning ... that chunking principle applies throughout for visual ease" (Message 81); the words are
-for a curious 12-year-old (lead decision D3, the user's R17), and honesty is never weakened. A browser hunt of Body
+The requirements: far less text, because the amount on the screen was too much to take in; the words set out in visual
+chunks that are easy to learn from and easy on the eye, everywhere in the game; the words are for a curious
+12-year-old (a design decision), and honesty is never weakened. A browser hunt of Body
 update 64 found nine faults in what the game says or shows of its words (its findings H10 to H16 and H26), and the
-round asked that the map key M be in the Controls list with an honest row. Each was seen in the browser on this branch
-before the change (pictures at 800 by 600 and 1600 by 900, kept with the round's notes, not in the repository),
-then fixed where the words or the rule are made, with checks in `tests/words2.test.mjs`.
+map key M is to be in the Controls list with an honest row. Each was seen in the browser on this branch before the
+change (pictures at 800 by 600 and 1600 by 900), then fixed where the words or the rule are made, with checks in
+`tests/words2.test.mjs`.
 
 **Space on your own limb chooses it, in every line** (H10; `HUD.controlTargets` in `ns-text.mjs`, its new
 `limbsChosen`, passed by `controlTargetsLine` in `ns-app.mjs` from `LIMB_KEYS.view.hold`). At the full reading level the
@@ -6518,7 +6523,7 @@ the map, `pausedNote`). The limits ("What this game is, and is not", 617 words) 
 and were left whole. The short words of the start page are as they were; their rows follow the merged keys.
 
 **The short Esc page names the drag without Space, the limb drag, the arrow tips and a free pointer** (H14;
-`SHELL.menu`). The page Esc opens had one drag row, "Drag: turn a held brain or mirror", which read as if a hold were
+`SHELL.menu`). The page Esc opens had one drag row, about turning a held brain or mirror, which read as if a hold were
 needed (the hunt turned the brain and moved the right arm with a press and drag, Space never pressed), and nothing on
 it said how to drag a limb, that the arrow tips turn the brain or the mirror body, or that Esc twice plays on with a
 free pointer (the tutorial's arrow step and the notes page rely on it). Look and press gains "Drag: turn the brain or
@@ -6577,11 +6582,11 @@ was Body update 56, and two of its known limitations said your limbs pass throug
 one short entry for each of updates 57 to 66, taken from the published updates' own notes and sections 155 to 194 (66 is
 the electrical map's passes 4 and 5 and the movement rounds B to 6, section 189 and 192). In its known limitations the
 collision entry says what is so today: a carried thing goes through you and anything and your limbs pass through the
-brain and the mirror body (the owner's full range of motion), only a trunk bend from the brain still stops short of
+brain and the mirror body (for a full range of motion), only a trunk bend from the brain still stops short of
 them (`trunkContactStop`), and the limb you move pushes the others aside, but a fast swing outruns the push and an arm
-hanging at your side is passed through (hunt H3). The list of what was asked on 17 and 18 November says the push exists
-and which overlays are grouped, and that the Borderlands look gave way to the matte look the owner chose rather than to
-the glossy one asked for then; "the start page is still longer than one screen" (there is no start page) is the Esc
+hanging at your side is passed through (hunt H3). The list of the requirements of 17 and 18 November says the push exists
+and which overlays are grouped, and that the Borderlands look gave way to the matte look that was chosen rather than to
+the glossy one required then; "the start page is still longer than one screen" (there is no start page) is the Esc
 page in a small window; a new entry says what the colour key gives up at 800 by 600.
 
 **The map key** (package item 9). M is in the Controls list of the full instructions and of the start page, and its full
@@ -6635,11 +6640,11 @@ and found three faults and five smaller things; all were fixed on this branch.
   allows 16 characters for it). The notes page: update 57's heart is "inside, out of sight in play" (section 158),
   update 61 says "almost every movement" (140 of the 142, section 176), the toe limitation is rewritten from section
   176, the opening says "a giant brain", the movement name is in quotes and "no line is drawn over the strip's
-  coloured blocks". This section no longer names the round's own folders or port.
+  coloured blocks".
 
 **Checked.** In the browser on this branch, one browser scenario at 800 by 600 and at 1600 by 900 each, and one at 900
 by 1200, 1280 by 720 and 1920 by 1080 (the scenarios are not in the repository), each word measured as
-the hunt measured it (shown, faded, cut or hidden in its card) and each picture opened. In none of the five sizes was a word of the status card faded or cut, and its model-name line (19 words) was whole every time: at 800 by 600 361 px with the "Try this" line in it and 224 px without (the key then 248 px, whole, without its credits line), 152 and 122 px at 1600 by 900 (the key whole at 285 px), 135 at 1280 by 720, 178 and 146 at 1920 by 1080, and 101 at 900 by 1200 (an upright window: the stack is not used there). The words the measure found cut in the key at the larger sizes are those inside the closed "Sources and rights" (hidden by design, as the hunt's reproducer noted). With R on the lower in-between area the card's title was shown at every size: opened at its top at 1600 by 900 (scroll 0, before 366 with the title gone) and at 1920 by 1080 (scroll 0), and scrolled to More detail under its title at 800 by 600 (539), 1280 by 720 (395) and 900 by 1200 (202). The short Esc page is 231 words and still fits a 1600 by 900 window without scrolling; the full page 2,110. The reload note: display block, 36 px at 800 by 600 and 18 px at 1600 by 900. The "Looking at" note on your own limbs: "Space chooses your right arm", "Space chooses your right leg · Shift: the brain behind it", "Space chooses your left leg · Shift: the brain behind it". The tutorial's step 2 on the lower in-between area: "2/9 Nothing moves there: look at a colour" and the card line in full. The start check (`s-bootcase.mjs`) printed "ok":true. Unit tests: the
+the hunt measured it (shown, faded, cut or hidden in its card) and each picture opened. In none of the five sizes was a word of the status card faded or cut, and its model-name line (19 words) was whole every time: at 800 by 600 361 px with the "Try this" line in it and 224 px without (the key then 248 px, whole, without its credits line), 152 and 122 px at 1600 by 900 (the key whole at 285 px), 135 at 1280 by 720, 178 and 146 at 1920 by 1080, and 101 at 900 by 1200 (an upright window: the stack is not used there). The words the measure found cut in the key at the larger sizes are those inside the closed "Sources and rights" (hidden by design, as the hunt's reproducer noted). With R on the lower in-between area the card's title was shown at every size: opened at its top at 1600 by 900 (scroll 0, before 366 with the title gone) and at 1920 by 1080 (scroll 0), and scrolled to More detail under its title at 800 by 600 (539), 1280 by 720 (395) and 900 by 1200 (202). The short Esc page is 231 words and still fits a 1600 by 900 window without scrolling; the full page 2,110. The reload note: display block, 36 px at 800 by 600 and 18 px at 1600 by 900. The "Looking at" note on your own limbs: "Space chooses your right arm", "Space chooses your right leg · Shift: the brain behind it", "Space chooses your left leg · Shift: the brain behind it". The tutorial's step 2 on the lower in-between area: "2/9 Nothing moves there: look at a colour" and the card line in full. The start check printed "ok":true. Unit tests: the
 words, chunking and touched files (`tests/words2.test.mjs`, `hud-words`, `area-words`, `chunking`, `tutorial`,
 `guide-order`, `hud-layout`, `emap`, `fix63`, `quiet`, `limb-click`, `mirror-orbit`, `head-hold`, `move-key`,
 `arm-jerk`): 98 of 98 pass, with the eight new checks (and 26 of 26 for `words2`, `hud-layout`, `chunking` and the two words files after the last change). Browser tests: `startup`, `keyboard-aim`, `camera-resize` and `play-settings` passed on the first version; `player-focus` (run because it reads the Esc page's words) failed on it at the opened "Sources and rights" (above); after the change `player-focus`, `play-settings` and `camera-resize` pass. The colour key at 800 by 600 on an area was seen again after the change: whole, without its credits line, "Sources and rights" shown. The whole unit suite and the frame table were not run (the lead runs the suite; the round asked for neither). Second
@@ -6651,7 +6656,7 @@ four new checks); the start check "ok":true; pictures at the five sizes, each op
   pointer captured, but nothing on the card says it can be scrolled. A card without More detail drops whole "Keep in
   mind" lines it cannot show; it says nothing about the lines it dropped (they are on the Esc page).
 - At 800 by 600 the colour key gives up its credits line, and while the tutorial's line is in the status card also its
-  key items and its rough-map note, to keep the status card whole: a choice of this package, not asked of the owner. An
+  key items and its rough-map note, to keep the status card whole: a choice of this package, not a stated requirement. An
   opened "Sources and rights" in a small window is still capped and fades at its foot, as before. The tutorial line in
   that card is the step's short form; the full sentence is heard by a screen reader only.
 - The card's title stays at the top while More detail is open, but the heading "What is happening" and the R hint scroll
@@ -6661,14 +6666,13 @@ four new checks); the start check "ok":true; pictures at the five sizes, each op
   the sections, not from playing each update again.
 - The words were checked by reading the code and in the browser on the cases named above; not every line of every card
   at every reading level and size was seen. Once, in the second pass, six small test files were run without the
-  round's queue wrapper (a few seconds).
+  queue wrapper (a few seconds).
 
 ## 198. No flash, no flicker and no clutter on the strip and the picture (22 November)
 
-The owner, Message 133: "The game currently physically hurts to look at with your eyes" (light may rise, hold and
-fade, slowly; no blinking). Message 198, on the beams: "a lot thinner and a lot less opaque. As right now they're
-obstructing the view". Message 144: the strip is "so liney". Message 2: "the same corresponding color/shade across all 3
-items". Eight faults of a hunt of update 64 (H17 to H25 in the round's notes, not in the repository), each
+The requirements. The game must not be painful to look at (light may rise, hold and fade, slowly; no blinking). The
+beams are much thinner and much more see-through, so that they do not block the view. The strip must not look full of
+lines. Each colour or shade is the same on all three items. Eight faults of a hunt of update 64 (H17 to H25), each
 fixed at the cause the reproducer found, and one older fault from the electrical map's checks (the mirror body's edge at
 Low).
 
@@ -6694,9 +6698,8 @@ elbow (luminance of the 17 x 17 px centre: last frame before the key, the step f
 
 The brightest 10 px cell near the crosshair went 196, 191, 253 (High) and now 196, 249, 253. (The first number, the
 shoulder block under the look before the key, differs between the two; 18930 serves the lead, not this branch's
-base, and that difference was not looked into.) Pictures: the close-up sheets `work/look2/before/A2/high-E1-sheet.jpg` and
-`work/look2/after2/A/high-E1-sheet.jpg` (frames 3 to 5: hover, dark, white before; hover, white, white now; frame 6 the
-mirror's lit muscle, white before and pale azure now).
+base, and that difference was not looked into.) Pictures: close-up sheets before and after (frames 3 to 5: hover, dark,
+white before; hover, white, white now; frame 6 the mirror's lit muscle, white before and pale azure now).
 
 **A held arrow walks without lighting every block it passes (new module `scene/src/ns-look-calm.mjs`,
 `AREA_WALK_QUIET`, `walkQuietStep`; H18).** Each accepted step of a held arrow (the controls' gate lets one through
@@ -6718,9 +6721,8 @@ after 0.5 s, every frame):
 | High, reduced motion | 8 | 2 | 4 010 | 708 |
 
 (The pixel counts include the view's own jumps at each step: the walk itself.) Without the lit neck block's movement
-the walk no longer stops at the neck: it went on to the middle black block in 2.2 s. Sheet:
-`work/look2/after2/A/high-HOLD-sheet.jpg` (white frames moving, one white core at the start, the stop block lit after
-the release).
+the walk no longer stops at the neck: it went on to the middle black block in 2.2 s. Sheet, now:
+white frames moving, one white core at the start, the stop block lit after the release.
 
 **Low is drawn with multisampling and 2 x 2 outline ink (`MSAA_AT_LOW`, `antialiasFor`, ns-scene-three;
 `OUTLINE_AA.ssByLevel` [2, 2, 2, 2, 1, 1] -> all 2, ns-outline; H24 and the map checks' "old fault of update 64").** Low
@@ -6732,16 +6734,14 @@ Measured, the start view, the look still, 4 s of every frame of the checkers' cr
 and falling 4 or more times a second, Low: 117 and 78 before (worst pixel 14 and 15 a second, on the mirror body's
 shoulder in front of a leg block), 34 now (worst 6). High, unchanged code: 26 and 31 before, 40 now (worst 6 to 9):
 the noise between runs. Frames a second at Low while recording: 54.7 and 53.1 before, 53.6 now. Maps of the fast
-pixels: `work/look2/before/B2/low-STILL-hot.png` (dots along the brain's whole outline) and
-`work/look2/after1/B/low-STILL-hot.png`; close-ups: `low-CRAWL-at0716ms-x3.png` before (pale specks along the strip's
-outline, stepped arrow) and `after1/B/low-CRAWL-at0701ms-x3.png`.
+pixels before and after (before: dots along the brain's whole outline) and close-ups before and after (before: pale
+specks along the strip's outline, stepped arrow).
 
 **A lit muscle peaks in its area's colour at High too (`HDR_BLOOM.muscleBoost` 0.6 -> 0; H25).** The reproducer's
 cause: the boost multiplied the muscle's whole flash by up to 1.81 on all three channels, so an azure muscle's weak red
 channel, already raised by the flash's whitening, reached display white with the other two. White pixels (lowest
-channel 235 or more) outside the lit key, Left forearm turn clicked: High 13 038 before (your own forearm a white blob,
-`work/look2/before/C/high-MUSCLE1-at0240ms.png`), 658 now (pale azure with its shading,
-`work/look2/after1/C/high-MUSCLE1-at0310ms.png`); the second click 369 and 183. Low 109 and 274 before, 58 and 32 now.
+channel 235 or more) outside the lit key, Left forearm turn clicked: High 13 038 before (your own forearm a white blob),
+658 now (pale azure with its shading); the second click 369 and 183. Low 109 and 274 before, 58 and 32 now.
 
 **The beams to your own hand are thin lines (`LIGHT_BEAM.maxHalfPx` 4 with `beamHalfCapM`, `LIGHT_BEAM.ownPerLink` 1,
 ns-links; `emitBeam` and `emitAreaBeams`, ns-scene-three; H23).** The half width was capped in metres only, thin at the
@@ -6752,8 +6752,7 @@ mirror body keeps a cone per muscle; at its key a mirror beam goes from about 6.
 hand reached by arrow steps and clicked, the cyan light the beam adds between the key and your arm (box 300 to 440 by
 240 to 420 px of the crop): High, pixels brightened by more than 15: 7 150 to 8 750 before, 1 080 to 1 290 now; the
 widest run across 91 to 97 px before, 12 to 13 now. Low the same way (3 000 before, 350 to 470 now, in the 0.6-scale
-buffer). Pictures: `work/look2/before/C/high-BEAM1-at0264ms.png` (a wide bright fan over the purple and pink blocks) and
-`work/look2/after1/C/high-BEAM1-at0254ms.png` (one thin line).
+buffer). Pictures: a wide bright fan over the purple and pink blocks before, one thin line now.
 
 **A tried block is marked by its darker shade only (`REGION_BORDER.activatedPx` 1.0 -> 0; H21).** The 1 px gold frame
 inside a tried block lay under the black gap that outlines every block (section 176), so only its antialiased fringe
@@ -6761,7 +6760,7 @@ showed, on both blocks of a shared border: gold, black, gold. The darker shade o
 stays and is lifted under the look (section 191). The words that spoke of gold marks say "a shade darker" and "the marks
 on used areas" (four strings in `ns-text.mjs`), and the colour key's swatch for it is a darker tone without the gold
 edge (`neurosurge.css`). The small gold ring on very small tried areas (`SMALL_MARK`) was left; none showed after
-thirteen tries. Pictures, thirteen areas clicked, the look back at the start: `work/look2/cmp/tried-before-after.png`.
+thirteen tries. Pictures before and after: thirteen areas clicked, the look back at the start.
 
 **The leg blocks' borders bend smoothly, for the most part (`CREST_PER_POINT`, `crestStripV`, `crestBendFull`,
 `crestStripGlsl`, ns-brain; the area shader and `classifyRegionGaze`; H20).** The strip coordinate is bent below the
@@ -6773,9 +6772,8 @@ the owner lookup and the light's band), and the picker does the same, so what is
 block moves: the vertices' values and the owner runs are unchanged (the medial wall's values are all 0 and stay 0;
 checked on the atlas). The reproducer's measure of this very change (zigzag of each border in the surface's plane):
 the yellow Right leg's borders 16 to 26 degrees a mm with 5 to 8 turns sharper than 45 degrees before, 8 to 15 with 0
-to 4 now; the purple Left leg's 12 to 15 before, 11 to 13 now. Pictures (x4, nearest pixels):
-`work/look2/cmp/legs-yellow-before-after.png` (sharp zigzags before, smooth even curves now) and
-`work/look2/cmp/legs-purple-before-after.png` (fewer kinks; still wavy).
+to 4 now; the purple Left leg's 12 to 15 before, 11 to 13 now. Pictures (x4, nearest pixels): the
+yellow leg's borders sharp zigzags before, smooth even curves now; the purple leg's with fewer kinks, still wavy.
 
 **No light-blue frame round the game for a mouse player (`FOCUS_RING`, `focusRingInput`, `bindFocusRing`,
 ns-look-calm; `preview.css`; H19).** Since 17 November nothing is clicked before the game focuses its canvas by script,
@@ -6805,7 +6803,7 @@ solid 2 px).
   the area's floor at each NEW start: `areaStrikeFloor` when the block is under the look (`rec.hovered`), 0 when not,
   under reduced motion too; a new start of a block that still glows (a second click) keeps the floor, so it does not
   dip. `powerUpGlsl` takes the floor as a number or a uniform's name.
-- *For the lead: the tip beside the crosshair measures itself once per content (ns-quiet `createQuietUi`).* While it
+- *The tip beside the crosshair measures itself once per content (ns-quiet `createQuietUi`).* While it
   avoids your hand (section 189) it read its own `offsetWidth` and `offsetHeight` every frame, a forced style and layout
   pass (about 0.8 ms a frame in the check's profile); its size is now kept under its content key and the window size.
 Measured again (port 18964, every drawn frame at real speed): the arrow step onto Left elbow, High 203, 140, 166, 175;
@@ -6824,11 +6822,10 @@ a second counted from the key's first repeat to its key-up only:
 In the first walk nearly all fast pixels (23 454 and 24 344 at High, 9 225 and 16 781 at Low) come from the neck
 movement the first press switches on: the view swings off the strip into the black for about a second (hunt H27, not
 this package). The fastest pixel of the second walk still rises and falls 5 times a second, on your own hand and the
-mirror body moving with the view. Sheets: `work/look2/pass2/before-E2/high-W1-sheet.jpg` (Right index lit white with its
-beam, key down, frames 49 to 57) and `work/look2/pass2/after-E2/high-W1-sheet.jpg`, `low-W1-sheet.jpg` (a white frame
-only until the key-up, then the stop block lights).
+mirror body moving with the view. Sheets: before, Right index lit white with its beam, key down, frames 49 to 57; now,
+at High and Low, a white frame only until the key-up, then the stop block lights.
 
-**How it was measured.** One scenario per group of faults (`work/look2/sc/`), each run once on port 18930 (before) and
+**How it was measured.** One scenario per group of faults, each run once on port 18930 (before) and
 once on this branch (after), at 1600 x 900, High, Low and High with reduced motion where it matters: every drawn frame of
 a crop read in the frame it was drawn in, its luminance per pixel, the rises and falls of each pixel within any one
 second at a 32-level step, contact sheets and PNGs at set times.
@@ -6877,32 +6874,32 @@ to 0.5 on the lead and on another branch of the same base, in both runs, and was
 
 ## 199. A limb you choose during a trunk movement still goes back, and no long frame sinks one limb into another (22 November)
 
-The owner, Message 206: "no permanent movements": a movement from the brain contracts and returns, and only the player's
-own placing stays. Message 174: a limb that collides pushes the other "out of the way rather than going through them".
+The requirements. No movement stays for good: a movement from the brain contracts and returns, and only the player's
+own placing stays. A limb that collides pushes the other aside and does not pass through it.
 A check of Body update 67 found, stepping the game at 60 frames a second: with the right arm chosen, "Bend trunk
 forward" pushed the right leg, and if the right leg was chosen during the movement it stayed 86 mm off its place for
 good (90 mm with a side bend; finding 1); and one long frame let a knee sink deep into an arm, which the stop then held
 (finding 3). The SEEMOVE checks had left two cases of the right arm: keys used on it during a trunk movement undone when
-it is let go (R7), and a look turned while a newly chosen arm waits for the trunk not moving it (N2, 82 mm). And the
+it is let go (case R7), and a look turned while a newly chosen arm waits for the trunk not moving it (N2, 82 mm). And the
 frame table showed the limb turn about 6 % slower than on update 66.
 
 **A pushed limb you choose before the trunk is back still goes back (`PUSH_BACK.chosenKept`, `pushBackStep`'s `own`,
 `ns-limb-pace.mjs`; `stepPushBack` and `stepLimbHoldCore` in `ns-app.mjs`).** `stepPushBack` dropped a limb's way back
-as soon as that limb became the chosen one ("a pushed limb you choose is yours"). Choosing a limb is not moving it: the
-record is now kept and the way back goes on with the trunk's return. What the player then does to that limb is the
-player's own placing: the hold hands over the change it made this frame (`holdOwn`: from where the joints were), and
-the way back carries it into both ends of its path, so the push is undone and the player's move stays. Two faults
-found on the way and fixed: read from the joints' places alone, a change the hold made (a place it sets is also where
-the joint is) counted the joint's lag behind the way back as the player's, and a look that carried the leg during the
-return cancelled the whole way back (the leg ended exactly as on update 67); and the way back moving the leg's joints
-made the hold take the leg up afresh every frame, with the moving trunk as its reference, so the look carried the leg
-with the camera. While the chosen limb's way back runs, the hold now keeps its reference and its look and only takes
-the place again from where the end is (`backMoves`). Also: no way back of a push is recorded for the right arm while its
-own way back (`rightBack`, `holdArmBack`) runs, and creating that one drops a push record of the right arm (two records
-on one arm set opposite places every frame; the check found this in Node only). Tried and dropped: dropping a joint the
-player moves from the record, as the right arm's way back does for the limb turn (the push's part of it stayed); a
-chosen leg waiting, not taken up, until its way back is done (keys on it would then be undone, as on a waiting arm).
-`chosenKept` false gives the old rule.
+as soon as that limb became the chosen one (a chosen limb counted as the player's own). Choosing a limb is not moving
+it: the record is now kept and the way back goes on with the trunk's return. What the player then does to that limb is
+the player's own placing: the hold hands over the change it made this frame (`holdOwn`: from where the joints were), and
+the way back carries it into both ends of its path, so the push is undone and the player's move stays. Two faults found
+on the way and fixed: read from the joints' places alone, a change the hold made (a place it sets is also where the
+joint is) counted the joint's lag behind the way back as the player's, and a look that carried the leg during the return
+cancelled the whole way back (the leg ended exactly as on update 67); and the way back moving the leg's joints made the
+hold take the leg up afresh every frame, with the moving trunk as its reference, so the look carried the leg with the
+camera. While the chosen limb's way back runs, the hold now keeps its reference and its look and only takes the place
+again from where the end is (`backMoves`). Also: no way back of a push is recorded for the right arm while its own way
+back (`rightBack`, `holdArmBack`) runs, and creating that one drops a push record of the right arm (two records on one
+arm set opposite places every frame; the check found this in Node only). Tried and dropped: dropping a joint the player
+moves from the record, as the right arm's way back does for the limb turn (the push's part of it stayed); a chosen leg
+waiting, not taken up, until its way back is done (keys on it would then be undone, as on a waiting arm). `chosenKept`
+false gives the old rule.
 
 **The stop is tested before a move is taken (`LIMB_BLOCK.ahead`, `aheadSteps` 5, `aheadAllowM`, `aheadShare` in
 `ns-limb-pace.mjs`; `aheadCut` in `ns-app.mjs`).** The keys' step and the knee's pace grow with the frame's time (up to
@@ -6991,12 +6988,12 @@ the frame was slower, the input and the drawing too), the part where the limb co
 
 ## 200. Letting go without one long frame, no false "behind you" from outside, labels off the map card, whole sentences on the cards, a steady brain edge at Low (22 November)
 
-The owner: "Performance and reliability should be our number one priority" (Message 134); "The game currently
-physically hurts to look at with your eyes" (Message 133); on the brain's beat, "far less noticeable. But there, if you
-really, really pay attention" (19 November); and the standing rules that a hint must be true, that words show whole or
-not at all (the short card's rule since Messages 44 and 48, on text that is easy to read: each part whole or left out)
-and that labels never cover a card. Six small faults left by the check of update 67 and by sections 192, 196 and 198, each measured on the lead's
-server (update 67) before and on this branch after, at 1600 x 900 unless said.
+The requirements: performance and reliability come first; the game must not be painful to look at; the brain's beat is
+much harder to notice, yet still there for a player who looks very closely (19 November); and the standing rules that a
+hint must be true, that words show whole or not at all (the short card's rule, on text that is easy to read: each part
+whole or left out) and that labels never cover a card.
+Six small faults left by the check of update 67 and by sections 192, 196 and 198, each measured on the lead's server
+(update 67) before and on this branch after, at 1600 x 900 unless said.
 
 **Letting go of the brain or the mirror body: the arrows' work is done one piece per frame** (`ARROW_REPLAN.stepped`,
 `holdFrames` 2, `holdMax` 0 in `ns-scene-three.mjs`; `RELEASE_STEPS`, `releaseStep`, `releaseCursorAt` in
@@ -7098,14 +7095,14 @@ rules at Low) with the touched `carry-release` and the neighbouring `perf`, `hud
 quality): this branch 59.5 / 37.7 / 42.8 / 46.7, the lead 60.0 / 36.7 / 43.7 / 54.0, this branch 60.0 / 37.3 / 43.1 /
 52.8, the lead 60.1 / 37.7 / 42.2 / 52.0 (this branch's first limb turn 7 frames a second below the lead's, the second
 pair level; of this section only the release's steps at the limb turn's start run there). How it was measured: one
-scenario per group of faults (the round's work folder, not in the repository), run on the lead's server and on this
-branch: the releases, the look sweep and the lost-brain tip at High (the game's frame callback timed round every
-frame, the frame timer's parts and the arrow readback after each release; a CPU profile of a few releases, cut to each
-frame by name); the cards and the map card at 800 x 600, Low (every card the look meets on a coarse pass over the
-strip; every shown label's box against the card's); the start view at Low with the map off, on, off, on (each pixel's
-rises and falls in its busiest second, compared pixel by pixel), and once with reduced motion. Pictures opened: the
-view from outside after the carry behind, before and after; the left leg's card and the map card at 800 x 600, before
-and after; a close-up of the brain's edge at Low, before and after; the mirror body's wires with the map on at Low.
+scenario per group of faults, run on the lead's server and on this branch: the releases, the look sweep and the
+lost-brain tip at High (the game's frame callback timed round every frame, the frame timer's parts and the arrow
+readback after each release; a CPU profile of a few releases, cut to each frame by name); the cards and the map card
+at 800 x 600, Low (every card the look meets on a coarse pass over the strip; every shown label's box against the
+card's); the start view at Low with the map off, on, off, on (each pixel's rises and falls in its busiest second,
+compared pixel by pixel), and once with reduced motion. Pictures opened: the view from outside after the carry behind,
+before and after; the left leg's card and the map card at 800 x 600, before and after; a close-up of the brain's edge
+at Low, before and after; the mirror body's wires with the map on at Low.
 
 **Not done, or not right.**
 - The frames after a release are still longer than held ones. The first seven run about 15 to 30 ms against 7 to 13
@@ -7136,14 +7133,14 @@ and after; a close-up of the brain's edge at Low, before and after; the mirror b
 
 ## 201. Your left arm is stopped by your other limbs, A brings a folded hand across the chest at the keys' pace, and what you do to a limb during a trunk movement ends where it ends at rest (22 November)
 
-The owner, Message 174: a limb that collides pushes the other "out of the way rather than going through them"; Message
-186 (section 185): A and D swing a limb "between medial and lateral", and "the limb keys never whip"; Message 206: "no
-permanent movements": a movement from the brain contracts and returns, and only the player's own placing stays. The
+The requirements: a limb that collides pushes the other aside and does not pass through it; A and D swing a limb toward
+the midline and away from it (medial, lateral), and the limb keys never whip (section 185); and no movement stays for
+good: a movement from the brain contracts and returns, and only the player's own placing stays. The
 check of update 68 and sections 195 and 199 left four gaps: your left arm was not stopped by your other limbs; A across
 the chest was a slow curl; keys or a look used on a pushed leg chosen during a trunk movement left it 18 to 41 mm off
 where the same input ends with no trunk movement; and keys used on the held right arm during a trunk movement were
 undone when it was let go (R7, 88 mm). Each was measured on port 18930 (update 68) and on this branch with the same
-scenario, the game stepped at 60 frames a second through its own QA step unless said (`work/limbs4/sc/s-l4.mjs`).
+scenario, the game stepped at 60 frames a second through its own QA step unless said.
 
 **Your left arm pushes and is stopped like the other limbs (`LEFT_ARM_BLOCK`, `twoRodBendAt`, `leftArmMoveCut` in
 `ns-limb-pace.mjs`; `leftArmCut` in `ns-app.mjs`).** The left arm is the game arm: its own rig puts the hand at the place
@@ -7200,7 +7197,7 @@ keys frame by frame as before; a drag or the limb turn is carried onto the shado
 the end (update 68, now): the pushed right leg chosen at 0.3 s, then W 0.4 to 1.8 s 35.4, 2.8; S 0.4 to 2.0 s 41.0, 0.0;
 A then D 19.8, 5.4; D 3.6, 2.8; a look moved 4 degrees down during the return 18.4, 2.8; with a side bend and a look 5
 across and 3 down 19.4, 2.2; nothing done to it 1.4, 1.4. The right arm with keys during the movement, let go at 0.3 s:
-D (R7) 88.4, 0.0; W 3.0, 1.0; S 28.1, 6.2; chosen again and W while it waits (R2) 3.0, 1.0. Not changed: the view keeping
+D (case R7) 88.4, 0.0; W 3.0, 1.0; S 28.1, 6.2; chosen again and W while it waits (R2) 3.0, 1.0. Not changed: the view keeping
 the arm to the end with no let-go (R7b) 33.7; W on a newly chosen right arm while it waits (K8w) 7.1; N2 1.4; W and
 then a look on the waiting arm (N2w) 72.3. The largest one-frame step of every limb is the same on both builds in
 every sequence. This is the rule section 199 asked to try first ("keys made during the movement are kept as the same
@@ -7248,9 +7245,9 @@ stands (a still frame of a shadow does nothing).
 
 ## 202. Letting go in smaller pieces, the arm labels moved before they fade and back after M, shorter cards in small windows, leg borders without kinks (22 November)
 
-The owner: "Performance and reliability should be our number one priority" (Message 134); "Way too much text now. The
-amount of text is completely overwhelming." (Message 57); the strip "completely segmented, so it's a bunch of slice
-blocks with a little bit of gap in between" (Message 206); and the standing rule that a label never covers a card and
+The requirements: performance and reliability come first; far less text, because the amount on the screen was too much
+to take in; the strip cut right through into separate blocks, like slices, with a small gap between one and the next;
+and the standing rule that a label never covers a card and
 is moved before it is faded. Four faults left by the combined check of update 68 (its findings 3, 4 and 5) and by
 section 198 (the purple Left leg block's borders), each measured on the lead's server (update 68) before and on this
 branch after, at 1600 x 900 unless said.
@@ -7396,15 +7393,14 @@ turn, frames a second): before the label retry's speed-up, this branch 59.2 / 31
 / 41.5 (full), the lead 59.7 / 31.8 / 42.6 / 48.8 (lite-0.8). The means of the four runs each: look 32.9 against 32.8,
 up and down 39.0 against 38.5, limb turn 44.6 against 45.3; single runs of one build differ by up to 10. During the frame
 table's look and up-and-down sweeps the label retry ran 22 times in 7 s (4 found a place). How it was measured: one
-scenario per group (the round's work folder, not in the repository), each run on this branch and on the lead's server in
-one run: the releases at High (the game's frame callback timed round every frame, the frame timer's parts and the arrow
-readback after each release, a CPU profile of three releases on the lead); the cards, the labels with the map on and off
-at 800 x 600, Low (with the label readback for the replays); the start view's leg blocks at 1600 x 900, High (nearest
-pixels x4), and the brain view for a flat rendering of the blocks in Node; probes of the atlas strips in Node (the
-borders' turns, the drawn areas, the pick points). Pictures opened: the leg blocks x4, before and after, three times;
-the strip's blocks rendered flat with the start camera, before and after; the map on and the map off at 800 x 600,
-before and after, three times; the left hip's card after S and A, before and after; the probe's top views of the right
-half's leg stretch.
+scenario per group, each run on this branch and on the lead's server in one run: the releases at High (the game's
+frame callback timed round every frame, the frame timer's parts and the arrow readback after each release, a CPU profile
+of three releases on the lead); the cards, the labels with the map on and off at 800 x 600, Low (with the label readback
+for the replays); the start view's leg blocks at 1600 x 900, High (nearest pixels x4), and the brain view for a flat
+rendering of the blocks in Node; probes of the atlas strips in Node (the borders' turns, the drawn areas, the pick
+points). Pictures opened: the leg blocks x4, before and after, three times; the strip's blocks rendered flat with the
+start camera, before and after; the map on and the map off at 800 x 600, before and after, three times; the left hip's
+card after S and A, before and after; the probe's top views of the right half's leg stretch.
 
 **Not done, or not right.**
 - Letting go is not clearly shorter. The arrows' work is in smaller pieces, but the first eight frames after a
@@ -7438,15 +7434,15 @@ half's leg stretch.
 
 ## 203. An arm trails a trunk movement instead of jumping with it, a held arm comes back to its place, keys on it during the movement end where they end at rest, A brings a folded hand truly across the chest, and keys held as a way back ends keep their line (23 November)
 
-The owner, 19 November (the movements from the brain): "an extremely intense electroshock that causes a fierce
-contraction with acceleration and inertia. As if moving something heavy"; section 185: "the limb keys never whip"; and
-the rule this round's brief repeats: nothing may jump or flash. The check of update 69 (`answer-integ69-check.md`) left
+The requirements: a movement from the brain looks like a very strong electric shock, a fierce contraction that speeds
+up and carries on with inertia, as if something heavy were moved (19 November); the limb keys never whip (section 185);
+and the standing rule that nothing may jump or flash. The check of update 69 left
 three faults: with "Bend trunk forward" your left hand moved 68 mm in one frame, and the right arm 57.3 mm when the bend
 was pressed again during its return (case T7); A across the chest stopped with the hand at the chin, about 115 mm past
 the right shoulder, and held A did nothing more; and keys on a pushed leg with another limb chosen between (case T5)
 ended 7.1 mm off their control, while in "A then D" the other leg ended 44 mm off. Everything below was measured on port
 18930 (update 69) and on this branch with the same scenario, the game stepped at 60 frames a second through its own QA
-step (`work/limbs5/sc/p3-ride.mjs`, `p4b-keys.mjs`, `s-l5.mjs`), and on the game's body offline (`tests/limbs5.test.mjs`).
+step, and on the game's body offline (`tests/limbs5.test.mjs`).
 
 **An arm the view does not hold follows a trunk movement instead of riding it as one piece (`TRUNK_RIDE`, `rideFollow`,
 `trunkRideKey`, `rideLimbStep` in `ns-limb-pace.mjs`; `freeHandRide`, `rightArmRide`, `trunkRideCarry` in
@@ -7516,12 +7512,12 @@ Tried: a push made by the player's own keys gets no way back (and is carried int
 right leg stood at its pushed pose, so its A pushed the left leg 92 mm: 50.6 mm off, worse. Taken out. A clean answer
 needs the shadow at rest to push the other limb's shadow.
 
-**Pass 2: the check of the first pass (`answer-limbs5-check.md`).** Its blocker: at the frame rates the game really
+**Pass 2: the check of the first pass.** Its blocker: at the frame rates the game really
 runs at while the body moves, a trunk turn threw a hand 32 to 36 cm in one frame (update 69: 20 to 25 cm). Its major,
 already in update 69: with the right arm chosen, trunk turns and side bends threw that arm (71 and 93 mm in one frame) and
 left it far from where it started (turn right 163 mm, lean back 56, side bend left 36). Its minors: the follow's cost, a
 right arm let go during a bend still jumping about 6 cm, and numbers in this section and the guide that understated the
-lag. Everything below was measured with one scenario (`work/limbs5/sc2/m2.mjs`) on port 18930 (update 69) and on this
+lag. Everything below was measured with one scenario on port 18930 (update 69) and on this
 branch: all six trunk and all six neck movements from the brain with each of the four limbs chosen, at 60, 30, 25 and
 20 frames a second and with the check's uneven frames (17, 40, 45, 35, 40, 30, 30, 25, 25, 20, 20 ms, then 17), 240
 cases a build, plus 14 of the check's other cases; the game stepped through its own QA step, every limb's end, bend and
@@ -7537,7 +7533,7 @@ frame rate, and it is never more than `maxLagMm` behind: above that it moves jus
 on the trunk's return the hand's place goes about 20 mm a frame, and at 15 the hand trailed up to 70 mm all the way back.
 Reset body and the display's rescue clear the follow outright (the right arm's next frame is drawn at its place; the left
 hand's record goes with the free hand's state), and a frame drawn while paused, which has no time, moves nothing. Tried
-first, offline on update 69's own frames (`work/limbs5/sim/sim1.mjs`, which reproduces the check's 333 / 309 mm): the
+first, offline on update 69's own frames (with a replay that reproduces the check's 333 / 309 mm): the
 largest lag alone, 100 to 150 mm (the 60 fps turn's step went back to 93 to 103 mm against the rigid 104); a follower
 with its own speed, a critically damped spring (it built up speed: 102 to 107 mm).
 Largest one-frame step of a hand the view does not hold (the right leg chosen, both arms follow), update 69 against now,
@@ -7560,23 +7556,23 @@ price: in a turn at 60 fps a following hand goes faster than its shoulder on 26 
 riding as one piece: 22 to 25 frames, by up to 72 mm).
 
 **The right arm held by the view through a trunk movement (`HOLD_BODY.trunkNow`, `drawnJoints`; `holdTrunkDrawn`,
-`holdTrunkStale`, `holdWaitsBeyond`, `holdTrunkForget`, `armRestGoal` in `ns-app.mjs`).** Traced frame by frame
-(`work/limbs5/sc2/p5-heldarm.mjs`), the hold's place in the room was right in every case ("hold place off 0"); three
-faults kept the arm from it, all in update 69 too. (1) The hold's solve stood the arm on the drawn pose of the frame
-before, whose trunk turn and side bend (the activity's own joints) were a frame old: the solve reached its place (4 mm)
-round a shoulder that had moved on, the drawn hand was up to 98 mm off that place, and it caught up in 59 and 71 mm
-frames as the turn slowed. The hold now stands the arm, its points and its solve on this frame's drawn trunk, and solves
-two steps a frame while the trunk moves its root. (2) Where the joints could not keep the hand at its place (more than
-40 mm short with the place unmoved) the hold WAITED, as it does for a look carried beyond reach, and the arm rode the trunk
-as one piece from then on (the 93 mm frame); while the trunk moves the root and the place stays, the solve's nearest
-answer is now taken. (3) A place the hold could not reach was remembered by the place alone (`h.stuck`, and `h.probed` for
-the longer try), so nothing tried again as the trunk came back: the arm stayed where the turn had left it, 163 mm off for
+`holdTrunkStale`, `holdWaitsBeyond`, `holdTrunkForget`, `armRestGoal` in `ns-app.mjs`).** Traced frame by frame, the
+hold's place in the room was right in every case ("hold place off 0"); three faults kept the arm from it, all in
+update 69 too. (1) The hold's solve stood the arm on the drawn pose of the frame before, whose trunk turn and side
+bend (the activity's own joints) were a frame old: the solve reached its place (4 mm) round a shoulder that had moved
+on, the drawn hand was up to 98 mm off that place, and it caught up in 59 and 71 mm frames as the turn slowed. The
+hold now stands the arm, its points and its solve on this frame's drawn trunk, and solves two steps a frame while the
+trunk moves its root. (2) Where the joints could not keep the hand at its place (more than 40 mm short with the place
+unmoved) the hold WAITED, as it does for a look carried beyond reach, and the arm rode the trunk as one piece from
+then on (the 93 mm frame); while the trunk moves the root and the place stays, the solve's nearest answer is now
+taken. (3) A place the hold could not reach was remembered by the place alone (`h.stuck`, and `h.probed` for the
+longer try), so nothing tried again as the trunk came back: the arm stayed where the turn had left it, 163 mm off for
 good (lean back 56, side bend 36 the same way). Both now remember the trunk too. One more, found by this pass's own
-matrix: the trunk's offsets a frame reads are those of the step before, while the drawn trunk is this step's, so on the
-first frame of a turn the hold (now on the drawn trunk) already moved the arm, and the places it goes back to when let go
-(`armRestJ`) were read a frame later with that move in them: let go during a turn, it ended 22.6 mm off. They are now the
-places of the last frame at rest (`armRestGoal`). Right arm chosen, largest one-frame step of its hand, update 69 against
-now (mm), and where it ends after settling:
+matrix: the trunk's offsets a frame reads are those of the step before, while the drawn trunk is this step's, so on
+the first frame of a turn the hold (now on the drawn trunk) already moved the arm, and the places it goes back to when
+let go (`armRestJ`) were read a frame later with that move in them: let go during a turn, it ended 22.6 mm off. They
+are now the places of the last frame at rest (`armRestGoal`). Right arm chosen, largest one-frame step of its hand,
+update 69 against now (mm), and where it ends after settling:
 
 | Movement | 60 fps | 30 fps | 25 fps | 20 fps | uneven | ends off (update 69 at 60 / 30 / 25 / 20 / uneven -> now) |
 |---|---|---|---|---|---|---|
@@ -7592,7 +7588,7 @@ movements (update 69: up to 20 frames of a turn, by up to 61 mm); where its plac
 lean, the left side bend) it is dragged by its shoulder at the end of its joints and comes back to its place with the
 trunk. (Corrected by the second check: that was true at 60 frames a second only. At 20 and 25 frames a second one frame
 of "Turn trunk to the left" still moved the held hand 82 and 63 mm with its shoulder at 25, and with uneven frames one
-frame was 12.6 mm over; pass 3 below, `trunkCatchMm`.) In the pictures (`work/limbs5/p7b/`), update 69 leaves the mirror body's right forearm folded in front of its
+frame was 12.6 mm over; pass 3 below, `trunkCatchMm`.) In the pictures, update 69 leaves the mirror body's right forearm folded in front of its
 chest after "Turn trunk to the right"; now its end pose is its start pose.
 
 **The first frames of a follow (`ownOff` in `rideLimbStep`; `rideTrunkLast`, `rideHeldLast` and the pose drawn last frame
@@ -7610,19 +7606,18 @@ when needed in `rideLimbStep`).** A frame on which the trunk moved too little to
 least step (its largest angle change x 1.3 m on the arc, within `speedMps` x dt: about 1 degree a frame at 60 frames a
 second, the trunk's slow return) takes no pose of the body. Tried and dropped: one solve step instead of two while the last
 answer ended within 3 to 10 mm of its target (the drawn steps went 50, 37, 16, 24 mm instead of 40, 38, 26, 24 in a turn).
-Timed in the browser, both builds in turns six times (`work/limbs5/sc2/cost2.mjs`, script time of the stepped frames with
+Timed in the browser, both builds in turns six times (script time of the stepped frames with
 drawing off; see Checked for the numbers): inside the right arm's follow 22 to 31 ms over a movement's first 12 frames,
 about 2 to 2.6 ms a frame while an arm is behind.
 
 **Measured how.** Per-frame ends of all four limbs from `inspect().limbs.ends` with the game stepped at 60 frames a
 second; each case beside a control with the same input and no trunk movement; pictures drawn at the exact frame by the
 QA screenshot after the step. The cost of the right arm's follow was timed in the browser with a timer round
-`rightArmRide` added for that run only (`work/limbs5/sc/s-cost-ride.mjs`). Pass 2: run M2 above (240 cases a build and 14 more, each
-build in its own browser runs, analysed offline: `work/limbs5/m2/an2.mjs`, `table.mjs`, `cost.mjs`); the held arm traced
-with the hold's own numbers (its place, the solve's predicted end against the drawn end, `p5-heldarm.mjs`); the rules
-compared offline on update 69's recorded frames (`work/limbs5/sim/sim1.mjs`) and on the game's body (a turn at 30 frames a
-second and with uneven frames); the follow's time with timers round `rightArmRide`, the hold and the pushes, both builds
-in turns six times (`cost2.mjs`); pictures of each build at the frames named (`p7-pics.mjs`: the mirror body and the eye
+`rightArmRide` added for that run only. Pass 2: run M2 above (240 cases a build and 14 more, each build in its own
+browser runs, analysed offline); the held arm traced with the hold's own numbers (its place, the solve's predicted end
+against the drawn end); the rules compared offline on update 69's recorded frames and on the game's body (a turn at 30
+frames a second and with uneven frames); the follow's time with timers round `rightArmRide`, the hold and the pushes,
+both builds in turns six times; pictures of each build at the frames named (the mirror body and the eye
 view of the right turn with the right arm chosen, the 30 fps left turn with both arms following, the lean back).
 
 **Checked.** Unit tests `tests/limbs5.test.mjs` (5) and the 13 files these rules touch (limbs2, limbs3, limbs4,
@@ -7653,7 +7648,7 @@ Frame table (still / look / up-down / limb turn, frames a second), this branch a
 to its lite level in its run); 52.4 / 26.7 / 32.0 / 30.8 against 48.7 / 26.3 / 29.5 / 29.5 (both slowed). No trunk
 movement is in those phases; in the first pair the limb turn's part where the limb code runs was 2.45 against 1.29 ms,
 in the third 1.52 against 1.82. Pictures opened: the mirror body and the eye view of each build for the three cases
-named (`work/limbs5/p7b/`, and the same before the last small changes, `p7/`).
+named, and the same before the last small changes.
 
 **Not done, or not right.**
 - In a trunk turn a hand you have not chosen still trails up to 182 to 228 mm behind its place for about a fifth of a
@@ -7663,7 +7658,7 @@ named (`work/limbs5/p7b/`, and the same before the last small changes, `p7/`).
   single frames.
 - In the eye view the left hand still goes down the picture during "Bend trunk forward" (the first pass measured 43 % to
   18 % of its height in six frames against 12 % on update 69): the camera rides on the head and moves about 0.2 m. Not
-  measured again in pass 2 (the bend's steps are the first pass's within 1 mm). The trunk's own speed is the owner's jerk
+  measured again in pass 2 (the bend's steps are the first pass's within 1 mm). The trunk's own speed is the intended jerk
   and was not changed.
 - The held right arm still pushes the right leg 26 mm a frame for two frames as the trunk carries its shoulder down
   (`LIMB_PUSH`, unchanged), and since the first pass also when it is chosen during the bend (26.7 mm, update 69: 0); the
@@ -7696,7 +7691,7 @@ named (`work/limbs5/p7b/`, and the same before the last small changes, `p7/`).
 - The view-held left hand moves 16 to 54 mm a frame during trunk movements (never faster than its shoulder), as on
   update 69; not looked into.
 
-**Pass 3: the second check of this package (`answer-limbs5-check2.md`).** Its major, caused by pass 2: a key held on the
+**Pass 3: the second check of this package.** Its major, caused by pass 2: a key held on the
 chosen right arm during a trunk movement ended the arm 110 to 145 mm further from where the same keys end with the trunk
 still than update 69 did: "Bend trunk forward" with A held from frame 2 to 40 (KA) 63.6 -> 209.1 mm, "Turn trunk to the
 right" with A (KAT) 272 -> 381, "Turn trunk to the left" with W held from frame 2 to 30 (KWT) 160 -> 287, though W alone
@@ -7704,11 +7699,11 @@ moves that arm 3 mm. Its minors: with a key held the arm was still thrown in a t
 shoulder at 28 to 32; update 69 the same); the right turn with the arm held cost about 3 ms more a frame for most of a
 second; in a quick turn reversal the lag limit let a hand move almost as far as update 69 in one frame; the claim on the
 held arm's speed was true only at 60 frames a second; T5g ends 19.8 mm off, not 18. Everything below was measured with
-one scenario (`work/limbs5/sc3/k3.mjs`) on port 18930 (update 69) and on this branch, each keyed case beside its control
+one scenario on port 18930 (update 69) and on this branch, each keyed case beside its control
 (the same keys at the same times with the trunk still), at 60, 30 and 20 frames a second and with the check's uneven
 frames (17, 40, 45, 35, 40, 30, 30, 25, 25, 20, 20 ms, then 17); the game stepped through its own QA step, every limb's
 end and root read each frame together with the hold's place in the room, the shadow's end and the trunk's distance from
-rest, then settled until nothing moved; tables by `work/limbs5/an3/table3.mjs` (`work/limbs5/m3/table3.txt`).
+rest, then settled until nothing moved; the tables were made by a script from those records.
 
 **Keys on the held right arm during a trunk movement end where the same keys end with the trunk still
 (`KEY_SHADOW.placeHome`, `homeMps` 1.2, `homeDoneMm` 0.5, `keyShadowHomeStep` in `ns-limb-pace.mjs`; `stepArmHome`,
@@ -7770,7 +7765,7 @@ turn 20 / 11 / 7 / 15 (up to 233) -> none; lean back, side bends: none now (upda
 frames a second none in any of the six (pass 2's run M2 again on this code: update 69 1 to 8, up to 122).
 
 **The held arm's cost (`HOLD_BODY.pinSkipMm` 5, `holdPinKeeps`; one solve step for an arm pinned last frame).** Timed
-with drawing off, both builds open at once and taken in turns (`work/limbs5/sc3/cost3.mjs`, timers round the hold and
+with drawing off, both builds open at once and taken in turns (timers round the hold and
 counters round every pose of the body and every solve). Update 69 waits where the place is out of reach and never solves
 there; pass 2 solved every frame. An arm left at the end of its joints with its place out of reach is now not solved
 again while the trunk has carried its end less than 5 mm from where the last solve drew it and its place stayed, and an
@@ -7782,7 +7777,7 @@ along the joints' end, so the arm rode and was put back, a 41.9 mm step in the r
 
 **A quick turn reversal (`TRUNK_RIDE.maxLagMm` 250 -> 400).** The check's K3xT (right arm chosen; "Turn trunk to the
 right" at frames 0 and 5, "Turn trunk to the left" at frame 12): at the 250 mm limit a hand has to move as fast as its
-place. Replayed offline on update 69's own frames of that case (`work/limbs5/sim/sim3-rev.mjs`), the largest step 173 ->
+place. Replayed offline on update 69's own frames of that case, the largest step 173 ->
 96 mm; a soft zone (half the excess taken from 250 to 400 or 500 mm) 120 to 130. In the browser, the left hand, update
 69 -> now: 185.7 -> 86.0 at 60 frames a second (pass 2: 163, the check), 347.2 -> 144.7 at 30, 455.1 -> 236.4 at 20,
 282.8 -> 114.9 uneven; the lag reaches 400 mm for about two frames. No other case measured comes near 250 mm (turns 182 to
@@ -7801,7 +7796,7 @@ Pass 2's run M2 again on this code (254 cases): nothing still moving at the end,
 the 240 movement cases, no step larger than update 69's but K4's right leg (26.7 mm, the held right arm's push, known
 above), and nothing worse than pass 2 by more than 1 mm but KA's end (now at its control) and one step of the left side
 bend at 20 frames a second (50.7 -> 51.8 mm). The first commit of this pass was also run alone (KA 1.0, KWT 1.4).
-Pictures of both builds at the exact frames (`work/limbs5/p12/`, montaged in `p12/cmp/`): KA at 60 frames a second, KWT
+Pictures of both builds at the exact frames, side by side: KA at 60 frames a second, KWT
 at 30, KAT at 20 and KA with uneven frames, each at its first frames and settled beside its control; the left turn at 20;
 K3xT's reversal. On update 69 the mirror body's right arm is thrown out on the first frames and ends folded in front of
 the chest (KWT, KAT) or raised (KA); on this branch it stays low and ends as its control does. No distortion or flicker
@@ -7828,19 +7823,18 @@ seen.
   the place's home is where the arm would be without that bend. Not measured.
 - Every measurement steps the game with its QA step; no one has watched the keyed cases in motion.
 
-**Pass 4: the third check of this package (`answer-limbs5-check3.md`).** Its two majors, both caused by pass 3, both
+**Pass 4: the third check of this package.** Its two majors, both caused by pass 3, both
 reproduced by a second reader: moving the look during a forward bend (no keys; the look turned 0.3 rad sideways and 0.1
 up over 17 to 500 ms, case KLF) left the chosen right arm 12.4 / 17.0 / 25.6 mm off its control at 40 / 30 / 20 frames a
 second (update 69: 2 to 3), adding up with each repeat; and a key held into the trunk's return, let go, then another
 limb chosen at once (KAg) left the arm 84 mm off (update 69: 29), in a run whose path differed by up to 175 mm from runs
 with exactly the same input. Its minors: the pinned held arm trembled in a right turn; the new tests passed with the
 fix removed from the game; a key held through a turn costs about 4.4 ms more a frame; section 203 claimed more than was
-measured (corrected above, each marked "Corrected in pass 4"). Everything below was measured with one scenario
-(`work/limbs5/sc4/k6.mjs`, lib `sc4/qalib9.mjs`) on port 18930 (update 69) and on this branch, each build in a fresh
-page, each case beside its control (the same keys and look at the same times with the trunk still), at 60, 40, 30 and
-20 frames a second and with the check's uneven frames; the game stepped through its QA step and settled until nothing
-moved; pass 3's values come from the check, or from pass 3's two modules served to the same scenario (`p13`). Tables by
-`work/limbs5/an4/table4.mjs` (`work/limbs5/fin4/table4.txt`).
+measured (corrected above, each marked "Corrected in pass 4"). Everything below was measured with one scenario on port
+18930 (update 69) and on this branch, each build in a fresh page, each case beside its control (the same keys and look
+at the same times with the trunk still), at 60, 40, 30 and 20 frames a second and with the check's uneven frames; the
+game stepped through its QA step and settled until nothing moved; pass 3's values come from the check, or from pass
+3's two modules served to the same scenario (`p13`). The tables were made by a script from those records.
 
 **A look moved during a trunk movement ends where it ends with the trunk still again (`KEY_SHADOW.homeOnLook` false,
 `keyShadowHomeDue`, `keysPlayed`; `KEY_SHADOW.replayLast`, `armShadowStart`, `holdFrameRec`).** Two faults together.
@@ -7921,7 +7915,7 @@ steps were the same.
 
 **Keys held in a turn cost less (`HOLD_BODY.keyCarryMinMm` 3).** `keyCarry`'s extra solve only when the trunk carried
 the end at least 3 mm since the last frame; below that the keys' cut from the carried end is the same as from the kept
-one. Timed with drawing off, both builds open at once and taken in turns six times (`work/limbs5/sc4/cost4.mjs`, a timer
+one. Timed with drawing off, both builds open at once and taken in turns six times (a timer
 round the hold and a counter round every solve), right arm chosen, script time of frames 12 to 60 (medians, best in
 brackets), update 69 -> now: "Turn trunk to the right" with A held 33 to 667 ms (KAT) 755 (690) -> 904 (833) ms, about
 3.1 ms more a frame (the check: 4.4), solves 45 -> 55 (74 with `keyCarryMinMm` 0, in an earlier run of four), time inside
@@ -7938,21 +7932,21 @@ the trunk turned 25 degrees give another answer; forgotten, exactly the fresh on
 `ns-app.mjs` itself (the third check: the tests passed with the fix removed): the way home's call and its keys-only
 start, `keyCarry` and its 3 mm, the notes forgotten on Reset body, on a fresh take-up and before the solve while the
 trunk carries, the let-go at rest, the kept shadow, the replay, the keys carried by the look on the shadow, and no second
-memo in the hold's scope. Twelve copies of the game each with one of these removed or bypassed
-(`work/limbs5/an4/mut.py`): every one fails at least one test; the unchanged copy passes 17. The 15 related files
+memo in the hold's scope. Twelve copies of the game each with one of these removed or bypassed:
+every one fails at least one test; the unchanged copy passes 17. The 15 related files
 (limbs2 to limbs5, limb-hold, limb-pair-push, seemove, fix63, carry-release, limb-keys, limb-follow, hold-move,
 return-rules, head-hold, shader-safe): 139 of 139. The start check "ok"; browser tests startup, keyboard-aim and
 limb-controls pass. Frame table (still / look / up-down / limb turn), this branch against update 69 in turns: 60.0 /
 41.2 / 50.6 / 49.7 against 60.0 / 42.2 / 48.3 / 49.5; 60.1 / 41.3 / 51.0 / 49.2 against 60.0 / 40.7 / 51.4 / 51.3 (no
 trunk movement is in those phases). The first commit of this pass was run alone (its two modules served): KLF and KLT at
-20 frames a second 4.5 mm, no page error. The third check's matrix again on this code (its `r3.mjs`, 96 trunk and 24
-neck cases at 60 / 30 / 20 / uneven, `work/limbs5/fin4/mx-an.txt`): no limb's largest step larger than update 69's, every
+20 frames a second 4.5 mm, no page error. The third check's matrix again on this code (its scenario, 96 trunk and 24
+neck cases at 60 / 30 / 20 / uneven): no limb's largest step larger than update 69's, every
 limb within 1.7 mm of its start after settling, the held right arm never past max(15 mm a sixtieth of a second, its
 shoulder's step) with no key, nothing still moving, against pass 2 only the left side bend at 20 frames a second 1.1 mm
-worse (as in pass 3). The keyed list of the check at all five rates (KA to KWDs, 17 cases, `work/limbs5/fin4/table4.txt`)
+worse (as in pass 3). The keyed list of the check at all five rates (KA to KWDs, 17 cases)
 ends 0 to 2.2 mm off its controls but for D held 33 to 667 ms (KD 3.0 to 7.1, KDT 3.5 to 7.5; update 69 69 to 335) and S
 (KST 14.0 to 33.9, KSF 15.3 to 34.7); nothing worse than update 69 except KSF at 20 frames a second (16.7 -> 26.3).
-Pictures, whole and of the mirror body, settled, beside the control (`work/limbs5/fin4/pics/cmp/`, `pics2/cmp/`): in KAL
+Pictures, whole and of the mirror body, settled, beside the control: in KAL
 at 60 frames a second update 69 ends with the mirror body's right hand across the middle of its chest and your own right
 arm raised in front of you, now and the control with that hand up at the other shoulder and yours at the crosshair; in
 KATg update 69 ends with the hand on the belly and pass 3 in the middle of the chest, now as the control at the upper
@@ -7988,9 +7982,9 @@ From outside, moving the mouse takes the camera around the body at a steady dist
 set it until you move it again"; the eye stands 0.46 m further back than before "to leave room to raise either arm". With
 a limb chosen, a look up or down within about 18 degrees also aims that limb's shoulder or hip (or the left hand) across
 its range (`updateJointAim`). On 7fcf20e the unit suite passed and the start check and six browser tests failed. The
-owner's rules these checks guard: "let's center the motor strip on either side of the head of the mirror body ... So it
-looks like almost hair coming out of either side of the mirror body's head" (Message 175), and "it's better actually if
-there are no permanent movements" (Message 206). Each failure was taken apart below: what the new camera changes on
+rules these checks guard: the motor strip is centred on the mirror body's head, half to each side of it, so that it
+looks almost like hair growing out at the two sides of that head; and no movement stays for good. Each failure was
+taken apart below: what the new camera changes on
 purpose (the check is rewritten to it and keeps what it protects) and what was a real fault (the game is fixed).
 
 **The start picture: the strip is framed a little higher for the player camera (`BRAIN_START_PLAYER`, `playerCameraUsed`
@@ -7999,8 +7993,8 @@ much nearer than the strip, rises against it: its head and shoulders stood in th
 it behind a motor colour at 1600x900 and 4.7 % at 800x600 (the start check allows 2.5 %; update 69: 2.1 % and 2.2 %), and
 the two "Belly and back" labels, which keep clear of the bodies' bones, found no place and were not drawn. The strip's
 ceiling (where the middle of the leg areas is level with the mirror body's head, `brainStartCeilNdc`) is now taken with
-the head 1.2 degrees higher for that camera. Measured with `ns-app.mjs` served with the number replaced
-(`work/cam70/s-headup.mjs`), with the arrows planned in the view the player gets (next decision): 10.4 -> 3.5 % /
+the head 1.2 degrees higher for that camera. Measured with `ns-app.mjs` served with the number replaced,
+with the arrows planned in the view the player gets (next decision): 10.4 -> 3.5 % /
 4.7 %; 10.8 -> 2.2 % / 3.0 % (fails at 800x600); 11.2 -> 1.7 % / 1.5 %; 11.6 -> 0.7 % / 1.0 %, all eight labels at
 1600x900. On a 16:9 window the height decides the strip's size, so it also grows: 754 px across at 1600x900 as seen
 (712 with 10.4 from the new camera; update 69's 757). The camera, the mirror body and the look are not moved, the
@@ -8038,7 +8032,7 @@ this. With a plan eye the mirror body's opening plan (nothing carried, no outsid
 as the brain's opening plan already did (`brainPlanCamFor`), so the crosshair's box, the HUD cards and the picture's
 edges of that plan are those of the picture the player starts with. A carried mirror body is still planned along the
 placement direction; without a plan eye (the whole-arm display) nothing changes; an upright window planned on the start
-look already. Measured at High (`work/cam70b/p1/`) at 1600x900, 800x600, 1280x720 and 1920x1080: no tip on the
+look already. Measured at High at 1600x900, 800x600, 1280x720 and 1920x1080: no tip on the
 crosshair's box, the crosshair on no arrow, and the click at the middle takes the pointer with the mirror body at rest
 (turn, tilt and push 0); at 1600x900 the lower tip 29 px under the crosshair (768 to 830, 479 to 505) and the top tip
 above the head again, on the middle of its frame's top side (768 to 830, 29 to 56; 800x600: 379 to 420, 29 to 47),
@@ -8051,7 +8045,7 @@ The independent check: in the start picture at 1600x900 main's first guide cue, 
 left "Belly and back" label (their text boxes overlapping 57 x 13 px), which read "Belly and back · Left toes"; 26569b3
 had brought those labels back into that place. The words of the guide cues (`.ns-guide-mark-name`) are now, as drawn,
 an obstacle for the region labels only, like the quiet layer's prompt and tip (flagged `quiet` and `cue`; the arrows'
-plans skip them): a label gives way to a cue's words while they show. Measured (`work/cam70b/p1/`): no shown label
+plans skip them): a label gives way to a cue's words while they show. Measured: no shown label
 touches the cue's words at 1600x900, 800x600, 1280x720 or 1920x1080; at 1600x900 the two "Belly and back" labels (a
 twin pair) are not drawn while that cue shows (six labels), at 1920x1080 they move aside (all eight). The cue's moves
 already made the HUD's boxes be read again (the HUD watcher sees its style changes), so this adds one box to a read and
@@ -8099,8 +8093,8 @@ without one in its place).**
   arm with the look left at the start look, and a look turned to the side only (an up or down look would aim the arm)
   brings the raised hand into the middle of the picture. Measured: 138 to 141 contacts, 1 nearly equal, 16 to 19 weak, 24 to 28 in shade (none nearly equal, 2 to 6 weak), hue 21.4 (sd 4.3), chroma 0.101 to 0.102, in four runs; it passes its limits. The arm lies across the picture; it is
   not the deep shade of the earlier view (section 188: 50 to 59 contacts in shade). Second pass: five other looks at the
-  raised arm from this camera, with the right leg chosen so an up or down look aims the leg and not the arm
-  (`work/cam70b/s-shade.mjs`), gave 6 to 31 contacts in shade, and the two with most failed the check's own limits (2 of
+  raised arm from this camera, with the right leg chosen so an up or down look aims the leg and not the arm,
+  gave 6 to 31 contacts in shade, and the two with most failed the check's own limits (2 of
   107 nearly equal; a 20 px pair under 0.025), so the view stays as it is and the lost case is in What is left. After the
   arrows' fix this check, unchanged since the first pass (8f1562e), passes: the start view 93 contacts, 1 nearly equal,
   11 weak (the limit is 12.09), 17 in shade; outside 72; the mirror body held near 167, 1 nearly equal, 18 weak, its
@@ -8113,50 +8107,48 @@ without one in its place).**
   nothing.
 - `browser-outside-compass`: main's start page offers "Play Full" and "Play Lite" (it was "Play the experimental
   preview"); the test clicks "Play Full". As before it runs in a publish tree whose START.html is main's
-  (`NS_TEST_ROOT`; here `work/cam70/pubtree`, START.html from 11bb5da).
+  (`NS_TEST_ROOT`; here with START.html from 11bb5da).
 
-**Checked, second pass (on 3a0531b, `work/cam70b/final/`).** Unit tests: all of `tests/`, 753 of 753 (three new in
+**Checked, second pass (on 3a0531b).** Unit tests: all of `tests/`, 753 of 753 (three new in
 `tests/cam70.test.mjs`: the mirror body's opening plan on the start look, the crosshair checks of the start check,
-mirror-compass and keyboard-aim, the cue words as label obstacles). The start check (`h/lead/s-bootcase.mjs`) "ok" at
-1600x900, and in the page at 1600x900, 800x600, 1280x720 and 1920x1080 with its new mirror rule (`work/cam70b/p1/`).
+mirror-compass and keyboard-aim, the cue words as label obstacles). The start check "ok" at
+1600x900, and in the page at 1600x900, 800x600, 1280x720 and 1920x1080 with its new mirror rule.
 Browser tests, all 16: startup, mirror-compass, muscle-shades (unchanged), limb-controls, brain-eyes, space-aim,
 arm-collar, brain-compass, camera-resize, emap, limb-touch, play-settings, player-focus, punch-in and outside-compass
-(in a publish tree with main's START.html, `work/cam70b/pubtree`) pass; keyboard-aim FAILS at the carry walk (see "Not
+(in a publish tree with main's START.html) pass; keyboard-aim FAILS at the carry walk (see "Not
 done"); its limb framing part, with the band and the two capture clicks checked, passes. Frame table (still / look /
 up-down / limb turn), this branch and update 69 in turns: 60.0 / 40.3 / 57.7 / 58.3 against 60.1 / 40.3 / 50.3 / 49.8;
 60.0 / 40.4 / 54.0 / 58.1 against 60.0 / 41.7 / 52.3 / 51.2: not slower. Pictures looked at: the start view at High at
-1600x900 (whole and cropped round the cue), 1920x1080 and 800x600 (cropped) on this branch (`work/cam70b/p1/`), the
-check's start view of 5953223 (`work/cam70-check/v/18951-big-start.png`), the raised right arm from this camera
-(`work/cam70b/sh/A-yaw-to-hand.png`) and the outside view of outside-compass (`work/cam70b/final/oc/outside.png`).
+1600x900 (whole and cropped round the cue), 1920x1080 and 800x600 (cropped) on this branch, the
+check's start view of 5953223, the raised right arm from this camera and the outside view of outside-compass.
 
 **Checked, first pass.** Unit tests: all of `tests/`, 750 of 750 on the final game code (745 on 7fcf20e and five new in
 `tests/cam70.test.mjs`: the player camera's framing rule, which camera the game plays with, the framing and start()
 asking alike, Reset body dropping the joint aim, the plan views wired to the player camera). The start check
-(`h/lead/s-bootcase.mjs`) "ok" at 1600x900, and in the configured case at seven window sizes (above). Browser tests, all
-16, on the final game code (`work/cam70/final2/`; keyboard-aim on its final file `work/cam70/b7/`): startup,
+"ok" at 1600x900, and in the configured case at seven window sizes (above). Browser tests, all
+16, on the final game code (keyboard-aim on its final file): startup,
 keyboard-aim, limb-controls, brain-eyes, space-aim, arm-collar, brain-compass, camera-resize, emap, limb-touch,
 mirror-compass, play-settings, player-focus, punch-in and outside-compass (in the publish tree) pass; muscle-shades
-FAILS (see below). The same list on the code before the plan views were moved (`work/cam70/final/`): all but
-mirror-compass passed, muscle-shades among them. Frame table (`h/lead/s-perf2.mjs`; still / look / up-down / limb turn),
+FAILS (see below). The same list on the code before the plan views were moved: all but
+mirror-compass passed, muscle-shades among them. Frame table (still / look / up-down / limb turn),
 this branch and update 69 in turns, three pairs: 60.0 / 40.5 / 52.0 / 58.0 against 60.0 / 35.4 / 46.4 / 49.3; 30.6 /
 15.5 / 23.3 / 26.3 (every phase at half speed, the still view too: the machine was busy) against 60.0 / 41.0 / 51.7 /
 51.0; 59.5 / 41.0 / 55.2 / 59.0 against 60.0 / 43.4 / 51.4 / 52.0. Before the plan views were moved: 60.0 / 39.6 / 57.5
 / 57.6 and 59.2 / 40.4 / 56.1 / 57.7 against 60.0 / 41.9 / 46.6 / 56.4 and 59.7 / 40.1 / 49.9 / 49.5. Not slower on
 the whole; the look phase within 2.4 frames a second either way (the new camera draws less in the up-down phase: 3.8
 ms of drawing against 6.7). Pictures looked at: the start view at High on 7fcf20e and on update 69 at 1600x900 and
-800x600, the outside view on both, the raised right arm on both (`work/cam70/v1/`); the start view at headUpDeg 11.6
-before and after the plan views moved (`work/cam70/h1/`, `h4/`) and at 1280x720 (`h2/`); the arm in shadow
-(`b3/`, `sh1/`); the mirror body held near before and after (`b3/`, `b6/`); the outside compass view (`b4/oc/`).
+800x600, the outside view on both, the raised right arm on both; the start view at headUpDeg 11.6
+before and after the plan views moved and at 1280x720; the arm in shadow; the mirror body held near before and after;
+the outside compass view.
 
 **Not done, or not right.**
-- The camera itself is kept, as the brief asks, and it departs from the owner's notes: Message 167 ("if you pick one of
-  those, then that becomes the main limb you're controlling with all the control keys and the camera view ... the camera
-  view will shift accordingly so that those become centered and they stay within the frame"): a chosen limb no longer
-  turns the view, and a hand or foot moved out of the picture stays out until the player looks; Message 179 ("a proper
-  first person view"): the eye view stands about a metre behind the eye (EYE_DOLLY's half metre plus main's 0.46 m).
-  Your own body is drawn smaller in the start picture than in update 69, seen from behind the head, with the brain's
-  eyeballs now in the picture under it (the notes of 17 and 18 November ask for limbs that do not look small). Not
-  changed here; for the owner and the other contributor to settle.
+- The camera itself is kept, as said above, and it departs from three earlier requirements. (1) A chosen limb is the
+  one that all the control keys and the view work on, and the view shifts to centre it and keep it in the picture; now
+  a chosen limb no longer turns the view, and a hand or foot moved out of the picture stays out until the player looks.
+  (2) The eye view is a true first-person view; now it stands about a metre behind the eye (EYE_DOLLY's half metre plus
+  main's 0.46 m). (3) Limbs do not look small (17 and 18 November); now your own body is drawn smaller in the start
+  picture than in update 69, seen from behind the head, with the brain's eyeballs in the picture under it. Not changed
+  here; still to be settled with the other contributor.
 - With a limb chosen, every look up or down in the eye view also moves that limb (main's joint aim), the left arm too,
   which is chosen at the start: looking up at the top of the strip lifts your left hand. Main's design and its guide say
   so; not changed. After Reset body the look stays where it was, so looking back from there moves the chosen limb.
@@ -8179,7 +8171,7 @@ before and after the plan views moved (`work/cam70/h1/`, `h4/`) and at 1280x720 
   and its regeneration (NS_SEEN_OUT) still stops on this camera ("the mirror body is let go at 0.85 m"); not done. The
   start view's weak share is tight (11 of 93, the limit 12.09): with the bodies drawn smaller there are about 95
   contacts against 150 on 21 November, so one or two pairs decide it.
-- **Fixed after the second pass (the lead, from the independent check's experiment):** in the outside view a carried or
+- **Fixed after the second pass (from the independent check's experiment):** in the outside view a carried or
   later mirror plan is made from the eye's own place again (eye and dolly, as before the plan eye), so its tips follow the
   body as it is carried; the eye view and the opening plans keep the plan eye. `browser-keyboard-aim` then passed three
   runs out of three. The notes below are the second pass's own, kept as written.
@@ -8193,7 +8185,7 @@ before and after the plan views moved (`work/cam70/h1/`, `h4/`) and at 1280x720 
   made after the release differs: in a passing walk the forward tip finds no clear place up its centre line and takes
   its side's middle, in a failing one it finds one higher up. Shown: the same with the first pass's opening plan
   (PLAN_EYE_MIRROR.startLook false, served by route, capture beside the middle); eight carries, or carries halved after
-  each overshoot, did not reach it (`work/cam70b/k1/`). What decides it was not found; most likely what covers the tip
+  each overshoot, did not reach it. What decides it was not found; most likely what covers the tip
   in the plan view (your own body from the eye view behind your head, the left arm aimed by the look, the right arm
   raised by W before the second walk), which the outside view the player sees does not show, but that was not shown.
   In the first pass the test passed with the mirror body tilted, the tip coming round under the crosshair at the fifth
@@ -8202,8 +8194,8 @@ before and after the plan views moved (`work/cam70/h1/`, `h4/`) and at 1280x720 
   fallback, the look "straight at it" for a body outside that view, is still taken from the eye and not from where the
   plan view stands (the independent check's second point, not shown to matter; not changed). The second pass's changes
   were looked at in landscape windows only.
-- From outside the crosshair opens on the mirror body's trunk (earlier: on the brain). Whether the owner wants the brain
-  under it there is not asked.
+- From outside the crosshair opens on the mirror body's trunk (earlier: on the brain). Whether the brain should be
+  under it there is not settled.
 - The joint aim's reset is checked by the browser test and by reading the source; no unit test runs the frame loop, and
   the display rescue's path was not run.
 - headUpDeg 11.6 was read off pictures at seven landscape sizes; upright windows were not looked at (the start check's
@@ -8217,11 +8209,11 @@ tutorial's first cue, "Motor area · Left toes", put its words under its ring wh
 picture, over the mirror body's neck (432 / 380 / 342 / 272 px2 of the box round the drawn head and neck bones'
 centres), and its ring lay partly under the "Left leg" label (252 / 352 / 630 px2; in the outside view 418 / 462 / 660,
 and under "Left arm" at 800x600); in the outside view the mirror body's up arrow lay across its face (390 / 216 / 288 /
-110 px2 of the same box); at 800x600 the brain's up arrow lay half under the tutorial card (715 px2). The owner's rules
-these break: "Light must never hide what it points at" (the light beams cut twice, "obstructing the view"), "Way too
-much text now" and the chunked, well separated words, and the arrows of Messages 55 and 56 (a tip over what the player
-aims at hides it and takes its clicks). Measured with `work/ui5/s-ui5.mjs` (High, the start view after the controls card,
-then E), before on update 70 (port 18930, `work/ui5/before/`) and after on this branch (`work/ui5/a13/`).
+110 px2 of the same box); at 800x600 the brain's up arrow lay half under the tutorial card (715 px2). The rules
+these break: light must never hide what it points at (the light beams were cut twice for blocking the view), far less
+text and the chunked, well separated words, and the arrows' rule (a tip over what the player
+aims at hides it and takes its clicks). Measured with a scenario script (High, the start view after the controls card,
+then E), before on update 70 (port 18930) and after on this branch.
 
 **The cue's words take the nearest clear place round the ring (`placeCueWords`, `CUE_WORDS` in the new pure module
 `ns-cue-place.mjs`; `ns-guide-cues.mjs`; `guideCueKeepOut` and `HUD_CLEAR.cueWords` in `ns-scene-three.mjs`).** Every place
@@ -8244,10 +8236,10 @@ left, the mirror body's up arrow over the ring, its head to the right and below)
 
 **Pass 2: the words keep their place during a look (`CUE_WORDS.keepBonus`, `keepBadFrac`, `keepBadPx`; `lagDx`, `lagDy`;
 `HUD_CLEAR.labelsYield`).** An independent check of the first pass recorded every frame of an 8 s look (mouse steps only,
-the first tutorial step, `work/ui5-check/s-chk.mjs`): placed afresh on every frame, the words moved against their ring 70
+the first tutorial step): placed afresh on every frame, the words moved against their ring 70
 / 78 / 108 / 69 times (at most 216 px), their side changed 18 to 73 times, and they lay on a shown label in 27 to 70 of
 about 280 frames (update 70: 6 moves, at most 66 px, 1 frame or none). A label 1 px nearer turned the cheapest place
-from over the ring to under it (`work/ui5-check/flip.mjs`). Three causes, three changes. (1) The place the words have,
+from over the ring to under it. Three causes, three changes. (1) The place the words have,
 kept as their offset from the ring, stays while it is inside the picture and clear of every keep-out (without the 3 px
 room: touching is not yet a hit), whatever is cheaper; with no clear place at all it stays unless another covers less by
 more than half the least covered one's score plus 400 weighted px2 (in the crowded corner at 800x600 the least covered
@@ -8258,7 +8250,7 @@ moved by how far the ring moved since the last update. (3) The labels give way t
 with the first pass's rule a label's layout often jumped onto the words and moved them. The words still keep clear of
 the labels as laid out. Tried and dropped: the words keeping clear of each label's box at its anchor instead (a label
 pushed off its anchor by the bodies sits elsewhere; at 800x600 the words took the "Left arm" pair's place and both were
-drawn faded). Measured with the check's probe, before on update 70 (port 18930) and after (`work/ui5/p2/a4/`), at 1600x900
+drawn faded). Measured with the check's probe, before on update 70 (port 18930) and after, at 1600x900
 / 800x600: moves 11 / 20 (update 70: 6 / 6; the first pass: 70 / 69), the largest 171 / 156 px (66 / 66; 171 / 199), side
 changes 4 / 4 (6 / 6; 23 / 18), frames with the words on a shown label 0 / 0 (1 / 0; 27 / 28). The start view is as in
 the first pass (1600x900: over the ring, 683-815 x 61-79, eight labels; 800x600: under it to the left, 232-364 x 99-117,
@@ -8276,7 +8268,7 @@ the ring's side of it (with no clear place, each pixel over it counts as covered
 acted: the line went through the strip's samples within 4 mm of the plane source x = the strip's middle, but the two
 halves stand 6 mm off the midline where the strip lies (`HEMI_GAP.eachMm`, `ns-brain-part.mjs`), so no sample was that
 near, the line was null on every frame, and the words still crossed the middle (the check of pass 2 found it; this
-section had called it done). The lead's fix (b9a4f48, `cueMidPoint`): the line goes through the point on that plane at
+section had called it done). The fix (b9a4f48, `cueMidPoint`): the line goes through the point on that plane at
 the mean height and depth of all the strip's samples. Measured in pass 3 with the check's probe (its keep-out readback):
 the line is there in every recorded frame at 1600x900 and 800x600 (none null), upright at the picture's middle in the
 start view; the start words moved to its left at 1600x900 (665-797 x 61-79, 3 px short of it; pass 2: 683-815, over it by
@@ -8301,20 +8293,20 @@ nearest of the places that cover at most 400 weighted px2 more than the least co
 just left is not taken again within 30 placements while another clear place exists. (4) `keepAcross`: a new caption keeps
 the place, with the words' edge nearer the ring where it was. The search's helpers moved to module scope, and the cue
 layer compares caption, size and step one by one, so a placement makes no closure, object or key string a frame (the
-check of pass 2 found three closures, an object and two strings per call). Measured with the check's probe (a copy,
-`work/ui5/p3/s-p3.mjs`, that runs the wide look on update 70 too and also counts a "jump": a move against the ring that
-also moves the words on the screen by more than 3 px), update 70 on port 18930 (`work/ui5/p3/before/`) against this branch
-(`work/ui5/p3/after3/`), at 1600x900 / 800x600. The 8 s look: jumps 6 / 8 (update 70: 6 / 6; every move of update 70 is a
-jump), the largest 28 / 60 px (54 / 58; its largest move 66 / 66), moves against the ring 7 / 19 (6 / 6), side changes 1 /
-0 (6 / 6), frames on a label 1 / 0 (1 / 0). The wide look (200 px left and 60 up, 400 right, back; about 9.5 s): jumps 12 /
-10 (14 / 18), the largest 102 / 82 px (80 / 77), moves 13 / 27 (14 / 18), side changes 1 / 2 (8 / 6), no quick return (0 /
-0). Pass 2 on the check's same paths: 11 / 20 and 22 / 56 moves, the largest 171 / 156 and 102 / 199 px. So the words now
-jump no more often than in update 70 except in the 800x600 look (8 against 6), and the jumps are smaller in the look; in the
-wide look one jump at each size is larger than update 70's largest (102 px at 1600x900 when the ring went to another area
-and the words could not keep their side there; 82 px at 800x600). At 800x600 the offset against the ring still changes
-more often than in update 70 (19 and 27 against 6 and 18): those extra moves are the words held still on the screen against
-the left edge or the card while the ring passes. Tried and dropped: a fixed `holdPx` room for every new place (it chose a
-place up to 100 px further than a nearer clear one); the least covered place anywhere when nothing is clear (above).
+check of pass 2 found three closures, an object and two strings per call). Measured with the check's probe (a copy that
+runs the wide look on update 70 too and also counts a "jump": a move against the ring that also moves the words on the
+screen by more than 3 px), update 70 on port 18930 against this branch, at 1600x900 / 800x600. The 8 s look: jumps 6 / 8
+(update 70: 6 / 6; every move of update 70 is a jump), the largest 28 / 60 px (54 / 58; its largest move 66 / 66), moves
+against the ring 7 / 19 (6 / 6), side changes 1 / 0 (6 / 6), frames on a label 1 / 0 (1 / 0). The wide look (200 px left
+and 60 up, 400 right, back; about 9.5 s): jumps 12 / 10 (14 / 18), the largest 102 / 82 px (80 / 77), moves 13 / 27 (14 /
+18), side changes 1 / 2 (8 / 6), no quick return (0 / 0). Pass 2 on the check's same paths: 11 / 20 and 22 / 56 moves, the
+largest 171 / 156 and 102 / 199 px. So the words now jump no more often than in update 70 except in the 800x600 look (8
+against 6), and the jumps are smaller in the look; in the wide look one jump at each size is larger than update 70's
+largest (102 px at 1600x900 when the ring went to another area and the words could not keep their side there; 82 px at
+800x600). At 800x600 the offset against the ring still changes more often than in update 70 (19 and 27 against 6 and 18):
+those extra moves are the words held still on the screen against the left edge or the card while the ring passes. Tried
+and dropped: a fixed `holdPx` room for every new place (it chose a place up to 100 px further than a nearer clear one);
+the least covered place anywhere when nothing is clear (above).
 
 **The cue's ring is an obstacle for the region labels (`HUD_CLEAR.ringLabels`, `readHudRectsNow`).** Section 204 had left it
 out on purpose ("keeping the label off it would push the leg pair away"). Measured: the leg pair moves aside and stays
@@ -8358,7 +8350,7 @@ check's wide look and limits, in both looks: jumps (at most 10 / 18), the larges
 numbers with a little room, not update 70's. It passes; at 1600x900 / 1280x720 / 1920x1080 / 800x600 the look reads jumps
 6 / 8 / 7 / 8, the largest 28 / 6 / 98 / 60 px, moves 7 / 10 / 8 / 19, side changes 1 / 0 / 2 / 0, frames on a label 1 / 1 / 2 /
 0; the wide look jumps 11 / 11 / 3 / 12, the largest 102 / 121 / 116 / 82 px, moves 12 / 15 / 3 / 26, side changes 1 / 4 / 1 /
-2; no quick return anywhere. The browser runs of pass 3 are listed in its answer (`work/ui5/p3/chk/results.txt`).
+2; no quick return anywhere.
 Pictures looked at: the start view's crop round the cue at 1600x900 and 800x600 before and after, and the wide look's left end
 at 800x600 after.
 
@@ -8367,23 +8359,23 @@ the side, a simulated look (17 moves kept against 53 placed afresh), the frame-b
 midline, the near-body rule and the cue layer's memory) and `tests/cam70.test.mjs` 8 pass. `tests/browser-hud-clear.mjs`
 now also sweeps the look as the check's probe does and counts the words' moves against their ring (at most 30), their
 side changes (at most 10) and frames on a shown label (at most 3), and from outside asserts every mirror tip near its body
-and off its head unless the fit reports `onHead`. The browser runs of pass 2 are listed in its answer
-(`work/ui5/p2/chk/results.txt`). Pictures looked at: the start view's crop round the cue at 1600x900 and 800x600 before and
+and off its head unless the fit reports `onHead`.
+Pictures looked at: the start view's crop round the cue at 1600x900 and 800x600 before and
 after, the outside view's crop and the picture after the look at 1600x900 after.
 
 **Checked (pass 1).** Unit tests: `tests/ui5.test.mjs` (12, new: the placement and the scene's rules), `tests/cam70.test.mjs` (8; the
 cue words' test restated), `ui3`, `load-guard`, `shader-safe`, `guide-order` pass. `tests/browser-hud-clear.mjs` (new): at
 the four sizes the first cue's words off the head and neck and off every shown label, its ring under no label, no drawn
 arrow under a HUD card, and from outside no mirror tip on its own head; it passes on this branch (it needs the new head
-readback, so it cannot run on update 70), twice. The start check (`h/lead/s-bootcase.mjs`) "ok":true at 1600x900.
+readback, so it cannot run on update 70), twice. The start check "ok":true at 1600x900.
 Browser tests startup, mirror-compass, brain-compass, keyboard-aim, space-aim and outside-compass (in a publish tree whose
-START.html is main's) pass (`work/ui5/chk/`; they ran before the last change, which only changes how the words' size is
-found and the search order; hud-clear ran after it). Frame table (`h/lead/s-perf2.mjs`; still / look / up-down / limb
+START.html is main's) pass (they ran before the last change, which only changes how the words' size is
+found and the search order; hud-clear ran after it). Frame table (still / look / up-down / limb
 turn), this branch against update 70 in turns: with the final code 60.0 / 38.2 / 52.7 / 59.0 against 59.8 / 40.6 / 55.9 /
 54.8, and 60.1 / 40.6 / 53.9 / 58.4 (the next run); with the first version 59.8 / 35.3 / 57.5 / 56.9 against 60.0 / 40.3
 / 53.8 / 56.3 and 60.1 / 37.7 / 53.6 against 60.1 / 41.6 / 57.8; with the cue's two switches off 60.0 / 39.2 / 54.7 /
 56.9. Pictures looked at: the start view at all four sizes before and after, the outside view
-at 1600x900 and 1920x1080 after, and crops (`work/ui5/cmp-*.png`).
+at 1600x900 and 1920x1080 after, and crops.
 
 **Not done, or not right.**
 - From outside, at 1600x900 and 800x600 the mirror body's up arrow is over its face again, as in update 70 (pass 2's
@@ -8420,7 +8412,7 @@ at 1600x900 and 1920x1080 after, and crops (`work/ui5/cmp-*.png`).
 Since GitHub main's change of 24 November (`6674bff`, "Start NeuroSurge with drag-to-look controls") the game starts
 with the pointer free: a drag on empty space turns the view, and only "Capture mouse" on the pause page captures the
 pointer. The look's crosshair at the middle of the picture stayed the game's only aim. Played from the start on that
-build (1600x900, `lead/s-free71.mjs` and `s-free71b.mjs`, the pointer never captured):
+build (1600x900, the pointer never captured):
 
 - the pointer resting on a motor area named nothing and started nothing (the gaze area stayed empty; the tip beside the
   pointer read "Space holds the brain" on every one of 23 areas tried);
@@ -8429,16 +8421,16 @@ build (1600x900, `lead/s-free71.mjs` and `s-free71b.mjs`, the pointer never capt
 - the first tutorial step, "Aim at a coloured area until its body part moves", could be done only by dragging the view
   until the middle of the picture lay on an area, or with the arrow keys.
 
-The owner's words this breaks: "go back to activation simply by cursor highlight" (19 November), and of 23 November:
-"Currently the game is too hard to learn. It needs to be easy to learn, so that people know to naturally activate
-specific parts of the brain."
+The requirements this breaks: an area is again switched on just by the pointer lying on it and highlighting it (19
+November); and the game must be easy to learn, so that players come naturally to switch on particular parts of the
+brain (23 November).
 
 **The rule (`FREE_AIM`, `aimStep` in `ns-app.mjs`).** While the game plays with the pointer free and over the picture,
 the pointer is the aim. The look's own classifier is asked along the ray through the pointer (the scene's new `rayAt`;
 `stepFrame`'s new inputs `aimRay` and `aimLook`), so what the pointer rests on is named, switched on and clicked exactly
 as what the crosshair rests on is with the pointer captured: the same areas and spots, the same movement per spot, the
-same "through your own body and the mirror body" rule. The frame's pick (`targetsAt`), the status line, the tip and a
-muscle's tap all use the aim's place. The last thing the player moved wins:
+same rule of reaching through your own body and through the mirror body. The frame's pick (`targetsAt`), the status
+line, the tip and a muscle's tap all use the aim's place. The last thing the player moved wins:
 
 - the pointer moves over the picture: the pointer is the aim;
 - a drag on empty space turns the look, an arrow key steps the look to an area, or Space takes hold of something: the
@@ -8463,7 +8455,7 @@ picture, Space was pressed), what lies at the crosshair is recorded silently.
 record's angles, the brain's grab, the mirror body's carry and the activity's look stay the camera's. A first version
 gave the pointer's ray to all of them: taking hold of the mirror body with the pointer 45 px above the crosshair moved
 it by that offset at once (its box from 336..567 to 374..621 px); with the look kept apart it stays where it was, as on
-the build before (`lead/s-free71g.mjs`, both builds side by side).
+the build before (both builds side by side).
 
 **The tip and the mark.** Under the aiming pointer a motor area keeps its own tip, its name and the movement a rest or
 a click starts, beside the pointer. A named muscle or bone keeps its name with the Space line under it ("Space holds
@@ -8507,7 +8499,7 @@ arrow key or during a drag).
 ## 207. The limb buttons stand clear of the hint under the picture, and the tip beside the pointer keeps off the tutorial card (24 November)
 
 Two things a new player sees in the game as it starts since the drag-to-look change, found by playing the tutorial
-through with the free pointer at 1600x900 and 800x600 (`lead/s-tut72.mjs`: all nine steps can be done; pictures of
+through with the free pointer at 1600x900 and 800x600 (all nine steps can be done; pictures of
 each step looked at) and by measuring boxes on GitHub main before update 71 and on this branch.
 
 **The hint lay on the limb buttons (`HINT_ROW`, `hintLift`, the shell's `clearHint` in `ns-app.mjs`).** The hint
@@ -8582,13 +8574,12 @@ aim, and a click that presses an area presses the one under the pointer.
 ## 209. Faults a tester found in update 73: a view turned away from everything says so and can be reset, arrow keys work during a neck or trunk movement, the cards take the pointer, and smaller ones (25 November)
 
 A tester played Body update 73 as a new player would (the free pointer, the tutorial at three window sizes, keys and
-mouse mixed, the outside view, the map, Lite) and reported twelve faults, each reproduced at least twice
-(`hunt73/FINDINGS.md`; its scenarios and pictures beside it). No crash, nothing lit during a return, no stuck limb, no
-transparent muscle. This section is the eight of them that are about the aim, the keys and the tips; section 210 has
-the four about what is drawn over the picture.
+mouse mixed, the outside view, the map, Lite) and reported twelve faults, each reproduced at least twice.
+No crash, nothing lit during a return, no stuck limb, no transparent muscle. This section is the eight of them that
+are about the aim, the keys and the tips; section 210 has the four about what is drawn over the picture.
 
 **1. A view turned away from everything said nothing, and nothing brought it back (`LOOK_LOST`).** A drag on empty space
-turns the view freely (the owner, 23 November: the camera "can always move freely"). Four drags of 110 px to one side,
+turns the view freely (the requirement of 23 November: the player can always turn the camera). Four drags of 110 px to one side,
 or one of 240 px down, left a black picture: none of the brain or of either body in it, the tutorial card and the hint
 unchanged, no tip, and neither Reset brain view nor Reset body changed it. While none of the brain's sample points is in
 the picture and a 3 by 3 grid of the game's own picks finds nothing (asked every 0.4 s at most), a tip in the middle of
@@ -8646,8 +8637,8 @@ information card takes the pointer).
 
 ## 210. The other four faults of the hunt: the tutorial's "Brain" ring marks a place where Space takes the brain, the cards of the keys fit the window, the hint stands above the foot line, and the pause page's two tutorial buttons look like its others (25 November)
 
-Findings 3, 6, 10 and 11 of the tester's list (section 209 has the other eight), fixed by a helper on its own branch
-and merged by the lead after its own look at the pictures.
+Findings 3, 6, 10 and 11 of the tester's list (section 209 has the other eight), fixed on a branch of their own
+and merged after a look at the pictures.
 
 **3. The "Brain" ring of the tutorial's sixth step.** The ring stood at the brain's pivot whatever was drawn there. At
 800x600 that was the mirror body's pelvis: the tip there read "Sacrum · Space holds the mirror body", Space took the
@@ -8694,8 +8685,8 @@ steps 6 and 7, Space and a drag advancing those steps, the grip card at both rea
 
 ## 211. What updates 73 and 74 left open: the card names only what moved, a key that moves nothing ticks no step, a parked pointer names nothing, and captions and tips that keep off each other (25 November)
 
-Sections 208 to 210 each ended with a list of things seen and not fixed. This section is those, each reproduced first
-in the browser (scenarios and logs under `r75/` in the lead's scratch folder).
+Sections 208 to 210 each ended with a list of things seen and not fixed. This section is those, each reproduced
+first in the browser.
 
 **1. The information card named areas the pointer only crossed (`infoSettleStep` `moving`).** A pointer on its way
 starts no movement (206: it must rest 0.1 s), but the card took an area after the look had been on it for the
@@ -8784,7 +8775,7 @@ none lies on another or on a mark, with no limb, a leg and an arm chosen. 825 un
 programs that pass a link on add parameters of their own to it: `fbclid`, `utm_source`, `gclid` and others. A visitor
 who followed such a link to the game got the failure panel, "Loading did not finish. Check your connection, then try
 again", with "Unsupported game edition or test case" in small print, and "Try again" loaded the same address and was
-refused again. Found by the lead's own check of the published page, whose address carried an extra parameter; seen
+refused again. Found by a check of the published page, whose address carried an extra parameter; seen
 again with `?fbclid=...`, `?utm_source=...` and `?edition=lite&utm_source=...` on the local build.
 
 **The rule now** (`scene/example/eye-view-r558.mjs`, `edition.mjs`, `ns-load-guard.mjs`).
@@ -8812,9 +8803,9 @@ parameters together, from `?edition=lite&utm_source=...` (Lite) and from `?editi
 
 A tester played Body update 74 where the first play-through had not gone: other window shapes, the outside view and
 the map in small windows, Shift, Space twice, far drags, the wheel, a player who follows only the pictures, Lite, and
-four plays of three minutes (`hunt74/FINDINGS.md`; scenarios and pictures beside it). Ten faults, each reproduced at
-least twice. No crash, nothing lit during a return, no muscle transparent, no drift over three minutes, Lite the same
-as Full in eight scenarios. This section is the faults fixed here, each reproduced by the lead first.
+four plays of three minutes. Ten faults, each reproduced at least twice. No crash, nothing lit during a return, no
+muscle transparent, no drift over three minutes, Lite the same as Full in eight scenarios. This section is the faults
+fixed here, each reproduced first.
 
 **1. The ring that names the chosen limb stood on something else (`LIMB_CUE`).** The ring stood at the limb's wrist
 or ankle as projected, whatever was drawn in front there. In the tutorial's fifth step, "Drag a visible arm or leg",
@@ -8880,18 +8871,18 @@ tests.
 
 ## 214. Three more of the second tester's faults: the first S after a far drag draws the limb in, the information card ends under the map's card, the limb buttons stand beside your body in the outside view; and the aim mark says what it is for (25 November)
 
-Findings 7, 3 and 9 of the play-through of update 74 (213), by a helper on its own branch (`r38-fix76`), each
+Findings 7, 3 and 9 of the play-through of update 74 (213), fixed on a branch of their own (`r38-fix76`), each
 reproduced with the tester's scenario before and after; and one thing from the tester's list of what a player who
 never reads cannot know.
 
-**1. After a limb was dragged far up and let go, the first S moved it 0.0 cm (finding 7).** The owner (Message 207):
-"The limb should never get stuck."
+**1. After a limb was dragged far up and let go, the first S moved it 0.0 cm (finding 7).** The requirement:
+a limb must never be left stuck.
 - *Legs.* A thigh dragged to 110 degrees is drawn with its knee bent 46 degrees (the knee gives passively), while the
   activity keeps 6. The hold's solve started from the activity's angles, 15 to 19 cm from where the foot is drawn;
   every answer was a jump across the key's way, refused, and the next frame began from the same start. The solve now
   starts from the knee as drawn (`holdBendAsDrawn` in `ns-limb-pace.mjs`, called in the hold). The tester's scenario,
-  first S for 0.6 s after the drag: left leg 0.0 cm before, 44.3 after; right leg 0.0 before, 43.2 after (the lead's
-  run on the merged build; the helper's own runs gave 16 to 41 cm, less while other browsers ran).
+  first S for 0.6 s after the drag: left leg 0.0 cm before, 44.3 after; right leg 0.0 before, 43.2 after (a run on the
+  merged build; the branch's own runs gave 16 to 41 cm, less while other browsers ran).
 - *Right arm.* Its first S moving nothing is the elbow at the end of its range (145 degrees): the arm is already
   folded. The fault was the W after it, which stopped beside the neck after 8 to 10 cm because each answer took the
   hand 5 to 8 mm into the head's keep-out. A key's move that ends inside the body's keep-out is now asked again for a
@@ -8944,7 +8935,7 @@ a second in the four parts of the lead's measure: 60.0 / 60.0 / 60.2 / 59.5 (upd
 
 ## 215. A window taller than wide: the hint stands above the lower cards, the map's card under the top panel, and the pause page fits (25 November)
 
-The second tester's finding 5, in a window of 700 by 900. The lead reproduced it there and at 720 by 800, about half
+The second tester's finding 5, in a window of 700 by 900. It was reproduced there and at 720 by 800, about half
 of a laptop screen with the browser snapped to one side, which is a window people do use.
 
 **1. The hint lay on the cards of the lower part (`PORTRAIT_HINT`).** In a tall window the style sheet puts the hint
@@ -8980,15 +8971,15 @@ tests.
 
 ## 216. Two things brought in from the hosted Movement mirror preview: the tutorial practises the look that raises and lowers a limb, and a finger works on the picture (25 November)
 
-The project's other maintainer keeps a copy of the game inside the Movement mirror preview (in the NeuroTranslation
+Another contributor keeps a copy of the game inside the Movement mirror preview (in the NeuroTranslation
 repository) and adds to it. Two of its additions are the game's own and were not in the game: a tutorial step for
 the look that moves the chosen limb, and touch input. They are brought in here as written there, so that the game on
 its own page and the game inside the preview stay one game; the preview's own parts (the command box, the motion
 recorder, its panels) stay there.
 
-**1. A tenth tutorial step: "Look a little up or down to move the limb" (`aimJoint`).** The owner (23 November):
-"shoulder/hip extension should be tied to the camera ... You shouldn't have to look all the way down to bring it all
-the way down." The game had the rule (a look up or down raises or lowers the chosen limb at its shoulder or hip) and
+**1. A tenth tutorial step: "Look a little up or down to move the limb" (`aimJoint`).** The requirement (23 November):
+extension of the chosen limb at the shoulder or hip follows the camera, and a look only part of the way down brings the
+limb all the way down. The game had the rule (a look up or down raises or lowers the chosen limb at its shoulder or hip) and
 no step that taught it; section 214 gave the mark its words, and a tester had found the mark unexplained. The step
 comes fourth, after the limb's key: the tutorial moves on when the wrist or ankle has moved 2.5 cm against its
 shoulder or hip within 0.35 s of game time after a look up or down (`GUIDE_OPTIONS.jointAimMinM`,
@@ -9004,7 +8995,7 @@ of its own); a finger dragged over empty space turns the look and starts nothing
 the mirror body or a limb turns it; a touch the browser cancels presses nothing; the pointer is never captured by a
 touch. A keyboard is still needed for the keys.
 
-**3. The player guides** take the other maintainer's sentences for these and for the changes of sections 209 to 213
+**3. The player guides** take the preview's sentences for these and for the changes of sections 209 to 213
 (the lost view, links with added parameters, the drag of the view, the limb's ring), in both editions.
 
 **Tests.** `tests/tutorial.test.mjs`: ten steps, the look step in its place, a move under 2.5 cm or by the keys does
@@ -9019,18 +9010,17 @@ steps. 844 unit tests, 24 browser tests.
   tutorial's key steps except by skipping, which also needs a key.
 - The look step counts a look made with the captured mouse or a drag; an arrow key's step of the look was not tried
   against it.
-- The preview's copy and this one still differ in the preview's own parts; each update here is carried over there by
-  its maintainer.
+- The preview's copy and this one still differ in the preview's own parts; each update here is carried over there
+  separately.
 
 ## 217. A third play-through, of update 78: the keys work with the focus on a button, each arrow key walks its half of the strip, and what was left (25 November)
 
 A tester played Body update 78 for what the game says against what it does, with the keyboard alone, with the
-electrical map, in a tall window, under reduced motion and a high pixel ratio, and from odd addresses
-(`hunt78/FINDINGS.md`; scenarios and pictures beside it). All 142 movements of the 48 areas that move something were
-rested on and clicked: for every one the tip, the card and the movement started agree, the named joints change on the
-named side and in the named direction, and the card's muscles belong to the movement. The electrical map sent one
-volley to a muscle of the movement for each of 46 areas and left nothing behind. Ten faults, each reproduced at least
-twice; this section is the ones fixed here, each reproduced by the lead first.
+electrical map, in a tall window, under reduced motion and a high pixel ratio, and from odd addresses. All
+142 movements of the 48 areas that move something were rested on and clicked: for every one the tip, the card and the
+movement started agree, the named joints change on the named side and in the named direction, and the card's muscles
+belong to the movement. The electrical map sent one volley to a muscle of the movement for each of 46 areas and left
+nothing behind. Ten faults, each reproduced at least twice; this section is the ones fixed here, each reproduced first.
 
 **1. After one Tab every key of the game was dead (finding 1).** Tab puts the focus on the first limb button, and a
 key pressed with the focus on any button, link or fold was left to that control: thirteen presses (3, S, A, an arrow,
@@ -9076,7 +9066,7 @@ presses), and check each press on the way. 845 unit tests, 25 browser tests.
 - *"Open left hand" and every "Straighten ... finger" look like bending in the eye view (finding 2).* They extend the
   fingers 30 degrees back from straight, and seen from behind the hand a finger tilted back is drawn shorter, as a
   bent one is: the fingertips move 20 to 23 px toward the wrist in the picture for the opening and 29 to 35 px for the
-  closing. Right in the joints, hard to read in this view. For a helper: the opened hand must be drawn taller or
+  closing. Right in the joints, hard to read in this view. A fix must draw the opened hand taller or
   fanned, never shorter than at rest.
 - *Five movements first go the other way (finding 5).* A movement that ends at a stop where the part already is
   strikes the stop and rebounds (177, 189): "Clench the jaw" opens it 12.6 degrees first, "Turn palm up" turns 29 to
@@ -9193,8 +9183,8 @@ to 19 px on your own hand and 15 to 21 on the mirror body. "Extend right thumb" 
 10 degrees (`BODY_JOINT_SHARES.thumb`): the start look's closing of the hand had used 13 of its 20 degrees, so its tip
 moved 6 px; now 11. Tried and dropped: a palm turn that followed the aim drew straightened fingers 8 to 23 px longer
 than at rest, but was the unlit wrist bend that 189 had ruled out; a rest tilt of 11 degrees on the left hand brought
-the mirror body's bends to 8.2 to 9.0 px, but drew your own straightened fingers 12 to 23 px shorter than at rest and
-the mirror body's middle and ring 3.1 to 3.5 px shorter.
+the mirror body's bends to 8.2 to 9.0 px, but drew your own straightened fingers shorter than at rest, by 12 to 23 px,
+and the mirror body's middle and ring by 3.1 to 3.5 px.
 
 **2. Five movements no longer go the other way first (finding 5).** A movement that ended at a stop where the part
 already rested struck the stop and rebounded (the stop bounce of `JOINT_LATCH` and the left forearm's strike in
@@ -9230,8 +9220,8 @@ a movement inside an area by equal parts of the strip's own coordinate (`regionA
 far from equal in the picture: "Pull left foot up" had 21 square px, 1.1 % of its area, against 1757 for "Curl left
 big toe"; 13 movements had under a tenth of their area or under 150 square px, 15 had no 3 by 3 px spot, and a 7 px
 grid missed 2.94 movements. A fixed table cut on the start view (`ACTION_PLACES` in `ns-bodymap.mjs`) was tried first
-and dropped as the only rule: after one press of the brain compass's "back" arrow 22 movements had no pixel in the
-picture, and after two presses three could not be reached from any look. Each time the brain's view settles, every
+and dropped as the only rule: one press of the brain compass's "back" arrow left 22 movements without a pixel in the
+picture, and two presses left three out of reach of every look. Each time the brain's view settles, every
 area with two or more movements is now cut again into equal shares of its surface as the camera then sees it, with the
 area labels over the strip left out (`fitViewPlaces`, `balancedCuts`, `viewPlacesOf`, `VIEW_PLACES` in `ns-brain.mjs`;
 `stepPlaceFit`, `fitPlacesNow` in `ns-scene-three.mjs`). Before the equal shares come a least share (`leastShare`), a
@@ -9366,21 +9356,71 @@ were checked by running the old and the new code on the same inputs, as said the
 repository's latest version: all 938 unit tests and 31 of the 33 browser tests pass, the two above failing as on main.
 Frame times as update 80's.
 
+## 220. The public source says what the code does and why, without the private notes behind it (2 December)
+
+Comments, test titles, record files and documents of this repository referred to the private working notes of the
+project: numbered notes, quoted wording, the names of hand-over files. A reader of the public source cannot open those
+notes, so the references explained nothing to them, and some of the wording was not written for publication. The
+hosted copy of the game had already been cleaned in the same way. This update removes the references here and keeps
+the reasons. No behaviour changes: section 219 is the last change to what the game does.
+
+**1. The rule.** Text in this repository gives the reason for a decision in its own words and points to the section of
+this file that records it. It does not cite a private note by number, quote private wording, or name a private file, a
+person, an account or a working session. Credit lines that a source's licence asks for are not part of this rule and
+are byte-identical to before (`CREDITS-AND-LICENCES.md`, `ASSET-ATTRIBUTION-INDEX.md`).
+
+**2. What was rewritten.** 173 files, 2260 passages: 1434 comment paragraphs in scripts, 28 in style sheets, 33
+strings (listed strings, test titles and assertion messages) and 765 document lines. Each was rewritten to say the
+same thing about the code without the reference; where a comment only repeated a note, the reason was written out from
+the section of this file that the note led to. The section numbers are unchanged and only one title is reworded
+(section 192), so every existing reference to a section still points to the same text.
+
+**3. How it was shown that nothing the program computes has changed.** A script compared the syntax tree of every
+script file before and after: the trees are equal except for string literals of listed kinds (the sha256 and the byte
+count of a changed file in the record files, shader text that is equal once its comments are removed, the title of a
+test and the message of an assertion in `tests/`, and 11 listed pairs, each read by a second reader). Style sheets and
+pages are equal once comments are removed, apart from the game page's script policy and start-up code, which the build
+writes again with the game bundle. Record files in JSON change only in strings, removed keys, digests and byte counts.
+In documents every web address is still there. All 123 unit test files (938 tests) pass. The 33 browser tests give the
+same results as on update 82: in a full run 29 pass; `browser-shared-link` and `browser-startup` fail for the fault of
+the start-up recovery that section 219 leaves for the next update; `browser-muscle-shades` fails in most runs on a
+machine busy with other graphics work, and update 82 does the same (3 of 3 runs side by side); and `browser-limb-ring`
+fails now and then, as section 219 says.
+
+**4. How it was shown that the references are gone.** A list of marker patterns finds none in the tree. A second check
+takes every quoted passage of the private notes and of the comments as they were, and looks for five words in a row in
+any quoted passage of the cleaned tree, and seven in a row in any string or record line: none is left. The only
+exceptions are a few passages in `PROJECT-CONTEXT.json` and `launchers/`, which another contributor keeps and which
+are not edited here: each is exempted by name in the check that finds it and left to that contributor. Apart from
+these, the quotation check passes only passages that are not private: the game's own on-screen text and the titles of
+published works that the old comments quoted. Every change in each file was then read, with the code it describes, by
+a reader who had not made it; 314 further passages were reworded after those readings.
+
+**5. What this does not do.** Earlier commits of this repository still hold the old text; the history is not
+rewritten. Three items belong to the hosted copy's maintainer and are unchanged here: the descriptions in the records
+of five packets (body vessels, cerebral arteries, head, full body and missing muscles) and the writer of
+`inputs/FULLBODY-MESH-MANIFEST.json`, which lost facts that were never private when the private wording was taken out
+(which vessels, bones and eyes they hold, the download rules, dates and plain version labels); three record files
+indented with two spaces instead of one (`inputs/FULLBODY-MESH-MANIFEST.json` and the acquisition records of the full
+body and the missing muscles); and in `inputs/MOVEMENT-MAP.json`, four removed keys (the pins of the citation
+manifest, of the independent review and of the previous map, and the task id) and a few hold and control texts that no
+longer say quite what they said.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
-- Independent browser review of the whole build, including other browsers, touch and screen readers. The author's scripted checks and three readings by other instances of the same model do not replace it.
+- Independent browser review of the whole build, including other browsers, touch and screen readers. The author's scripted checks and three separate readings, which are not independent of the author, do not replace it.
 - `SHA256SUMS` and `release-manifest.json` in this working copy predate these changes. They are regenerated over the published files at each upload.
-- Publication. Since 12 November the user asks for each finished version to be uploaded to the project's GitHub repository, and that is done. An upload is not an independent review.
+- Publication. Since 12 November each finished version is uploaded to the project's GitHub repository. An upload is not an independent review.
 
 **Limits of this build that were looked at and left, each with its reason in the section named.**
 - The camera from GitHub main is kept (204): the eye view stands about a metre behind the eye and turns in place, it never
   follows the body or turns to a chosen limb, and Reset body leaves the view where it is; with a limb chosen a look up or
-  down also moves that limb. Your own body is smaller in the start picture than before. That is what the owner asked for
-  on 23 November ("The camera should never automatically shift"; "the camera can never get locked and it can always move
-  freely"; no close-up effects that magnify or hide body parts), which replaces Message 167 (the view shifts to a chosen
-  limb and keeps it in the frame). Message 179 ("a proper first person view") is not met by a camera a metre behind the
-  eye (204).
+  down also moves that limb. Your own body is smaller in the start picture than before. That is the requirement of
+  23 November (the camera never moves by itself; nothing locks it and the player can always turn it; no close-up
+  effects that magnify or hide body parts), which replaces an earlier one (the view shifts to a chosen
+  limb and keeps it in the frame). Another earlier requirement, a true first-person view, is not met by a camera a
+  metre behind the eye (204).
 - With the pointer free the pointer is the aim (206): the chosen limb still goes with the look (a drag or the captured
   mouse), not with the pointer; a resting pointer waits a tenth of a second before its area moves, while the captured
   crosshair still switches areas on at once, also during a drag across the strip; pointing was not tried on a touch screen.
@@ -9417,8 +9457,8 @@ Frame times as update 80's.
 - At looks far to the left and down the eye is 4 to 7 cm from the left shoulder muscle: its front part shows a ragged border, the upper-arm bone shows past it, and during the limb turn a small gap can open between two of its parts (72).
 - The mirror body's four arrows stay on the frame of the upright body: a tilted body can reach past them, and at a downward look your left arm can hide its left arrow (73).
 - The switched-off floating-face code is still in the renderer (11). It draws nothing and was left to keep this change small.
-- An area that moves nothing (the black blocks, the tongue) shows no light of its own on a click, only the key's press and a soft glow round it: this package's rule (the brief's and the lead's), not asked of the owner (191).
-- The glow of the strip was looked at frame by frame mostly with the page's clock slowed, on a machine drawing a few frames a second; at real speed in two runs; never on the owner's display (191).
+- An area that moves nothing (the black blocks, the tongue) shows no light of its own on a click, only the key's press and a soft glow round it: this package's rule, its own design decision; no requirement asks for it (191).
+- The glow of the strip was looked at frame by frame mostly with the page's clock slowed, on a machine drawing a few frames a second; at real speed in two runs; never on the display on which the fault was reported (191).
 - At the start view the face, jaw and throat movements travel under 6 pixels on the mirror body's face (the ink on the eyelids and lips makes most of them readable; the brows, the nose, the jaw's sideways move and the throat read by their light), and fourteen other small movements under 12 pixels; at the look on a hand area your own left arm stands wherever the look has brought it, sometimes with the hand beyond the frame (189).
 - The leg blocks' borders no longer zigzag next to the medial wall (drawn from a coordinate whose gradient stays even
   there), but they still bend a little at each triangle edge, as every border of the strip does, and the toe block is
@@ -9447,12 +9487,12 @@ Frame times as update 80's.
   across the chest, the right arm rides a right turn up to 109 mm a frame (249 at 20 frames a second; update 69 90 and
   211) (203).
 
-**Asked for in the user's notes and not done yet.** These stay with the author of these changes.
-- The electrical map (the owner's notes of 20, 21 and 22 November: "a live brain scan map where you have electrical wire, electrical storm activity going everywhere"). It is there on M, as a live scan with storms, and no person has played it. The strip's blocks show under the dark ground, not over it as the lead asked (a second draw broke them into dark triangles); an activated block is not the brightest spot. The lit nerves at your own raised shoulder are a tangle, and lines kink at strongly bent joints; the beads cannot be told apart on the small mirror body; two lit areas that share a wire show one colour; the report's way up is a drawn convention; the first M press takes about 0.7 s (192).
-- Performance (Messages 42, 48 and 50). Holding and carrying the mirror body, the slow limb turn and the view over the shoulder still fall below 60 frames a second on the test machine (66, 71).
-- Part-way positions from the brain (Message 47). An activation takes a part to the end of its movement (59).
-- Controls (Message 46). Replaced on 17 November: a held thing follows the pointer across the view (80). The mirror body's top and bottom arrows turn it (73).
-- Limbs knocking each other about (Message 39). Your own limbs are checked against each other as two rods each: the limb you move, your left arm too, pushes another aside and stops against it where it cannot give way, also after a long frame (139, 195, 199, 201); overlaps of a centimetre or two remain.
-- From the notes of 17 and 18 November, not done yet: limbs that do not look small in the start picture, with bulkier muscles, wider far ends of the limbs and chunky fingers and toes; a thicker neck; the mirror body magnified and nearer; a down arrow for the brain that is always reachable; vessels laid out as anatomy and a brain plainly different in shade from muscle; a neon blinking, shuddering effect on activity; muscles that swell as they contract; the colour code of the strip and the body redone from scratch with visible links between an area and its part; grouping ("chunking") of every overlay (the Esc page, its full instructions, the controls card and the tip are grouped; the cards are not: 115, 197); a pass over all earlier notes for small fixes; collision effects (one limb pushes another since 174, with the limits above); a limb hidden behind another limb staying visible; what the sweep of 87 still shows (the kneecap and the lower end of rectus femoris at a fully bent knee) and a rule for joint angles in combination; the move from the Borderlands look toward a more detailed, glossy, fleshy graphic-novel look.
-- Arrow places (Messages 7 and 31). The brain's bottom arrow is off the middle of its side (59).
-- The graphics as a whole (Message 41), and the review of earlier notes and versions asked for in Message 48, are done in part only.
+**Required and not done yet.** These stay with the author of these changes.
+- The electrical map (the requirements of 20, 21 and 22 November: a map like a brain scan in motion, with wires and storms of electrical activity all over it). It is there on M, as a live scan with storms, and no person has played it. The strip's blocks show under the dark ground, not over it as intended (a second draw broke them into dark triangles); an activated block is not the brightest spot. The lit nerves at your own raised shoulder are a tangle, and lines kink at strongly bent joints; the beads cannot be told apart on the small mirror body; two lit areas that share a wire show one colour; the report's way up is a drawn convention; the first M press takes about 0.7 s (192).
+- Performance. Holding and carrying the mirror body, the slow limb turn and the view over the shoulder still fall below 60 frames a second on the test machine (66, 71).
+- Part-way positions from the brain. An activation takes a part to the end of its movement (59).
+- Controls. Replaced on 17 November: a held thing follows the pointer across the view (80). The mirror body's top and bottom arrows turn it (73).
+- Limbs knocking each other about. Your own limbs are checked against each other as two rods each: the limb you move, your left arm too, pushes another aside and stops against it where it cannot give way, also after a long frame (139, 195, 199, 201); overlaps of a centimetre or two remain.
+- From the requirements of 17 and 18 November, not done yet: limbs that do not look small in the start picture, with bulkier muscles, wider far ends of the limbs and chunky fingers and toes; a thicker neck; the mirror body magnified and nearer; a down arrow for the brain that is always reachable; vessels laid out as anatomy and a brain plainly different in shade from muscle; a neon blinking, shuddering effect on activity; muscles that swell as they contract; the colour code of the strip and the body redone from scratch with visible links between an area and its part; grouping ("chunking") of every overlay (the Esc page, its full instructions, the controls card and the tip are grouped; the cards are not: 115, 197); a pass over all earlier requirements for small fixes; collision effects (one limb pushes another since 174, with the limits above); a limb hidden behind another limb staying visible; what the sweep of 87 still shows (the kneecap and the lower end of rectus femoris at a fully bent knee) and a rule for joint angles in combination; the move from the Borderlands look toward a more detailed, glossy, fleshy graphic-novel look.
+- Arrow places. The brain's bottom arrow is off the middle of its side (59).
+- The graphics as a whole, and the review of earlier requirements and versions, are done in part only.

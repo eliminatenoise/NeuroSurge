@@ -1,7 +1,6 @@
-/** Holding a thing (19 November 2026; the owner: "for XY movement in the XY plane with grasp cursor control, movement
- * should continue with head movement as well as item movement, just like it usually does. The head should not be
- * locked. The POV, perspective of view, should not be locked." and "XZ plane with grasp WASD should be consistent
- * between the mirror body and the brain should move much faster.").
+/** Holding a thing (19 November 2026; the rules: with a thing held, moving the pointer in the XY plane goes on moving the
+ * head as well as the item, as it does otherwise; neither the head nor the point of view is locked; W / A / S / D in
+ * the XZ plane move a held mirror body and a held brain by one rule, the brain much faster than before).
  * This file used to test the hold-and-move mode of 17 November, in which the pointer moved the held thing across the
  * view and the look stood still (the controls' setCarry / takeCarry and ns-reference-graph carryPointer). That mode is
  * withdrawn and its code removed. What is tested now: the pointer turns the look in every state; a held mirror body

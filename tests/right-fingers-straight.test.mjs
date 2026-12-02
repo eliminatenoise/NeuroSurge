@@ -1,4 +1,4 @@
-/** 25 November 2026 (READMOVE, fault 1: "Open right hand" and each right finger's "Straighten" read as bending). The
+/** 25 November 2026 (section 219, point 1: "Open right hand" and each right finger's "Straighten" read as bending). The
  * right hand's digit angles are turns from the BodyParts3D source pose, whose fingers are not straight
  * (ns-body FINGER_SOURCE_BEND, measured from the bones). Before, a full extension took the knuckle 30 degrees past the
  * source pose and left the middle joint as bent as the source pose (its extension share was 0): a claw. Now every joint

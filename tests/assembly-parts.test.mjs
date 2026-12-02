@@ -1,5 +1,5 @@
-/** The loading picture from the start of the load (20 November 2026; the owner: "Currently, I can't see the models being
- * built on the loading page, which they should be there"). The picture is started by the page's first small script and
+/** The loading picture from the start of the load (20 November 2026: the loading page showed no models being
+ * built, and it should show them). The picture is started by the page's first small script and
  * fed from the packs as they arrive, placed by a table made beforehand from the manifests (ns-assembly-parts); the
  * launcher takes the same picture over, and nothing is drawn twice. */
 import test from 'node:test';

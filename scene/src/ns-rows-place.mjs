@@ -4,7 +4,7 @@
  * In the outside view (key E) the camera stands behind and above you, so your own head and trunk are at the bottom
  * middle of the picture: where the limb buttons (1 to 4) and the hint under them stand. At 800 by 600 the two rows
  * covered 61 % of your head and trunk; only the limbs showed beside them. The camera stays where the player puts it
- * (the owner: it never moves by itself, no zoom), so the rows move: while the view is outside and a strip of the
+ * (a design rule: it never moves by itself, no zoom), so the rows move: while the view is outside and a strip of the
  * bottom of the picture beside your head and trunk is free of them and of the cards, both rows stand in that strip,
  * the left one first (the right corner is the information card's). Where no strip is wide enough they stay in the
  * middle, as before. The eye view is not changed.

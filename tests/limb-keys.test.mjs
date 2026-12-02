@@ -1,7 +1,7 @@
-/** The limb keys of 19 November 2026 (the owner: "your left arm using 1, your left leg using 2, your right leg using 3,
- * your right arm using 4 ... double clicking will shift you from left to right, and when you get all the way to right,
- * then right to left ... you start off on 1"). Pure checks of the constants and of the double click's order; what the
- * keys do in the game was tried in the browser. */
+/** The limb keys of 19 November 2026 (1 is the left arm, 2 the left leg, 3 the right leg and 4 the right arm; a double
+ * click steps the choice from left to right and, once at the right end, back from right to left; the game starts on
+ * 1). Pure checks of the constants and of the double click's order; what the keys do in the game was tried in the
+ * browser. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LIMB_KEYS, nextLimbChoice } from '../scene/src/ns-app.mjs';
@@ -31,8 +31,8 @@ test('a held double click steps slowly: slower than a double click can be repeat
   assert.ok(LIMB_KEYS.flashS >= LIMB_KEYS.holdStepS, 'each limb is still lit when the next step comes');
 });
 
-// 19 November 2026, later still: restated. The end had a set height in the picture (three quarters up); the owner:
-// "Disregard that rule". The view now only keeps the end inside the picture (LIMB_KEYS.view.bandUp).
+// 19 November 2026, later still: restated. The end had a set height in the picture (three quarters up); that rule is
+// dropped. The view now only keeps the end inside the picture (LIMB_KEYS.view.bandUp).
 test('the view turns only as far as keeps the chosen limb\'s end in the picture', async () => {
   const { lookFramingPoint, keepInFrameTurn, viewFrameOf } = await import('../scene/src/ns-app.mjs');
   const DEG = Math.PI / 180, eye = [0, 1, 0];
@@ -49,7 +49,7 @@ test('the view turns only as far as keeps the chosen limb\'s end in the picture'
   assert.equal(lookFramingPoint(eye, eye, 54, 0.5), null, 'no look toward the eye itself');
   // no set height any more: only a band the end is kept inside
   const V = LIMB_KEYS.view;
-  assert.equal(V.frameUp, null, 'the owner: "Disregard that rule" (the wrist or ankle three quarters up the picture)');
+  assert.equal(V.frameUp, null, 'the set height (the wrist or ankle three quarters up the picture) is gone');
   assert.ok(V.bandUp >= 0.4 && V.bandUp <= 0.85 && V.band > 0.3 && V.band < 0.9);
   // an end inside the picture's band moves the view not at all
   assert.deepEqual(keepInFrameTurn({ x: 0.2, y: -0.5 }, 54, 16 / 9, V.band, V.bandUp), { dYaw: 0, dPitch: 0 });

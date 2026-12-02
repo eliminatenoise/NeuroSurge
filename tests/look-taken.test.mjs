@@ -1,4 +1,4 @@
-/** The information card follows a look whose rest has just moved the body (user Messages 55 and 56: easier to use; a
+/** The information card follows a look whose rest has just moved the body (the aims: easier to use; a
  * learning tool). The activity counts a look's rest from the time before the first frame on the area; the card counts
  * from the time after it, so the card would take the area one frame after the movement is taken. A neck movement
  * moves the view, so by that frame the look can have left the small neck area: the head jerked while the card still

@@ -13,8 +13,8 @@ const third = NC.createCameraState({ view: 'third' }), first = NC.createCameraSt
 const pose = (state, yawDeg, pitchDeg) => NC.cameraPose(state, { look: { yaw: yawDeg * DEG, pitch: pitchDeg * DEG } });
 
 test('from outside, the camera stands straight behind the head on the body\'s midline and looks down along the body', () => {
-  // 19 November 2026 (the owner: "For third-person view, the head should not be shifted to the right ... It should just
-  // start off in the middle."): this test asked for a camera 15 to 90 degrees round to one side; that is withdrawn.
+  // 19 November 2026 (in the third-person view the head is not pushed off to the right but begins centred): this
+  // test asked for a camera 15 to 90 degrees round to one side; that is withdrawn.
   const T = NC.THIRD_PERSON;
   assert.equal(T.followHead, true);
   assert.equal(T.followBody, true);

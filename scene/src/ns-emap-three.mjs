@@ -1,4 +1,4 @@
-/** NeuroSurge: the ELECTRICAL MAP, the drawing (21 November 2026, section 192; the model and the owner's words are
+/** NeuroSurge: the ELECTRICAL MAP, the drawing (21 November 2026, section 192; the model and what it is for are
  * in ns-emap.mjs).
  *
  * WHAT IS DRAWN. While the map is on (the M key): one clip-space quad that dims the finished picture (the dark
@@ -45,7 +45,7 @@ export const EMAP_LOOK = Object.freeze({ minPx: 0.55, maxPx: 1.7, dotMinPx: 2.2,
    * storm module's own); cordHeadS / cordTailS: the volley down the cord (its head and its tail, in the route's own
    * time coordinate); scanInflateMm: the scan is drawn on a copy of the brain's surface pushed out this far along its
    * normals (the living brain swells up to 1.6 mm round a key: the copy stays in front of it); the motor areas' blocks
-   * are left out of the scan (22 November 2026: under it they vanished, the game's main targets; the lead's decision),
+   * are left out of the scan (22 November 2026: under it they vanished, the game's main targets),
    * so they show in their own colour, halo and edge glow under the dark ground like the rest of the picture;
    * a pixel of a visible block keeps the dark ground and the scan off (the stencil mark the strip's own depth pass
    * writes, ns-scene-three STRIP_CUT, as the brain's surface and the vessels already do), so the blocks keep their
@@ -466,7 +466,7 @@ void main() { if ( nsGapIn( vNsGapP, vNsGap ) > 0.5 ) discard; gl_FragColor = ve
 }
 
 /** The brain's surface for the scan: the glass drawn in one piece (its points and normals shared, not copied). The
- * motor areas are not in it (22 November 2026, the lead's decision after a checker: under the scan the strip's blocks
+ * motor areas are not in it (22 November 2026, decided after a checker's finding: under the scan the strip's blocks
  * vanished); the stencil keeps the scan and the dark ground off their pixels (createEmapView, stripKeep). Returns
  * [{ geo, own }] ([] when the scene has no such glass). */
 function scanSurfaces(THREE, objects) {

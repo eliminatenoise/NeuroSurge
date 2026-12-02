@@ -59,7 +59,7 @@ export const SKIN_CANDIDATES = Object.freeze(SEGMENTS.slice(0, 18));
 /** Pose joint names (degrees). Positive = anatomical flexion; abduction positive away from digit 3;
  * opposition positive toward the palm. middle_mcp_abd is the reference digit and is normally 0.
  * 21 November 2026 (browser hunt of update 62, H8: "Bend left wrist toward the thumb" lit its area and moved nothing,
- * against the owner's Message 204, "make sure there's clear movement for each brain activation area"): wrist_dev, the
+ * though every brain activation area must show a clear movement of its own): wrist_dev, the
  * wrist's sideways bend, positive = radial deviation (the hand bends toward the thumb side), negative = ulnar deviation
  * (toward the little finger). It turns the hand about the same wrist pivot as wrist_flex, about the axis across the
  * palm (rig.axes.wrist_dev, built from the hand's long axis and its radial direction), after the flexion. */
@@ -130,8 +130,8 @@ export const TWIST_REFINE_MAX_STEP = 0.08;
  * apart (at most 2.8 deg; linear blending shrinks by at most 0.03 %). */
 export const TWIST_TABLE_STEPS = 64;
 /**
- * R558 (user Messages 36 and 48: the left shoulder muscle jutted out, and at a far-left look the joint looked torn
- * open). Every arm muscle vertex near the shoulder followed the humerus rigidly, so when the upper arm swung or turned
+ * R558 (the left shoulder muscle jutted out, and at a far-left look the joint looked torn open).
+ * Every arm muscle vertex near the shoulder followed the humerus rigidly, so when the upper arm swung or turned
  * about its own axis against the chest (up to about 110 deg at a far-left look), the deltoid's origin and the upper ends
  * of the biceps, coracobrachialis and triceps left the shoulder girdle with it (the deltoid's origin by up to 9.5 cm).
  * With `shoulder: true` (continuous twist weights only) skinWeights gives each vertex with an upper-arm influence a
@@ -782,7 +782,7 @@ export function deriveRig(boneMeshes, {
  *    middle), 260 deg (ring, little).
  *  - THUMB: MCP 30 and IP 65 lie inside the same sources' thumb ranges (AAOS MCP 0-50, IP 0-80; Hume about 56 / 73).
  *    thumb_cmc_opp 40 is in units of the display opposition construction (THUMB_OPPOSITION_MIX), NOT an anatomical
- *    trapeziometacarpal angle. The thumb values and the mix were tuned on the static BodyParts3D bones (diag/fist-thumb)
+ *    trapeziometacarpal angle. The thumb values and the mix were tuned on the static BodyParts3D bones
  *    so that the thumb distal phalanx lies 5-9 mm bone-to-bone over the index/middle middle phalanges, runs across the
  *    fist face (ulnarward) and penetrates no other bone.
  *  - WRIST -10 (mild extension) is unchanged from the pre-repair target so the accepted screen fit is preserved.
@@ -808,7 +808,7 @@ export const FIST_POSE_DEG = Object.freeze({
  * increasing from index to little; CITED FROM MEMORY, NOT ACQUIRED OR RE-VERIFIED HERE; Root reference qualification
  * pending; not measured kinematics). Round 2 used 15/20/10 on every finger, which on this rig is almost the
  * BodyParts3D mesh rest (rig.restAngles index 12.5/19.4/8.1): the fingers looked straight and splayed and palm up read
- * as a stiff "stop" sign (harness/run-R3-arm-shots-base-2/04-rest-supinated-hand.png). ns-actions REST_POSE uses it.
+ * as a stiff "stop" sign. ns-actions REST_POSE uses it.
  */
 export const REST_HAND_POSE_DEG = Object.freeze({
   thumb_cmc_opp: 12, thumb_mcp_flex: 15, thumb_ip_flex: 15,

@@ -1,7 +1,7 @@
 /** NeuroSurge: your own limbs meet each other and the trunk (18 November 2026, package CONTACT).
  *
- * Owner, 17 November: "And I asked for collision effects. And limb pushing limb effects"; 12 November: "And move one limb
- * into another will obviously move the other limbs (passively) by knocking them about ragdoll style."
+ * The design aim (17 November): effects for a collision and for one limb that pushes another. And (12 November): a
+ * limb moved into another moves that other limb passively, knocked about like a ragdoll.
  *
  * Pure maths, no DOM, no Three. Your body is covered by CONTACT BALLS, built once from the rig and its source meshes:
  *   - a limb segment (upper arm, forearm, hand, thigh, shank, foot) gets a chain of balls along the line between its two

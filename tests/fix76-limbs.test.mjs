@@ -1,5 +1,5 @@
-// 25 November 2026 (FIX76; a second play-through of Body update 74, finding 7; the owner, Message 207: "The limb should
-// never get stuck"). The pure rules: the hold's solve starts from the knee as drawn (HOLD_DRAWN), and a keys' answer
+// 25 November 2026 (FIX76; a second play-through of Body update 74, finding 7; the rule: no limb is ever left stuck).
+// The pure rules: the hold's solve starts from the knee as drawn (HOLD_DRAWN), and a keys' answer
 // refused at your own body is asked again for a place on its surface (BODY_SLIDE). The game itself is tried in
 // tests/browser-limb-stuck.mjs.
 import assert from 'node:assert/strict';

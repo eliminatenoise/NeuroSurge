@@ -2,7 +2,7 @@
 // players (22 November 2026, package LOOK2, DESIGN-DECISIONS section 198). Pure rules (no three.js, no DOM) plus one
 // small DOM binder that only sets a data attribute.
 //
-// The owner, 19 November 2026 (Message 133): "The game currently physically hurts to look at with your eyes." Light may
+// The design aim (19 November 2026): the picture must never be painful for the eyes. Light may
 // rise, hold and fade, slowly; no blinking, no flicker.
 
 const freeze = Object.freeze;

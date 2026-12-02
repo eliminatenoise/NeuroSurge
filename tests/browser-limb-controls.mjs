@@ -10,8 +10,8 @@ import { LIMB_KEYS } from '../scene/src/ns-app.mjs';
 
 // 20 November 2026: the view and a newly chosen limb, restated for the current rule (ns-app LIMB_KEYS.view and
 // keepInFrameTurn; DESIGN-DECISIONS section 144). Written on 19 November for the earlier rule, under which key 4 turned
-// the view to the right arm. The owner withdrew that the same evening: "Perhaps the problem with the zoom in, zoom out
-// fixes we look up and down is the 3/4 height rule. Disregard that rule." Now, after a limb is chosen, its wrist or
+// the view to the right arm. That was withdrawn the same evening: the 3/4 height rule, the likely cause of the trouble
+// with zooming in and out while looking up and down, was dropped. Now, after a limb is chosen, its wrist or
 // ankle is inside the picture's band (`band` of the half width, `bandUp` of the half height), and the view turns only
 // if it was outside: at the start look the right hand is inside, so 4 there leaves the view where it is.
 const { band: limbBand, bandUp: limbBandUp } = LIMB_KEYS.view;

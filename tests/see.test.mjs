@@ -1,6 +1,6 @@
 /** Whatever is hidden behind something shows through it as light-blue glass, and a limb hidden behind another limb can be
  * aimed at (ns-see; ns-app controlTargets). Pure checks on supplied codes and ray layers; nothing is drawn, so these
- * cannot show what the graphics card draws: only that the drawing rule says what the owner asked for, that the picking
+ * cannot show what the graphics card draws: only that the drawing rule says what the design asks for, that the picking
  * still takes what the player aims at, and that the new ghosts take nothing from it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,10 +30,10 @@ test('each outline group belongs to one limb (or none), on either body', () => {
   assert.deepEqual(SEE_LIMBS, ['leftArm', 'rightArm', 'leftLeg', 'rightLeg']);
 });
 
-// 19 November 2026 (the owner: "Whenever anything is occluded behind something, we want to see it through as well with a
-// highlighted outline, light bluish glass thing"): the DRAWING rule is wider than limbs now. The next test (the picking
-// rule) used to be the drawing rule as well ("only the limbs get ghosts", "only within one body", "nothing through the
-// brain"); it still pins the picking, on purpose, and the tests after it pin the new drawing rule.
+// 19 November 2026 (anything hidden behind something else shows through, with a highlighted outline in light-blue
+// glass): the DRAWING rule is wider than limbs now. The next test (the picking rule) used to be the drawing rule as
+// well (ghosts for the limbs alone, only within one body, nothing through the brain); it still pins the picking, on
+// purpose, and the tests after it pin the new drawing rule.
 test('every part of a body is a thing: its limb, or its trunk with the neck and head', () => {
   assert.equal(seeThingOfGroup(G.lHand), 1);
   assert.equal(seeThingOfGroup(G.rShank), 4);
@@ -96,9 +96,9 @@ test('the drawing rule across the two bodies: either shows through the other', (
   assert.equal(seeShows(g(G.rShank), g(G.lFoot + M), { trunk: true, across: false, brain: true }), false, 'switched off by itself');
 });
 
-// 20 November 2026, evening (the owner: "And I'm not sure how important it is to have transparency outline effects for
-// the eyes and their nerve cords"): the eyeballs and nerves are never a ghost (SEE.eyesGlass false). This test used to
-// want an eyeball behind the mirror body, behind the brain's surface and behind an area shown through them.
+// 20 November 2026, evening (the see-through outlines are not needed on the eyeballs or their nerves): the eyeballs
+// and nerves are never a ghost (SEE.eyesGlass false). This test used to want an eyeball behind the mirror body, behind
+// the brain's surface and behind an area shown through them.
 test('the drawing rule and the brain: bodies through the brain, the brain through bodies; the eyeballs and nerves never', () => {
   assert.equal(SEE.eyesGlass, false);
   const B = SEE_THINGS;
@@ -381,8 +381,8 @@ test('controlTargets: behind a motor area the area stays the default; Shift take
 });
 
 // 19 November 2026: this test used to pin one colour per limb (the strip families: blue left arm, orange right arm,
-// purple left leg, yellow right leg). The owner has since asked for ONE look ("That sort of bluish transparent outline is
-// great. We actually want that for everything now ... light bluish glass thing"), so it now pins that look instead.
+// purple left leg, yellow right leg). The design has since moved to ONE look for every part (the light-blue glass
+// outline), so it now pins that look instead.
 test('every ghost has the one light-blue glass look, light enough to read, below the bloom', () => {
   const { line, fill } = seeGlassColours();
   for (const c of [line, fill]) {
@@ -395,9 +395,8 @@ test('every ghost has the one light-blue glass look, light enough to read, below
   assert.deepEqual(seeGlassColours().line, [...SEE.glass.line], 'a copy of SEE.glass each time');
 });
 
-// 20 November 2026, evening (the owner: "ensure, especially with the right arm, that muscles do not become transparent
-// under certain angles ... That shouldn't be happening"; the lead: where a body part is in front the glass draws only its
-// lines). The ink pass asks the same per sample (INK_FS fillOver).
+// 20 November 2026, evening (muscles, above all on the right arm, must not turn see-through at some angles; so where a
+// body part is in front the glass draws only its lines). The ink pass asks the same per sample (INK_FS fillOver).
 test('a ghost is filled only where the brain is in front; over a body part (either body, the game arm) it is lines alone', () => {
   const B = SEE_THINGS;
   for (const c of [B.brain, B.eyes, seeAreaCode(0), seeAreaCode(7), B.maxCode]) assert.equal(seeFillOver(c), true, `the brain's thing ${c} in front: filled`);

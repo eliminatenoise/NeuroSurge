@@ -1,8 +1,7 @@
 /** Switching movements on (21 November 2026: the browser hunt of Body update 62, findings H1 to H8; DESIGN-DECISIONS
- * section 184). The owner, Message 206: "when you tap any area of the brain, you activate any area, it will contract,
- * then return to its previous place. But in returning to its previous place, you won't see corresponding activity and
- * muscle activation. It will just return." Message 204: "make sure there's clear movement for each brain activation
- * area. And you can clearly identify what type of movement it is for each area."
+ * section 184). The rules: an area of the brain that is switched on makes its part contract and then go back to where
+ * it was, and the way back shows no activity and no muscle light; every area shows a clear movement, and the kind of
+ * movement can be told for each one.
  * Pure rules checked here: the eye view's swing with a neck movement (ns-app neckViewStep, H1's flicker), the look held
  * while a movement carries the view (CARRIED_LOOK, carriedLookStep, H1 and H7), the area an arrow key starts from
  * (areaStepStartId, H6), and the game arm's sideways wrist bend (ns-rig wrist_dev; ns-actions composePose and the

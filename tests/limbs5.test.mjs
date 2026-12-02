@@ -138,7 +138,7 @@ test('TRUNK_RIDE rideLimbStep on the game\'s body: the right arm in "Bend trunk 
 });
 
 // "Turn trunk to the left" as drawn (the trunk's own turn offset, degrees, frame by frame) in the LIMBS5 pass-2 probes: at
-// 60 frames a second, and at 30 frames a second (update 69 and this branch alike; work/limbs5/p5)
+// 60 frames a second, and at 30 frames a second (update 69 and this branch alike)
 const TURN60 = [0, 2.57, 9.42, 19.07, 29.99, 40.76, 45, 40.82, 37.8, 36.09, 35.64, 36.31, 37.83, 39.89, 42.17, 44.39, 45, 44.16, 43.55, 43.21, 43.12];
 const TURN30 = [0, 9.4, 30, 45, 37.8, 35.6, 37.8, 42.2, 45, 43.6, 43.1, 43.6, 44.4, 45];
 test('TRUNK_RIDE rideLimbStep on the game\'s body, LIMBS5 pass 2 (the check\'s blocker): in a trunk turn at 30 frames a second and with uneven frames the right arm never jumps, is never more than maxLagMm behind, and ends on its place', () => {
@@ -289,7 +289,7 @@ test('KEY_SHADOW placeHome keyShadowHomeStep: the place\'s offset from the shado
 });
 
 /* The trunk's distance from rest (degrees, the game's holdTrunkAway) recorded each frame at 60 frames a second in the
- * browser (work/limbs5/p8, this branch; the trunk is the same on update 69): "Bend trunk forward" (KA) and a trunk turn
+ * browser (this branch; the trunk is the same on update 69): "Bend trunk forward" (KA) and a trunk turn
  * (KAT, KWT); and the hold's place's distance from the shadow's end on the frame the key was let go, recorded on pass 2. */
 const AWAY_BEND = [0, 2, 7.3, 14.8, 23.3, 31.7, 35, 31.8, 29.4, 28.1, 27.7, 28.2, 29.4, 31, 32.8, 34.5, 35, 34.4, 33.9, 33.6, 33.5, 33.6, 33.9, 34.2, 34.6, 34.9, 35, 34.9, 34.8, 34.7, 34.7, 34.7, 34.8, 34.8, 34.9, 35, 35, 35, 35, 34.9, 34.9, 35, 35, 34.6, 33.7, 32.3, 30.7, 28.9, 27, 25.1, 23.2, 21.3, 19.5, 17.8, 16.2, 14.7, 13.3, 12, 10.8, 9.7, 8.7, 7.8, 7, 6.2, 5.6, 5, 4.4, 3.9, 3.5, 3.1, 2.7, 2.4, 2.1, 1.9, 1.7, 1.5, 1.3, 1.2, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.5, 0.4, 0.4, 0.3, 0.3, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0, 0];
 const AWAY_TURN = [0, 2.6, 9.4, 19.1, 30, 40.8, 45, 40.8, 37.8, 36.1, 35.6, 36.3, 37.8, 39.9, 42.2, 44.4, 45, 44.2, 43.6, 43.2, 43.1, 43.3, 43.6, 44, 44.4, 44.9, 45, 44.8, 44.7, 44.6, 44.6, 44.7, 44.7, 44.8, 44.9, 45, 45, 45, 44.9, 44.9, 44.9, 44.9, 44.9, 44.5, 43.3, 41.6, 39.5, 37.2, 34.8, 32.3, 29.8, 27.4, 25.1, 22.9, 20.8, 18.9, 17.1, 15.4, 13.9, 12.5, 11.2, 10, 9, 8, 7.1, 6.4, 5.7, 5, 4.5, 4, 3.5, 3.1, 2.8, 2.4, 2.2, 1.9, 1.7, 1.5, 1.3, 1.2, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.5, 0.4, 0.4, 0.3, 0.3, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0, 0];
@@ -324,7 +324,7 @@ test('HOLD_BODY keyCarry and KEY_SHADOW placeHome are on, and each can be switch
 
 /* The check's quick turn reversal (K3xT: right arm chosen, "Turn trunk to the right" at frames 0 and 5, "Turn trunk to the left"
  * at frame 12, 60 frames a second): update 69's left hand, riding the trunk as one piece, and its shoulder, mm in the world,
- * recorded in the browser by the second check (work/limbs5-check2/k4/k4.json), frames -1 to 23. */
+ * recorded in the browser by the second check, frames -1 to 23. */
 const K3XT_HAND = [[-313,-249,-644],[-313,-249,-644],[-292,-241,-654],[-234,-224,-677],[-148,-208,-700],[-46,-201,-713],[54,-205,-711],[93,-210,-707],[37,-204,-713],[-3,-201,-714],[-27,-201,-714],[-33,-201,-713],[-24,-201,-714],[-3,-201,-714],[-23,-201,-714],[-120,-205,-705],[-263,-232,-666],[-411,-295,-584],[-522,-387,-467],[-566,-456,-379],[-541,-411,-436],[-517,-381,-474],[-501,-364,-496],[-497,-360,-501],[-503,-366,-493]];
 const K3XT_ROOT = [[-168,-152,-8],[-168,-152,-8],[-165,-147,-13],[-157,-136,-27],[-141,-121,-46],[-120,-107,-64],[-95,-96,-78],[-85,-93,-83],[-100,-98,-76],[-110,-102,-70],[-115,-105,-67],[-117,-105,-66],[-115,-104,-67],[-110,-102,-70],[-114,-104,-67],[-136,-117,-51],[-161,-141,-20],[-177,-175,21],[-175,-211,67],[-164,-234,95],[-172,-220,77],[-176,-209,64],[-177,-203,56],[-177,-202,54],[-177,-204,57]];
 test('TRUNK_RIDE maxLagMm 400 (LIMBS5 pass 3): the check\'s quick turn reversal replayed through rideFollow: the hand\'s largest step is under 100 mm (update 69 186, the 250 mm limit 173) and it is never more than maxLagMm behind', () => {
@@ -464,8 +464,8 @@ test('HOLD_BODY memoTrunk holdMemoForget on the game\'s body (LIMBS5 pass 4): co
   assert.equal(app.holdMemoForget(null, { all: true }), null);
 });
 
-// (the check: "with the fix removed from the game the test file still passes 12 of 12". These read the game's own source:
-// each rule above must be wired where the game runs it; a removed or bypassed call fails here.)
+// (a check found that this file still passed all 12 cases with the fix taken out of the game. These read the game's own
+// source: each rule above must be wired where the game runs it; a removed or bypassed call fails here.)
 const appSrc = fs.readFileSync(path.join(repo, 'scene/src/ns-app.mjs'), 'utf8');
 // (a function's text: from its line to the next function at the same indent)
 const fnBody = name => {
