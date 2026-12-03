@@ -72,7 +72,134 @@ import { RAW_LOOK } from './ns-raw-look.mjs';
  *    so it swells and does not flick) and `active` brighter for a moment when a movement is switched on (it rises in
  *    `inS`, falls in `outS` seconds). Nothing of this under reduced motion.
  *  ditherLsb: +- noise in 1/255 steps so the slow ramps do not band. */
+// The examination deck has a raised metal lip and a padded top. Draw the support and walls behind the specimen;
+// none of these surfaces participates in picking, contact or camera collision.
+const EXAM_ROOM = Object.freeze({ halfWidth: 0.455, halfLength: 1.08, centreZ: -0.72, supportY: -0.60, floor: -0.83 });
+const EXAM_FACES = (() => {
+  const faces = [];
+  const face = (points, normal, tone, far = tone, name = 'wall') => {
+    const [a,b,c] = points, ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    const order=(uy*vz-uz*vy)*normal[0]+(uz*vx-ux*vz)*normal[1]+(ux*vy-uy*vx)*normal[2];
+    const colors=points.map((_,i)=>i<2?tone:far);
+    if(order<0){points.reverse();colors.reverse();}
+    faces.push({points,normal,colors,name});
+  };
+  const flat=(x0,x1,z0,z1,y,tone,far,name)=>face([[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0]],[0,1,0],tone,far,name);
+  const floor=EXAM_ROOM.floor, x=3.25,z=4.7, ceiling=2.6;
+  // A charcoal painted room with a single continuous floor-wall junction.
+  for (const side of [-1,1]) {
+    const fixed=x*side, front=z*side;
+    face([[fixed,floor,-z],[fixed,floor,z],[fixed,ceiling,z],[fixed,ceiling,-z]],[-side,0,0],side<0?'#23302f':'#1d2828',side<0?'#172326':'#131c20');
+    face([[-x,floor,front],[x,floor,front],[x,ceiling,front],[-x,ceiling,front]],[0,0,-side],'#293333','#162127');
+  }
+  flat(-x,x,-z,z,floor,'#232e2f','#192527','floor');
+  // A low recessed skirting gives the floor a continuous contact edge along the wall.
+  for(const side of [-1,1]){
+    const wallX=(x-.004)*side,wallZ=(z-.004)*side;
+    face([[wallX,floor,-z],[wallX,floor,z],[wallX,floor+.14,z],[wallX,floor+.14,-z]],[-side,0,0],'#152023','#212c2c','skirting');
+    face([[-x,floor,wallZ],[x,floor,wallZ],[x,floor+.14,wallZ],[-x,floor+.14,wallZ]],[0,0,-side],'#162124','#252f2e','skirting');
+  }
+  face([[-x,ceiling,-z],[x,ceiling,-z],[x,ceiling,z],[-x,ceiling,z]],[0,-1,0],'#121c20','#172226','ceiling');
+  const X=EXAM_ROOM.halfWidth, L=EXAM_ROOM.halfLength, Z=EXAM_ROOM.centreZ;
+  const corners=(w,l,cut,y)=>[[-w+cut,y,Z-l],[w-cut,y,Z-l],[w,y,Z-l+cut],[w,y,Z+l-cut],[w-cut,y,Z+l],[-w+cut,y,Z+l],[-w,y,Z+l-cut],[-w,y,Z-l+cut]];
+  const ring=(lo,hi,colours,label)=>{
+    for(let i=0;i<lo.length;i++){
+      const j=(i+1)%lo.length,nx=lo[j][2]-lo[i][2],nz=lo[i][0]-lo[j][0],len=Math.hypot(nx,nz);
+      const side=nx<-.5*len?0:nz<-.5*len?1:2;
+      face([lo[i],lo[j],hi[j],hi[i]],[nx/len,0,nz/len],colours[side],colours[side],label);
+    }
+  };
+  // The pedestal meets the floor. Its recessed toe and the metal deck lip give two depth cues.
+  flat(-.22,.22,Z-.55,Z+.55,floor+.001,'#121a1c','#121a1c','contact');
+  const base=corners(.17,.44,.035,floor+.002),foot=corners(.17,.44,.035,floor+.085);
+  ring(base,foot,['#1a2223','#20292a','#192123'],'pedestal');
+  const post=corners(.15,.41,.032,floor+.086),neck=corners(.15,.41,.032,-.065);
+  ring(post,neck,['#2c3535','#313a38','#232c2b'],'pedestal');
+  const lower=corners(X-.015,L-.015,.073,-.067),lip=corners(X,L,.08,-.014),top=corners(X,L,.08,0);
+  ring(lower,lip,['#35403e','#3e4844','#2b3635'],'apron');
+  ring(lip,top,['#52605b','#5d6861','#48534f'],'rim');
+  face([...lower],[0,-1,0],'#232d2c','#232d2c','underside');
+  face([...top],[0,1,0],'#56635e','#495853','rim');
+  // A single matte, desaturated green pad. The fine rim remains visible beyond its bevel.
+  face(corners(X-.021,L-.021,.070,.002),[0,1,0],'#2d423c','#384e46','pad');
+  // Two short accessory rails sit beside the pad on solid brackets; they stay below the hands.
+  for(const side of [-1,1]){
+    const x0=side*X,x1=side*(X+.075),railIn=side*(X+.055);
+    for(const z0 of [Z-.37,Z+.62]){
+      const lo=Math.min(x0,x1),hi=Math.max(x0,x1);
+      flat(lo,hi,z0-.022,z0+.022,-.036,'#374540','#374540','bracket');
+    }
+    const z0=Z-.54,z1=Z+.76;
+    flat(Math.min(railIn,x1),Math.max(railIn,x1),z0,z1,-.025,'#65716a','#4f5f57','rail');
+    face([[x1,-.053,z0],[x1,-.053,z1],[x1,-.025,z1],[x1,-.025,z0]],[side,0,0],'#35463e','#56645c','rail');
+    face([[railIn,-.053,z0],[railIn,-.053,z1],[railIn,-.025,z1],[railIn,-.025,z0]],[-side,0,0],'#34423c','#4a5851','rail');
+  }
+  return faces;
+})();
+
+function examLinear(hex) {
+  const v=parseInt(hex.slice(1),16);
+  return [v>>16,(v>>8)&255,v&255].map(n=>{const c=n/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});
+}
+
+function examSample(eye,dir,supportY) {
+  const e=[eye[0],eye[1]-supportY,eye[2]];
+  let distance=Infinity, hit=null;
+  for(const f of EXAM_FACES) {
+    const n=f.normal,den=n[0]*dir[0]+n[1]*dir[1]+n[2]*dir[2];
+    if(den>=-1e-9)continue;
+    const a=f.points[0], t=((a[0]-e[0])*n[0]+(a[1]-e[1])*n[1]+(a[2]-e[2])*n[2])/den;
+    if(t<=0||t>distance+.00001)continue;
+    const p=e.map((v,i)=>v+t*dir[i]);
+    let inside=true;
+    for(let i=0;i<f.points.length;i++){
+      const u=f.points[i],v=f.points[(i+1)%f.points.length];
+      const ax=v[0]-u[0],ay=v[1]-u[1],az=v[2]-u[2],bx=p[0]-u[0],by=p[1]-u[1],bz=p[2]-u[2];
+      if((ay*bz-az*by)*n[0]+(az*bx-ax*bz)*n[1]+(ax*by-ay*bx)*n[2]<-1e-7){inside=false;break;}
+    }
+    if(inside){distance=t;hit=f;}
+  }
+  return {colour:examLinear(hit?hit.colors[0]:'#10191c'),meets:hit?hit.name:'wall'};
+}
+
+function examBackdrop(THREE,uniforms,fixed) {
+  const pos=[],col=[];
+  for(const f of EXAM_FACES)for(let i=1;i<f.points.length-1;i++)for(const k of [0,i,i+1]){
+    pos.push(...f.points[k]);col.push(...examLinear(f.colors[k]));
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const fixedCamera=fixed?new THREE.PerspectiveCamera():null;
+  if(fixed)uniforms.uExamClip={value:new THREE.Matrix4()};
+  const material=new THREE.ShaderMaterial({name:'Examination room (display only)',uniforms,
+    vertexColors:true,depthWrite:false,depthTest:true,toneMapped:false,fog:false,
+    vertexShader:`uniform vec4 uRoom; varying vec3 examColour; ${fixed?'uniform mat4 uExamClip;':''}
+void main(){ vec4 p=vec4(position+vec3(0.,uRoom.w,0.),1.);
+  gl_Position=${fixed?'uExamClip':'projectionMatrix*viewMatrix'}*p;
+  gl_Position.z=gl_Position.w; examColour=color; }`,
+    fragmentShader:`varying vec3 examColour;
+void main(){ gl_FragColor=vec4(examColour,1.);
+#include <colorspace_fragment>
+}`});
+  material.depthFunc=THREE.LessEqualDepth;
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.name='ns-room backdrop';mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
+  mesh.renderOrder=ROOM_ORDER.backdrop;mesh.raycast=()=>{};
+  mesh.userData.examinationBackdrop={faces:EXAM_FACES,uniforms};
+  function setFixedView(view) {
+    if(!fixed)return false;
+    fixedCamera.fov=view.fovYDeg;fixedCamera.aspect=view.aspect;
+    fixedCamera.position.fromArray(view.eye||[0,0,0]);fixedCamera.rotation.set(view.pitchDeg*Math.PI/180,view.yawDeg*Math.PI/180,0,'YXZ');
+    fixedCamera.updateProjectionMatrix();fixedCamera.updateMatrixWorld();
+    uniforms.uExamClip.value.multiplyMatrices(fixedCamera.projectionMatrix,fixedCamera.matrixWorldInverse);
+    return true;
+  }
+  return {mesh,uniforms,setFixedView,dispose(){geometry.dispose();material.dispose();}};
+}
+
 export const ROOM = Object.freeze({
+  examination: EXAM_ROOM,
   floorY: -13, ceilY: 16, wallR: 260,
   centre: Object.freeze([0, -7.5]), bodyAt: Object.freeze([-0.04, -0.23, -0.53]),
   // 19 November 2026 (much darker blacks, with no dull greys in their place): the darkest the room gets is
@@ -135,7 +262,7 @@ export const ROOM = Object.freeze({
   // would not change as things come nearer or go away).
   // Display choices: a picture of a dark depth, not a model of anything.
   abyss: Object.freeze({
-    on: true,
+    on: false,
     black: Object.freeze([0.0005, 0.0005, 0.0006]),
     glow: Object.freeze({ colour: Object.freeze([0.86, 0.93, 1]), brain: Object.freeze([0.008, 1.1, 0]), mirror: Object.freeze([0.0025, 1.0, 0]), body: Object.freeze([0.0025, 1.0, 0, 1.4, 2.1]) }),
     far: Object.freeze({ light: 0.003, cap: 1 })
@@ -155,6 +282,7 @@ const AURA_KEYS = Object.freeze(['brain', 'mirror', 'body']);
  * dark and the lamp plane is what shows; 'abyss' with ROOM.abyss.on: nothing). Pure. No pixel footprint: the grout is
  * drawn at full sharpness here (footM = 0) unless a footprint in metres is given. */
 export function roomLight(eye, dir, st = {}, o = ROOM, footM = 0) {
+  if (o===ROOM) return examSample(eye,dir,Number.isFinite(st.floorY)?st.floorY:EXAM_ROOM.supportY);
   const C = st.centre || o.centre, gain = Number.isFinite(st.gain) ? st.gain : 1, shade = st.shade || [], aura = st.aura || [];
   if (isAbyss(o)) { // 21 November 2026: the black and the lit dark round the things, nothing else
     const K = o.abyss.black, col = [K[0], K[1], K[2]];
@@ -391,13 +519,14 @@ export function roomRayMatrix(out, { fovYDeg, aspect, yawDeg = 0, pitchDeg = 0 }
  * camera: its view is set by setFixedView (the loading picture). Returns { mesh, uniforms, setFixedView, dispose }. */
 export function createRoomBackdrop({ THREE, fixed = false, o = ROOM } = {}) {
   const uniforms = {
-    uRoom: { value: new THREE.Vector4(o.centre[0], o.centre[1], 1, 0) },
+    uRoom: { value: new THREE.Vector4(o.centre[0], o.centre[1], 1, o===ROOM ? EXAM_ROOM.supportY : o.floorY) },
     uRoomShade: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] },
     uRoomAura: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] },
     uRoomAuraN: { value: [new THREE.Matrix3(), new THREE.Matrix3(), new THREE.Matrix3()] },
     uRoomSize: { value: new THREE.Vector3(0, 0, 0) } // 21 November 2026 (the abyss): the three things' radii
   };
   if (fixed) { uniforms.uRoomRay = { value: new THREE.Matrix3() }; uniforms.uRoomEye = { value: new THREE.Vector3(0, 0, 0) }; }
+  if (o===ROOM) return examBackdrop(THREE,uniforms,fixed);
   const material = new THREE.ShaderMaterial({
     name: 'ns-room backdrop (display only)', uniforms, vertexShader: fixed ? BACKDROP_VS_FIXED : BACKDROP_VS_CAMERA, fragmentShader: backdropFs(o),
     depthTest: true, depthWrite: false, toneMapped: false, fog: false
@@ -454,6 +583,24 @@ export function createRoom({ THREE, reducedMotion = false, o = ROOM } = {}) {
   group.name = 'ns-room (display only)'; group.matrixAutoUpdate = false;
   const backdrop = createRoomBackdrop({ THREE, o });
   group.add(backdrop.mesh);
+  if (o===ROOM) {
+    const u=backdrop.uniforms.uRoom.value;
+    let centreSet=false;
+    function setCentre(x,z) {
+      if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+      u.x=x;u.y=z;centreSet=true;return true;
+    }
+    function update(fr) {
+      if(Number.isFinite(fr?.floorY))u.w=fr.floorY;
+      if(!centreSet && fr?.brain)setCentre(fr.brain[0],fr.brain[2]);
+    }
+    function state() {
+      return {centre:[u.x,u.y],centreSet,supportY:u.w,inspection:true,gain:1,beat:0,active:0,dust:0,
+        shadows:[false,false,false],things:[null,null,null],abyss:false,reducedMotion};
+    }
+    return {group,update,setCentre,state,dispose:backdrop.dispose};
+  }
+
   const U = backdrop.uniforms, shade = U.uRoomShade.value, aura = U.uRoomAura.value, auraN = U.uRoomAuraN.value, auraR = [0, 0, 0], size = U.uRoomSize.value;
   let level = 0, soft = 0, centreSet = false;
   const ok = p => p && p.length >= 3 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]);

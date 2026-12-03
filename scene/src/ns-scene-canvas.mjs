@@ -495,6 +495,96 @@ export function createCanvasSceneRenderer({ THREE, canvas, handheldDisplay = fal
   const lightDirection = new THREE.Vector3(0.6, 1.2, 0.8).normalize();
   const lightTarget = new THREE.Vector3();
   let reversed = false;
+  const examScenes = new WeakMap(), examRamps = new WeakMap();
+  function roomRamp(face) {
+    let ramp=examRamps.get(face);
+    if(ramp)return ramp;
+    const first=face.colors[0],last=face.colors.find(c=>c!==first)||first;
+    const a=parseInt(first.slice(1),16),b=parseInt(last.slice(1),16);
+    const bytes=new Uint8ClampedArray(4);bytes[3]=255;const word=new Uint32Array(bytes.buffer);
+    ramp=new Uint32Array(a===b?1:64);
+    for(let k=0;k<ramp.length;k++){
+      const t=ramp.length===1?0:k/(ramp.length-1);
+      for(let j=0;j<3;j++){const shift=16-8*j,x=(a>>shift)&255;bytes[j]=x+(((b>>shift)&255)-x)*t;}
+      ramp[k]=word[0];
+    }
+    examRamps.set(face,ramp);return ramp;
+  }
+  // Rasterize a convex projected face by filling contiguous native-pixel spans.
+  function roomFaceSpans(points,ramp,y0,y1,target) {
+    const edges=[];
+    let bottom=h,top=0;
+    for(let i=0;i<points.length;i++){
+      let a=points[i],b=points[(i+1)%points.length];
+      if(a[1]>b[1]){const t=a;a=b;b=t;}
+      const lo=Math.max(0,Math.ceil(a[1]-.5)),hi=Math.min(h,Math.ceil(b[1]-.5));
+      if(lo>=hi)continue;
+      const step=(b[0]-a[0])/(b[1]-a[1]);edges.push({lo,hi,x:a[0]+(lo+.5-a[1])*step,step});
+      bottom=Math.min(bottom,lo);top=Math.max(top,hi);
+    }
+    const shade=ramp.length>1&&Math.abs(y1-y0)>.1?(ramp.length-1)/(y1-y0):0;
+    for(let y=bottom;y<top;y++){
+      let left=w,right=0;
+      for(const e of edges)if(y>=e.lo&&y<e.hi){left=Math.min(left,e.x);right=Math.max(right,e.x);e.x+=e.step;}
+      const start=Math.max(0,Math.ceil(left-.5)),end=Math.min(w,Math.ceil(right-.5));
+      if(start<end)target.fill(ramp[Math.max(0,Math.min(ramp.length-1,Math.round((y+.5-y0)*shade)))],y*w+start,y*w+end);
+    }
+  }
+  let examCache = null;
+  const examFallback=roomRamp({colors:['#10191c']})[0];
+  function paintExam(scene,camera) {
+    let room=examScenes.get(scene);
+    if(room===undefined) {
+      room=scene.getObjectByName('ns-room backdrop')?.userData?.examinationBackdrop||null;
+      examScenes.set(scene,room);
+    }
+    if(!room)return false;
+    const support=room.uniforms.uRoom.value.w;
+    const clip=room.uniforms.uExamClip?.value.elements||pv.elements;
+    const eye=room.uniforms.uRoomEye?.value||camera.position;
+    if(examCache&&examCache.scene===scene&&examCache.w===w&&examCache.h===h&&
+        examCache.support===support&&examCache.clip.every((v,i)=>v===clip[i])) {
+      colourWords.set(examCache.pixels);return true;
+    }
+    const pixels=examCache?.pixels.length===w*h?examCache.pixels:new Uint32Array(w*h);
+    pixels.fill(examFallback);
+    const project=([x,y,z])=>{
+      y+=support;
+      return [clip[0]*x+clip[4]*y+clip[8]*z+clip[12],clip[1]*x+clip[5]*y+clip[9]*z+clip[13],
+              clip[3]*x+clip[7]*y+clip[11]*z+clip[15]];
+    };
+    for(const f of room.faces) {
+      const n=f.normal,a=f.points[0];
+      if(n[0]*(eye.x-a[0])+n[1]*(eye.y-support-a[1])+n[2]*(eye.z-a[2])<=0)continue;
+      const points=f.points.map(project), near=Math.max(.001,camera.near);
+      const clipped=[];
+      for(let i=0;i<points.length;i++){
+        const a=points[i], b=points[(i+1)%points.length];
+        if(a[2]>=near)clipped.push(a);
+        if((a[2]>=near)!==(b[2]>=near)){
+          const t=(near-a[2])/(b[2]-a[2]);
+          clipped.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),near]);
+        }
+      }
+      if(clipped.length<3)continue;
+      const xy=p=>[(p[0]/p[2]+1)*w*.5,(1-p[1]/p[2])*h*.5];
+      const ramp=roomRamp(f);
+      let y0=0,y1=0;
+      if(ramp.length>1) {
+        let n0=0,n1=0;
+        for(let i=0;i<points.length;i++){
+          if(points[i][2]<near)continue;
+          const y=xy(points[i])[1];
+          if(f.colors[i]===f.colors[0]){y0+=y;n0++;}else{y1+=y;n1++;}
+        }
+        if(n0&&n1){y0/=n0;y1/=n1;}else{y0=0;y1=0;}
+      }
+      roomFaceSpans(clipped.map(xy),ramp,y0,y1,pixels);
+    }
+    examCache={scene,w,h,support,clip:Array.from(clip),pixels};
+    colourWords.set(pixels);return true;
+  }
+
   let cachedBackground = null;
   function applyBackground(scene) {
     const texture = scene.background;
@@ -528,6 +618,7 @@ export function createCanvasSceneRenderer({ THREE, canvas, handheldDisplay = fal
     motorPass = typeof mesh.userData.regionId === 'string' && !mesh.isLine;
     specimen = corticalPass || motorPass || Boolean(mat.userData?.nsRaw);
     if (!mat || mat.visible === false || mat.colorWrite === false || mat.opacity <= 0.002 || !count) return;
+    if(mesh.userData.examinationBackdrop)return;
     if (
       mat.isShaderMaterial &&
       /gl_Position\s*=\s*vec4\s*\(\s*position\.xy|ns-room backdrop|composite/i.test(
@@ -935,8 +1026,9 @@ export function createCanvasSceneRenderer({ THREE, canvas, handheldDisplay = fal
     frustum.setFromProjectionMatrix(pv);
     area();
     if (api.autoClear) {
-      clear(true, true, scene.background?.isColor ? scene.background : clearFallback);
-      applyBackground(scene);
+      const paintedRoom = paintExam(scene,camera);
+      clear(!paintedRoom, true, scene.background?.isColor ? scene.background : clearFallback);
+      if(!paintedRoom)applyBackground(scene);
       diagnostics.visiblePixels = 0;
     }
     const counts = info.render;

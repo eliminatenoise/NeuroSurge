@@ -5,10 +5,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ROOM, roomLight, srgbOf, roomGlsl, isAbyss, roomClearHex, roomThingSize } from '../scene/src/ns-room.mjs';
+import { ROOM as GAME_ROOM, roomLight as light, srgbOf, roomGlsl as shader, isAbyss as abyssEnabled, roomClearHex as clearHex, roomThingSize } from '../scene/src/ns-room.mjs';
 import { ASSEMBLY } from '../scene/src/ns-assembly-core.mjs';
 import { RAW_LOOK } from '../scene/src/ns-raw-look.mjs';
 
+// The game now opens in the examination room. Exercise the separately selectable abyss explicitly.
+const ROOM = Object.freeze({...GAME_ROOM,abyss:Object.freeze({...GAME_ROOM.abyss,on:true})});
+const roomLight = (eye,dir,state,options=ROOM,footM=0) => light(eye,dir,state,options,footM);
+const roomGlsl = (o=ROOM) => shader(o);
+const roomClearHex = (o=ROOM) => clearHex(o);
+const isAbyss = (o=ROOM) => abyssEnabled(o);
 const DEG = Math.PI / 180;
 const dirOf = (yawDeg, pitchDeg) => [-Math.sin(yawDeg * DEG) * Math.cos(pitchDeg * DEG), Math.sin(pitchDeg * DEG), -Math.cos(yawDeg * DEG) * Math.cos(pitchDeg * DEG)];
 /** What the screen shows (0..255), the mean of red, green and blue, not rounded. */
@@ -29,7 +35,9 @@ function through(u, v, yawDeg, pitchDeg) {
 }
 const at = (eye, u, v, yaw, pitch, st = ST, o = ROOM) => shown(roomLight(eye, through(u, v, yaw, pitch), st, o).colour);
 
-test('the abyss is what the game draws; the room is behind one switch and is not changed', () => {
+test('the examination room opens by default and the optional abyss keeps its lighting contract', () => {
+  assert.equal(abyssEnabled(GAME_ROOM),false);
+  assert.ok(GAME_ROOM.examination.halfWidth > 0);
   assert.equal(ROOM.abyss.on, true);
   assert.equal(isAbyss(), true);
   assert.equal(isAbyss(THEATRE), false);
@@ -178,7 +186,7 @@ test('the shader is the abyss: the same numbers, none of the room\'s arithmetic,
   assert.ok(!roomGlsl({ ...ROOM, abyss: { ...ROOM.abyss, far: { light: 0, cap: 1 } } }).includes('uRoomSize.x'));
 });
 
-test('the loading picture and the page behind it are the same abyss', () => {
+test('the optional abyss loading camera and pre-engine page paint retain the dark palette', () => {
   // the loading picture: the abyss seen by its own camera, lit round its own brain and bodies
   const core = readFileSync(new URL('../scene/src/ns-assembly-core.mjs', import.meta.url), 'utf8');
   assert.ok(core.includes('const abyss = isAbyss(ROOM);') && core.includes('createRoomBackdrop({ THREE, fixed: !abyss })'));

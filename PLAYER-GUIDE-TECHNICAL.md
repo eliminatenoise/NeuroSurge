@@ -20,7 +20,7 @@ A click on a named muscle carries the picked tissue ID through activation. A cli
 
 In both renderers, reflected light changes across the body, mirror and brain during play. With the pointer free, its screen position sets a local surface highlight. A touch leaves the highlight briefly visible after release. The lighting changes neither the camera position nor the simulated joint angles. Pause and the device’s reduced-motion setting stop the automatic light. The examination light is a rendering effect. During ordinary play the active brain region and its corresponding tissue light up together. Their brightness represents unitless simulated activity. In browsers with custom text highlights, hovering or pressing marks the individual letter in a game label, control or credit. The original link or control still receives the action.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-limb-controls-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-examination-room-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Touch tutorial
 
@@ -47,6 +47,8 @@ Extra sharing parameters leave the selected edition intact. The address error pa
 In Full and Lite, a finger drag on empty canvas uses the same yaw and pitch controls as a mouse drag. Lift to stop turning. A short tap on a coloured motor area activates on release. Touch cancellation produces no motor activation. A keyboard is still needed for key commands.
 
 ## Shared engine and assets
+
+Full and Lite draw the same examination room in WebGL and Canvas. The room mesh supplies the background. Object selection and collision use the game’s existing geometry.
 
 Full and Lite use the same gameplay code for aiming, joint movements, object carrying, the mirror and tutorial. Both identify the same 611 anatomical structures and use the same joint rig. The five Lite packs contain 349,454 triangles. The five standard packs contain 1,048,620. The five anatomy packs, index and rig total 4,205,636 bytes in Lite and 5,995,969 bytes in Full. These totals cover anatomy assets only. On phones, Full and Lite size the game image to the viewport in CSS pixels multiplied by the device pixel ratio. Auto and Low use coarser anatomical meshes. The software renderer draws depth-tested, flat-shaded triangles. Lightweight WebGL uses a smaller outline mask. If the browser identifies its WebGL renderer as software, the game uses its native-resolution Canvas renderer. High adds mesh detail at the same screen resolution. On iPhones, iPads and devices reporting 4 GB of memory or less, the default software renderer draws the same game with simpler lighting and textures. The graphics menu also offers lightweight WebGL. [Technical details and launchers](lite/README.md)
 

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-03-body-update-84",
+  "version": "experimental-2026-12-03-classic-examination-room",
   "experimental": true,
-  "source": "Body update 84 on the classic limb controls: the fixes of a play-test of update 83 on a desktop and a phone-sized touch page (DESIGN-DECISIONS.md section 221). Classic Full and Lite share the same limb controls; the Lite download contains smaller anatomy meshes.",
+  "source": "Classic renders an examination room behind the simulated player and mirror bodies. Full and Lite share the same controls. The Lite download contains smaller anatomy meshes.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 11366,
-      "sha256": "4d8fadbe25f0afff19fd9c7a23f87d9e7584105e0b5c327d92ee7ad9986c1ee8"
+      "bytes": 11542,
+      "sha256": "d85efd57fe7595697fb204272af4eea10f3d83385b7d94a625f730c5979ede9e"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 12892,
-      "sha256": "9d0c8cd21aad090040f82eec4fa8543e4553bd20a6b0b52598a513bd71c3a835"
+      "bytes": 13042,
+      "sha256": "0706b33b39674633bf31322aa04651b3d679efc039a5ad2cd003e096e46be769"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -62,18 +62,18 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 75767,
-      "sha256": "c71379de142bff84e74a2a76e7a08c8d29cf4ff3ee7a7020505498680f16f4cc"
+      "bytes": 75777,
+      "sha256": "45aee669140c716d60865af7c4229bc06226c0c5c17475f5f04fb50bc4cac04b"
     },
     {
       "path": "README.md",
-      "bytes": 5083,
-      "sha256": "4e275e0bb519dbfddd2251e01b94fcced1f7da1a4e8249c15d0ec500bd4fdf08"
+      "bytes": 5121,
+      "sha256": "58e406663350464ebb0100cd787037d8782efa0b20c2699f796807a85f4f7725"
     },
     {
       "path": "START.html",
-      "bytes": 4724,
-      "sha256": "556a241866168a6a31fb51be4184c7f7979a5a6ee8a0e791480d3eb4ec3ac16e"
+      "bytes": 4737,
+      "sha256": "cd01e7bc4acc295eefbd3c181b3ab6f97f080a0dadc9b8fa04528a7469c47cc0"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4834,
-      "sha256": "10aac8fdd7250ba156fa4770588a015149e5266f6490a798cccb5883d7c9295c"
+      "bytes": 4750,
+      "sha256": "28276d6413d15eeda7834edd52e573487a895af2e1378eeef0083579b7918a60"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2073,
-      "sha256": "9b9192185dd17f3de199c951cea4e58756cf45aca8c855d186779f1cecb1f74f"
+      "bytes": 2076,
+      "sha256": "cd20faf5ed442510621bb37e3a23129f180262157ae297a9b00e1c2264b84b95"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 8921,
-      "sha256": "dd77810d796cdca6d57b0244c2bf3ff149c17a48ae0239f064d7ca806d795957"
+      "bytes": 9055,
+      "sha256": "df6dd41a092c0460346c965a433662f246b76d7a5b4090eea2b8b085d6455c14"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 8417,
-      "sha256": "ec1edf12fd61abf4b9f4f674c1ccc4fb028b32c1a60e2cbec2bc20b9a68d0141"
+      "bytes": 8562,
+      "sha256": "a9d0a70b90e018f07671aadff9d0627a1c175605e254f32fb7bec19bda2dbf6a"
     },
     {
       "path": "media/game-view.webp",
@@ -4046,9 +4046,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-241fac646a5c384577154730ce7203fc6edd8400da5db826b48bab3ad404b774.mjs",
-      "bytes": 3525579,
-      "sha256": "241fac646a5c384577154730ce7203fc6edd8400da5db826b48bab3ad404b774"
+      "path": "scene/example/play-35cfaf98f2bde142303a817f18c669c9fb0498645d3c05b336e35e5fc89f71fe.mjs",
+      "bytes": 3533231,
+      "sha256": "35cfaf98f2bde142303a817f18c669c9fb0498645d3c05b336e35e5fc89f71fe"
     },
     {
       "path": "scene/example/preview.css",
@@ -4058,7 +4058,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 85902,
-      "sha256": "699af53fd11279d94b27be49df41bf49c22e7b30198780fcf0f242801663210c"
+      "sha256": "d1480d07861b75920c87d31a94703d1c327029d98c40a537af60b149eeb8e90d"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4432,8 +4432,8 @@
     },
     {
       "path": "scene/src/ns-room.mjs",
-      "bytes": 38116,
-      "sha256": "7885b30cb0e5fdb24b4165ff53a489b64e6d6693a57883c6ec950492a6a5a57d"
+      "bytes": 46229,
+      "sha256": "bae1e50e94a719deb7ef155b920af953cc4466d531465a126ec01f82866a726d"
     },
     {
       "path": "scene/src/ns-rows-place.mjs",
@@ -4442,8 +4442,8 @@
     },
     {
       "path": "scene/src/ns-scene-canvas.mjs",
-      "bytes": 41575,
-      "sha256": "9287a82270a29e820230c4ac327139a1e88d5aea75e1597743965e26f8adc6df"
+      "bytes": 45667,
+      "sha256": "46ba8d83522286148f1cc14f8eb240111f338973c6051bc27638bf25cfc68d11"
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
@@ -4492,8 +4492,8 @@
     },
     {
       "path": "tests/abyss.test.mjs",
-      "bytes": 18366,
-      "sha256": "729a57dd2a20f477728da8223f4d8f08575126102ab9ee111e1448d0303d04e6"
+      "bytes": 18970,
+      "sha256": "09b38d02b6d0a1d0fd82ef9153c34bbd293bb948e4d2da79b39d00e047094bac"
     },
     {
       "path": "tests/activation-strand.test.mjs",
@@ -5443,7 +5443,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9422,
-      "sha256": "0d83fa70ce94749a2ca25faf7774d8d1468b0f23362c608fb2e80f8b3a7c440c"
+      "sha256": "57fc5f863708d2ec6d1d83de717254e092404e672a6ea5d29722158684afe977"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5543,6 +5543,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-03-body-update-84",
-  "documentation_version": "repository-method-guides-20261202"
+  "runtime_version": "experimental-2026-12-03-classic-examination-room",
+  "documentation_version": "experimental-2026-12-03-classic-examination-room"
 }

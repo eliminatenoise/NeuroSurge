@@ -12,7 +12,7 @@ Choose Full for the standard desktop anatomy.
 
 ### [Play Classic Lite](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=lite)
 
-Choose Lite for a smaller anatomy download. Both editions use the same movements and controls.
+Choose Lite for a smaller anatomy download. Both editions play in the same examination room with the same movements and controls.
 
 ### [Learn the controls](#player-guides)
 
@@ -37,7 +37,7 @@ Phones use the lighter graphics for either Play link. The five Lite anatomy pack
 
 ## Play a local copy
 
-[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-limb-controls-20261203/NeuroSurge-Lite.zip)
+[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-examination-room-20261203/NeuroSurge-Lite.zip)
 
 [Desktop launchers](https://eliminatenoise.github.io/NeuroSurge/START.html)
 
