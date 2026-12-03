@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-03-classic-examination-room",
+  "version": "experimental-2026-12-04-classic-touch-tutorial",
   "experimental": true,
   "source": "Classic renders an examination room behind the simulated player and mirror bodies. Full and Lite share the same controls. The Lite download contains smaller anatomy meshes.",
   "incomplete_acceptance": true,
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 11542,
-      "sha256": "d85efd57fe7595697fb204272af4eea10f3d83385b7d94a625f730c5979ede9e"
+      "bytes": 11540,
+      "sha256": "db5ebc9ae4232963accd80eeb539ef1bbc41efa1dd994c4c136dd3717958865e"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 13042,
-      "sha256": "0706b33b39674633bf31322aa04651b3d679efc039a5ad2cd003e096e46be769"
+      "bytes": 13040,
+      "sha256": "ef1ebd17219aa079592636e7c900264de6f0c7fc1b87911e1eb019ca27e94a9c"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -62,18 +62,18 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 75777,
-      "sha256": "45aee669140c716d60865af7c4229bc06226c0c5c17475f5f04fb50bc4cac04b"
+      "bytes": 75775,
+      "sha256": "0dc55619d6b3b1bc4f3635e05a1fcf3eccf9051bd959d3313aea3b3e9effc724"
     },
     {
       "path": "README.md",
-      "bytes": 5121,
-      "sha256": "58e406663350464ebb0100cd787037d8782efa0b20c2699f796807a85f4f7725"
+      "bytes": 5119,
+      "sha256": "25d965625ee845d443174f11551a020fe4a0886043a2f7a00555227727fe6d42"
     },
     {
       "path": "START.html",
-      "bytes": 4737,
-      "sha256": "cd01e7bc4acc295eefbd3c181b3ab6f97f080a0dadc9b8fa04528a7469c47cc0"
+      "bytes": 4733,
+      "sha256": "993e73c8135b9d63415b03f3ead08d7d4eece46153e695c443fcbef6970b05fd"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 5028,
-      "sha256": "c63c46ecc2955aca94fc18f3e919174ee7a82b6068ff653dfc5596028def3bc8"
+      "bytes": 5026,
+      "sha256": "df7776e940d00bc7831dc6d2ad2dc89358110a2cdd52dbfeae424ea3007e6be5"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2076,
-      "sha256": "cd20faf5ed442510621bb37e3a23129f180262157ae297a9b00e1c2264b84b95"
+      "bytes": 2074,
+      "sha256": "7a73788c0a56b40056587004df98a133fa5669a4d7534b25f200574a2293a32f"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 9055,
-      "sha256": "df6dd41a092c0460346c965a433662f246b76d7a5b4090eea2b8b085d6455c14"
+      "bytes": 9053,
+      "sha256": "3e9d403cda51917c5f8712919858af9b180ee7694cbd9773d4e12db7201e200e"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 8562,
-      "sha256": "a9d0a70b90e018f07671aadff9d0627a1c175605e254f32fb7bec19bda2dbf6a"
+      "bytes": 8560,
+      "sha256": "cb2e074b4ef1e75b4b03125a036480e298e71ac35badd2c3f7008ee7fbae97d7"
     },
     {
       "path": "media/game-view.webp",
@@ -4046,9 +4046,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-35cfaf98f2bde142303a817f18c669c9fb0498645d3c05b336e35e5fc89f71fe.mjs",
-      "bytes": 3533231,
-      "sha256": "35cfaf98f2bde142303a817f18c669c9fb0498645d3c05b336e35e5fc89f71fe"
+      "path": "scene/example/play-836d0e22215f46bd2d659e3ce31068443787bf4d4331d31303f50cfa07792cc6.mjs",
+      "bytes": 3533297,
+      "sha256": "836d0e22215f46bd2d659e3ce31068443787bf4d4331d31303f50cfa07792cc6"
     },
     {
       "path": "scene/example/preview.css",
@@ -4058,7 +4058,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 85902,
-      "sha256": "d1480d07861b75920c87d31a94703d1c327029d98c40a537af60b149eeb8e90d"
+      "sha256": "f744783c3a4ea5e6671844206d9e1c24e9337568ad7fca463062b2b80ed1efcc"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4067,8 +4067,8 @@
     },
     {
       "path": "scene/src/ns-actions.mjs",
-      "bytes": 252663,
-      "sha256": "0fea3c50c3427a5505b5cad7d7cb9a68467fea1d3c944f3d5a85ae746769c653"
+      "bytes": 252890,
+      "sha256": "543ead3655c4bb0f4be27f75371a36f6023fdd2eedf6a3b7e35c0d484eaa495a"
     },
     {
       "path": "scene/src/ns-activation-strand.mjs",
@@ -5443,7 +5443,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9422,
-      "sha256": "57fc5f863708d2ec6d1d83de717254e092404e672a6ea5d29722158684afe977"
+      "sha256": "282e73f00c5dff3f86e5c11b4deb5c281ba7f24ae59ff9876297f9b1d907d66d"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5543,6 +5543,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-03-classic-examination-room",
-  "documentation_version": "experimental-2026-12-03-classic-examination-room"
+  "runtime_version": "experimental-2026-12-04-classic-touch-tutorial",
+  "documentation_version": "experimental-2026-12-04-classic-touch-tutorial"
 }

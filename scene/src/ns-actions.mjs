@@ -2916,7 +2916,11 @@ export function createActivity({
           ? { regionId: r.id, actionId: null, armAction: null, bodyKey: null, rotation: null }
           : resolveGaze({ kind: 'region', regionId: r.id, actionId: ev.actionId === undefined ? null : ev.actionId }).hit;
         // (A progressive press, a number key held, is an ordinary press: MOVE_HOLD)
-        if (hit !== null && startPulse(s, hit, 'click', at, collect) && typeof ev.targetMuscleId === 'string' && ev.targetMuscleId) {
+        // A touch on the motor strip can reach this shared activation route.
+        const report = ev.viaArea === true && ev.touch === true && collect
+          ? mark => collect({ ...mark, touch: true })
+          : collect;
+        if (hit !== null && startPulse(s, hit, 'click', at, report) && typeof ev.targetMuscleId === 'string' && ev.targetMuscleId) {
           const target = ev.targetMuscleId;
           s.muscleTaps = s.muscleTaps.filter(tap => tap.targetMuscleId !== target);
           s.muscleTaps.push({ regionId: hit.regionId, actionId: hit.actionId, targetMuscleId: target, started: s.t, halfS: CLICK_HALF_S, until: s.t + CLICK_HALF_S });

@@ -24,7 +24,7 @@ Hold Space to close the hands and toes. If the pointer is on the brain or the mi
 
 Press **E** for an outside view of the body and its mirror. Leave the camera still and watch the light move across their surfaces and the brain. Point at a surface to brighten that spot, or tap it for a brief highlight. The light changes how the model looks. It shows no recorded muscle or brain activity. Pause the game or turn on reduced motion in your device settings to stop the automatic light. With the pointer free, hover over a letter in a game label, control or credit, then press it to see the second highlight.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-examination-room-20261203/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261204/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Move a body part from the brain
 
