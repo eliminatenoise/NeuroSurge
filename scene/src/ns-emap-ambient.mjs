@@ -212,6 +212,17 @@ function layer(THREE, meshes, settings, name) {
   return { mesh, data, material };
 }
 
+/**
+ * Whether these lines are shown in a frame. They give way to the electrical map (the M key) while it is on or
+ * easing out: the map draws its own lines over a dimmed picture. Software drawing cannot draw the map, so there
+ * the lines stay while the map is switched on; without that rule the M key only took them away.
+ * enabled: the view allows them; mapOn: the player's M choice; mapAmount: how much of the map is drawn (0 to 1);
+ * software: the Canvas 2D renderer draws the picture.
+ */
+export function ambientLinesShown({ enabled = true, mapOn = false, mapAmount = 0, software = false } = {}) {
+  return Boolean(enabled) && !(mapAmount > 0) && (Boolean(software) || !mapOn);
+}
+
 export function createAmbientEmap({ THREE, objects } = {}) {
   if (!THREE || !objects?.brainGroup) throw new TypeError('Ambient electricity needs the active brain group.');
   const brain = objects.brainGroup;

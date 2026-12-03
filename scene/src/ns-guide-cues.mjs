@@ -8,15 +8,17 @@ const AREA_STEPS = new Set(['lookStrip', 'pressArea']);
 const LIMB_STEPS = new Set(['chooseLimb', 'aimJoint', 'moveHand', 'dragLimb']);
 const ARM = new Set(['leftArm', 'rightArm']);
 const LEG = new Set(['leftLeg', 'rightLeg']);
+// (2 December 2026, a phone check) and the on-screen touch buttons the touch lines name (ns-text GUIDE.touchGoals): View,
+// Grip and Info, drawn as caps like the buttons they name
 const KEYS = {
   chooseLimb: /\b[1-4]\b/g,
   // (2 December 2026, start-up memory) the arrow signs are written as \u escapes, here and below, so the game's bundle
   // stays Latin-1 text, kept at one byte per character
-  aimJoint: /\bE\b|[\u2191\u2193]/g, // (25 November 2026: the up and down arrow keys turn the look, ns-controls LOOK_KEY)
+  aimJoint: /\bE\b|\bView\b|[\u2191\u2193]/g, // (25 November 2026: the up and down arrow keys turn the look, ns-controls LOOK_KEY)
   moveHand: /\b[WASD]\b/g,
-  dragBrain: /\bSpace\b/g,
-  thirdPerson: /\bE\b/g,
-  readInfo: /\bR\b/g
+  dragBrain: /\bSpace\b|\bGrip\b/g,
+  thirdPerson: /\bE\b|\bView\b/g,
+  readInfo: /\bR\b|\bInfo\b/g
 };
 /** 25 November 2026 (DESIGN-DECISIONS section 213; a tester who followed only the rings: steps 2, 5 and 7 showed the
  * same ring with no sign of whether to click or to drag). The hand's part of a step, drawn as a small picture under
@@ -322,8 +324,11 @@ export function createGuideCues(host, { prompt: givenPrompt = null } = {}) {
     }
     // (25 November 2026, section 214: in the tutorial's two limb-key steps the mark's words say what it is for)
     const teach = step === 'chooseLimb' || step === 'aimJoint' || step === 'moveHand';
+    // (2 December 2026: input.touch, the on-screen touch buttons are on: the words name a finger's drag)
+    const touch = input?.touch === true;
     const joint = input?.showJointAim === true ?
-      (ARM.has(input.selectedLimb) ? (teach && GUIDE.cue.shoulderTeach) || GUIDE.cue.shoulder : LEG.has(input.selectedLimb) ? (teach && GUIDE.cue.hipTeach) || GUIDE.cue.hip : null) : null;
+      (ARM.has(input.selectedLimb) ? (teach && ((touch && GUIDE.cue.shoulderTeachTouch) || GUIDE.cue.shoulderTeach)) || GUIDE.cue.shoulder
+        : LEG.has(input.selectedLimb) ? (teach && ((touch && GUIDE.cue.hipTeachTouch) || GUIDE.cue.hipTeach)) || GUIDE.cue.hip : null) : null;
     if (!active && !joint) {
       if (!layer.hidden) {
         layer.hidden = true;

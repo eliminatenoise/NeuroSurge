@@ -49,6 +49,22 @@ test('after two service errors the page can offer another attempt', async () => 
   assert.deepEqual(f.waits, [1000]);
 });
 
+test('a refused download says what to do in plain words and keeps the status for the small print', async () => {
+  const busy = () => new Response(null, {status: 503});
+  await assert.rejects(fixture([busy(), busy()]).read, error => {
+    assert.equal(error.message, 'Loading did not finish. Check your connection, then try again.');
+    assert.equal(error.detail, 'HTTP 503');
+    return true;
+  });
+  // No "try again" in the words when the page will not offer that button.
+  await assert.rejects(fixture([new Response(null, {status: 404})]).read, error => {
+    assert.equal(error.retryable, false);
+    assert.equal(error.message, 'Loading did not finish. Reload the page to try again.');
+    assert.equal(error.detail, 'HTTP 404');
+    return true;
+  });
+});
+
 for (const [status, wait] of [[404,null],[429,'1'],[503,'120'],[503,'invalid'],[503,'Thu, 01 Jan 2026 00:00:12 GMT']]) {
   test('no automatic request on HTTP ' + status + ' with Retry-After ' + wait, async () => {
     const f = fixture([new Response(null, {status, headers:wait ? {'Retry-After':wait} : undefined})]);

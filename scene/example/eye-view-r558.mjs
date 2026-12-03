@@ -10,7 +10,7 @@ import './ns-hud-ink.mjs';
  */
 import * as THREE from '../../vendor/three.module.js';
 import { start, startFullBodyStream, startFaceStream, BRAIN_START_MOTOR_FRAC } from '../src/ns-app.mjs';
-import { PAGE, SHELL } from '../src/ns-text.mjs';
+import { PAGE, SHELL, loadFailureDetail } from '../src/ns-text.mjs';
 import { DEG } from '../src/ns-math.mjs';
 import { R5_BIGBRAIN } from '../src/ns-scene-three.mjs';
 
@@ -224,7 +224,13 @@ function finishLoading(phase, error = null) {
   assembly?.finish({ immediate });
   if (!loadBar) return;
   if (phase === 'playing') { guard.finish(); loadBar.finish(); }
-  else if (phase === 'error') guard.fail(firstFetchError || error || '');
+  // (the small print names the first cause in plain words: a request that failed, an anatomy pack that did not
+  // arrive, and only then what the game itself reported)
+  else if (phase === 'error') {
+    let packErrors = [];
+    try { packErrors = packs ? packs.state().errors : []; } catch { packErrors = []; }
+    guard.fail(loadFailureDetail({ fetchError: firstFetchError, packErrors, error }));
+  }
   else { guard.finish(); loadBar.remove(); }
 }
 const observations = { mode, configurationSignature: CONFIGURED_R302_SIGNATURE, qa: false, placeholder: false,

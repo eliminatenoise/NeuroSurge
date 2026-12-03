@@ -37,7 +37,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   const page = await browser.newPage({ viewport, reducedMotion });
   page.setDefaultTimeout(30_000);
-  const choice = page.getByRole('group', { name: /Which limb the keys move/ }).locator('[aria-current="true"]');
+  const choice = page.getByRole('group', { name: /Choose a limb to move/ }).locator('[aria-current="true"]');
   const errors = [];
   const assets = { meshPacks: 0, refusedPackIndexes: 0, rawMeshes: 0 };
   page.on('pageerror', error => errors.push(String(error)));

@@ -366,9 +366,31 @@ export function holdLightStep(prev, d, o = HOLD_LIGHT) {
  *           away is not changed. Tried and dropped: refusing the whole move (on long frames a leg then stopped up to a
  *           step short of the arm and never touched it); capping the frame time the keys' step uses at 1/30 s (the limbs
  *           slow down on a busy machine, and a long frame still sank the knee up to 50 mm).
- * ahead false: only the block below, after the first touch, as before.
+ *           The limb that blocks is tested the same way (blockAllowM): a move deeper into it that waited as a whole
+ *           before (blockRefuses) now has the share taken that stays within the stop; a move that did not wait is
+ *           taken whole, as before. The wait as a whole could hold a limb for good: on
+ *           long frames (a phone, 10 to 20 frames a second) the swing of a lifted, drawn-in leg toward the arm on its
+ *           side is 20 to 75 mm a frame at the knee, the stop left 2 to 6 mm of room, so every frame's move waited; the
+ *           push only acts on a frame the chosen limb moved, so the arm, which can give way, was never pushed again,
+ *           the two never came apart and the block never let go (measured on a phone-sized page: the leg's end moved
+ *           2 cm in 3 s of the held key in 4 of 6 fresh pages, and 49 cm in the other 2, where the arm lay clear).
+ *           Once the two lie as deep as the stop allows, a move deeper still waits, also against a limb that could
+ *           give way; a move along it or away is free.
+ *   waitPushMS  on a frame the chosen limb's key move was cut short, or waited, while the two lie at the stop of
+ *           the limb that blocks it, that limb is pushed on all the same, by this many metres a second
+ *           (blockWaitPushM), along the line between the two and only where it gives way along the push, as any push.
+ *           The chosen limb then has room again and goes on. The push acts only on a frame the chosen limb came in by
+ *           more than approachM (ns-app LIMB_PUSH), so a limb that came in slowly, or by a share too small to count as a
+ *           move, never pushed: at the stop it had no room, and the two stayed as they were for as long as the key was
+ *           held. (A check of the
+ *           tutorial's swing step on a phone-sized page: the left leg, drawn in at a slow pace, came 11 to 17 mm into
+ *           the left arm without pushing it, and then the held left swing arrow moved its end 0 to 7 mm in 7 s; at 40
+ *           to 50 frames a second it stayed so on every try, at 20 to 30 now and then.) Against a limb that cannot give
+ *           way nothing moves, and the chosen limb still waits at the stop.
+ * ahead false: only the block below, after the first touch, as before (a move deeper into the limb that blocks waits
+ * as a whole, blockRefuses).
  */
-export const LIMB_BLOCK = Object.freeze({ on: true, deepM: 0.008, tolM: 0.001, ahead: true, aheadSteps: 5 });
+export const LIMB_BLOCK = Object.freeze({ on: true, deepM: 0.008, tolM: 0.001, ahead: true, aheadSteps: 5, waitPushMS: 0.08 });
 
 /** LIMB_BLOCK ahead: the overlap (m) a move of the chosen limb may reach with another limb it is not blocked by: the
  * overlap now (penNow) or deepM past where they first touched (firstM: slackM when they do not touch yet), whichever is
@@ -465,6 +487,42 @@ export function pushBlocks(pen, pen0, o = LIMB_BLOCK) {
 export function blockRefuses(penNow, penNew, o = LIMB_BLOCK, allowM = -Infinity) {
   const floor = Math.max(Number.isFinite(penNow) ? penNow : -Infinity, Number.isFinite(allowM) ? allowM : -Infinity);
   return Boolean(o && o.on !== false && Number.isFinite(penNew) && penNew > floor + o.tolM);
+}
+
+/** LIMB_BLOCK ahead: the overlap (m) a move of the chosen limb may reach with the limb that blocks it, for aheadShare
+ * (which takes a move that ends up to tolM past this): deepM past where they first touched (pen0), as before the block;
+ * or, when the two lie deeper than that already (the other limb came in, or has not given way yet),
+ *   whole true   (the whole move, the share 1) the overlap now: the move is taken where it ends no more than tolM deeper
+ *                than the two lie, exactly the moves that did not wait before (blockRefuses);
+ *   whole false  (a share of a move that does not fit whole) the overlap now less tolM: the share ends no deeper than
+ *                the two lie. Unlike aheadAllowM, a share does not raise what may be reached by tolM a frame: there is
+ *                such a share of every move, and against a limb that cannot give way the chosen limb would go through
+ *                it at tolM a frame. (keepShare of tolM is left, a micrometre, against rounding.)
+ * Pure. */
+export function blockAllowM(penNow, pen0, whole = false, o = LIMB_BLOCK) {
+  const keepShare = 0.001, pen = Number.isFinite(penNow) ? penNow : -Infinity;
+  return Math.max(whole ? pen : pen - o.tolM * (1 - keepShare), (Number.isFinite(pen0) ? pen0 : 0) + o.deepM);
+}
+
+/** LIMB_BLOCK ahead: the share (0..1) of a move of a limb that is blocked, as aheadShare finds it; and where that finds
+ * none (the room left under the stop is less than the smallest share it tries, 1/32 of the move: 2 mm of room, a 75 mm
+ * step on a long frame), the same search once more within that smallest share. So while there is room under the stop a
+ * blocked limb has a move on every frame, however long the frame, and the limb it leans on is pushed on. 0: no room.
+ * overAt(1) is the whole move (blockAllowM whole), any other share a share. Pure (overAt is the caller's). */
+export function blockedShare(overAt, o = LIMB_BLOCK) {
+  const share = aheadShare(overAt, o);
+  if (share > 0 || typeof overAt !== 'function') return share;
+  const least = 1 / 2 ** (o.aheadSteps || 5);
+  return aheadShare(s => overAt(s * least), o) * least;
+}
+
+/** LIMB_BLOCK waitPushMS: how far (m) the limb that blocks the chosen limb is pushed on a frame of dt seconds in which
+ * the chosen limb's key move was cut short or waited for want of room: waitPushMS a second (a frame counts at most
+ * 0.1 s), while the two lie at least as deep as the stop (penNow at least deepM past pen0, less tolM); else 0. Pure. */
+export function blockWaitPushM(penNow, pen0, dt, o = LIMB_BLOCK) {
+  if (!o || o.on === false || !(o.waitPushMS > 0) || !Number.isFinite(penNow) || !(dt > 0)) return 0;
+  if (penNow < (Number.isFinite(pen0) ? pen0 : 0) + o.deepM - o.tolM) return 0;
+  return o.waitPushMS * Math.min(dt, 0.1);
 }
 
 /**
@@ -640,6 +698,134 @@ export function pushBackStep(rec, { place = {}, moving = () => false, away = 0, 
     if (Math.abs(v - to) > 1e-6) left = true;
   }
   return { rec: { ...rec, to: goals, from, last, share }, joints, done: atRest && !busy && !left };
+}
+
+/**
+ * AIM_BACK (2 December 2026; a play-through of Body update 82: with the left leg chosen, a look up aimed the hip to 110
+ * degrees, and after another limb was chosen the leg stayed raised for good, with no cue, until Reset body; the left
+ * hand lifted about 1 m by a look up stayed above the head; an arm the aimed leg had pushed stayed off its place). The
+ * look's up and down aims the chosen limb (ns-app updateJointAim: a leg's or the right arm's first joint, or the left
+ * hand), and that aim belongs to the look: it lasts while the limb is chosen. No movement may stay for good, so:
+ *   on        the place a limb had before the look first aimed it is kept (its home: the joint's place in degrees, or
+ *             the left hand's place beside the shoulder in mm). Once another limb is chosen, the limb goes back there
+ *             unlit by the push-back stepping (pushBackAfter / pushBackStep at rest: restDegS, the hand handRestMmS).
+ *             The home is not taken again while it is kept, so an aim taken up again after a turn of the look the
+ *             player did not make (an area key, the outside view) still goes back to the first place. It is dropped by
+ *             Reset body, and when the player places that limb with the keys or a drag (those places stay), or once the
+ *             limb is home.
+ *   pushes    a limb pushed at rest by a limb the look aims is recorded as a push by that limb's own movement is
+ *             (pushBackAfter `by`): it goes back as far as there is room (moveClear), so it follows the aimed limb home.
+ *   carry     the look's turn to the side carries the chosen limb's end with it (ns-app, the view's hold: a leg's or
+ *             the right arm's joints are solved for it, the left hand is moved). That carry belongs to the look as the
+ *             aim does, so the places from before the first carry join the limb's home (aimHomeWiden), and the limb,
+ *             with what it pushed on the way, goes back once another limb is chosen. During a trunk movement the
+ *             hold also sets the limb's joints to keep it in the room, and those places are not ones to go back to:
+ *             a carry that begins then takes the places of the last frame the trunk was at rest (aimCarryPlaces).
+ *             (A check of the first version of this rule: a 150 px turn to the side
+ *             with the left leg chosen left the hip 37 degrees out and the right leg it had pushed 6 degrees off for
+ *             good; the right arm 88 and 61 degrees off at the shoulder; the left hand 801 mm from its place. A check
+ *             of the rule while it took no home during a trunk movement: the same turn made while the trunk bent left
+ *             the left leg 19 to 37 degrees off for good, the right arm 25 degrees, the left hand 271 mm.)
+ * The aimed limb's own way back is tested for room like a pushed limb's (PUSH_BACK moveClear, pushBackRoomChecked): it
+ * comes back no deeper into another limb than touching, and waits while a limb stands in its way. That wait has an end:
+ *   waitS     a way back that could take no step at all for this long (s) goes on untested to its home (aimBackWait,
+ *             the record's `pass`), so the limb is never left where the look put it. (The check that asked for it: the
+ *             left hand carried 801 mm across the body ended beyond the right arm it had pushed. Its way back led
+ *             through that arm, so the room test let it take no step, and the arm, waiting for the hand to leave, took
+ *             none either: both stayed off for good. Now the hand waits half a second, goes home, and the arm follows.)
+ * The look itself is never changed. on false: the aimed limb keeps the aimed place until the player moves it (update 82).
+ */
+export const AIM_BACK = Object.freeze({ on: true, pushes: true, carry: true, waitS: 0.5, homeDeg: 1e-3, homeMm: 0.05 });
+
+/** AIM_BACK: the home of a limb the look aims now. home: the home kept for it (null: none); now: its place as the aim
+ * begins ({ jointId: degrees }, or the hand's { x, y, z } in mm). The first home is kept. Pure. */
+export function aimHomeTake(home, now) {
+  if (home) return home;
+  const places = {};
+  for (const k of Object.keys(now || {})) if (Number.isFinite(now[k])) places[k] = now[k] + 0;
+  return Object.keys(places).length ? { places } : null;
+}
+
+/** AIM_BACK carry: the home of a limb the look's turn carries now. home: the home kept for it (null: none); now: the
+ * places, before this frame's carry, of what the carry sets ({ jointId: degrees }, or the hand's { x, y, z } in mm).
+ * A place already kept stays as it is (the first one counts); a place not kept yet is added, so a limb the look first
+ * aimed by one joint and then carried by three goes back in all three. Returns the home to keep (the same object when
+ * nothing was added), or null. Pure. */
+export function aimHomeWiden(home, now) {
+  const places = home && home.places ? { ...home.places } : {};
+  let added = false;
+  for (const k of Object.keys(now || {})) if (!Number.isFinite(places[k]) && Number.isFinite(now[k])) { places[k] = now[k] + 0; added = true; }
+  return added ? { ...(home || {}), places } : home || null;
+}
+
+/** AIM_BACK carry: the places a carry adds to the limb's home (aimHomeWiden's `now`). before: the places before this
+ * frame's carry of what the carry sets. With the trunk at rest those are the ones. During a trunk movement the hold
+ * has already shifted them to keep the limb in the room, and they come back by themselves as the trunk returns, so a
+ * home taken from them, or taken only once the trunk is at rest again, is not where the limb began: the limb then
+ * stayed moved for good. The places of the last frame the trunk was at rest are taken instead (rest: every place
+ * then, by the same names). null, nothing to add: none are known, one is missing, or the player has placed this limb
+ * with the keys or a drag since the trunk left rest (placed: those places stay, and no home from before them may take
+ * them away). Pure. */
+export function aimCarryPlaces({ trunkAtRest = true, before = null, rest = null, placed = false } = {}) {
+  if (!before) return null;
+  if (trunkAtRest) return before;
+  if (placed || !rest) return null;
+  const places = {};
+  for (const k of Object.keys(before)) { if (!Number.isFinite(rest[k])) return null; places[k] = rest[k] + 0; }
+  return Object.keys(places).length ? places : null;
+}
+
+/** AIM_BACK: whether a limb is at its home (every place within homeDeg degrees, or homeMm mm for the hand). Pure. */
+export function aimAtHome(home, now, hand = false, o = AIM_BACK) {
+  if (!home || !home.places) return true;
+  const tol = hand ? o.homeMm : o.homeDeg;
+  return Object.keys(home.places).every(k => !Number.isFinite(now && now[k]) || Math.abs(now[k] - home.places[k]) <= tol);
+}
+
+/** AIM_BACK: what this frame does with the home of a limb the look has aimed. chosen: the limb is the chosen one;
+ * placed: the player places it now (the keys on it, or a drag of it); running: its way back runs; wait: it cannot go
+ * back this frame (Space holds something, the room keeps the hand, another way back runs on the limb); atHome: it is
+ * there. Returns 'drop' (forget the home), 'start' (start its way back) or 'keep'. Pure. */
+export function aimHomeAction({ chosen = false, placed = false, running = false, wait = false, atHome = false } = {}) {
+  if (placed) return 'drop';
+  if (chosen || running) return 'keep';
+  if (atHome) return 'drop';
+  return wait ? 'keep' : 'start';
+}
+
+/** AIM_BACK pushes: whether the way back of a limb pushed by a limb the look aims (rec.aimBy, rec.by: that limb) waits
+ * this frame: while the limb that pushed it is still chosen (chosen) and the aim holds it away from its home (home, now,
+ * hand as aimAtHome). Stepped at once, that way back undid each push the frame after it, and the rising limb sank into
+ * the pushed one (the left hand 19 mm deep in a leg aimed up, where the push had left 3 mm). Pure. */
+export function aimPushWaits(rec, chosen, home, now, hand = false, o = AIM_BACK) {
+  return Boolean(rec && rec.aimBy && rec.by && rec.by === chosen && home && !aimAtHome(home, now, hand, o));
+}
+
+/** AIM_BACK: the way back of a limb the look had aimed, from its places now to its home: a PUSH_BACK record (rec: one
+ * already on the limb, whose places to go back to are kept), marked `aim`, or null when it is home. Pure. */
+export function aimBackRecord(rec, home, now, hand = false, o = AIM_BACK) {
+  if (!home || !home.places || aimAtHome(home, now, hand, o)) return null;
+  const after = {};
+  for (const k of Object.keys(home.places)) after[k] = Number.isFinite(now && now[k]) ? now[k] : home.places[k];
+  return { ...pushBackAfter(rec, home.places, after, 0), aim: true };
+}
+
+/** PUSH_BACK moveClear / AIM_BACK room: whether the steps of a way back are tested for room, so that the limb comes back
+ * no deeper into another limb than touching (ns-app backClearShare): the way back of a limb pushed by another limb's
+ * movement or aim (rec.by), and the way back of a limb the look had aimed or carried itself (rec.aim), until that one
+ * has stood too long (rec.pass, aimBackWait). A limb pushed by the trunk's movement goes back with the trunk, untested,
+ * as before. Pure. */
+export function pushBackRoomChecked(rec, o = PUSH_BACK) {
+  return Boolean(rec && o.moveClear && (rec.by || rec.aim) && !rec.pass);
+}
+
+/** AIM_BACK waitS: how long (s) a way back the look's aim or carry left has stood with no step taken. waitedS: this
+ * rule's last answer (none: 0); stopped: this frame took no step for want of room; dt (s, a long frame counts as 0.1).
+ * Returns { waitedS (0 again once a step is taken), pass: it has stood waitS, and goes on untested from now }. Pure. */
+export function aimBackWait(waitedS, dt, stopped, o = AIM_BACK) {
+  if (!stopped) return { waitedS: 0, pass: false };
+  const s = (Number.isFinite(waitedS) && waitedS > 0 ? waitedS : 0) + (dt > 0 ? Math.min(dt, 0.1) : 0);
+  return { waitedS: s, pass: Number.isFinite(o.waitS) && s >= o.waitS };
 }
 
 /**

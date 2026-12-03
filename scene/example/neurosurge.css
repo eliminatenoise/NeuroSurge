@@ -522,6 +522,21 @@ html, body {
 }
 .ns-arrow-tip.ns-arrow-tip-mirror { background: #e8eef5; }
 
+/* 2 December 2026 (ns-move-mark): a ring in the area's colour round a part whose movement is too small to see at this
+ * picture size (a turned sole, a curled toe, the left fingers brought together). The scene places, sizes and fades it;
+ * a dark edge keeps it visible on light and dark parts alike. Never a pointer target. */
+.ns-move-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px solid var(--ns-mark, #ffe066);
+  box-shadow: 0 0 0 1.5px rgba(5, 7, 11, 0.7), inset 0 0 0 1.5px rgba(5, 7, 11, 0.55);
+  pointer-events: none;
+  z-index: 1;
+}
+
 /* Region group labels on the brain: the LEFT ARM group is distinct (cyan border and text); the others are muted. */
 .ns-region-label {
   position: absolute;
@@ -561,6 +576,25 @@ html, body {
 .ns-region-label-hemi { font-size: 0.86em; font-weight: 500; opacity: 0.78; }
 .ns-region-label[data-hover="true"] { color: #fff3a0; border-color: #fff3a0; }
 .ns-region-label-arm[data-hover="true"] { color: #05161b; background: #fff3a0; border-color: #fff3a0; }
+/* 2 December 2026: a label the aim is on or beside is drawn see-through, so the coloured patch under it (the hip
+   movements lie mostly under the leg and trunk labels at the start view) can be seen while it is aimed at
+   (ns-scene-three LABEL_SEE). It comes back when the aim leaves. */
+.ns-scene-overlay .ns-region-label.ns-r3[data-ns-see="true"] { opacity: 0.22; }
+/* The aimed area's own label (the one whose outline turns yellow) must still say which label that is: it keeps its
+   yellow outline at full strength and its name at half strength, and only its fill is taken away (0.46 -> 0.08), so
+   the patch under it shows through the pill. Before, it faded to 0.22 with the others and its outline could not be
+   made out. */
+.ns-scene-overlay .ns-region-label.ns-r3[data-ns-see="true"][data-hover="true"] {
+  opacity: 1;
+  color: rgba(255, 243, 160, 0.5);
+  background: rgba(8, 10, 18, 0.08);
+  border-color: #fff3a0;
+  text-shadow: none;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ns-scene-overlay .ns-region-label.ns-r3 { transition: opacity 120ms ease-out; }
+}
 
 /* Far-right information overlay. Never takes pointer events; long content is clipped, not scrolled. */
 .ns-infopanel {

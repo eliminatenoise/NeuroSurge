@@ -137,7 +137,7 @@ try {
   });
   assert.match((await inspect()).focusOutline, /solid 2px/);
   await page.keyboard.press('4');
-  await page.getByRole('group', { name: /Which limb the keys move/ })
+  await page.getByRole('group', { name: /Choose a limb to move/ })
     .locator('[aria-current="true"]').filter({ hasText: 'Right arm' }).waitFor();
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(n => window.__nsQA.inspect().areaStep?.seq > n, initial.step);

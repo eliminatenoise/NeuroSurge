@@ -17,7 +17,8 @@
 // Events (plain objects; unknown types are ignored; `t` (s) is optional, else the step's `now`):
 //   { type: 'activate', regionId, isLeftArm, kind: 'effector' | 'integration', moves: true | false, source }
 //        a motor area was switched on (look or click). isLeftArm true -> leftArmArea (if it moves something);
-//        isLeftArm false and kind !== 'integration' -> otherPart.
+//        isLeftArm false and kind !== 'integration' -> otherPart. touch: true marks a press made by a tap on a touch
+//        screen (ns-app): in the tutorial a tap does the first step and the next tap the second.
 //   { type: 'key', key: 'w' | 'a' | 's' | 'd' } or { type: 'move', axis: 'x' | 'z' }
 //        A/D = axis x, W/S = axis z. moveHand needs both axes (the line asks for the missing one).
 //   { type: 'fist', on: true | false, heldS? }   the slow limb turn of a double tap held starts / stops (R558;

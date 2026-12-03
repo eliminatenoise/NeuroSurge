@@ -140,3 +140,73 @@ test('when the game is ready the guard is gone: no panel, no watching, nothing l
   g.fail('late');
   assert.equal(p.panels().length, 0);
 });
+
+// While the failure panel is up, the bar under it must not go on saying "Building 21 %".
+test('the bar\'s word says Stopped while the panel is up, and its own word again when loading moves on', () => {
+  const p = fakePage();
+  const g = installLoadGuard({ win: p.win, doc: p.doc });
+  p.word.textContent = 'Building';
+  for (let s = 1000; s <= LOAD_STALL_MS + 1000; s += 1000) { p.at(s); p.tick(); }
+  assert.equal(p.panels().length, 1);
+  assert.equal(p.word.textContent, LOAD_WORDS.stopped);
+  assert.equal(LOAD_WORDS.stopped, 'Stopped');
+  p.at(LOAD_STALL_MS + 1500); g.advance();
+  assert.equal(p.panels().length, 0);
+  assert.equal(p.word.textContent, LOAD_WORDS.label, 'the page\'s first bar gets its word back');
+  // a bar with a script behind it: frozen with the panel, and its own thaw writes the word of its step
+  const q = fakePage(); const calls = [];
+  const h = installLoadGuard({ win: q.win, doc: q.doc });
+  h.attach({ bar: { freeze: k => calls.push('freeze ' + k), thaw: () => { calls.push('thaw'); q.word.textContent = 'Building'; } } });
+  for (let s = 1000; s <= LOAD_STALL_MS + 1000; s += 1000) { q.at(s); q.tick(); }
+  assert.equal(q.word.textContent, 'Stopped');
+  q.at(LOAD_STALL_MS + 1500); h.advance();
+  assert.equal(q.word.textContent, 'Building');
+  assert.deepEqual(calls, ['freeze stalled', 'thaw']);
+  // a failed load: the word stays Stopped, also for a bar that arrives after the panel
+  const r = fakePage();
+  const k = installLoadGuard({ win: r.win, doc: r.doc });
+  r.word.textContent = 'Building';
+  k.takenOver(); k.fail('HTTP 404 for a file');
+  assert.equal(r.word.textContent, 'Stopped');
+  r.word.textContent = 'Building';
+  k.attach({ bar: { freeze() {}, thaw() {} } });
+  assert.equal(r.word.textContent, 'Stopped');
+});
+
+test('the real bar keeps the word it is given while frozen and writes its own again after', async () => {
+  const src = fs.readFileSync(new URL('../scene/src/ns-load-progress.mjs', import.meta.url), 'utf8');
+  // (the guard relies on both: a frozen bar does not render, and thaw renders at once)
+  assert.match(src, /function render\(\) \{\s*if \(!root \|\| st\.removed \|\| st\.failed\) return;/);
+  assert.match(src, /thaw\(\) \{ st\.failed = null;[^\n]*touch\(\); \}/);
+});
+
+test('the small print of the failure panel names the first cause in plain words', async () => {
+  const { loadFailureDetail, appErrorLine } = await import('../scene/src/ns-text.mjs');
+  const pelvis = 'ns:app_args: configured viewGraph requires completed source-qualified pelvis anchor';
+  const face = 'ns:app_args: configured viewGraph requires the complete validated54-record face packet';
+  // a request of the launcher that failed comes first, word for word
+  assert.equal(loadFailureDetail({ fetchError: 'HTTP 404 for http://x/inputs/FULLBODY-MESH-MANIFEST.json', packErrors: ['fullbody: HTTP 503'], error: pelvis }),
+    'HTTP 404 for http://x/inputs/FULLBODY-MESH-MANIFEST.json');
+  // an anatomy pack that did not arrive: the file, not the program's later symptom
+  assert.equal(loadFailureDetail({ packErrors: ['worker: no word for 12 s; the packs are read on the page', 'fullbody: HTTP 503'], error: pelvis }),
+    'A file of the game did not arrive (fullbody: HTTP 503).');
+  // no file known: the plain sentence, without a second "reload" beside the panel's own hint and button
+  assert.equal(loadFailureDetail({ error: pelvis }), 'The body anatomy could not finish loading.');
+  assert.equal(loadFailureDetail({ packErrors: [], error: face }), 'The face anatomy could not finish loading.');
+  for (const said of [pelvis, face]) {
+    const line = loadFailureDetail({ packErrors: ['worker: a note'], error: said });
+    assert.doesNotMatch(line, /ns:|viewGraph|pelvis anchor|packet|Reload/);
+    assert.ok(appErrorLine(said).startsWith(line.slice(0, -1)));
+  }
+  // any other report is kept as it is (it is the reason, and a report can quote it); a pack's trouble is not blamed for it
+  assert.equal(loadFailureDetail({ packErrors: ['head: HTTP 503'], error: 'WebGL is not available' }), 'WebGL is not available');
+  assert.equal(loadFailureDetail({ packErrors: ['head: HTTP 503'] }), 'A file of the game did not arrive (head: HTTP 503).');
+  assert.equal(loadFailureDetail({}), '');
+  assert.equal(loadFailureDetail(), '');
+  // the launcher asks here, and the panel does not print the reason in a code typeface
+  const launcher = fs.readFileSync(new URL('../scene/example/eye-view-r558.mjs', import.meta.url), 'utf8');
+  assert.match(launcher, /guard\.fail\(loadFailureDetail\(\{ fetchError: firstFetchError, packErrors, error \}\)\)/);
+  const css = fs.readFileSync(new URL('../scene/example/assembly.css', import.meta.url), 'utf8');
+  const rule = /\.ns-load-fail-detail \{([^}]*)\}/.exec(css)[1];
+  assert.doesNotMatch(rule, /monospace|Menlo|Consolas/);
+});

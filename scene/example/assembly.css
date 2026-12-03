@@ -74,7 +74,8 @@
   background: #fff; color: #05070b; font: 800 18px/1 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 }
 .ns-load-fail-again:focus-visible { outline: 3px solid #7cc4ff; outline-offset: 3px; }
-.ns-load-fail-detail { margin: 10px 0 0 !important; color: #9fb0c0; font: 400 12px/1.35 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+/* The reason in small print: plain words in the panel's own typeface (a line in a code typeface reads as a crash). */
+.ns-load-fail-detail { margin: 10px 0 0 !important; color: #9fb0c0; font: 400 12px/1.35 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; overflow-wrap: anywhere; }
 /* While the failure panel is up the game's own error page stays behind it (one message, one button). */
 body:has(.ns-load-fail) .ns-shell[data-mode="error"], body:has(.ns-load-fail) .ns-keys { display: none; }
 body:has(.ns-load-fail) .ns-hud-root { visibility: hidden; }

@@ -231,6 +231,7 @@ import { smoothNormalField, boneEndWeights } from './ns-detail.mjs';
 // 20 November 2026: the raw look, one matte light on everything (ns-raw-look RAW_LOOK).
 import { createExaminationLight } from './ns-examination.mjs';
 import { RAW_LOOK, patchRawShaders } from './ns-raw-look.mjs';
+import { MOVE_MARK, MARK_BODIES, restartMoveMark, stepMoveMark, markOpen, markRadiusPx, markMovers, ringPlace, faceShiftPx } from './ns-move-mark.mjs'; // 2 December 2026: a ring round a part whose movement is too small to see
 import { seenContactMap, seenLightMap } from './ns-muscle-seen.mjs'; // 21 November 2026 (section 188): the muscles seen side by side, and the light seen on each
 import { FACE_MOVE, FACE_SHAPE_KEYS, buildFaceMoves, applyFaceMoves, faceWeightsKey, faceMuscleOf } from './ns-face-move.mjs'; // 20 November 2026 (FACE): face movements you can see
 // R558 round 3 (the display fill): the largest displacement the stack display may give a vertex of a muscle it does
@@ -4157,7 +4158,7 @@ export function infoPanelContent(model) {
  *   updateStrip, highlightMarker, setArmGhost, setShimmer, raycastBrain, projectWorld, render, contextLost: boolean,
  *   dispose, setBrainTransform, updateRegions, setRegionHints, regionHintState (R558), setInfo, setBody, setBodyFrame, updateBody, bodyVisibility, setFaceView,
  *   orbitArrowAt, hoverOrbitArrow, setOrbitHandler, brainOrientationAnchors, regionMode: boolean,
- *   setArmEnvelope, setBrainHeld, setQuality, qualityState, setBrainDistanceScale (R4-scene) }}
+ *   setArmEnvelope, setBrainHeld, setQuality, qualityState, softwareDrawing, setBrainDistanceScale (R4-scene) }}
  */
 /* ------------------------------------------------------------------ R5-scene (round 5: D16-D19 rendering, strip relief) */
 // Pure helpers (Node-testable, no THREE). Display choices; nothing here is measured physiology.
@@ -6960,6 +6961,11 @@ export function createScene({
   // while the "Try this" goal is 'orbit'.
   const arrowTips = {};
   const ARROW_CAPTION_H = 22; // (a caption's height as layoutArrowTips takes it, CSS px: one line of 11.5 px type with its padding)
+  // (2 December 2026, layoutArrowTips captionSlide: how far a caption may move from its five places to find a clear one)
+  // (steps 6, from 3: on a phone in portrait (390x844) the touch hint line now takes two lines, and with the look raised
+  // at step 8 of the tutorial the caption "Show more of the side on your right" found no clear place within 3 steps
+  // and lay on the hint line for 1681 px2; within 6 it lies clear of the hint line, the tip and the other captions)
+  const ARROW_CAPTION_SLIDE = Object.freeze({ on: true, steps: 6, stepX: 24, gapY: 4 });
   if (overlay) {
     for (const target of ['brain', 'mirror']) for (const d of ARROW_DIRS) {
       const e = el('div', `ns-arrow-tip ns-arrow-tip-${target}`, overlay);
@@ -6974,6 +6980,13 @@ export function createScene({
   const labelBoxes = [];
   const labelItems = []; // R3-scene declutterLabels items (same order as labelEls)
   const labelObstacles = [];
+  // 2 December 2026: the area labels sit over the strip, and at the start view most of each hip movement's place lies under
+  // the "Left leg", "Right leg" and "Belly and back" labels (at 1600x900 only 29 to 52 of 160 to 299 square px of the
+  // six hip swings were uncovered), so the patch being aimed at could not be seen. While the aim rests on a motor area
+  // within LABEL_SEE.marginPx of a label's box, that label is drawn see-through (stepLabelSee, the stylesheet's
+  // data-ns-see rule); it comes back when the aim leaves. Nothing moves; the labels already let the pointer through.
+  const LABEL_SEE = Object.freeze({ marginPx: 16 });
+  let labelAim = null; // (the aim's place in CSS px this frame, updateRegions; null when not known)
   // 21 November 2026 (hunt H17): whether the labels' boxes are sized with their second line (null: not sized yet), and
   // the app root whose data-ns-read says whether that line is shown (labelSubLineShown).
   let labelSubSized = null, labelAppRoot;
@@ -7043,6 +7056,163 @@ export function createScene({
     keyCap(info.keyHint, String(hintText.read || '').replace(/^R:\s*/, ''), 'ns-infopanel-keyhint-word');
     info.readChip = el('div', 'ns-read-chip', overlay);
     keyCap(info.readChip, String(hintText.off || '').replace(/^R:\s*/, ''), 'ns-read-chip-word');
+  }
+  // ---- 2 December 2026 (ns-move-mark): a ring round a part whose movement is too small to see --------------------------
+  // At the start view a turned sole, a curled toe or the left fingers brought together move their part 1 to 8 px across
+  // the picture, less than two drawn pixels of the software drawing. markMove (ns-app, when a movement starts) notes
+  // where each drawn bone of both bodies stands; stepMoveMarkFrame (every drawn frame while a mark lasts) finds how far
+  // each body's bones have moved on screen and, on a body where the furthest is under MOVE_MARK.smallPx, keeps a ring in
+  // the area's colour round the bones that moved. A page element over the picture: sharp in both drawings, never a
+  // pointer target, no camera change.
+  const moveMark = { mark: null, base: null, els: {}, last: {} };
+  if (overlay) for (const who of MARK_BODIES) {
+    const e = el('div', `ns-move-mark ns-move-mark-${who}`, overlay);
+    e.setAttribute('data-ns-move-mark', who);
+    e.setAttribute('aria-hidden', 'true');
+    e.hidden = true;
+    moveMark.els[who] = e;
+    moveMark.last[who] = { shown: false, transform: '', size: '', opacity: '', color: '', x: NaN, y: NaN, r: NaN, id: null, px: NaN };
+  }
+  const markV = new THREE.Vector3();
+  const drawnInScene = o => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; };
+  /** Every drawn bone of your body and of the mirror body, with its box centre (local) and where that stands now (world). */
+  function markBones() {
+    const out = { own: [], mirror: [] };
+    const put = (m, list, id) => {
+      if (!m || !drawnInScene(m)) return;
+      const geo = (m.userData && m.userData.nsFullGeometry) || m.geometry;
+      if (!geo || !geo.attributes || !geo.attributes.position) return;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      const c = geo.boundingBox.getCenter(new THREE.Vector3());
+      list.push({ id, m, c, p: c.clone().applyMatrix4(m.matrixWorld) });
+    };
+    for (const rec of body) {
+      if (rec.kind !== 'bone') continue;
+      put(rec.mesh && !rec.face ? rec.mesh : rec.inPlace || rec.mesh, out.own, rec.id);
+      if (rec.mirror) put(rec.mirror, out.mirror, rec.id);
+    }
+    bones.forEach((rec, i) => { const id = `arm:${rec.segment}:${i}`; put(rec.mesh, out.own, id); put(rec.mirror, out.mirror, id); });
+    // The face moves vertices, not bones (raised eyebrows, a wrinkled nose and the lips move no bone at all), so each
+    // face shape's most-moved vertex stands in as a bone of its own: `c` is where it rests and `d` its way at full
+    // strength, both in the head's frame (the eyeball's pose places the face packet), `key` the shape whose strength
+    // now (faceMove.w) says how far along it is and `w0` that strength at the press. Its travel is read within the
+    // head (stepMoveMarkFrame), so a turn of the neck is read from the bones alone, as before. Only on a head that is
+    // drawn: your own is not in the eye view.
+    const tops = faceTops(), eye = tops ? body.find(b => b.kind === 'bone' && b.eyePart === 'sclera') : null;
+    const putFace = (m, list) => {
+      if (!m || !drawnInScene(m)) return;
+      for (const [key, t] of tops) list.push({ id: `face:${key}`, m, key, w0: faceStrength(key), c: new THREE.Vector3(t.p[0], t.p[1], t.p[2]), d: new THREE.Vector3(t.d[0], t.d[1], t.d[2]) });
+    };
+    if (eye) { putFace(eye.mesh && !eye.face ? eye.mesh : eye.inPlace || eye.mesh, out.own); putFace(eye.mirror, out.mirror); }
+    return out;
+  }
+  const faceStrength = key => { const w = faceMove.w ? faceMove.w[key] : 0; return Number.isFinite(w) && w > 0 ? w : 0; };
+  /** A movement has started (ns-app): { regionId, actionId, color ('#rrggbb'), reduced }; null ends any mark. */
+  function markMove(opts) {
+    if (!opts || typeof opts !== 'object') { moveMark.mark = null; moveMark.base = null; drawMoveMark(null); return false; }
+    // (the same movement pressed again while its mark lasts goes on with that mark and the places noted at its first
+    // press: ns-move-mark restartMoveMark)
+    const again = restartMoveMark(moveMark.base ? moveMark.mark : null, nowMs() / 1000, { reduced: opts.reduced === true || reducedMotion,
+      regionId: typeof opts.regionId === 'string' ? opts.regionId : null, actionId: typeof opts.actionId === 'string' ? opts.actionId : null,
+      color: typeof opts.color === 'string' && /^#[0-9a-f]{6}$/i.test(opts.color) ? opts.color : null });
+    moveMark.mark = again.mark;
+    if (again.keep) return true;
+    moveMark.base = markBones();
+    drawMoveMark(null);
+    return true;
+  }
+  /** The CSS px place of a world point as the camera sees it now, or null when it is behind the camera or well outside
+   * the picture. */
+  function markPx(p) {
+    markV.copy(p).project(camera);
+    if (!(markV.z > -1 && markV.z < 1) || Math.abs(markV.x) > 1.05 || Math.abs(markV.y) > 1.05) return null;
+    return [(markV.x + 1) * 0.5 * cssW, (1 - markV.y) * 0.5 * cssH];
+  }
+  const markNow = new THREE.Vector3();
+  function stepMoveMarkFrame() {
+    const mk = moveMark.mark;
+    if (!mk || !moveMark.base || !(cssW > 0 && cssH > 0)) return;
+    camera.updateMatrixWorld(true);
+    const seen = {}, now = {}, open = markOpen(mk, nowMs() / 1000); // (open: every bone is read, MOVE_MARK retakeS)
+    for (const who of MARK_BODIES) {
+      const ring = mk.rings[who], shifts = [];
+      let bestId = null, bestPx = 0, trackedPx = NaN;
+      for (const b of moveMark.base[who]) {
+        // where the bone stood at the press and where it is now, both put on screen by this frame's camera (a turn of the
+        // view is not counted as movement). A face shape's vertex: where it stood at the press and where its shape has it
+        // now, both on the head as it stands in this frame.
+        const w = b.key ? faceStrength(b.key) : 0;
+        const a = markPx(b.key ? markNow.copy(b.c).addScaledVector(b.d, b.w0).applyMatrix4(b.m.matrixWorld) : b.p);
+        if (!a) continue;
+        markNow.copy(b.c);
+        if (b.key) markNow.addScaledVector(b.d, w);
+        const c = markPx(markNow.applyMatrix4(b.m.matrixWorld));
+        if (!c) continue;
+        const d = b.key ? faceShiftPx(Math.hypot(c[0] - a[0], c[1] - a[1]), w - b.w0) : Math.hypot(c[0] - a[0], c[1] - a[1]);
+        if (d > bestPx) { bestPx = d; bestId = b.id; }
+        if (d > 0) shifts.push({ id: b.id, px: d });
+        if (ring && ring.ids.includes(b.id)) { trackedPx = Number.isFinite(trackedPx) ? Math.max(trackedPx, d) : d; now[`${who}|${b.id}`] = c; }
+        else if (open) now[`${who}|${b.id}`] = c;
+      }
+      seen[who] = { bestId, bestPx, trackedPx, movers: open ? markMovers(shifts) : [] };
+    }
+    const next = stepMoveMark(mk, nowMs() / 1000, seen);
+    moveMark.mark = next.done ? null : next;
+    drawMoveMark(next.done ? null : next, now, seen);
+  }
+  function drawMoveMark(mk, now = null, seen = null) {
+    const least = markRadiusPx(cssW, cssH);
+    for (const who of MARK_BODIES) {
+      const e = moveMark.els[who], L = moveMark.last[who];
+      if (!e) continue;
+      const ring = mk && mk.level > 0 ? mk.rings[who] : null;
+      const at = ring && now ? ringPlace(ring.ids.map(id => now[`${who}|${id}`] || null), ring.weights, least) : null;
+      const show = Boolean(at);
+      if (L.shown !== show) { L.shown = show; e.hidden = !show; }
+      if (!show) continue;
+      L.x = at.x; L.y = at.y; L.r = at.r; L.id = ring.ids[0]; L.ids = ring.ids.length; L.px = seen && seen[who] ? seen[who].trackedPx : NaN;
+      const tf = `translate(${(at.x - at.r).toFixed(1)}px, ${(at.y - at.r).toFixed(1)}px)`, size = `${(2 * at.r).toFixed(1)}px`, op = mk.level.toFixed(2), col = mk.color || '';
+      if (L.transform !== tf) { L.transform = tf; e.style.transform = tf; }
+      if (L.size !== size) { L.size = size; e.style.width = size; e.style.height = size; }
+      if (L.opacity !== op) { L.opacity = op; e.style.opacity = op; }
+      if (L.color !== col) { L.color = col; if (col) e.style.setProperty('--ns-mark', col); else e.style.removeProperty('--ns-mark'); }
+    }
+  }
+  /** Checks only: the mark now (plain data). */
+  function moveMarkState() {
+    const mk = moveMark.mark;
+    const ring = who => { const L = moveMark.last[who]; return { shown: L.shown, x: L.shown ? Math.round(L.x * 10) / 10 : null, y: L.shown ? Math.round(L.y * 10) / 10 : null, r: L.shown ? Math.round(L.r * 10) / 10 : null, id: L.shown ? L.id : null, bones: L.shown ? L.ids : 0, trackedPx: L.shown && Number.isFinite(L.px) ? Math.round(L.px * 10) / 10 : null, opacity: L.shown ? Number(L.opacity) : 0 }; };
+    return { active: Boolean(mk), regionId: mk ? mk.regionId : null, actionId: mk ? mk.actionId : null, decided: Boolean(mk && mk.decided), level: mk && Number.isFinite(mk.level) ? mk.level : 0,
+      ageS: mk ? Math.round((nowMs() / 1000 - mk.at) * 1000) / 1000 : null,
+      peak: mk ? { own: mk.peak.own ? { id: mk.peak.own.id, px: mk.peak.own.px, movers: mk.peak.own.movers.length } : null, mirror: mk.peak.mirror ? { id: mk.peak.mirror.id, px: mk.peak.mirror.px, movers: mk.peak.mirror.movers.length } : null } : null,
+      own: ring('own'), mirror: ring('mirror'), rule: { ...MOVE_MARK } };
+  }
+  /** The labels the aim is on or beside are drawn see-through (LABEL_SEE); every drawn frame, a few comparisons. */
+  function stepLabelSee() {
+    const a = gazeOnRegion ? labelAim : null;
+    for (let i = 0; i < labelEls.length; i++) {
+      const L = labelEls[i], b = labelBoxes[i], m = LABEL_SEE.marginPx;
+      const see = Boolean(a && L.last.shown && b && Number.isFinite(b.x) && Number.isFinite(b.y) && Math.abs(a[0] - b.x) <= b.w / 2 + m && Math.abs(a[1] - b.y) <= b.h / 2 + m);
+      if (L.last.see !== see) { L.last.see = see; if (see) L.el.setAttribute('data-ns-see', 'true'); else L.el.removeAttribute('data-ns-see'); }
+    }
+  }
+  /** 2 December 2026 (ns-app PILL_PRESS): the shown area label at CSS (x, y) of the picture, as drawn: { group, regionIds,
+   * anchor (its areas' anchor point on screen, or null), box: [x0, y0, x1, y1] }, or null. Read on a press only. */
+  function labelAt(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !labelEls.length) return null;
+    let ox = 0, oy = 0;
+    try { const c = canvas.getBoundingClientRect(); ox = c.left; oy = c.top; } catch { /* the picture at the page's corner */ }
+    for (let i = 0; i < labelEls.length; i++) {
+      const L = labelEls[i];
+      if (!L.last.shown || L.el.hidden || typeof L.el.getBoundingClientRect !== 'function') continue;
+      const r = L.el.getBoundingClientRect();
+      const x0 = r.left - ox, y0 = r.top - oy, x1 = r.right - ox, y1 = r.bottom - oy;
+      if (!(x1 > x0 && y1 > y0) || x < x0 || x > x1 || y < y0 || y > y1) continue;
+      const it = labelItems[i];
+      return { group: `${L.group.hemisphere}:${L.group.key}`, regionIds: L.group.regionIds.slice(),
+        anchor: it && Number.isFinite(it.x) && Number.isFinite(it.y) ? [it.x, it.y] : null, box: [x0, y0, x1, y1] };
+    }
+    return null;
   }
   let faceLabel = null, insetFrame = null, faceLabelW = 0, xlShift = 0, faceCaption = null;
   // R5-integrate-core (D20): the face layer's captions: the round-4 FACE ("no face, chewing or tongue muscles") until the
@@ -9053,6 +9223,7 @@ export function createScene({
         el('span', 'ns-region-label-part', e).textContent = disp.main;
         if (disp.sub) el('span', 'ns-region-label-hemi', e).textContent = disp.sub;
         e.setAttribute('data-ns-region-group', `${g.hemisphere}:${g.key}`);
+        if (Array.isArray(g.regionIds)) e.setAttribute('data-ns-regions', g.regionIds.join(' ')); // (3 December 2026, checks: the label's own areas, ns-app PILL_PRESS)
         { const cc = regionLabelChunkCss(g); if (cc) { e.classList.add('ns-chunk-label'); e.style.setProperty('--ns-chunk', cc); } } // 18 November (MAP)
         e.setAttribute('aria-label', g.text);
         e.title = g.text;
@@ -10570,6 +10741,7 @@ export function createScene({
     const nextHover = onRegion ? gaze.regionId : null;
     if (nextHover !== hoveredRegionId) overlayDirty = true;
     hoveredRegionId = nextHover;
+    labelAim = gaze && Array.isArray(gaze.aim) && gaze.aim.length === 2 && gaze.aim.every(Number.isFinite) ? [gaze.aim[0], gaze.aim[1]] : null;
     let changed = 0, anyOn = false;
     for (const rec of regions) {
       // 21 November 2026 (ns-area-halo areaFlares): a black block moves nothing, so it is never drawn switched on (no
@@ -11721,6 +11893,23 @@ export function createScene({
     faceMove.rig = rig;
     faceMove.w = null;
     return { meshes: faceMove.recs.size, entries: faceMove.entries, maxMm: rig.maxMm };
+  }
+  /** Each face shape's most-moved vertex, in the face packet's own frame (the head's): Map shape -> { mm (how far it goes
+   * at full strength), p (where it rests), d (its way at full strength) }; null without face movements. Found once. */
+  function faceTops() {
+    if (!faceMove.rig) return null;
+    if (!faceMove.tops) {
+      faceMove.tops = new Map();
+      for (const [id, m] of faceMove.rig.meshes) {
+        const fr = faceMove.recs.get(id), P = fr ? (fr.L ? fr.L.rest : fr.sk ? fr.sk.rest : fr.baseP) : null;
+        if (!P) continue;
+        for (const [key, sh] of m.shapes) for (let j = 0; j < sh.idx.length; j++) {
+          const mm = Math.hypot(sh.d[3 * j], sh.d[3 * j + 1], sh.d[3 * j + 2]), t = faceMove.tops.get(key);
+          if (!t || mm > t.mm) { const k = 3 * sh.idx[j]; faceMove.tops.set(key, { mm, p: [P[k], P[k + 1], P[k + 2]], d: [sh.d[3 * j], sh.d[3 * j + 1], sh.d[3 * j + 2]] }); }
+        }
+      }
+    }
+    return faceMove.tops;
   }
   /** Draw one face muscle for the current strengths (faceMove.w, null = at rest). */
   function faceDraw(fr) {
@@ -13192,6 +13381,15 @@ export function createScene({
         const r = e.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) hudRectCache.push({ x0: r.left - o.left, y0: r.top - o.top, x1: r.right - o.left, y1: r.bottom - o.top, quiet: true, limbs: true });
       }
+      // 2 December 2026 (ns-app TOUCH_CHOOSER; the check of the list: with the tutorial on at 390x844 the list covered the
+      // cue's words "Motor area - Right shoulder", and at 667x375 it lay on the "Right arm" label): the touch screen's
+      // list of movements as drawn; the region labels and the cue's words keep off it, like the quiet layer's cards.
+      for (const e of parent.querySelectorAll('.ns-move-chooser')) {
+        roWatch(e);
+        if (e.hidden) continue;
+        const r = e.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) hudRectCache.push({ x0: r.left - o.left, y0: r.top - o.top, x1: r.right - o.left, y1: r.bottom - o.top, quiet: true, chooser: true });
+      }
       // 22 November 2026 (UI3; a check of update 67, finding 5: at 800 by 600 with the map on, the "Face and neck" label
       // lay over the map card's honesty line, "... Not a recording."): the electrical map's card (ns-emap-card, shown by
       // CSS while M is on) as drawn; labels only, like the quiet layer, so the arrows keep their places while the map
@@ -13227,6 +13425,14 @@ export function createScene({
       }
       const root = parent.ownerDocument || doc;
       if (root && typeof root.querySelectorAll === 'function') {
+        // (2 December 2026, a phone check) the two groups of on-screen touch buttons while they show: words for the region
+        // labels and a box the arrows' captions keep off (flagged `quiet` like the limb buttons, so the 3D arrows' own
+        // plan does not move for them)
+        for (const e of root.querySelectorAll('#ns-device-touch:not([hidden]) .ns-touch-motion, #ns-device-touch:not([hidden]) .ns-touch-actions')) {
+          roWatch(e);
+          const r = e.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) hudRectCache.push({ x0: r.left - o.left, y0: r.top - o.top, x1: r.right - o.left, y1: r.bottom - o.top, quiet: true, touch: true });
+        }
         for (const e of root.querySelectorAll('.ns-shell-toast')) {
           roWatch(e);
           if (e.hidden) continue;
@@ -14399,6 +14605,25 @@ export function createScene({
     if (keyboardAreaTip !== shown) { keyboardAreaTip = shown; overlayDirty = true; }
   }
   /** Plain captions: the hovered arrow's; every brain arrow's while the "Try this" goal is 'orbit'. */
+  /** 2 December 2026: the clear place nearest to one of `spots` (the caption's five places, in their order of
+   * preference), each moved up to ARROW_CAPTION_SLIDE.steps steps across (stepX px) and down or up (a caption's height
+   * and a gap), inside the picture's free part; or null when none is clear. */
+  function captionSlide(spots, w, h, xMax, yMax, topPx, hits) {
+    const S = ARROW_CAPTION_SLIDE;
+    if (!S.on) return null;
+    let best = null, bestD = Infinity;
+    for (let k = 0; k < spots.length; k++) {
+      const [sx0, sy0] = spots[k];
+      for (let i = -S.steps; i <= S.steps; i++) for (let j = -S.steps; j <= S.steps; j++) {
+        if (!i && !j) continue;
+        const sx = clampTo(sx0 + i * S.stepX, 4, xMax), sy = clampTo(sy0 + j * (h + S.gapY), topPx, yMax);
+        // (the distance from the place it was moved from, with the later places of the five a little dearer)
+        const d = Math.hypot(sx - sx0, sy - sy0) + k * S.stepX;
+        if (d < bestD && !hits(sx, sy)) { best = [sx, sy]; bestD = d; }
+      }
+    }
+    return best;
+  }
   function layoutArrowTips(reserveRight, reserveBottom, topPx) {
     arrowBoxes();
     // (25 November 2026, section 211: the captions placed so far in this pass; a later one keeps off them. At 800x600
@@ -14434,7 +14659,10 @@ export function createScene({
       // caption placed before this one)
       // (section 213: nor under the tutorial's card, which is drawn over the captions: the caption of the brain's upper
       // arrow ran 50 px under it at 1280x720, the mirror body's 54 px at 1024x768)
-      for (const r of hudRectCache || []) if ((r.cue && r.ring) || r.prompt) tipBoxes.push(r);
+      // (2 December 2026, a phone check at 390x844: two captions lay on the hint line for 1485 and 2255 px2: nor on the
+      // hint line, the limb buttons, the map's card or the on-screen touch buttons, all drawn over the captions. The tip
+      // beside the crosshair comes and goes with the look: it keeps off the captions instead, ns-quiet TIP_KEEP_OFF.)
+      for (const r of hudRectCache || []) if ((r.cue && r.ring) || r.prompt || r.toast || r.touch || r.limbs || r.emap) tipBoxes.push(r);
       for (const b2 of placed) tipBoxes.push(b2);
       const hitsBox = (x, y) => tipBoxes.some(b2 => x < b2.x1 + 2 && x + w > b2.x0 - 2 && y < b2.y1 + 2 && y + h > b2.y0 - 2);
       // just past the arrow's outer end along its compass direction; where the screen edge, the panel or another tip
@@ -14445,7 +14673,10 @@ export function createScene({
         .map(([sx, sy]) => [clampTo(sx, 4, xMax), clampTo(sy, topPx, yMax)]);
       // 20 November 2026 (hunt 7): with no free spot, the one that covers least (its own arrow counts four times), not
       // always the first: pushed in from the window's edge, the first one lay right across the arrow it names.
-      let [x, y] = spots.find(([sx, sy]) => !hitsBox(sx, sy)) || (() => {
+      // (2 December 2026, the same phone check: in a narrow picture none of the five places was clear of the hint line,
+      // the labels and the other captions, and the one covering least lay on the hint line. Before falling back to it,
+      // the places nearest to each of the five, a few steps across and down (ARROW_CAPTION_SLIDE), are tried.)
+      let [x, y] = spots.find(([sx, sy]) => !hitsBox(sx, sy)) || captionSlide(spots, w, h, xMax, yMax, topPx, hitsBox) || (() => {
         let best = spots[0], least = Infinity;
         for (const s of spots) {
           let c = 0;
@@ -17101,6 +17332,7 @@ export function createScene({
     updateFaceLayer();
     layoutOverlay();
     stepPlaceFit(); // (27 November 2026, section 219: the places fitted to the view, after the labels are laid out)
+    stepLabelSee(); // (2 December 2026: a label the aim is on or beside is see-through)
     lastArrowsMs = tOverlay - tArrows; lastOverlayMs = nowMs() - tOverlay;
     // R558 (FIRST_PERSON_BODY): the eye point in view space and how much of the rule applies this frame.
     updateFirstPersonBody();
@@ -17228,6 +17460,7 @@ export function createScene({
     } finally { if (autoWorld) scene.matrixWorldAutoUpdate = true; }
     if (renderer.info && renderer.info.render) { mainPassInfo.calls = renderer.info.render.calls; mainPassInfo.triangles = renderer.info.render.triangles; }
     renderFaceLayer();
+    stepMoveMarkFrame(); // (2 December 2026, ns-move-mark: after the frame's matrices are up to date)
     if (hdrOn) hdr.end();
     if (!renderer.isCanvasSceneRenderer && globalThis.__nsShadeProbe === true) shadeProbe(); // QA only (section 188): this frame's pixels and muscle codes
     const end = nowMs();
@@ -17459,6 +17692,9 @@ export function createScene({
     motorCoversRect,
     guideCueKeepOut, // (24 November 2026, UI5: what the tutorial cue's words keep clear of)
     qualityState,
+    // True while the Canvas 2D renderer draws the picture (Software drawing, or WebGL lost during play). The app asks
+    // once a frame: the electrical map cannot be drawn there, and its legend says so.
+    softwareDrawing: () => renderer.isCanvasSceneRenderer === true,
     setBrainDistanceScale,
     // R5-scene (round 5: D16 arrows, D17 glow, D18 third person, D19 mirror body)
     pickArrows,
@@ -17473,6 +17709,10 @@ export function createScene({
     /** R5-mirror's name for it (scene.setMirror(NM.mirrorTransform(state))). */
     setMirror: setMirrorView,
     mirrorState,
+    markMove, moveMarkState, // (2 December 2026, ns-move-mark)
+    labelAt, // (2 December 2026, ns-app PILL_PRESS)
+    /** (ns-app CHOOSER_FIT) The brain's box on screen as last laid out, [x0, y0, x1, y1] in CSS px of the picture, or null. */
+    brainBox: () => (brainOverlayOk ? [brainBoundsPx.x0, brainBoundsPx.y0, brainBoundsPx.x1, brainBoundsPx.y1] : null),
     mirrorPartAt, graspTargetAt, controlLayersAt, rayAt, leftArmDotsPx, placesFitted, setPlacesStay, reconcileMirrorCarry, setHeldItem, setLimbFlash, setPartGlows,
     collisionItems, collisionStats, mirrorMatrices, setMirrorCorrection, setMirrorReach, // R558: keep the three items apart
     mirrorPlacementNow,
@@ -17531,17 +17771,7 @@ export function createScene({
       // packet shares the head's frame, so the eyeball's pose places it. out.face: { shape: { mm, own: [rest, full],
       // mirror: [rest, full] } }; a caller scales full - rest by the shape's strength (linear, ns-face-move).
       if (faceMove.rig) {
-        if (!faceMove.tops) {
-          faceMove.tops = new Map();
-          for (const [id, m] of faceMove.rig.meshes) {
-            const fr = faceMove.recs.get(id), P = fr ? (fr.L ? fr.L.rest : fr.sk ? fr.sk.rest : fr.baseP) : null;
-            if (!P) continue;
-            for (const [key, sh] of m.shapes) for (let j = 0; j < sh.idx.length; j++) {
-              const mm = Math.hypot(sh.d[3 * j], sh.d[3 * j + 1], sh.d[3 * j + 2]), t = faceMove.tops.get(key);
-              if (!t || mm > t.mm) { const k = 3 * sh.idx[j]; faceMove.tops.set(key, { mm, p: [P[k], P[k + 1], P[k + 2]], d: [sh.d[3 * j], sh.d[3 * j + 1], sh.d[3 * j + 2]] }); }
-            }
-          }
-        }
+        faceTops();
         const eye = body.find(b => b.kind === 'bone' && b.eyePart === 'sclera');
         if (eye) {
           out.face = {};
@@ -17588,7 +17818,7 @@ export function createScene({
         arrowHover: hoverDir, mirrorArrowHover: arrowHover && arrowHover.target === 'mirror' && !arrowHover.blocked ? arrowHover.dir : null, brainBoundsPx: arrowsShown ? { ...brainBoundsPx } : null,
         brainSeen: { share: brainSeenShare, boundsMeet: brainBoundsMeet }, // (UI3: what the lost-brain tips read)
         markDots: [...markDots].map(([id, d]) => ({ id, shown: d.shown, small: d.small, areaPx: d.area, left: d.x, top: d.y })),
-        labels: labelEls.map((L, i) => ({ text: L.group.text, display: L.display ? `${L.display.main}${L.display.sub ? ` / ${L.display.sub}` : ''}` : null, shown: L.last.shown, left: L.last.left, top: L.last.top, w: labelBoxes[i] ? labelBoxes[i].w : null, h: labelBoxes[i] ? labelBoxes[i].h : null, faded: L.last.faded === true, side: labelItems[i] && labelItems[i].side ? { ...labelItems[i].side } : null,
+        labels: labelEls.map((L, i) => ({ text: L.group.text, display: L.display ? `${L.display.main}${L.display.sub ? ` / ${L.display.sub}` : ''}` : null, shown: L.last.shown, left: L.last.left, top: L.last.top, w: labelBoxes[i] ? labelBoxes[i].w : null, h: labelBoxes[i] ? labelBoxes[i].h : null, faded: L.last.faded === true, see: L.last.see === true, side: labelItems[i] && labelItems[i].side ? { ...labelItems[i].side } : null,
           anchorPx: labelItems[i] && Number.isFinite(labelItems[i].x) && Number.isFinite(labelItems[i].y) ? [Math.round(labelItems[i].x), Math.round(labelItems[i].y)] : null,
           // (22 November 2026, UI4: the placer's own fields, so a layout can be replayed in Node)
           item: labelItems[i] ? { id: labelItems[i].id, x: labelItems[i].x, y: labelItems[i].y, w: labelItems[i].w, h: labelItems[i].h, priority: labelItems[i].priority, required: labelItems[i].required, text: labelItems[i].text, pair: labelItems[i].pair, mirror: labelItems[i].mirror, maxRings: labelItems[i].maxRings } : null })),

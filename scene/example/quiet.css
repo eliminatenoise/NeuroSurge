@@ -357,6 +357,27 @@ button.ns-prompt-skip:focus-visible { outline: 2px solid currentColor; border-ra
    the look does the movement and the card says what the area does. */
 .ns-app .ns-infopanel .ns-infopanel-moves, .ns-app .ns-infopanel .ns-infopanel-moves-heading { display: none !important; }
 
+/* 2 December 2026 (ns-app TOUCH_CHOOSER): on a touch screen, the movements of the motor area the aim is on, by name, at
+   the top right of the picture. A tap on a name does that movement. The last one started is the bright one.
+   (The check of the list: one column of 30 px names lay under the touch buttons on a phone held sideways, and over the
+   end of the tutorial's card on a phone held upright. ns-app CHOOSER_FIT now picks the arrangement for the window:
+   data-cols 1 or 2 (two columns side by side, in the map's order row by row) and data-rows "tall" (names 44 px high,
+   a finger's size), "short" (30 px) or, where nothing else is clear of the touch buttons, "tight" (26 px), with
+   --ns-chooser-top and --ns-chooser-room where the tutorial's card or the brain leaves less room. 3 December 2026:
+   --ns-chooser-right where the list stands left of the touch buttons of a phone held sideways, CHOOSER_FIT beside.) */
+.ns-move-chooser { position: absolute; top: var(--ns-chooser-top, 8px); right: var(--ns-chooser-right, 8px); display: flex; flex-direction: column; align-items: stretch; gap: 3px; max-width: min(38%, 210px, var(--ns-chooser-room, 210px)); padding: 5px; border-radius: 12px; background: rgba(4, 7, 11, 0.88); border: 1.5px solid var(--ns-chooser, rgba(255, 255, 255, 0.3)); pointer-events: none; z-index: 6; box-sizing: border-box; }
+.ns-move-chooser[hidden] { display: none; }
+.ns-move-chooser[data-cols="2"] { display: grid; grid-template-columns: 1fr 1fr; max-width: min(60%, 236px, var(--ns-chooser-room, 236px)); }
+.ns-move-chooser-title { padding: 0 3px 1px; color: #f2f7fb; font: 700 12px/1.25 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; overflow-wrap: anywhere; }
+.ns-move-chooser[data-cols="2"] .ns-move-chooser-title { grid-column: 1 / -1; }
+.ns-move-chooser-move { min-height: 30px; padding: 3px 8px; border-radius: 8px; text-align: left; color: #e8eef5; font: 600 12px/1.2 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #142330; border: 1px solid #5a6a7a; pointer-events: auto; cursor: pointer; touch-action: manipulation; overflow-wrap: anywhere; }
+.ns-move-chooser[data-rows="tall"] .ns-move-chooser-move { min-height: 44px; }
+.ns-move-chooser[data-cols="2"] .ns-move-chooser-move { padding: 3px 6px; }
+.ns-move-chooser[data-rows="tight"] .ns-move-chooser-move { min-height: 26px; padding: 2px 5px; font-size: 11px; line-height: 1.15; }
+.ns-move-chooser-move[data-current="true"] { color: #10161d; background: #ffd66b; border-color: #fff0b8; }
+.ns-move-chooser-move:focus-visible { outline: 2px solid #7cc4ff; outline-offset: 2px; }
+body:has(.ns-shell[data-mode="paused"]) .ns-move-chooser { visibility: hidden; }
+
 /* Number shortcuts and limb buttons share one row. The chosen limb is the bright one. */
 .ns-limbs { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px 8px; border-radius: 12px; background: rgba(4, 7, 11, 0.82); border: 1px solid rgba(255, 255, 255, 0.16); pointer-events: none; z-index: 6; white-space: nowrap; }
 .ns-limbs-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 8px; color: #9fb0c0; font: 600 12px/1.2 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: transparent; border: 1px solid transparent; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
@@ -494,6 +515,35 @@ button.ns-prompt-skip:focus-visible { outline: 2px solid currentColor; border-ra
 @media (max-aspect-ratio: 999/1000) {
   .ns-app[data-ns-read="more"] .ns-emap-card { top: calc(var(--ns-top-panel-foot, 141px) + 8px); }
   .ns-app[data-ns-read="more"] .ns-emap-more { display: none; }
+}
+/* Software drawing cannot draw the electrical map. Its card then holds one plain sentence (ns-emap-card setPlain,
+   ns-text EMAP.software) in place of the legend of a picture that is not there, small at every window size. It is
+   shown at every reading level, "off" too: without it the M key would seem to do nothing there. These rules come
+   after the card's other rules on purpose: where two are equally specific, the later one wins. */
+.ns-emap-plain-note { display: none; margin: 0; color: #ffe9a8; font-weight: 700; }
+.ns-emap-card.ns-emap-plain .ns-emap-plain-note { display: block; }
+.ns-emap-card.ns-emap-plain > :is(.ns-emap-rows, .ns-emap-honest, .ns-emap-more) { display: none; }
+.ns-app[data-ns-emap="on"]:not([data-ns-phase="loading"]) .ns-emap-card.ns-emap-plain { display: block; width: min(300px, calc(100vw - 32px)); }
+/* The plain card in a narrow window. With the width above it lay partly under the tutorial prompt (top left,
+   .ns-quiet > .ns-prompt), which hid its title: at 390 by 844 the card began at 82 px from the left and 64 px from
+   the top, and the prompt reaches 252 px across and 100 px down. Two changes, for the plain card alone:
+   - it is low and wide (the sentence takes two lines, and the card is about 70 px high), so it covers less of the
+     small picture than a narrower, taller card would;
+   - in a window so narrow that the card and the prompt share a column (the prompt ends at most 300 px from the
+     left, the card begins 352 px from the right), it starts below the prompt. The prompt's foot is at most 100 px
+     down from 360 px of width on and 118 px under that. At the full reading level the prompt is not shown and the
+     card keeps its place under the status panel (the rule above for windows taller than wide).
+   Under 360 px of width the sentence is one size smaller, which keeps it on two lines down to 320 px. */
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .ns-app[data-ns-emap="on"]:not([data-ns-phase="loading"]) .ns-emap-card.ns-emap-plain { width: min(344px, calc(100vw - 16px)); padding: 6px 10px; }
+  .ns-emap-card.ns-emap-plain .ns-emap-head { margin-bottom: 2px; }
+}
+@media (max-width: 660px) {
+  .ns-app:not([data-ns-read="more"]) .ns-emap-card.ns-emap-plain { top: 108px; }
+}
+@media (max-width: 359px) {
+  .ns-app:not([data-ns-read="more"]) .ns-emap-card.ns-emap-plain { top: 122px; }
+  .ns-emap-card.ns-emap-plain .ns-emap-plain-note { font-size: 11px; }
 }
 
 /* 25 November 2026 (DESIGN-DECISIONS section 209; a hunt of update 73, findings 4 and 5): a card is not the picture.

@@ -307,9 +307,18 @@ export const TIP_NEAR_GAP = 2;
  * faded, under the tip where the map's card leaves them no other room. The same happened in wide windows (800x600,
  * step 1: 21 of 102), where no check had looked at rings or labels.
  */
+// (2 December 2026, a phone check at 390x844 with touch: at step 4 of the tutorial the tip "Left leg" lay on the hint
+// line "Drag empty space to look around ..." for 161 x 40 px, and the hint's words showed through it. The hint line and
+// the two groups of on-screen touch buttons are cards as well; a hidden one has no size and is left out.)
 export const TIP_KEEP_OFF = Object.freeze({
-  cards: Object.freeze(['.ns-infopanel', '.ns-limbs']),
-  marks: '.ns-guide-cues .ns-guide-mark, .ns-guide-cues .ns-guide-mark-name',
+  // (2 December 2026: and a touch screen's list of movements, .ns-move-chooser)
+  cards: Object.freeze(['.ns-infopanel', '.ns-limbs', '.ns-shell-toast', '.ns-touch-motion', '.ns-touch-actions', '.ns-move-chooser']),
+  // (2 December 2026, the same phone check: in step 8 the tip "Sternum" lay on the caption "Show more of its front" for
+  // 1000 px2 and cut it to "Show more of i". The brain arrows' captions are marks too: they keep their places by their
+  // arrows, and the tip, which comes and goes with the look, keeps off them.)
+  // (3 December 2026: and the ring round a part whose movement is too small to see, ns-move-mark. On a 390x844 phone
+  // the tip of "Eyebrows" lay on the mirror body's head, over the ring that says where the eyebrows are.)
+  marks: '.ns-guide-cues .ns-guide-mark, .ns-guide-cues .ns-guide-mark-name, .ns-arrow-tip, .ns-move-mark',
   labels: '.ns-region-label',
   weight: Object.freeze({ card: 4, mark: 2, label: 1 })
 });

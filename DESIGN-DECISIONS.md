@@ -9406,6 +9406,208 @@ body and the missing muscles); and in `inputs/MOVEMENT-MAP.json`, four removed k
 manifest, of the independent review and of the previous map, and the task id) and a few hold and control texts that no
 longer say quite what they said.
 
+## 221. A play-test of update 83: the tutorial and a held swing key on a phone, limbs the look moved go back, a ring round movements too small to see, and the chosen graphics kept over a reload (2 and 3 December)
+
+Update 83 was played on a desktop and on a phone-sized touch page (390x844). The faults found fell into four groups.
+Each was reproduced, fixed on a branch of its own and read by a reviewer who had not made the fix. Meanwhile main
+published a touch tutorial, gamepad support, a timed replay of held keys over slow frames (the keys' movement is
+stepped at about 60 steps a second, whatever the frame rate) and a change that makes the limbs controlled and
+activated directly in first-person play. This update takes that work as published and fits the fixes round it. Where
+main's work made part of a fix unneeded, that part is taken out; each point names what went. A separate reading of
+the joined update then found that main's last change had undone parts of points 1 to 3 and that some of these notes
+were wrong; those parts were mended and the checks run again, and the points below describe the result.
+
+**1. The tutorial on a phone, and a swing key held against another limb.** On a touch page every line the game showed
+named keys or the mouse. The pointer's tip lay on the hint line (6440 px2 at step 4 of the tutorial), and a caption of
+the brain's arrows lay under the tip (986 px2 at step 8). The game did not know whether the on-screen touch buttons were
+shown, and neither the tip nor the captions kept off the hint line or the touch buttons. Now the touch set tells the
+game when it is shown (`bindTouchHolds` `onShown` in `ns-controls.mjs`; the app root carries `data-ns-touch`), and while
+it is shown the tips, the reach and grip cards, the information card's key cap, the pause page and the hip and shoulder
+aim mark name the touch buttons (`TIP_TOUCH`, `SHELL.touchMenu`, `hipTeachTouch` in `ns-text.mjs`), by the words on
+them: Grip, View, Info, Pause, and Out, In, Left and Right for the movement buttons. (The fix named the arrow signs of
+the buttons it was written for; main's buttons carry words, and its tutorial says "Hold In", so the joined game named
+both until the reading found it. The pause page's row for the arrow tips by the brain, which main took out of play, is
+now main's own "Drag a model" row.) The tip keeps off the hint line, the touch buttons and the captions (`TIP_KEEP_OFF`
+in `ns-quiet.mjs`); the captions keep off the hint line, the touch buttons and the limb buttons, and look up to six
+steps of 24 px across or one caption's height down or up for a clear place (`ARROW_CAPTION_SLIDE` in
+`ns-scene-three.mjs`). The fix looked three steps; main's touch hint now takes two lines on a phone, and with the look
+raised at step 8 a caption then lay on it for 1681 px2. At steps 4 and 5 the tip lies on none of these, and at step 8,
+measured before main's last change, no caption did (0 px2); since that change step 8 shows no captions. Main's touch
+tutorial gives the step lines, the skip button and the hint lines, and its movement buttons carry the words Out, In,
+Left and Right, so the fix's own versions were taken out: a second Info button, a "Tap to skip" button, a touch hint
+line, short touch lines, the mark of a tapped press, the finger pictures, its own rule for a tap at step 1, the arrows'
+labels and the "Move limb" caption beside them.
+
+At step 5 the held left swing button left the drawn-in left leg where it was: its end moved 2 cm in 3 s in 4 of 6
+fresh pages. A key move deeper into a limb that blocks the chosen one (it lies 8 mm deeper in it than where they first
+touched: the stop, `LIMB_BLOCK` in `ns-limb-pace.mjs`) waited as a whole, every frame; on long frames a step swept the
+knee 20 to 75 mm against 1 to 6 mm of room, and the arm in the way is pushed only on a frame the chosen limb moves.
+Now the share of the step that stays within the stop is taken (`blockAllowM`, `blockedShare`): 26 to 37 cm in the
+first 1.5 s in 6 of 6 pages. On the joined game, which draws this page at 40 to 50 frames a second where the fix's
+branch drew 20 to 30, two more faults showed. A push acts only on a frame the chosen limb's point of contact comes in
+by more than 1 mm (`LIMB_PUSH.approachM` in `ns-app.mjs`), and the leg, drawn in at a slow pace, came 11 to 17 mm into
+the arm without pushing it; at the stop every key move then waited or was cut to a share too small to count as a move,
+and the held button moved the leg's end 0 to 7 mm in 7 s (every try at 40 to 50 frames a second, now and then at 20 to
+30). Now a key move that is cut short or waits while the chosen limb is blocked pushes the limb in its way on by 80 mm
+a second, only while the two lie as deep as the stop and only where that limb gives way along the push
+(`LIMB_BLOCK.waitPushMS`, `blockWaitPushM`; `stepLimbPush`). Against a limb that cannot give way the chosen limb still
+waits at the stop. And the timed replay runs the hold twice in a frame at that frame rate, each time starting again
+the 30 mm that the tutorial counts as a key's move (`GUIDE_KEY_MOVE`), so the swing step sometimes moved on only after
+the leg had swung 15 to 32 cm; a later run in the same frame now goes on from the run before it (`guideKeyFrom` in
+`stepLimbHoldCore`). With the three changes the swing step was done in 4 of 4 tries, in 0.55 to 1.1 s, after the leg's
+end had moved 59 to 74 mm; without the push the leg stayed where it was in 2 of 2. On the final tree, with the
+tutorial's first two steps skipped (see Tests), the step was done in 0.55 to 0.58 s and the leg's end moved 134 to 146
+mm.
+
+**2. Limbs the look moved go back once another limb is chosen.** In the eye view a look up or down aims the chosen
+limb, and a look to the side carries it. Both stayed for good: a leg aimed up kept its hip at 110 degrees and a left
+hand lifted by the look stayed 1038 mm up until Reset body; after a 150 px turn to the side the left leg stayed 37
+degrees out, the right arm 87.6 degrees and the left hand 801 mm off; a limb pushed on the way stayed off too. The aim
+and the carry belong to the look, which lasts while the limb is chosen. The game now keeps the places a limb had
+before the look first aimed or carried it, and once another limb is chosen the limb goes back there unlit, at 90
+degrees a second or 300 mm a second for the hand, with what it pushed on the way (`AIM_BACK` and its rules in
+`ns-limb-pace.mjs`; `aimHomeStep`, `aimCarryHome`, `aimHomeKeep` in `ns-app.mjs`). A carry that begins during a trunk
+movement takes the places of the last frame the trunk was at rest (`aimCarryPlaces`, `aimRestStep`): before, a leg
+stayed 19 to 37 degrees off, the right arm 20 to 25 and the hand 222 to 271 mm. A way back that finds no room waits
+at most 0.5 s and then goes on (`AIM_BACK.waitS`): a hand and the arm it had pushed waited for each other for good.
+Places set with the keys or a drag stay, and the look is never changed.
+
+Main's new joint aim adds the look's change to the limb's place, and a look to the side now turns the limb too (a
+second joint of a leg or the right arm; the left hand swings round the shoulder at its reach). The home is taken from
+the places of the joints that aim moves, read before the aim is applied, so keys used on the limb since it was chosen
+stay. At first the joint aim took those places as they were, also during a trunk movement, where the hold had
+already shifted them; the reading found the right arm 52 degrees and the left hand 202 mm off for good after a turn
+of the look made while the trunk moved, with no way back left (the browser check had stopped before those cases). Now
+the joint aim and the carry take their homes through one rule (`aimHomeKeep`): during a trunk movement, the places of
+the last frame the trunk was at rest, and for a leg or the right arm those of every joint of the limb, since the hold
+shifts them all to keep the limb in the room and with the aim taking the limb over they did not come back with the
+trunk (the right arm kept its elbow 51 degrees bent). On the final tree every case of the browser check that could run
+ends on its place: the aimed hip back within 0.5 degree in 1.32 s, the right hip and the right arm it pushed in 2.00 s,
+the right arm aimed down in 1.67 s, the lifted hand within 5 mm in 3.52 s, the carried left leg in 0.53 s, the right
+arm in 1.83 s and the hand in 1.46 s; during a trunk movement the left leg in 0.54 to 0.55 s, the right arm in 1.97 s
+and the hand in 1.37 s; on the phone the leg aimed up in 2.27 s and carried to the side in 1.02 s. Reset body also
+puts the mirror body back where a mirror shows you: one carried behind you stayed there with none of it in the
+picture.
+
+**3. A ring round a movement too small to see, and places too small to tap.** Some movements keep their true small
+range and travel a few pixels: a turned sole 2.4 px at 1600x900 and 1.0 px on the phone, a curled toe 6 to 10 px, the
+left fingers brought together 2.1 px at 1280x720; in software drawing a drawn pixel is about 4.6 screen pixels. The
+angles, the zoom and the camera are unchanged. When a part's travel on the screen is under 12 px, a ring in the area's
+colour is drawn round the moving part on your body and on the mirror body for about 2 s (`MOVE_MARK` in
+`ns-move-mark.mjs`); a second press while it shows keeps it. The face moves skin, not bones, so for the face a shape's
+most moved point stands in for a bone: 17 of the 18 face and throat movements have a ring at 1600x900 and 16 on the
+phone, where 13 at each size had none. Main's last change makes a click's movement ease out to its end in 0.18 s and
+back in as long (`CLICK_HALF_S` in `ns-actions.mjs`). The ring was taken 0.12 s after the press, which at a few
+frames a second can be before the part's end, round the bones moving then: in a run here the furthest-moved bone lay 3 px outside a ring that could grow no
+wider. Until 0.3 s
+after the press a farther travel now takes the ring again (`MOVE_MARK.retakeS`, `markOpen`), and the ring may grow
+to 3.5 times its least radius, not 3 (`growMax`): eight bones of that foot move half as far as the furthest or more,
+85 px from heel to front. (A reading also measured the ring of your own turned right sole 19 to 20 px off the
+part. A later check showed that this is the browser check's own measure, which also counts a frame of the part's way
+back: the ring stood round the sole, its furthest-moved bone 4.7 px inside it.)
+
+A label the aim is on or beside is drawn see-through (opacity 0.22; the aimed area's own label keeps its outline): the
+hip places lay mostly under the leg and trunk labels. A press on a label where no movement place lies under it goes to
+the nearest place of that label's own areas within 40 px (`PILL_PRESS`); a tap on the middle of "Left arm" moved nothing
+before. Main's press now acts at once on what lies under the press point (the click's `pressHit`), and the redirect
+moved only the aim, so on the joined game a redirected press pressed what lay under the label; the redirected place is
+now sent with the press itself. On the phone, since main's change, the labels also lie on places of other areas (a tap
+on the middle of "Right arm" moved the neck, and at the start look the right hip's places lie under the labels, its
+"Lift thigh" place under "Right arm"). A finger has no hover, so a label it taps was not see-through and lit nothing
+under it: a tap on a label now presses the place under it only when that place is one of the label's own areas, as the
+look's own picker names it (main's press reads the areas' meshes, which at a point can name a neighbour of that place),
+and otherwise the nearest place of the label's own areas. A mouse's click still presses the area its pointer has lit
+under the label; with main's default, the look following the pointer, the aim is not the free pointer and a click on a
+label is not redirected, so for the mouse the rule acts only with that setting off. The labels name their own areas for checks (`data-ns-regions`).
+
+On a touch screen a tapped area lists its movements by name (`TOUCH_CHOOSER`, `CHOOSER_FIT`): every leg place is
+smaller than a fingertip (the hip places 10 to 25 square px), and a tap 4 px off started a neighbour or nothing. On a
+phone held sideways main's five action buttons stand in a column of three rows at the right, from y = 140 at 844x390
+and y = 125 at 667x375, and the list above them fell back to names 26 px high (at 667x375 even they lay on the
+buttons). In a window wider than tall the list may now stand left of that column, with finger-high names (`beside`):
+44 to 51 px at both sizes, clear of every button, over part of the brain's box.
+
+**4. The chosen graphics are kept over a reload, and a failed start says what to do.** The start page takes
+`graphics=` out of the visible address and kept the choice nowhere else, so a reload after choosing Software drawing
+gave detailed graphics. The choice is now kept for the tab and used again only after a reload or Back and Forward
+(`scene/example/device-entry.js`). The mark of an unfinished start was removed only once play was stable, so a reload
+during loading, "Try again" and "Start the game" looked like a crash and showed the choice of graphics; leaving the
+page in the ordinary way now removes it. This is the start-up fault that section 219 left for the next update:
+`browser-shared-link` and `browser-startup` pass. A failed start now gives one plain sentence that says what to do,
+with the reason in small print, and the loading bar says "Stopped". Main no longer starts the electrical map from
+play, so the fix's map parts no longer run: its code in `ns-app.mjs` went with the map, while its additions to the
+map's own modules (`setPlain` in `ns-emap-card.mjs`, `ambientLinesShown` in `ns-emap-ambient.mjs`, `emapPlainWords`
+and `EMAP.software` in `ns-text.mjs`) remain, unused, with those modules, for a later clean-up.
+
+**What this update does not do.**
+- *Main's last change, taken in at the end.* It changes what a press does (it acts at once on what lies under the
+  press point), makes the look follow the pointer by default, takes the electrical map out of play, no longer shows
+  the mirror body's arrows, and 39 of its unit checks and 24 of its browser checks fail on main itself, the same here.
+  On a touch page a tap on a coloured area no longer does the tutorial's first step, on main as here.
+- *Checks of the fixes with the mouse use the setting off.* Six browser checks of these fixes (`browser-aim-back`,
+  `browser-label-see`, `browser-mirror-reset`, `browser-move-mark`, and the mouse windows of `browser-touch-press` and
+  `browser-touch-chooser`) aim or point with the free pointer and turn the look with a drag, so they turn the
+  look-follows-pointer setting off, which main now has on by default. With it on, the fixes are not checked.
+- *A phone case of the look's carry.* On a phone a tap's movement now lasts 0.36 s, out and back, and at the phone
+  page's few frames a second a touch drag has not yet turned the look by its end, so the check's case of a carry made
+  during a trunk movement on the phone cannot be made; it is reported as not run. The same carry is checked with the
+  mouse.
+- *Labels over places on a phone.* A place wholly under another area's label cannot be tapped there; its area's list
+  of movements, from a tap on a part of the area that is seen, still reaches it. Off the labels, a tap presses what
+  main's press finds by the areas' meshes, which can be a neighbour of the place the look's picker names (in one
+  check it named the ankle at a place of the right hip): on the phone a tap on the nose's place, as the picker names
+  it, started a movement of the brow, and `browser-move-mark` stops there. That is main's press, left to the other
+  maintainer.
+- *The pause page on a phone* names Grip, View, Info and Pause and the movement buttons, but not main's new Turn
+  button.
+- *The next-area keys still turn the look.* They are the player's own key, and several checks rely on the turn; a
+  smaller first step (move only the aim when the next area is already in the picture) needs a decision.
+- *Portrait framing.* After the look up at step 4 on a phone the brain lies under the information card and the touch
+  buttons while the top of the picture is empty. Moving the picture's centre needs its own design for both renderers
+  and the aim.
+- *Captions in crowded views.* With the view turned far down the side captions still lie on the tutorial's card at the
+  top; where the carry at step 7 leaves the brain, at the crosshair, the captions are crowded. Both are as before.
+- *Limbs against limbs.* The left arm's own path keeps its whole-step wait. On a very slow page a blocked limb's pace
+  follows the frames. A folded limb's end travels only 11 to 14 cm over the hip's range (its geometry). After the
+  swing at step 5 the drawn-in thigh covers part of the brain, so a drag that starts there turns the leg.
+- *Limbs the look moved.* A way back that has waited 0.5 s goes on through a limb in its way (on purpose, or a hand
+  and the arm it pushed wait for each other for good). A key press on a carried limb counts as the player placing it
+  even when the key moved nothing, and the limb then stays where the look carried it. A leg chosen again at a turned
+  look can end 0.12 degree off. Keys used during a trunk movement and then a look in the same movement keep part of
+  the carry.
+- *Small movements.* "Clench jaw", and on the phone "Relax throat", move under 0.6 px and no face shape, so they have
+  no ring; your own face has none in the eye view, where it is not drawn. The left fingers keep their rest, so "Bring
+  left fingers together" is marked by the ring and not made larger. At 667x375 the list of movements still covers 6 to
+  16 face places at the right end of the brain; after a touch, a mouse lists the movements until its first click.
+
+**Main's lines changed here.** Besides the lines fitted where the fixes meet main's (the list of exports, the
+signatures of `stepLimbHold`, `stepLimbHoldCore` and `bindTouchHolds`, the cards list of `TIP_KEEP_OFF`, two generated
+lines of the start page), six of main's comment lines in `ns-app.mjs` were reworded, their work labels replaced by
+references to section 219, one line of `ns-scene-three.mjs` gained the labels' `data-ns-regions`, and the click loop's `const hit =
+event.pressHit;` in `ns-app.mjs` now takes a redirected label press first (`pillPressNow`). Three of main's browser
+tests (`browser-keyboard-aim`, `browser-limb-controls`, `browser-play-settings`) use the new name of the limb
+buttons' group.
+
+**Tests.** New unit tests `guide-key-replay`, with additions to `limb-block-share` (the push at the stop),
+`phone-touch`, `phone-cards`, `aim-back`, `aim-back-carry`, `touch-press`, `touch-chooser` and `move-mark`;
+`browser-emap-software` and two source checks of `emap-software`, which played or read the map in play, are removed.
+On the final tree all 1020 unit tests were run: 981 pass, and the 39 that fail are main's own, the same 39 that fail
+on main's latest commit; none fails from this update. The start-up build checks pass (19 of 19), and the start of the
+game on a phone, on the phone at the published address and in Lite reaches play with no errors. Of the 42 browser
+tests, 14 passed in one run on the final game, among them `browser-touch-press`, `browser-touch-chooser`,
+`browser-label-see`, `browser-mirror-reset`, `browser-shared-link`, `browser-startup`, `browser-drawing-choice` and
+`browser-start-failure`. 24 of the 28 that failed are main's own tests, and each fails on main's latest commit too, 22
+of them at the same check (two stop earlier there, at the old name of the limb buttons' group). The other 4:
+`browser-aim-back` stopped at its phone case of a carry to the side, 0.76 degree off at the end, because the case read
+its start places while the right arm's way back from the case before still ran; reading them once no way back runs,
+it passes, with its fifteenth case reported as not run (above). `browser-orient-rows` showed orientation labels in 8
+of 33 looks at 1280x720, where it asks for more than 10, and in 12 when run again, when it passed: it finds empty
+space by moving the mouse, which now turns the look, so its looks vary from run to run (the file is main's as it
+stands, and is not changed here). `browser-move-mark` stops on the phone at the nose (above). Its desk sizes passed in one of the final reading's
+three runs; in the other two its check at 1600x900 failed by 19 to 20 px with the ring round the turned sole, because
+it also counts a frame of the part's way back (point 3). That fault of the check is left for the next update. `browser-phone-tutorial` stops at the tutorial's first step (above); with its first two steps skipped it plays
+steps 3 to 7 and stops at step 8, which shows no captions since main's change.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
@@ -9488,11 +9690,11 @@ longer say quite what they said.
   211) (203).
 
 **Required and not done yet.** These stay with the author of these changes.
-- The electrical map (the requirements of 20, 21 and 22 November: a map like a brain scan in motion, with wires and storms of electrical activity all over it). It is there on M, as a live scan with storms, and no person has played it. The strip's blocks show under the dark ground, not over it as intended (a second draw broke them into dark triangles); an activated block is not the brightest spot. The lit nerves at your own raised shoulder are a tangle, and lines kink at strongly bent joints; the beads cannot be told apart on the small mirror body; two lit areas that share a wire show one colour; the report's way up is a drawn convention; the first M press takes about 0.7 s (192).
+- The electrical map (the requirements of 20, 21 and 22 November: a map like a brain scan in motion, with wires and storms of electrical activity all over it). It was there on M, as a live scan with storms, and no person played it; since 3 December main no longer starts it from play (the M key is gone and the game no longer calls its modules) (221). The strip's blocks show under the dark ground, not over it as intended (a second draw broke them into dark triangles); an activated block is not the brightest spot. The lit nerves at your own raised shoulder are a tangle, and lines kink at strongly bent joints; the beads cannot be told apart on the small mirror body; two lit areas that share a wire show one colour; the report's way up is a drawn convention; the first M press takes about 0.7 s (192).
 - Performance. Holding and carrying the mirror body, the slow limb turn and the view over the shoulder still fall below 60 frames a second on the test machine (66, 71).
 - Part-way positions from the brain. An activation takes a part to the end of its movement (59).
 - Controls. Replaced on 17 November: a held thing follows the pointer across the view (80). The mirror body's top and bottom arrows turn it (73).
-- Limbs knocking each other about. Your own limbs are checked against each other as two rods each: the limb you move, your left arm too, pushes another aside and stops against it where it cannot give way, also after a long frame (139, 195, 199, 201); overlaps of a centimetre or two remain.
+- Limbs knocking each other about. Your own limbs are checked against each other as two rods each: the limb you move, your left arm too, pushes another aside and stops against it where it cannot give way, also after a long frame (139, 195, 199, 201); a key held against a limb that blocks it pushes that limb on, so the two no longer stay as they are (221); overlaps of a centimetre or two remain.
 - From the requirements of 17 and 18 November, not done yet: limbs that do not look small in the start picture, with bulkier muscles, wider far ends of the limbs and chunky fingers and toes; a thicker neck; the mirror body magnified and nearer; a down arrow for the brain that is always reachable; vessels laid out as anatomy and a brain plainly different in shade from muscle; a neon blinking, shuddering effect on activity; muscles that swell as they contract; the colour code of the strip and the body redone from scratch with visible links between an area and its part; grouping ("chunking") of every overlay (the Esc page, its full instructions, the controls card and the tip are grouped; the cards are not: 115, 197); a pass over all earlier requirements for small fixes; collision effects (one limb pushes another since 174, with the limits above); a limb hidden behind another limb staying visible; what the sweep of 87 still shows (the kneecap and the lower end of rectus femoris at a fully bent knee) and a rule for joint angles in combination; the move from the Borderlands look toward a more detailed, glossy, fleshy graphic-novel look.
 - Arrow places. The brain's bottom arrow is off the middle of its side (59).
 - The graphics as a whole, and the review of earlier requirements and versions, are done in part only.

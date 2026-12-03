@@ -1777,7 +1777,10 @@ export function gripInputSources(base) {
 
 const TOUCH_DIRECTIONS = Object.freeze({forward:[0,1], back:[0,-1], left:[-1,0], right:[1,0]});
 
-export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, onInfo, onAxesChanged}) {
+// (2 December 2026, a phone check: every line the game showed named keys or the mouse. `onShown(shown)` is told whether
+// the player has the touch set on, at the start and on each change of the Touch controls switch, so the game can name
+// the touch buttons in its words instead of keys; it is the player's choice, kept while the game is paused.)
+export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, onInfo, onAxesChanged, onShown = null}) {
   const holds = new Map();
   const removers = [];
   const buttons = Array.from(panel.querySelectorAll('button[data-hold]'));
@@ -1814,6 +1817,7 @@ export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, on
     shown = !shown;
     if (!shown) cancel(true, e.timeStamp);
     visibility();
+    if (typeof onShown === 'function') onShown(shown);
   });
   listen(panel, 'pointerdown', e => {
     const button = e.target.closest?.('button[data-hold]');
@@ -1866,9 +1870,11 @@ export function bindTouchHolds({view, panel, toggle, onGrip, onView, onPause, on
     if (action === 'info') onInfo?.();
   });
   visibility();
+  if (typeof onShown === 'function') onShown(shown);
   return {
     cancel,
     active: () => holds.size > 0,
+    shown: () => shown,
     axes(keys) {
       if (!x && !z) return keys;
       const limit = n => Math.max(-1, Math.min(1,n));

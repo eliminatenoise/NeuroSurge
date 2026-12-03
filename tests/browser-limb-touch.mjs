@@ -37,7 +37,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   const page = await browser.newPage({ viewport: portrait, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   page.setDefaultTimeout(60_000);
-  const limbs = page.getByRole('group', { name: 'Which limb the keys move' });
+  const limbs = page.getByRole('group', { name: 'Choose a limb to move' });
   const buttons = limbs.getByRole('button');
   const limb = name => limbs.getByRole('button', { name, exact: true });
   const names = ['Left arm', 'Left leg', 'Right leg', 'Right arm'];
@@ -143,7 +143,8 @@ try {
   await screenshot('landscape');
 
   // Verify the buttons are reachable by Tab and Space activates the focused button.
-  for (let tab = 0; tab < 8 && (await read()).focus !== 'Left arm'; tab++) {
+  // (The Info button and the tutorial card's skip button come before the limb buttons: Left arm is the tenth stop.)
+  for (let tab = 0; tab < 16 && (await read()).focus !== 'Left arm'; tab++) {
     await page.keyboard.press('Tab');
   }
   assert.equal((await read()).focus, 'Left arm');

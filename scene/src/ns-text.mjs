@@ -405,7 +405,7 @@ export const SHELL = deepFreeze({
   resetBrain: 'Reset brain view',
   captureMouse: 'Capture mouse',
   reload: 'Reload page',
-  bodyReset: 'Body reset: your pose, the palm turn and the marks on used areas are cleared, and your head faces straight ahead again. The brain stays where you left it.',
+  bodyReset: 'Body reset: your pose, the palm turn and the marks on used areas are cleared, and your head faces straight ahead again. The mirror body is back where a mirror shows you. The brain stays where you left it.',
   // R558: shown once if the game had to put things back by itself because the view could not be drawn.
   displayRescue: 'The game could not draw that view, so it put your body, the brain and the mirror body back where they started.',
   // Input epochs (public main): more actions were waiting than the game keeps (64) after frames that could not be drawn,
@@ -415,7 +415,8 @@ export const SHELL = deepFreeze({
   // R5-text (D19): Reset brain view also turns the mirror body back to face you (ns-mirror resetMirror). With the
   // separate button (feature mirrorResetButton) shellText uses RESET_HELP.separate instead.
   // R558: two short sentences; how to read More detail is the R row of the controls.
-  resetHelp: 'Reset body puts your whole body back the way it started and clears the marks on used areas. ' +
+  // (2 December 2026: Reset body puts the mirror body back too; ns-app resetBody)
+  resetHelp: 'Reset body puts your whole body back the way it started, puts the mirror body back where a mirror shows you and clears the marks on used areas. ' +
     'Reset brain view puts the brain back where it started, and the mirror body back where a mirror shows you.',
   brainReset: 'Brain view reset: the brain is back in its first place and angle. The mirror body is back where a mirror shows you.',
   // 25 November 2026 (ns-app LOOK_LOST): the reset was pressed with none of the brain in the picture
@@ -475,6 +476,28 @@ export const SHELL = deepFreeze({
       ['R', 'information: short, more, off'], ['Esc', 'pause for controls and settings'],
       ['Capture mouse', 'look with each mouse movement']] }
   ],
+  // The same groups for a player using the on-screen touch buttons (ns-app createShell shows them in place of `menu`
+  // while the touch set is on): each row names a finger action or one of the buttons on the screen. The pictures are
+  // the touch surface, the four movement buttons (named by the words on them: Out, In, Left and Right), the Grip
+  // button and the three action buttons.
+  touchMenu: [
+    // (main took the arrow tips by the brain and the mirror body out of play: a drag turns either, as the keyboard
+    // page's 'Drag a model' row says)
+    { id: 'look', title: 'Look and tap', picture: 'pad', rows: [['Drag empty space', 'look around'], ['Tap a coloured area', 'its body part moves'],
+      ['Drag a model', 'turn the brain or mirror body']] },
+    { id: 'move', title: 'Move', picture: 'wasd', keys: ['Out', 'Left', 'In', 'Right'], rows: [
+      ['Limb buttons', 'choose the limb to move'],
+      ['Hold Out / In', 'reach it out or draw it in'], ['Hold Left / Right', 'swing it left or right'],
+      ['Drag a limb', 'turn or bend it']],
+      note: 'In the eye view the chosen limb goes with your view: drag empty space up to raise it, down to lower it.' },
+    { id: 'hold', title: 'Hold and carry', picture: 'space', keys: ['Grip'], rows: [['Hold Grip', 'hands and feet grip; lift to let go'],
+      ['Grip + drag', 'carry the held item with a second finger']] },
+    { id: 'view', title: 'Views and reading', picture: 'keys', keys: ['View', 'Info', 'Pause'], rows: [['View', 'switch eye and outside views'],
+      ['Info', 'information: short, more, off'], ['Pause', 'this page: controls and settings']] }
+  ],
+  // (the touch page: Resume has no key to name, and the note about capturing the mouse does not apply)
+  resumeTouch: 'Resume',
+  pausedNoteTouch: '',
   sensitivity: 'Look speed',
   invertY: 'Flip up and down (invert Y)',
   // R558: off by default; the "Looking at" card (bottom left) always names what is under the crosshair.
@@ -529,7 +552,7 @@ export const SHELL = deepFreeze({
 export const RESET_HELP = deepFreeze({
   noMirror: 'Reset body puts your whole body back the way it started and clears the marks on used areas. ' +
     'Reset brain view puts the brain back where it started.',
-  separate: 'Reset body puts your whole body back the way it started and clears the marks on used areas. ' +
+  separate: 'Reset body puts your whole body back the way it started, puts the mirror body back where a mirror shows you and clears the marks on used areas. ' +
     'Reset brain view puts the brain back where it started. Reset mirror body puts the mirror body back where a mirror shows you.',
   brainResetNoMirror: 'Brain view reset: the brain is back in its first place and angle.'
 });
@@ -1099,21 +1122,26 @@ export const REACH_INFO = deepFreeze({
  * The strongest direction leads; a second one held with it is added to every row. Null for no direction.
  * Returns the plainInfoCard shape { title, tag, lead, activity, activations, rows, simulated, known, caveat, more }
  * with more null (nothing technical to open), plus key (the directions, for the renderer's change test). */
-export function reachInfoCard(reach) {
+// (2 December 2026, a phone check: the card said "KEY A (hold)" to a player holding the on-screen left arrow.) With
+// { touch: true } the key row names the on-screen movement button held instead, by the word on it (the touch set's
+// Out, In, Left and Right are the same four directions as W, S, A and D).
+const REACH_TOUCH_KEY = Object.freeze({ forward: 'Out', back: 'In', left: 'Left', right: 'Right' });
+export function reachInfoCard(reach, { touch = false } = {}) {
   const list = (Array.isArray(reach) ? reach : []).filter(r => r && REACH_INFO.dir[r.dir] && Number.isFinite(r.level))
     .slice().sort((a, b) => b.level - a.level).slice(0, 2);
   if (!list.length) return null;
   const d = list.map(r => REACH_INFO.dir[r.dir]);
   const join = (k, sep) => d.map(x => x[k]).join(sep);
+  const keyWords = touch === true ? `Hold ${list.map(r => REACH_TOUCH_KEY[r.dir]).join(' + ')}` : `${join('key', ' + ')} (hold)`;
   return {
-    key: list.map(r => r.dir).sort().join('+'),
+    key: list.map(r => r.dir).sort().join('+') + (touch === true ? '|touch' : ''),
     title: `Left arm: ${d.map((x, i) => (i ? x.title.charAt(0).toLowerCase() + x.title.slice(1) : x.title)).join(' + ')}`,
     tag: REACH_INFO.tag,
     lead: '',
     activity: '',
     activations: '',
     rows: [
-      [REACH_INFO.rows.key, `${join('key', ' + ')} (hold)`],
+      [REACH_INFO.rows.key, keyWords],
       [REACH_INFO.rows.area, d.some(x => x.elbow) ? REACH_INFO.areaShoulderElbow : REACH_INFO.areaShoulder],
       [REACH_INFO.rows.movement, join('movement', '. ')],
       [REACH_INFO.rows.muscles, join('muscles', '. ')]
@@ -1181,7 +1209,15 @@ export const GRASP_INFO = deepFreeze({
  * kept: the hold was taken with a tap }. Null for no grip.
  * Returns the plainInfoCard shape (as reachInfoCard), with key for the renderer's change test, and rowsShort
  * ({ heading: the row's short form }) for a card too small for the long muscle line. */
-export function graspInfoCard(grip) {
+// (2 December 2026, a phone check) With { touch: true } the card names the on-screen Grip button, which does what Space
+// does, and the on-screen movement buttons Out, In, Left and Right in place of W A S D.
+const graspTouchWords = t => String(t).replace(/press Space/g, 'hold Grip').replace(/\bSpace\b/g, 'Grip').replace(/\bW A S D and your look\b/g, 'Out, In, Left, Right and your look');
+export function graspInfoCard(grip, { touch = false } = {}) {
+  const card = graspInfoCardKeys(grip);
+  if (!card || touch !== true) return card;
+  return { ...card, key: `${card.key}|touch`, lead: graspTouchWords(card.lead), rows: card.rows.map(([h, v]) => [h, graspTouchWords(v)]) };
+}
+function graspInfoCardKeys(grip) {
   if (!grip || (grip.phase !== 'close' && grip.phase !== 'open')) return null;
   const closing = grip.phase === 'close', kept = grip.kept === true;
   const part = closing ? GRASP_INFO.close : GRASP_INFO.open;
@@ -1455,6 +1491,15 @@ export const EMAP = deepFreeze({
   // More detail)
   scan: 'Activity: calm to stormy',
   honest: 'Made-up activity, drawn like a live brain scan. Not a recording.',
+  // Software drawing cannot draw the map (its lines need WebGL). The legend then holds this sentence alone: before,
+  // the M key showed nothing there. The link it names is in the small line at the foot of the page while Software
+  // drawing is in use (scene/example/device-entry.js; quiet.css keeps that line at the bottom left in every mode).
+  software: 'Software drawing cannot show this map. To see it, choose "Lightweight WebGL" at the foot of the page.',
+  // The same Canvas drawing is also what the game falls back to when the browser gives it no WebGL: none at the
+  // start, or it was lost during play. The "Lightweight WebGL" link is not on the page then (device-entry.js writes
+  // it only when Software drawing was chosen; otherwise that link reads "Software drawing"), and choosing it could
+  // not bring the map either. The legend then says only why the map is not there (emapPlainWords chooses).
+  withoutWebgl: 'This browser is drawing without WebGL, so it cannot show this map.',
   more: {
     lookAt: 'Look at a coloured area for its route.',
     cross: 'Its fibres run down through the middle of the brain and cross to the other side low in the brainstem (medulla).',
@@ -1470,6 +1515,14 @@ export const EMAP = deepFreeze({
     standIn: 'The named nerves could not be loaded: each body part has one plain run of nerve instead.'
   }
 });
+
+/** The one sentence of the map's legend while the Canvas renderer draws (ns-emap-card setPlain). softwareChosen: the
+ * player chose Software drawing, which is the one case where the page's foot holds the "Lightweight WebGL" link the
+ * first sentence names (scene/example/device-entry.js: both come from the same choice). In every other case the
+ * Canvas renderer is a fallback for a browser without WebGL, and the sentence names no link. */
+export function emapPlainWords(softwareChosen) {
+  return softwareChosen === true ? EMAP.software : EMAP.withoutWebgl;
+}
 
 /** "About N times": a whole number from a display factor (never below 2: the map is always slower than real). */
 const emapTimes = x => String(Math.max(2, Math.round(Number.isFinite(x) ? x : 2)));
@@ -1836,6 +1889,9 @@ export const GUIDE = deepFreeze({
     // while the tutorial's two limb-key steps show, the mark says what it is for. Afterwards it keeps its short name.
     shoulderTeach: "Look up or down: the arm follows",
     hipTeach: "Look up or down: the leg follows",
+    // (2 December 2026: the same with the on-screen touch buttons on, where a finger's drag of empty space turns the look)
+    shoulderTeachTouch: "Drag up or down: the arm follows",
+    hipTeachTouch: "Drag up or down: the leg follows",
     guide: "View tutorial",
     resume: "Resume tutorial",
     restart: "Restart tutorial",
@@ -1921,6 +1977,24 @@ export const TIP = deepFreeze({
   viewLostDown: { title: 'You have turned away from the brain', hint: 'Drag back, or press ↑, ← or →. Esc, then Reset brain view, also turns you back.' },
 });
 
+/** The tip's words that name keys or the mouse, for a player using the on-screen touch buttons (ns-app uses this set
+ * while the touch set is on). The rest of TIP is the same for touch. Grip is the touch button that does what Space
+ * does; a tap does what a click does; Pause opens the page that Esc opens. A touch Grip lets go when the finger lifts,
+ * so there is no kept grip to tap off. */
+export const TIP_TOUCH = deepFreeze({
+  holding(target, kept = false) { const h = TIP.holding(target, kept); return h ? { ...h, hint: 'Let go of Grip.' } : null; },
+  carryClick(label) { return String(TIP.carryClick(label)).replace(/^Click switches/, 'Tap switches').replace(/^Click:/, 'Tap:'); },
+  carryMuscleClick(name) { return String(TIP.carryMuscleClick(name)).replace(/^Click:/, 'Tap:'); },
+  gripHolds: () => 'Hand gripping: let go of Grip, then tap.',
+  limbTaken: limb => ({ ...TIP.limbTaken(limb), hint: 'Out, In, Left, Right and your look move it' }),
+  brainBehind: { title: 'The brain is behind you', hint: 'Turn round, or tap Pause, then Reset brain view.' },
+  brainAway: { title: 'The brain is out of sight', hint: 'Look round, or tap Pause, then Reset brain view.' },
+  // (one line for the three: the touch set has no look keys, and a drag back turns the view back whichever way it went)
+  viewLost: { title: 'You have turned away from the brain', hint: 'Drag back, or tap Pause, then Reset brain view.' },
+  viewLostUp: { title: 'You have turned away from the brain', hint: 'Drag back, or tap Pause, then Reset brain view.' },
+  viewLostDown: { title: 'You have turned away from the brain', hint: 'Drag back, or tap Pause, then Reset brain view.' }
+});
+
 /** The guide line shown in the status card: GUIDE.label, then the step as "(n of m): " and the goal's text;
  * nice = true puts "Nice! " in front (a goal was just done). */
 export function guideLine(step, total, text, nice = false) {
@@ -1940,6 +2014,23 @@ export function appErrorLine(error, hint = null) {
   if (arm && hint === 'narrow-window') return `NeuroSurge could not fit your whole left arm into a window this shape. Make the window wider than it is tall (on a phone or tablet, turn it sideways). If the game does not start again by itself, reload the page. (Reason: ${arm[1]})`;
   if (arm) return `NeuroSurge could not show your whole left arm from here and stopped. Reload the page to start again. (Reason: ${arm[1]})`;
   return `NeuroSurge stopped: ${error}`;
+}
+
+/** The small print of the loading page's failure panel ("Loading did not finish.", ns-load-guard): the first cause,
+ * in plain words. fetchError: the first request of the launcher that failed (already plain: "HTTP 404 for <address>").
+ * packErrors: what the anatomy pack loader recorded ("fullbody: HTTP 503"; its "worker:" lines are notes, not causes).
+ * error: what the game reported when it stopped. When the anatomy could not be completed, that report names a late
+ * symptom in the program's own terms; the player is told which file did not arrive, or the plain sentence for it
+ * (without "Reload the page": the panel's own hint and button already say what to do). */
+export function loadFailureDetail({ fetchError = null, packErrors = null, error = null } = {}) {
+  if (fetchError) return str(fetchError);
+  const pack = (Array.isArray(packErrors) ? packErrors : []).map(str).find(e => e && !/^worker:/.test(e)) || '';
+  const file = pack ? `A file of the game did not arrive (${pack}).` : '';
+  const said = str(error);
+  if (!said) return file;
+  const plain = appErrorLine(said);
+  if (/^ns:app_args: /.test(said) && !plain.startsWith('NeuroSurge stopped:')) return file || plain.replace(/ Reload the page to try again\.$/, '');
+  return said;
 }
 
 /* ------------------------------------------------------------------ page (scene/example/index.html) */

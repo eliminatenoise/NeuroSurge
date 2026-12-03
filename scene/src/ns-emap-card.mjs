@@ -11,7 +11,7 @@
  */
 
 /** Build the card into `root`. text: ns-text EMAP. Returns { el, setRoute(title, lines), setNotes(lines), setColour(css),
- * dispose() }, or null when the document cannot build it. setRoute and setNotes write only what changed. */
+ * setPlain(on), dispose() }, or null when the document cannot build it. setRoute and setNotes write only what changed. */
 export function createEmapCard({ doc, root, text } = {}) {
   if (!doc || typeof doc.createElement !== 'function' || !root || typeof root.appendChild !== 'function' || !text) return null;
   const el = (tag, cls, parent, words) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (words !== undefined) e.textContent = words; if (parent) parent.appendChild(e); return e; };
@@ -20,6 +20,10 @@ export function createEmapCard({ doc, root, text } = {}) {
   const head = el('div', 'ns-emap-head', card);
   el('span', 'ns-emap-title', head, text.title);
   el('span', 'ns-emap-key', head, text.keyHint);
+  // Software drawing cannot draw the map's lines. The card then holds this one sentence in place of the legend of a
+  // picture that is not there (setPlain; quiet.css, .ns-emap-plain).
+  const plain = typeof text.software === 'string' && text.software ? el('p', 'ns-emap-plain-note', card, text.software) : null;
+  let plainOn = false;
   const rows = el('ul', 'ns-emap-rows', card);
   // (22 November 2026, part 3: the scan's colour bar first, when the words have it)
   for (const [cls, words] of [...(text.scan ? [['ns-emap-scan', text.scan]] : []), ['ns-emap-down', text.down], ['ns-emap-up', text.up]]) {
@@ -63,6 +67,14 @@ export function createEmapCard({ doc, root, text } = {}) {
     },
     /** The colour of the command's mark: the area under the look (a CSS colour), or none for the card's own. */
     setColour(css) { if (card.style && typeof card.style.setProperty === 'function') { if (css) card.style.setProperty('--ns-emap-color', css); else if (typeof card.style.removeProperty === 'function') card.style.removeProperty('--ns-emap-color'); } },
+    /** Software drawing: the one plain sentence in place of the legend (true), or the legend (false). */
+    setPlain(on) {
+      const want = Boolean(on) && Boolean(plain);
+      if (want === plainOn) return false;
+      plainOn = want;
+      card.className = want ? 'ns-emap-card ns-emap-plain' : 'ns-emap-card';
+      return true;
+    },
     dispose() { try { if (card.parentNode) card.parentNode.removeChild(card); } catch { /* gone */ } }
   };
 }

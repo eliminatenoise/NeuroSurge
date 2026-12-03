@@ -42,7 +42,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   const page = await browser.newPage({ viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   page.setDefaultTimeout(60_000);
-  const limbChoices = page.getByRole('group', { name: /Which limb the keys move/ });
+  const limbChoices = page.getByRole('group', { name: /Choose a limb to move/ });
   const chosenLimb = limbChoices.locator('[aria-current="true"]');
   const selected = (key, name) => chosenLimb
     .filter({ has: page.getByText(key, { exact: true }) })

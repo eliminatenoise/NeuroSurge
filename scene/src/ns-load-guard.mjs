@@ -24,6 +24,8 @@ export const LOAD_QUIET_MS = 5000;
 export const LOAD_WORDS = Object.freeze({
   label: 'Loading',
   waiting: 'Waiting',
+  // the bar's word while the failure panel is up: "Building 21 %" under "Loading did not finish." says two things
+  stopped: 'Stopped',
   failed: 'Loading did not finish.',
   stalled: 'Loading has stopped.',
   hint: 'Check your connection, then try again.',
@@ -110,12 +112,19 @@ export function installLoadGuard({ win = globalThis.window, doc = globalThis.doc
   const st = { panel: null, taken: false, finished: false, stalls: 0, waits: 0, failed: null };
   let last = now(), source = null, bar = null, panel = null, watch = null, observer = null;
   const barRoots = () => { try { return Array.from(doc.querySelectorAll('.ns-load')); } catch { return []; } };
+  const barWords = () => { try { return Array.from(doc.querySelectorAll('.ns-load .ns-load-word')); } catch { return []; } };
+  // While the panel is up the bar's word agrees with it. (A frozen bar does not write its own word.)
+  const sayStopped = () => { for (const w of barWords()) { try { w.textContent = words.stopped; } catch { /* a word only */ } } };
   const freeze = kind => {
     try { if (bar && typeof bar.freeze === 'function') bar.freeze(kind); } catch { /* a bar only */ }
     for (const r of barRoots()) { try { r.classList.add('ns-load-stopped'); } catch { /* gone */ } }
+    sayStopped();
   };
   const thaw = () => {
     for (const r of barRoots()) { try { r.classList.remove('ns-load-stopped'); } catch { /* gone */ } }
+    // Loading moves again: the word of the page's first bar comes back here; a bar with a script behind it then
+    // writes the word of its own step.
+    for (const w of barWords()) { try { if (w.textContent === words.stopped) w.textContent = words.label; } catch { /* a word only */ } }
     try { if (bar && typeof bar.thaw === 'function') bar.thaw(); } catch { /* a bar only */ }
   };
   const show = (kind, detail) => {
@@ -134,7 +143,7 @@ export function installLoadGuard({ win = globalThis.window, doc = globalThis.doc
       if (b !== undefined) bar = b;
       if (typeof lastAdvance === 'function') source = lastAdvance;
       if (watch) watch.news();
-      if (st.panel && bar) { try { bar.freeze(st.panel); } catch { /* a bar only */ } }
+      if (st.panel && bar) { try { bar.freeze(st.panel); } catch { /* a bar only */ } sayStopped(); }
     },
     takenOver() { st.taken = true; last = now(); if (watch) watch.news(); },
     advance() { last = now(); if (watch) watch.news(); },
@@ -148,6 +157,7 @@ export function installLoadGuard({ win = globalThis.window, doc = globalThis.doc
       st.finished = true; st.failed = null;
       quit(); hide();
       for (const r of barRoots()) { try { r.classList.remove('ns-load-stopped'); } catch { /* gone */ } }
+      for (const w of barWords()) { try { if (w.textContent === words.stopped) w.textContent = words.label; } catch { /* a word only */ } }
     },
     state: () => ({ ...st })
   };

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-03-classic-limb-controls",
+  "version": "experimental-2026-12-03-body-update-84",
   "experimental": true,
-  "source": "Classic Full and Lite share the same limb controls. The Lite download contains smaller anatomy meshes.",
+  "source": "Body update 84 on the classic limb controls: the fixes of a play-test of update 83 on a desktop and a phone-sized touch page (DESIGN-DECISIONS.md section 221). Classic Full and Lite share the same limb controls; the Lite download contains smaller anatomy meshes.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1100218,
-      "sha256": "168bd6dbf555cfa69ea7b2cc6ef5a9c54f010633de6181821de6a5f0203c8b66"
+      "bytes": 1121372,
+      "sha256": "04bec31e26f9b473af7d41b69c5b4096cffc6ad81b0beff98fa0b110d6d5abd2"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 75305,
-      "sha256": "d95e54424de7e95e44b6674b83709e40ab4cb52a39ebb237cac2f6f7024d7a8e"
+      "bytes": 75767,
+      "sha256": "c71379de142bff84e74a2a76e7a08c8d29cf4ff3ee7a7020505498680f16f4cc"
     },
     {
       "path": "README.md",
@@ -72,8 +72,8 @@
     },
     {
       "path": "START.html",
-      "bytes": 4731,
-      "sha256": "8b25525be8384931de1c5abe5ece6cc0275a42178dccc89d5dd6eabaa6d2946d"
+      "bytes": 4724,
+      "sha256": "556a241866168a6a31fb51be4184c7f7979a5a6ee8a0e791480d3eb4ec3ac16e"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4841,
-      "sha256": "f685ba4eb5083789b6c0856b7241fdc2aaa56008b972848d66a0df230faaadbe"
+      "bytes": 4834,
+      "sha256": "10aac8fdd7250ba156fa4770588a015149e5266f6490a798cccb5883d7c9295c"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -3992,13 +3992,13 @@
     },
     {
       "path": "scene/example/assembly.css",
-      "bytes": 11801,
-      "sha256": "01ef2a6f808da16f19e518f057d21d1ae0ec374c26ee41533d8569b50a382586"
+      "bytes": 11935,
+      "sha256": "bf57012e0a0d6c6761a4715a2f0e8093188c1cceca962916eb99715ee4e677bc"
     },
     {
       "path": "scene/example/device-entry.js",
-      "bytes": 6069,
-      "sha256": "869287decb0a36a67a36adea08c5478db9594af0929129a2aa14a9aeae9f183c"
+      "bytes": 9287,
+      "sha256": "25c087cce14b65b0509ea8fa2a571fd8f4f920afa993fb5287aa34360a48a531"
     },
     {
       "path": "scene/example/early-load.mjs",
@@ -4012,8 +4012,8 @@
     },
     {
       "path": "scene/example/eye-view-r558.mjs",
-      "bytes": 60486,
-      "sha256": "bad09776b3981d3c3a0110eedaf0667cea4b3c1cd7720deb3d73c926fd995dfd"
+      "bytes": 60836,
+      "sha256": "62b4d51ff231a61861d0a067999a3f4f6a7c8ad6cda504587d35b5005d3b75c7"
     },
     {
       "path": "scene/example/guide-cues.css",
@@ -4037,8 +4037,8 @@
     },
     {
       "path": "scene/example/neurosurge.css",
-      "bytes": 58409,
-      "sha256": "57203a2e9835bd1d85832f855857fea8ab22207c55fd63c5d2e1a893774cb7bd"
+      "bytes": 60123,
+      "sha256": "a903cda91e83aa70c8d271efcc56bf434dfffab91843de4d6fc9404fcba5d46e"
     },
     {
       "path": "scene/example/ns-hud-ink.mjs",
@@ -4046,9 +4046,9 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-467f27da2ecd9fea9f2ede2bd893e15016c86b82bf6697ff8b0468049151e317.mjs",
-      "bytes": 3491987,
-      "sha256": "467f27da2ecd9fea9f2ede2bd893e15016c86b82bf6697ff8b0468049151e317"
+      "path": "scene/example/play-241fac646a5c384577154730ce7203fc6edd8400da5db826b48bab3ad404b774.mjs",
+      "bytes": 3525579,
+      "sha256": "241fac646a5c384577154730ce7203fc6edd8400da5db826b48bab3ad404b774"
     },
     {
       "path": "scene/example/preview.css",
@@ -4057,13 +4057,13 @@
     },
     {
       "path": "scene/example/preview.html",
-      "bytes": 83922,
-      "sha256": "ba71ecf8b087018dcec55f9391edefd135f05b39f3d2da139c8bdb01be287e71"
+      "bytes": 85902,
+      "sha256": "699af53fd11279d94b27be49df41bf49c22e7b30198780fcf0f242801663210c"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 44263,
-      "sha256": "bb19123926a4c529d0d60b80f8c86e098aca3bb57f2515e128a6e7492cac5b6d"
+      "bytes": 49410,
+      "sha256": "8fd7ed0ac120db8e252f6d5605dd9e787622c1155a5f5e9f84c6d8879156f4cf"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4077,8 +4077,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1301814,
-      "sha256": "70a62e33bd0769da5ef87a38ab6176905c24df8a3f833b997653d2af82c76b0a"
+      "bytes": 1355492,
+      "sha256": "cd3800d0b5b77a9926c5f5e68f2707ef9af161d9278badf6f137b81c290319bb"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4207,8 +4207,8 @@
     },
     {
       "path": "scene/src/ns-controls.mjs",
-      "bytes": 118689,
-      "sha256": "27ed2b0b506c49416ec665d7afa864a6f488c2df6b1827fdc00b9961157a7a5a"
+      "bytes": 119187,
+      "sha256": "a08f9f59f2dbe53f921729d629e8b6295cec88d93c6fda924c9036e26dc7364e"
     },
     {
       "path": "scene/src/ns-cue-place.mjs",
@@ -4227,13 +4227,13 @@
     },
     {
       "path": "scene/src/ns-emap-ambient.mjs",
-      "bytes": 10724,
-      "sha256": "83da87f406ed53580f9bf760ab44c0bbcc8cbeca798d4a8c5c50fa7e980dfce7"
+      "bytes": 11414,
+      "sha256": "e2e2b8a6faaf765705060e8beb4df358e0c85764f60be76f1232865931d4c32d"
     },
     {
       "path": "scene/src/ns-emap-card.mjs",
-      "bytes": 4167,
-      "sha256": "156911681e2c5a6fb29d5c071499d062f3fd09a9ac236ba7946de620b8ac8242"
+      "bytes": 4861,
+      "sha256": "13802a651791d3c52bbc794d80ccfb60751b5d1ec7808ce579dd3c6ca064cbff"
     },
     {
       "path": "scene/src/ns-emap-standin.mjs",
@@ -4282,13 +4282,13 @@
     },
     {
       "path": "scene/src/ns-guide-cues.mjs",
-      "bytes": 26053,
-      "sha256": "d0cdc2dc0b5b26198a8813c7f5cbe6785f54aefed6958a5ebb476f8695327bae"
+      "bytes": 26511,
+      "sha256": "b39fa677a774aad5ef332c82556c448f1cc401ea5921ad0ed2ab9cdbe1c2e0ca"
     },
     {
       "path": "scene/src/ns-guide.mjs",
-      "bytes": 53856,
-      "sha256": "dc20588c442242baeb52c71935efe9174996e62f0f3ff6372e6da482b01344ce"
+      "bytes": 54005,
+      "sha256": "23372b13c4836e42e1a946a6656fec5ee9f23551e06f65c1c10f2b81f446e24e"
     },
     {
       "path": "scene/src/ns-input-epoch.mjs",
@@ -4307,8 +4307,8 @@
     },
     {
       "path": "scene/src/ns-limb-pace.mjs",
-      "bytes": 90107,
-      "sha256": "b22c07cfef84d4832edee948b9869107c2f2fe2400d646fbf301ec090ada6063"
+      "bytes": 105344,
+      "sha256": "a548018d8abf76f3420eff0fb2aec94243c3d7e03612dbd99f7213267dcc4f4b"
     },
     {
       "path": "scene/src/ns-links.mjs",
@@ -4317,8 +4317,8 @@
     },
     {
       "path": "scene/src/ns-load-guard.mjs",
-      "bytes": 12520,
-      "sha256": "80f9131af396502715b45c28ab6f8a21f3627f97dc47d51df94714e8f3310201"
+      "bytes": 13479,
+      "sha256": "04f2b847a1c0f9960c5634f48fb3a133e9940405311587a3f1f84a0c3e26a1e7"
     },
     {
       "path": "scene/src/ns-load-progress.mjs",
@@ -4349,6 +4349,11 @@
       "path": "scene/src/ns-move-glow.mjs",
       "bytes": 3768,
       "sha256": "b82d5b02c727e4e1367a1e943b1e60201df7458c539a5f9b5a6a6186f0feb9e0"
+    },
+    {
+      "path": "scene/src/ns-move-mark.mjs",
+      "bytes": 12383,
+      "sha256": "51d9ec67d4acab1530f8d5df1aa9883beaf65ac1baec05a61317acf1b610b5e2"
     },
     {
       "path": "scene/src/ns-muscle-seen.mjs",
@@ -4397,8 +4402,8 @@
     },
     {
       "path": "scene/src/ns-quiet.mjs",
-      "bytes": 40923,
-      "sha256": "99e03fe579255bbc66e922619b31ebe2af6e3469f68f6860de495441fb31c450"
+      "bytes": 42006,
+      "sha256": "d97f5a7a211696690d72a81eb5b448f87995c1ea6f6745d018cceed09d3f6cbf"
     },
     {
       "path": "scene/src/ns-raw-look.mjs",
@@ -4442,8 +4447,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1410579,
-      "sha256": "fddecbf95d656e925e08d958097abfef8125f9dcf1819eb569b2a627e32ca6db"
+      "bytes": 1427907,
+      "sha256": "840d2ecccce9930399db3787e1699b2c357d17d419064b507343d3f169fc7d08"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4452,8 +4457,8 @@
     },
     {
       "path": "scene/src/ns-text.mjs",
-      "bytes": 161148,
-      "sha256": "4601b3691c8fc3875c3df7d1399e43d767779788153a5561f2ff06ffd9a77e8b"
+      "bytes": 169176,
+      "sha256": "379bb710c22d966d16454d741f1cbb5f59aaf249eb327578c911000091ec1332"
     },
     {
       "path": "scene/src/ns-tissue-tap.mjs",
@@ -4499,6 +4504,16 @@
       "path": "tests/activity-effect.test.mjs",
       "bytes": 2950,
       "sha256": "e0a359d642dc72e61af90ceccb8b3abc5e7dc33126afc03a97c16e6cd1b36b52"
+    },
+    {
+      "path": "tests/aim-back-carry.test.mjs",
+      "bytes": 19597,
+      "sha256": "699c8ed1f033583595e19cbf5408aa083808cd01c65c09bd0dffc0f151fb1ed5"
+    },
+    {
+      "path": "tests/aim-back.test.mjs",
+      "bytes": 10724,
+      "sha256": "9f99bad5ac11ffc2014e04e2bf8dcad610e86461ef57493bbdd55524177f760e"
     },
     {
       "path": "tests/area-code.test.mjs",
@@ -4556,6 +4571,11 @@
       "sha256": "fa64e5220c177d0710bc4211af6ec1913de033f379ab62c6ae731ad605620cf4"
     },
     {
+      "path": "tests/body-reset-mirror.test.mjs",
+      "bytes": 3488,
+      "sha256": "33b26fcb0a8008407f69fd03932ee4e132ab81b96cea3e3de344334c61f7307a"
+    },
+    {
       "path": "tests/body-shape.test.mjs",
       "bytes": 12779,
       "sha256": "0e7e01fa4b8c79edf97b437904a7d5539b92685ffd778ee2b3e8415a93ea41eb"
@@ -4586,6 +4606,11 @@
       "sha256": "6d6f055ec0213a2d1d27396c834c792d3fe465ede150bc1fe38dcbbf3a59b730"
     },
     {
+      "path": "tests/browser-aim-back.mjs",
+      "bytes": 36514,
+      "sha256": "ae94e838daec919a16093b0104c5612845ade9e550a523e5130ca55bff8fbdfd"
+    },
+    {
       "path": "tests/browser-arm-collar.mjs",
       "bytes": 5316,
       "sha256": "02f63bcef15f456e0e6c93b58ecb48e5c4459e554ea2db6ebfe1c8f3c1a56b76"
@@ -4606,6 +4631,11 @@
       "sha256": "5d750fc0294acbbde5a4bf9c46d7cd28c508458612546ffbf5df4bc2e8de772e"
     },
     {
+      "path": "tests/browser-drawing-choice.mjs",
+      "bytes": 6544,
+      "sha256": "bd22376ee61a930fd4c26033630ba8e74da44c9b6fc67824d988de091253bb3e"
+    },
+    {
       "path": "tests/browser-emap.mjs",
       "bytes": 19392,
       "sha256": "0fbc39f551a5ffa4c91c537666afb738d878f0c173e03afe7ef29a30eb3a5d11"
@@ -4622,8 +4652,8 @@
     },
     {
       "path": "tests/browser-keyboard-aim.mjs",
-      "bytes": 34538,
-      "sha256": "247842d457d55624e25f2f003c57a0edd51edd9b4f87379138a837d4cf700a81"
+      "bytes": 34535,
+      "sha256": "ec477eb63b3226e3ac1b1df96432ade56ce479135808fc0c9db1a9f990d9f826"
     },
     {
       "path": "tests/browser-keyboard-only.mjs",
@@ -4631,9 +4661,14 @@
       "sha256": "a191b597548ac45a47aa82ac580487d18e48df944b62a5838662bde555161a4d"
     },
     {
+      "path": "tests/browser-label-see.mjs",
+      "bytes": 7560,
+      "sha256": "467fda6bc7b8977790a27a80dd262dc8f2ffb88e043f4546cb869020ccd3beb0"
+    },
+    {
       "path": "tests/browser-limb-controls.mjs",
-      "bytes": 13045,
-      "sha256": "ed9a90d3030a76b51a72ebf919d3fb2cb12a5d47d905155a33452baae6f4622c"
+      "bytes": 13042,
+      "sha256": "6278419c25053d947c651032c93e03ae45e8cae7c8262591fbdec7cc00ec3eeb"
     },
     {
       "path": "tests/browser-limb-ring.mjs",
@@ -4647,13 +4682,23 @@
     },
     {
       "path": "tests/browser-limb-touch.mjs",
-      "bytes": 8774,
-      "sha256": "029d7261b49eea348d0529833c448904b1b7a9eda568e567c4906e7555c2a48a"
+      "bytes": 8889,
+      "sha256": "d8f3669ca37ee69c68f87e6a42dca4c3133b677157ab12a4b9844f9d4a3bdf2e"
     },
     {
       "path": "tests/browser-mirror-compass.mjs",
       "bytes": 12903,
       "sha256": "00a106bc6a87be3fd447e12ac1df94bdf89c5aebc386750cbbd56f23090afc3e"
+    },
+    {
+      "path": "tests/browser-mirror-reset.mjs",
+      "bytes": 8222,
+      "sha256": "0f7c42d22e6d37facb0c2cbcc6a103bcae17f98c47f1d1dc3ae5bb068fff08ad"
+    },
+    {
+      "path": "tests/browser-move-mark.mjs",
+      "bytes": 25925,
+      "sha256": "2e4a0b21fa88d99eb45ca41bf771226b7a96454dac4e31efe26843eb4357a355"
     },
     {
       "path": "tests/browser-muscle-shades.mjs",
@@ -4671,14 +4716,19 @@
       "sha256": "2952804eec0ee39afa4dd04cce0b57d499de9eb7ca7d822d3f4919305a776ff8"
     },
     {
+      "path": "tests/browser-phone-tutorial.mjs",
+      "bytes": 26543,
+      "sha256": "1eb6c0fe7ce0364b7ffffaf9bc836424397f551f7ab21f2ae2ea6ecbdc089e98"
+    },
+    {
       "path": "tests/browser-places.mjs",
       "bytes": 17190,
       "sha256": "0f9c13d4cb1b3bd181a8f93c659935f80dea93a8b045254ece1aaf9f6b2d81b3"
     },
     {
       "path": "tests/browser-play-settings.mjs",
-      "bytes": 16873,
-      "sha256": "6aa2106850979ac10c4abf5c2d489921dd8a63f99eff42c5a0bffcafd45732c8"
+      "bytes": 16870,
+      "sha256": "6c82db21683180146a12b8e89f164a1f26c566f9c2237ed38ad828b3392e4c61"
     },
     {
       "path": "tests/browser-player-focus.mjs",
@@ -4716,6 +4766,11 @@
       "sha256": "e11400ef944d6d8ba949b9ec4f4e6dc6559e02f0fa157341f5bf6f338cf1ef18"
     },
     {
+      "path": "tests/browser-start-failure.mjs",
+      "bytes": 7412,
+      "sha256": "35170af54a562e8cc2c893fe8dd229ff723d9f35c464c97d6a2f0267e8bdd96d"
+    },
+    {
       "path": "tests/browser-startup.mjs",
       "bytes": 6569,
       "sha256": "87feee77da8a863f10f582fe7981f3e404262e590c520f0ee1a915b0d74b4468"
@@ -4744,6 +4799,16 @@
       "path": "tests/browser-tip-hand.mjs",
       "bytes": 8187,
       "sha256": "44ec63b052d0a075fa0ae9e7973d7214a21aa15f0d3d53f6741b43deb6758b73"
+    },
+    {
+      "path": "tests/browser-touch-chooser.mjs",
+      "bytes": 17857,
+      "sha256": "8c17d6e5ac12a54fd9f7915d98c2caf4f89158235fef9716aa83bcab7cf5e932"
+    },
+    {
+      "path": "tests/browser-touch-press.mjs",
+      "bytes": 11918,
+      "sha256": "a909bc498accb959c901a67de64e320c7ed75e602a72aadc965dee0e130aa5e1"
     },
     {
       "path": "tests/browser-touch.mjs",
@@ -4812,13 +4877,18 @@
     },
     {
       "path": "tests/device-entry.test.mjs",
-      "bytes": 8228,
-      "sha256": "22df0e1e0784649a9d1ac8aebb759ea7c594ac20acd01b2d656886da9da813c1"
+      "bytes": 15486,
+      "sha256": "5174ed80a1f5a8e3989b14a8efb9a4c8854f53b092a62de5f86468928cb2aa9c"
     },
     {
       "path": "tests/digit-tendons.test.mjs",
       "bytes": 4705,
       "sha256": "a8ab36e53b1930b95084a2cec38b12d00548982165faf9699726cc9ec1ca483b"
+    },
+    {
+      "path": "tests/emap-software.test.mjs",
+      "bytes": 7736,
+      "sha256": "fd69ec2f4d608cfab92c28b84778839e7f647379cfc16adf0915e0d42548fcba"
     },
     {
       "path": "tests/emap-storm.test.mjs",
@@ -4891,6 +4961,11 @@
       "sha256": "f9f877b92af92d4e92a29d641ac7dd717abef549df1cc1f4f95aa075eb7d3b18"
     },
     {
+      "path": "tests/guide-key-replay.test.mjs",
+      "bytes": 2271,
+      "sha256": "50ca6fdfac0074be08682dcecebf8af2d9583c83a9ea143db8d8524e4f17fa21"
+    },
+    {
       "path": "tests/guide-order.test.mjs",
       "bytes": 8328,
       "sha256": "bfa031acf9d60c37620f09a7be8c026f5e35c5e514edc12bb75cac0328ebf5be"
@@ -4936,6 +5011,11 @@
       "sha256": "63000be68bf0cf3cb960dfaef67b33de1e746d6aa21b183aa3487c0930644088"
     },
     {
+      "path": "tests/limb-block-share.test.mjs",
+      "bytes": 12446,
+      "sha256": "38049e51338266d2c45f1ea666fe199adc46e780be8e47e8116e0d30f290fef8"
+    },
+    {
       "path": "tests/limb-click.test.mjs",
       "bytes": 5764,
       "sha256": "02a305492676352fee53bd2b5ec7bf80bc317aafe1a5c7a2bb09eff5fca82c2c"
@@ -4971,6 +5051,11 @@
       "sha256": "2e926ea1289cecf092da3b1834d0a860e2fc941bd3b0d0505fe7bc9f3f0981a6"
     },
     {
+      "path": "tests/limb-push-forget.test.mjs",
+      "bytes": 2421,
+      "sha256": "a35cfe60fc4cf52a7c40c671e67be93dbadd2df299f4ef548d645df413a3a508"
+    },
+    {
       "path": "tests/limb-turn.test.mjs",
       "bytes": 19612,
       "sha256": "988957bb83e068a4df4f45f6299f38e1533c96901888f6b9f301a292623cd520"
@@ -4997,8 +5082,8 @@
     },
     {
       "path": "tests/load-guard.test.mjs",
-      "bytes": 9682,
-      "sha256": "9928b3ac44a594aa916dff5b80b953e8495a0b5e92dc95240be4e21780c42419"
+      "bytes": 14509,
+      "sha256": "883d53d50f9c032ae79a3aa0286118bfb0f0af13c1262c86520e1b7b99b9a6a5"
     },
     {
       "path": "tests/load-progress.test.mjs",
@@ -5051,6 +5136,11 @@
       "sha256": "0fdaed1b214d57a4dd68a74a678e8974423a1719e8fe4a3af363c21d58503524"
     },
     {
+      "path": "tests/move-mark.test.mjs",
+      "bytes": 16312,
+      "sha256": "5683e59eb339394ee9eeabe7a64c326d3a17626dbfd02131a5506908e76aba4d"
+    },
+    {
       "path": "tests/muscle-shades-probe.mjs",
       "bytes": 10025,
       "sha256": "593cf542909760c32a24f4353c0c15e6e5a3d670d8622af77a081e82a80e1c05"
@@ -5096,9 +5186,24 @@
       "sha256": "6c0a6542091caed78a33a5ff5a44229fae884c6d1615ec0a85a7c7f152245143"
     },
     {
+      "path": "tests/phone-cards.test.mjs",
+      "bytes": 2599,
+      "sha256": "063737fff406768ce4eb3b0169351dab509f0abc34d2daf5fa6acae7251a5e6b"
+    },
+    {
+      "path": "tests/phone-keep-off.test.mjs",
+      "bytes": 3327,
+      "sha256": "24afd30925a6ebb135757a70afdc9e360ec200e8d4e40b6825d4b62274289d27"
+    },
+    {
+      "path": "tests/phone-touch.test.mjs",
+      "bytes": 11859,
+      "sha256": "25a388cfed61f2fcf5244d0c1002c6611a785e56c854baebb88577e78b11b1fc"
+    },
+    {
       "path": "tests/place-spots.mjs",
-      "bytes": 1366,
-      "sha256": "6f485712c3f1c4ad97106263d15131a098396464da889ef7563c40e576e0e7be"
+      "bytes": 4104,
+      "sha256": "b794e0f00df213f42ea1bf13a69657b4015d5bfcbf2d1b6e12f6d38b5008bb03"
     },
     {
       "path": "tests/places-stay.test.mjs",
@@ -5251,9 +5356,19 @@
       "sha256": "674d79a0456a82170136bc03f289e6aeadb3b1113ed1eda5e3fae279472ff27c"
     },
     {
+      "path": "tests/touch-chooser.test.mjs",
+      "bytes": 14097,
+      "sha256": "79da163c4c2e76519340c182d51d22e2c6c0c99f174ff4ae9c7b92c03d62a82b"
+    },
+    {
       "path": "tests/touch-holds.test.mjs",
       "bytes": 6434,
       "sha256": "72c298ff9e9560981a7e7d1e46a1747f34a2336e5a6262104a004aa60da8eb4d"
+    },
+    {
+      "path": "tests/touch-press.test.mjs",
+      "bytes": 2772,
+      "sha256": "d2b8ee991fb677886f94d12ad95c5a6ed40ec1c21235dd9e0e1d81f9bfe31878"
     },
     {
       "path": "tests/tutorial.test.mjs",
@@ -5322,18 +5437,18 @@
     },
     {
       "path": "tools/browser-startup/read-program.mjs",
-      "bytes": 3161,
-      "sha256": "2ef7c0077acbd2f8932828335666cc296c1940a647b96798c047711fb01a690b"
+      "bytes": 3529,
+      "sha256": "71853659628bf9f357933848582edfb691a41c4f9d16a4e21b46364d1cb58a26"
     },
     {
       "path": "tools/browser-startup/sources.json",
-      "bytes": 9320,
-      "sha256": "7b70bc265c2b97fc9bab5c36e9ac6a7ea0bcd1f68fade9332687683d417706bc"
+      "bytes": 9422,
+      "sha256": "0d83fa70ce94749a2ca25faf7774d8d1468b0f23362c608fb2e80f8b3a7c440c"
     },
     {
       "path": "tools/browser-startup/test.mjs",
-      "bytes": 8069,
-      "sha256": "bec7f4547823dc6fdfed1d8915851022012fe7aa1ecef511fa3f91338e085dda"
+      "bytes": 8834,
+      "sha256": "6b675a36a91cbc43b35f1ca75c159dcfdd3330f0917e6ea5ebf7ec6c50277df4"
     },
     {
       "path": "tools/build-assembly-parts.mjs",
@@ -5428,6 +5543,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-03-classic-limb-controls",
-  "documentation_version": "experimental-2026-12-03-classic-limb-controls"
+  "runtime_version": "experimental-2026-12-03-body-update-84",
+  "documentation_version": "repository-method-guides-20261202"
 }

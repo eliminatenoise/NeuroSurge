@@ -63,7 +63,10 @@ async function download(fetchFile, url, program, progress, now, attempt) {
       const delay = retryDelay(response, now());
       const retryable = TEMPORARY.has(response.status) && delay <= MAX_SERVER_WAIT;
       await response.body?.cancel();
-      throw failure('Loading did not finish. HTTP ' + response.status + '.', retryable, delay);
+      // Plain words for the player; the status code goes to the small print. A busy server (502, 503, 504) is worth
+      // another attempt, which the page then offers; any other answer will not change by asking again at once.
+      throw Object.assign(failure(retryable ? 'Loading did not finish. Check your connection, then try again.'
+        : 'Loading did not finish. Reload the page to try again.', retryable, delay), {detail: 'HTTP ' + response.status});
     }
     return await readBytes(response, program.bytes, progress);
   } catch (reason) {
