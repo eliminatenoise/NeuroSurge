@@ -58,6 +58,7 @@
  * virtual control inputs, not real stimulation or decoding. The motor map is representative; regions overlap and
  * vary between people. The rig, pivots and compartment directions are geometric approximations.
  */
+import { resolveClassicCommand } from './ns-classic-command.mjs';
 import { createKeyTimeline } from './ns-key-timeline.mjs';
 import { keyedLimbSteps, stableLimbSurroundings } from './ns-keyed-limb.mjs';
 import { DEG, clamp, transformPoint, transformDirection, rotationTranspose } from './ns-math.mjs';
@@ -4600,7 +4601,8 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
       // from the coupled palm turn.
       const at = inputs && inputs.armTurn;
       if (at && Number.isFinite(at.forearmDeg) && Number.isFinite(at.humeralDeg)) danceRangeEv.push({ type: 'armTurn', forearmDeg: at.forearmDeg, humeralDeg: at.humeralDeg });
-      act = activity.stepGated(actIn, [...danceRangeEv, gazeEv, ...evs, { type: 'reach', axes, depthRate: rr.depth, xRate: rr.x }], wall);
+      act = activity.stepGated(actIn, [...danceRangeEv, gazeEv, ...evs, { type: 'reach', axes, depthRate: rr.depth, xRate: rr.x }],
+        wall, inputs?.confirmedPresentation);
     } else {
       // Legacy model (no stepGated): seed by gazeAction, per-frame 'moved' boolean and the elbow-rate linkage.
       if (silentGaze) actIn = seedActivityGaze(activity, actIn, gaze.actionId);
@@ -4914,7 +4916,10 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     };
     return {
       state: nextState,
+      confirmedPresentation: act.pendingPresentation,
+      presentationToConfirm: act.presentationToConfirm,
       out: {
+        shownPresentation: act.shownPresentation,
         fit, pose, base, gaze, drives, displayDrives: display, muscle, rotationMuscles, armReach, reachShow, grip, placement, reframed, silentGaze, elbowRate, elbow, pulse,
         reachBlocked: reachBlockedS >= REACH_BLOCKED.seconds,
         reachMoved: { x: movedX, z: movedZ }, // R4-fix (RP3): the hand really moved this frame (net, key direction)
@@ -7431,6 +7436,11 @@ export function start(params = {}) {
   const saveGuide = () => { try { if (storage && typeof storage.setItem === 'function') storage.setItem(NG.GUIDE_STORAGE_KEY, JSON.stringify(NG.guideToStorage(guide))); } catch { /* storage blocked */ } };
   let shellState = createShellState({ autoPlay: !useShell });
   let shell = null;
+  let confirmedPresentation = null, commandAfterUnlock = false;
+  const commandBox = doc.getElementById?.('ns-classic-command');
+  const commandTrigger = doc.getElementById?.('ns-classic-command-open');
+  const commandInput = doc.getElementById?.('ns-classic-command-input');
+  const commandStatus = doc.getElementById?.('ns-classic-command-status');
   const limbKeysTimeline = createKeyTimeline({maxEdges:16});
   const keyedLegTiming = { frames: 0, steps: 0, last: null };
   let keyInputEpoch = 0;
@@ -8306,6 +8316,11 @@ export function start(params = {}) {
    * stamped at the observation time take their place (ns-input-epoch EPOCH_RELEASES). Saved placements, poses, latches
    * and the simulation clock are kept. waitingRecords: the overflow count when the cause is an overfull queue. */
   function cancelPendingGameplay(reason, waitingRecords = null) {
+    confirmedPresentation = null;
+    commandAfterUnlock = false;
+    if (commandBox?.open && ['blur', 'visibility', 'pagehide', 'suspend', 'stop', 'context-lost'].includes(reason)) {
+      commandBox.close();
+    }
     const interruptedTurn = touchTurn?.cancel(false);
     touchHolds?.cancel();
     gamepad?.cancel();
@@ -8426,6 +8441,46 @@ export function start(params = {}) {
     touchHolds?.setPlayable(shellIsPlaying(after) && !after.contextLost);
     if (limbHud) limbHud.box.inert = !shellIsPlaying(after) || after.contextLost;
     if (shell) shell.render(after);
+    if (commandTrigger) commandTrigger.disabled = !canOpenCommand();
+  }
+
+  function canOpenCommand() {
+    return useShell && phase === 'running' && !failed && !stopped && !shellState.contextLost && Boolean(bodyRig)
+      && shellIsPlaying(shellState) && !commandBox?.open;
+  }
+
+  function showCommand() {
+    if (!commandBox || !commandInput || shellState.mode !== 'paused' || shellState.contextLost) return;
+    commandInput.value = '';
+    commandStatus.textContent = '';
+    commandBox.showModal();
+    commandInput.focus();
+  }
+
+  function openCommand() {
+    if (!commandBox || !canOpenCommand()) return;
+    dispatch({ type: 'pause' });
+    if (lockedNow()) {
+      commandAfterUnlock = true;
+      if (!exitLock()) commandAfterUnlock = false;
+      return;
+    }
+    showCommand();
+  }
+
+  function finishCommand(action = null) {
+    if (!commandBox?.open) return;
+    const timeMs = clockMs();
+    commandBox.close();
+    if (shellState.mode !== 'paused' || shellState.contextLost || lockedNow()) return;
+    if (shellState.locked) observePointerLock(timeMs);
+    dispatch({ type: 'playUnlocked' });
+    if (action && shellIsPlaying(shellState)) carryRawEvents.push({ ...action, timeMs, showConfirmedMovement: true });
+  }
+
+  function revokeCommandPresentation() {
+    confirmedPresentation = null;
+    for (const event of carryRawEvents) delete event.showConfirmedMovement;
   }
 
   let captureRequest = null;
@@ -8493,9 +8548,17 @@ export function start(params = {}) {
       if (!enforceInputCapacity()) releaseInputs(atMs);
     }
     dispatch({ type: locked ? 'locked' : 'unlocked', atMs });
+    if (!locked && commandAfterUnlock) {
+      commandAfterUnlock = false;
+      showCommand();
+    }
   }
   function nativeEscapeDown(e) {
     if (!e || e.code !== 'Escape' || e.repeat === true) return;
+    if (commandBox?.open) {
+      if (e.isTrusted) { e.preventDefault(); finishCommand(); }
+      return;
+    }
     // Untrusted dispatches retain the old guarded behavior; they cannot manufacture native key-release evidence.
     if (e.isTrusted !== true) { onEscape(clockMs()); return; }
     if (phase !== 'running' || failed || stopped) return;
@@ -8806,6 +8869,36 @@ export function start(params = {}) {
     if (captureRequest?.waitsForEvent) failCapture(captureRequest);
   });
   // Capture sees the release even when focus moved onto an overlay control; no default action is prevented.
+  if (commandBox) {
+    const form = commandBox.querySelector('form');
+    listen(commandTrigger, 'click', event => { if (event.isTrusted) openCommand(); });
+    listen(commandBox.querySelector('[data-cancel-command]'), 'click', event => { if (event.isTrusted) finishCommand(); });
+    listen(commandBox, 'cancel', event => { event.preventDefault(); finishCommand(); });
+    listen(form, 'submit', event => {
+      event.preventDefault();
+      if (!event.isTrusted || !commandBox.open) return;
+      const action = resolveClassicCommand(commandInput.value, bodyMapOf(mods.bodyMap));
+      if (action) finishCommand(action);
+      else {
+        commandStatus.textContent = 'Enter one named movement, such as “bend my left knee”.';
+        commandInput.focus();
+      }
+    });
+    listen(view, 'keydown', event => {
+      if (!event.isTrusted || event.isComposing || event.repeat || event.defaultPrevented || !canOpenCommand()) return;
+      if (event.code === 'KeyF' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+          && !event.target?.isContentEditable && !event.target?.closest?.('input, textarea, select')) {
+        event.preventDefault();
+        openCommand();
+      } else if (CONTROL_CODES.includes(event.code) || MOVE_CODES.includes(event.code) || LOOK_CODES.includes(event.code)) {
+        revokeCommandPresentation();
+      }
+    }, true);
+    listen(view, 'pointerdown', event => {
+      if (event.isTrusted && shellIsPlaying(shellState) &&
+          (event.target === canvas || event.target?.closest?.('[data-hold], [data-touch-turn]'))) revokeCommandPresentation();
+    }, true);
+  }
   listen(view, 'keydown', nativeEscapeDown, true);
   listen(view, 'keyup', nativeEscapeUp, true);
   // A focus/visibility change is not an Escape release. Invalidate only this private proof and retain the
@@ -14599,6 +14692,9 @@ export function start(params = {}) {
           ...(GRIP_FEET.on && GRIP_FEET.look.on && live ? { handLook: (() => { const d = digitsForLook(cs.pitch / DEG, GRIP_FEET.look); return { close: d.close * GRIP_FEET.look.handShare, open: d.open }; })() } : {}),
           ...(turnSideArm ? { armDisplay: turnSideArm } : {})
         };
+        if (live && confirmedPresentation && !frameAxes.x && !frameAxes.z && !dragTurns.length) {
+          stepInputs.confirmedPresentation = confirmedPresentation;
+        }
         const prevSim = simState;
         const step = wholeArmOption ? captureWholeArm(() => sim.stepFrame(simState, stepInputs, timing.dt)) : sim.stepFrame(simState, stepInputs, timing.dt);
         frameTimer.mark('sim');
@@ -14803,7 +14899,10 @@ export function start(params = {}) {
           step.state=replayedPrimary.state;
           step.out=replayedPrimary.out;
           simState=step.state;
+          delete step.out.shownPresentation;
         }
+        const presentationToConfirm = replayedPrimary ? null : step.presentationToConfirm;
+        confirmedPresentation = replayedPrimary ? null : step.confirmedPresentation ?? presentationToConfirm ?? null;
         const out = step.out;
         // (hunt of update 74, finding 8: a click made while Space carries something took the aim at the pointer for this
         // frame only, aimStep pressOnly: the tip, the mark and the line stay with the mark in the middle)
@@ -15055,7 +15154,12 @@ export function start(params = {}) {
         // movement it makes, shoulderStripDrives)
         scene.updateStrip(shoulderStripDrives(out.displayDrives, reachShown));
         scene.highlightMarker(out.gaze.actionId);
+        const shownMovement = out.shownPresentation;
         let regionActivityShown = out.regionActivity;
+        if (shownMovement && regionActivityShown) {
+          const { regionId, regionLevel } = shownMovement;
+          regionActivityShown = { ...regionActivityShown, [regionId]: Math.max(regionActivityShown[regionId] || 0, regionLevel) };
+        }
         if (headGlow && regionActivityShown) {
           for (const [rid, v] of Object.entries(headGlow.regions)) if ((hasOwn(regionActivityShown, rid) || GRIP_LIT_IDS.includes(rid)) && !(regionActivityShown[rid] >= v)) {
             if (regionActivityShown === out.regionActivity) regionActivityShown = { ...out.regionActivity };
@@ -15086,11 +15190,17 @@ export function start(params = {}) {
           // drive change with unchanged targets is still shown (U2b wiring item 3).
           // ns-body bodyMuscleDrives(activeActions): the activity's active non-arm region actions (ns-actions).
           const active = typeof sim.activity.activeBodyActions === 'function' ? sim.activity.activeBodyActions(simState.activity) : [];
+          for (const row of shownMovement?.active ?? []) {
+            const at = active.findIndex(action => action.key === row.key);
+            if (at < 0) active.push(row);
+            else if (active[at].level < row.level) active[at] = row;
+          }
           // R558: the activity's own absolute joint angles (out.bodyJointTargets: every joint where it is now: at its place,
           // or contracting and returning) over the start posture's angles; a fresh,
           // unfrozen object each frame (the Space dance's rotation joints are among the activity's own joints, R558).
           if (!bodyRestAngles && bodyBaked && typeof mods.body.bodyPostureAngles === 'function') bodyRestAngles = mods.body.bodyPostureAngles(bodyBaked);
           let targets = { ...(bodyRestAngles || {}), ...(out.bodyJointTargets || {}) };
+          const presentationPose = shownMovement ? { ...shownMovement.joints } : null;
           // R558 (HEAD_LOOK): the head, neck and trunk are where the look (plus any held offset) put them this frame: the
           // same pose the eye camera, the arm's shoulder root and the mirror body use.
           // (the look's angles are counted from the start posture: its own neck and trunk bend is added back)
@@ -15105,8 +15215,14 @@ export function start(params = {}) {
             // 21 November 2026 (SEEMOVE, section 189): a toe movement from the brain goes from the look's toe pose to its
             // own end (digitUnderMove); "the more curled of the two" cancelled "Lift toes" and "Lift big toe" whenever
             // the look was more than 8 degrees under level (from the start look: nothing moved).
-            const tj = simState && simState.activity ? simState.activity : null;
-            const toe = (j, lookDeg, closing, gripDeg) => digitUnderMove(num(j), lookDeg, closing, tj && tj.bodyJerk ? tj.bodyJerk[j] : null, tj && tj.bodyGoal ? tj.bodyGoal[j] : null, gripDeg);
+            const liveMotion = simState?.activity;
+            const toe = (j, lookDeg, closing, gripDeg) => {
+              if (presentationPose && hasOwn(presentationPose, j)) {
+                const motion = shownMovement.activity;
+                presentationPose[j] = digitUnderMove(presentationPose[j], lookDeg, closing, motion.bodyJerk[j], motion.bodyGoal[j], gripDeg);
+              }
+              return digitUnderMove(num(j), lookDeg, closing, liveMotion?.bodyJerk?.[j], liveMotion?.bodyGoal?.[j], gripDeg);
+            };
             for (const [S, grip] of [['L', leftGrip], ['R', rightGrip]]) {
               const close = Math.max(grip, down);
               if (close > 0) { targets[`toe_flex_${S}`] = toe(`toe_flex_${S}`, GRIP_FEET.toeDeg * close, true, GRIP_FEET.toeDeg * grip); targets[`hallux_flex_${S}`] = toe(`hallux_flex_${S}`, GRIP_FEET.halluxDeg * close, true, GRIP_FEET.halluxDeg * grip); }
@@ -15119,6 +15235,20 @@ export function start(params = {}) {
           // R558 (every leg movement achievable and plain to see): a thigh lifted past the
           // straight-knee limit is drawn with the knee giving way (ns-body passiveKneeAngles). No ground stops a leg: a knee
           // bends all the way and a hip extends below level (the earlier heel-on-the-ground model is retired).
+          if (presentationPose) {
+            const sample = shownMovement.activity, selected = Object.keys(presentationPose);
+            let display = { ...targets, ...presentationPose };
+            if (typeof mods.body.passiveKneeAngles === 'function') display = mods.body.passiveKneeAngles(display);
+            if (typeof mods.body.softExtensionAngles === 'function') {
+              const soft = {};
+              for (const joint of selected) {
+                if (!mods.body.SOFT_EXTENSION_JOINTS?.includes(joint) || typeof mods.body.softBendRelease !== 'function') continue;
+                soft[joint] = mods.body.softBendRelease(sample.bodyJerk[joint], sample.bodyGoal[joint], sample.bodyPos[joint]);
+              }
+              display = mods.body.softExtensionAngles(display, undefined, soft);
+            }
+            for (const joint of selected) presentationPose[joint] = display[joint];
+          }
           if (typeof mods.body.passiveKneeAngles === 'function') targets = mods.body.passiveKneeAngles(targets);
           // R558: a fully extended elbow or knee is drawn slightly bent (ns-body softExtensionAngles).
           // 25 November 2026 (each movement clearly visible): while a movement from the brain straightens it (ns-body
@@ -15294,6 +15424,8 @@ export function start(params = {}) {
             }
           }
           const fittedBodyChanged = !BodyArmBridge.sameFittedBodyBridge(previousBodyArmBridge, bodyArmBridge);
+          // Keep the display sample out of the live limb and hip range calculations.
+          if (presentationPose) targets = { ...targets, ...presentationPose };
           const key = `${JSON.stringify(targets)}|${bodyLayers ? amount : '-'}|${JSON.stringify(armFollow)}|${headShown ? JSON.stringify(headPoseOptions(headShown)) : '-'}`;
           // ns-body bodyMuscleDrives(active, { rig }): the rig carries the face packet's names (D20); the shoulder turners of the
           // palm turn are max-merged in.
@@ -15417,6 +15549,14 @@ export function start(params = {}) {
         }
         if (sceneFn('setGlowLinks') && sim.regionMode && typeof sim.activity.glowLinks === 'function') {
           glowData = sim.activity.glowLinks(simState.activity, { movement: inputs.binding });
+          if (shownMovement) {
+            const sampled = sim.activity.glowLinks(shownMovement.activity, { movement: inputs.binding });
+            const regionId = shownMovement.regionId;
+            for (const key of ['links', 'areas']) {
+              glowData[key] = [...glowData[key].filter(row => row.regionId !== regionId),
+                ...sampled[key].filter(row => row.regionId === regionId)];
+            }
+          }
           let links = glowLinksForScene(glowData.links, { bodyDrives: link => actionBodyDrives(link.actionId) });
           // 19 November 2026 (the light beams): while Space carries the brain or the mirror body, the grip's own area
           // keeps its colour on the hand but sends no beam: it stood across the picture for the whole carry, a wall of
@@ -16013,12 +16153,18 @@ export function start(params = {}) {
         // R4-scene (D8): QA step frames (fixed clock) are not frame-time samples for the quality controller.
         // R4-fix (code review F1): neither are frozen frames (intro / Esc page: a settings change, a resize or a reset
         // asks for one redraw); their 250-300 ms gaps had stepped a 60 fps GPU down to half size or the simplest meshes.
+        const draw = () => {
+          const drew = scene.render(live && fixed !== true ? { frameStartMs: now } : { live: false });
+          if (drew && presentationToConfirm && confirmedPresentation === presentationToConfirm) {
+            confirmedPresentation = null;
+          }
+        };
         if (actualCameraFit) {
           try {
-            captureWholeArm(() => scene.render(live && fixed !== true ? { frameStartMs: now } : { live: false }));
+            captureWholeArm(draw);
             captureWholeArm(() => callScene('releaseCameraProjectionPlan'));
           } catch (err) { return postStepRefused(err); }
-        } else scene.render(live && fixed !== true ? { frameStartMs: now } : { live: false });
+        } else draw();
         if (live) {
           // Only use a gaze for the look that was drawn. A compass tip blocks activation but does not erase the
           // underlying landmark from the arrow-key walk. A head movement alone does not replace the last step.

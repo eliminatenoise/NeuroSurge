@@ -65,3 +65,22 @@ body:has(#ns-device-touch:not([hidden])) .ns-keys.ns-ctl {visibility:hidden}
 
 .preview-note > :is(a,button) { margin-inline-end: .28rem; }
 .preview-note > :is(a,button):focus-visible { outline: 2px solid #fff1bd; outline-offset: 2px; }
+
+#ns-classic-command {
+  box-sizing: border-box; width: min(25rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+  padding: 1.2rem; color: #eef5ff; background: #101b26; border: 1px solid #87a4ba;
+  border-radius: .65rem; font: 1rem/1.4 system-ui, sans-serif;
+}
+#ns-classic-command::backdrop { background: #060b13ba; }
+#ns-classic-command label { font-weight: 700; }
+#ns-classic-command p { margin: .5rem 0; }
+#ns-classic-command input {
+  box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .5rem;
+  color: #122031; background: #f0f7ff; border: 1px solid #9cbdd4; border-radius: .35rem; font: inherit;
+}
+#ns-classic-command :focus-visible { outline: 2px solid #7cc4ff; outline-offset: 3px; }
+.ns-classic-command-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+#ns-classic-command button {
+  min-height: 2.75rem; padding: .35rem .65rem; color: inherit; font: inherit;
+  background: #233d53; border: 1px solid #87a4ba; border-radius: .35rem; cursor: pointer;
+}

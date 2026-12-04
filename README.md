@@ -2,6 +2,8 @@
 
 Click a shoulder area on the virtual brain to move the corresponding arm. Switch to the outside view to see the same movement on the body you control and on the mirror body. [Play Classic Full](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html) or [Play Classic Lite](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=lite).
 
+During play, press **F** or tap **Command box** to type a movement. Type **Bend my left knee**, then choose **Move** to see it on both virtual bodies.
+
 Penfield and Boldrey mapped the movements that electrical stimulation evoked at the surface of the human brain. NeuroSurge turns a simplified version of a motor map into game controls. Some of the muscle shapes come from Z-Anatomy. The electrical effects show which parts the game has activated. [Original motor-mapping study](https://doi.org/10.1093/brain/60.4.389) · [Z-Anatomy source models](https://github.com/LluisV/Z-Anatomy/tree/6c7f9016bd5899ac8edafd31b9900c151df42ed6/Resources/Models/FBX) · [Anatomy sources and credits](ASSET-ATTRIBUTION-INDEX.md)
 
 ## Start here
@@ -37,7 +39,7 @@ Phones use the lighter graphics for either Play link. The five Lite anatomy pack
 
 ## Play a local copy
 
-[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261204/NeuroSurge-Lite.zip)
+[Download Lite for offline play](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-command-box-20261205/NeuroSurge-Lite.zip)
 
 [Desktop launchers](https://eliminatenoise.github.io/NeuroSurge/START.html)
 

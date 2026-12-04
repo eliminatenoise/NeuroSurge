@@ -17254,7 +17254,7 @@ export function createScene({
    * after it is not a sample either (R4-fix, code review F1); every other call is a sample (the interval since the
    * previous live render). */
   function render(opts) {
-    if (lost || disposed) return;
+    if (lost || disposed) return false;
     renderSerial++; // (22 November 2026, ARROW_REPLAN.spreadFrames / hudReadLag: frames counted by drawing)
     const now = nowMs();
     powerUpClock.value.x = (now - powerUpEpoch) / 1000; // R558: the power-up clock (one uniform write)
@@ -17467,6 +17467,7 @@ export function createScene({
     lastRenderCpuMs = end - now;
     // R558 (quality controller, rule a): this live frame's main-thread work, from the frame's start (ns-app) to here.
     lastBusyMs = !notLive && opts && Number.isFinite(opts.frameStartMs) ? end - opts.frameStartMs : NaN;
+    return true;
   }
 
   /* 21 November 2026 (QA only, section 188; globalThis.__nsShadeProbe = true for one frame): the frame as drawn on the

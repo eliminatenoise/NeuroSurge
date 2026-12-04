@@ -6,6 +6,10 @@ Click a shoulder area on the brain to move the arm. Click again to repeat the mo
 
 The game opens in a dark examination room. The table and walls are scenery. Use the brain and the bodies to move and inspect the simulated limbs.
 
+## Type a movement
+
+Press **F**, or tap **Command box** on a touchscreen. Type **Bend my left knee** and choose **Move**. Both the body you control and the mirror bend the knee. Try **Lift my left small toes** for another action. The game pauses while you type. If it cannot match your words to a movement, it keeps the box open and shows an example. Choose **Cancel** or press **Escape** to return without sending the text.
+
 ## Gamepad controls
 
 Press Space to close both hands and both sets of toes. A short tap keeps your grip. Press again and release to let go. If you hold the first press, you let go when you release it. Tap twice to turn all four limbs once. Hold the second press to keep them turning at half speed, then release to stop where they are. On touch, hold Grip to grasp and release it to let go. Tap Turn once for a single turn, or hold Turn to keep turning.
@@ -24,7 +28,7 @@ Hold Space to close the hands and toes. If the pointer is on the brain or the mi
 
 Press **E** for an outside view of the body and its mirror. Leave the camera still and watch the light move across their surfaces and the brain. Point at a surface to brighten that spot, or tap it for a brief highlight. The light changes how the model looks. It shows no recorded muscle or brain activity. Pause the game or turn on reduced motion in your device settings to stop the automatic light. With the pointer free, hover over a letter in a game label, control or credit, then press it to see the second highlight.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261204/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-command-box-20261205/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Move a body part from the brain
 

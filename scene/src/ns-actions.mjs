@@ -3264,7 +3264,7 @@ export function createActivity({
     return s;
   }
 
-  function run(state, events, dt, collect) {
+  function run(state, events, dt, collect, observeEvent) {
     checkState(state);
     if (!(isFiniteNumber(dt) && dt >= 0)) fail('activity_dt', 'dt must be a finite number of seconds >= 0');
     const list = events == null ? [] : events;
@@ -3283,7 +3283,9 @@ export function createActivity({
     let cursor = 0;
     for (const { ev, at } of timed) {
       if (at > cursor) { integrate(s, at - cursor); cursor = at; }
+      const before = s.moveSeq;
       applyEvent(s, ev, at, collect);
+      observeEvent?.(s, ev, before);
     }
     integrate(s, dt - cursor);
 
@@ -3314,12 +3316,55 @@ export function createActivity({
    *   marks: every new-area or click pulse start that survived the gate, with its offset `at` into the step (actionId
    *   is the arm action, else the region action id); restarts: the number of look-movement ('moved') restarts.
    */
-  function stepGated(state, events, dt) {
+  const presentationObservations = new Set(['danceRange', 'armTurn', 'gaze', 'reach', 'lock']);
+
+  function stepGated(state, events, dt, previousPresentation = null) {
     const wall = isFiniteNumber(dt) && dt > 0 ? dt : 0;
     const marks = [];
-    let restarts = 0;
-    const s = run(state, events, wall, m => { if (m.source === 'moved') restarts += 1; else marks.push(m); });
-    return { state: s, marks, restarts };
+    let restarts = 0, pending = previousPresentation;
+    const watch = pending || events?.some(event => event?.showConfirmedMovement === true);
+    const observe = watch ? (current, event, before) => {
+      // Entering play enqueues releases before the command; all offsets are
+      // zero on that first frame. Epoch teardown clears presentation separately.
+      const epochRelease = event.safety === true && ((event.type === 'grasp' && event.down === false)
+        || (event.type === 'turn' && event.phase === 'stop'));
+      if (epochRelease || presentationObservations.has(event.type)) return;
+      pending = null;
+      if (event.showConfirmedMovement !== true || current.moveSeq === before) return;
+      const key = current.lastMove?.bodyKey;
+      // Body actions use the whole-body pose pipeline. The separately fitted game
+      // arm and its axial rotation continue to use their ordinary live solver.
+      const joints = key && ENDS.get(key);
+      if (joints) pending = { start: finalize(cloneState(current)), joints: Object.keys(joints), key };
+    } : undefined;
+    const s = run(state, events, wall, m => { if (m.source === 'moved') restarts += 1; else marks.push(m); }, observe);
+    const result = { state: s, marks, restarts };
+    if (!pending || s.paused || s.moveSeq !== pending.start.moveSeq || s.pulseSeq !== pending.start.pulseSeq) return result;
+
+    const { start, joints, key } = pending;
+    const age = s.t - start.t;
+    if (age < 2 * CLICK_HALF_S) {
+      const visible = joints.some(joint => {
+        const note = start.bodyJerk[joint];
+        return note && Math.abs(s.bodyPos[joint] - note[4]) >= Math.max(0.01, Math.abs(note[0] - note[4]) / 8);
+      });
+      if (visible) result.presentationToConfirm = pending;
+      else result.pendingPresentation = pending;
+      return result;
+    }
+
+    // A full contraction fell between two draws. Sample the existing movement
+    // for this picture only. Keep the live state, clocks and marks above.
+    const sampled = step(start, [], CLICK_HALF_S / 2);
+    result.presentationToConfirm = pending;
+    result.shownPresentation = {
+      joints: pick(sampled.bodyPos, joints),
+      active: activeBodyActions(sampled).filter(row => row.key === key),
+      regionId: start.lastMove.regionId,
+      regionLevel: sampled.regionActivity[start.lastMove.regionId],
+      activity: sampled
+    };
+    return result;
   }
 
   /** Silently record the gaze under the crosshair (a gaze event's fields: { actionId?, regionId?, kind?, u?, arrow?,

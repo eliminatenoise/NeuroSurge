@@ -4,6 +4,10 @@ The motor strip doubles as an input device. Selecting a mapped area triggers a s
 
 [Play Full](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html) · [Play Lite](https://eliminatenoise.github.io/NeuroSurge/scene/example/preview.html?edition=lite) · [Simple](PLAYER-GUIDE.md)
 
+## Type a movement
+
+During play, **F** or the touch **Command box** button pauses the simulation and focuses text entry. Try **Bend my left knee** or **Lift my left small toes** and select **Move**. Classic matches one unambiguous joint action to a name in its motor map. The player and mirror share the resulting pose. Unrecognized text leaves the dialog open with an example. **Cancel** or **Escape** returns to play without queuing the text.
+
 ## Gamepad controls
 
 Space starts the grasp on key-down. A short first tap keeps the hold until the next single press is released. Holding the first press ends the grasp on release. A double tap turns each limb once from its current side. Holding the second press for 250 ms starts continuous turns at half speed. Release freezes the current angles. Touch uses separate Grip and Turn buttons. Grip works while held. Turn starts one turn on press and switches to the same half-speed motion after 250 ms.
@@ -20,7 +24,7 @@ A click on a named muscle carries the picked tissue ID through activation. A cli
 
 In both renderers, reflected light changes across the body, mirror and brain during play. With the pointer free, its screen position sets a local surface highlight. A touch leaves the highlight briefly visible after release. The lighting changes neither the camera position nor the simulated joint angles. Pause and the device’s reduced-motion setting stop the automatic light. The examination light is a rendering effect. During ordinary play the active brain region and its corresponding tissue light up together. Their brightness represents unitless simulated activity. In browsers with custom text highlights, hovering or pressing marks the individual letter in a game label, control or credit. The original link or control still receives the action.
 
-[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-touch-tutorial-20261204/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
+[Download the offline Lite game](https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-command-box-20261205/NeuroSurge-Lite.zip). Extract the whole ZIP, then open the launcher for your system from its `lite` folder with Node.js 18 or later installed. Choose **Play NeuroSurge Lite** at the local address. The same inspection controls work there.
 
 ## Touch tutorial
 

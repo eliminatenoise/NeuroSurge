@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-04-classic-touch-tutorial",
+  "version": "experimental-2026-12-05-classic-command-box",
   "experimental": true,
-  "source": "Classic renders an examination room behind the simulated player and mirror bodies. Full and Lite share the same controls. The Lite download contains smaller anatomy meshes.",
+  "source": "Classic Full and Lite share a motor map and a typed Command box. Both display the resulting simulated action on the player and mirror.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 11540,
-      "sha256": "db5ebc9ae4232963accd80eeb539ef1bbc41efa1dd994c4c136dd3717958865e"
+      "bytes": 11983,
+      "sha256": "5a711e9332492e646e50b3e8947e917a3e82906dd7ace8b63f3231d7c6b1b0eb"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 13040,
-      "sha256": "ef1ebd17219aa079592636e7c900264de6f0c7fc1b87911e1eb019ca27e94a9c"
+      "bytes": 13463,
+      "sha256": "0265678557d966840d797bae822f2af67a77bfc163d105740a3e909b1274ef4e"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -67,13 +67,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 5119,
-      "sha256": "25d965625ee845d443174f11551a020fe4a0886043a2f7a00555227727fe6d42"
+      "bytes": 5268,
+      "sha256": "37040a1ff32527a5240a0a0f7a329a112a2bcb44510367b8710667b765ac4a4f"
     },
     {
       "path": "START.html",
-      "bytes": 4733,
-      "sha256": "993e73c8135b9d63415b03f3ead08d7d4eece46153e695c443fcbef6970b05fd"
+      "bytes": 4727,
+      "sha256": "a8802c90b16aa0343e82009f678938cc6e4681bffd615c4ccb324e9162b7eebd"
     },
     {
       "path": "agent-resources.json",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 5026,
-      "sha256": "df7776e940d00bc7831dc6d2ad2dc89358110a2cdd52dbfeae424ea3007e6be5"
+      "bytes": 5200,
+      "sha256": "db85b4417b43ca51ac564eceed17669f6a48f6ace315b1371d4d0c70bbf51c9e"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -177,8 +177,8 @@
     },
     {
       "path": "lite/README.md",
-      "bytes": 2074,
-      "sha256": "7a73788c0a56b40056587004df98a133fa5669a4d7534b25f200574a2293a32f"
+      "bytes": 2153,
+      "sha256": "c6de5a122fd019b9462e99ebc77d43330703164597a45e16db82ed184d5e036d"
     },
     {
       "path": "lite/asset-pin.mjs",
@@ -292,13 +292,13 @@
     },
     {
       "path": "lite/simple.html",
-      "bytes": 9053,
-      "sha256": "3e9d403cda51917c5f8712919858af9b180ee7694cbd9773d4e12db7201e200e"
+      "bytes": 9578,
+      "sha256": "61001e25dcdf1ec3906a02e1a16515c1068e092487948effe6fcba2181950c63"
     },
     {
       "path": "lite/technical.html",
-      "bytes": 8560,
-      "sha256": "cb2e074b4ef1e75b4b03125a036480e298e71ac35badd2c3f7008ee7fbae97d7"
+      "bytes": 9105,
+      "sha256": "213c16923dbc25da362558e5a269fbf431650332bc859469a914f3c79a572538"
     },
     {
       "path": "media/game-view.webp",
@@ -4046,19 +4046,19 @@
       "sha256": "a6421e83b3fba0fcf625b1e62cce7aa290b6e8522e5c97908032282b9994bd03"
     },
     {
-      "path": "scene/example/play-836d0e22215f46bd2d659e3ce31068443787bf4d4331d31303f50cfa07792cc6.mjs",
-      "bytes": 3533297,
-      "sha256": "836d0e22215f46bd2d659e3ce31068443787bf4d4331d31303f50cfa07792cc6"
+      "path": "scene/example/play-6ceaa5240720b25584b27e083aad0b0ab4e00033dc6908e6ba860d59f06d9421.mjs",
+      "bytes": 3538275,
+      "sha256": "6ceaa5240720b25584b27e083aad0b0ab4e00033dc6908e6ba860d59f06d9421"
     },
     {
       "path": "scene/example/preview.css",
-      "bytes": 4577,
-      "sha256": "4ea493ccb140e6b187a7d1cb9f34722dec8397bf777e3da2bfae076c90836273"
+      "bytes": 5567,
+      "sha256": "c67a92fcb4f8de24b21f0523f9f979edbb06adce0767f5141cabab29ffe5e87d"
     },
     {
       "path": "scene/example/preview.html",
-      "bytes": 85902,
-      "sha256": "f744783c3a4ea5e6671844206d9e1c24e9337568ad7fca463062b2b80ed1efcc"
+      "bytes": 86706,
+      "sha256": "951aed9a0a57fca32449e8c246c6cfdf1a638027e9dad8271b2231a4940d5bbb"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4067,8 +4067,8 @@
     },
     {
       "path": "scene/src/ns-actions.mjs",
-      "bytes": 252890,
-      "sha256": "543ead3655c4bb0f4be27f75371a36f6023fdd2eedf6a3b7e35c0d484eaa495a"
+      "bytes": 255324,
+      "sha256": "ccbb7b1fb3c90037e5e5019046f11e28669383cef060f67f334592b5c859ab0c"
     },
     {
       "path": "scene/src/ns-activation-strand.mjs",
@@ -4077,8 +4077,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1355492,
-      "sha256": "cd3800d0b5b77a9926c5f5e68f2707ef9af161d9278badf6f137b81c290319bb"
+      "bytes": 1362555,
+      "sha256": "e39cbbee02dd452ff699ed434ef37be4b5e0dba76a673143ad4689b52e49b4e2"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4179,6 +4179,11 @@
       "path": "scene/src/ns-camera.mjs",
       "bytes": 84199,
       "sha256": "16d18ecdb10ee3a2bf91216cd50bfd3bef91f1b122e27d916823c212496798a0"
+    },
+    {
+      "path": "scene/src/ns-classic-command.mjs",
+      "bytes": 915,
+      "sha256": "adbc5983543c4ae451b1e8d883bbc3d4aee8c5bdde15319ac8caf50851a08c8f"
     },
     {
       "path": "scene/src/ns-collide.mjs",
@@ -4447,8 +4452,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1427907,
-      "sha256": "840d2ecccce9930399db3787e1699b2c357d17d419064b507343d3f169fc7d08"
+      "bytes": 1427930,
+      "sha256": "52dcc86c2216953711f875a96aa389c47022964c218e0f8b3ea58626b6d14a4d"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -5442,8 +5447,8 @@
     },
     {
       "path": "tools/browser-startup/sources.json",
-      "bytes": 9422,
-      "sha256": "282e73f00c5dff3f86e5c11b4deb5c281ba7f24ae59ff9876297f9b1d907d66d"
+      "bytes": 9530,
+      "sha256": "59caded7cc528d097bdcf0a6247c9cf6468c7f45fbbbd3f6dbeaad314f246591"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5543,6 +5548,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-04-classic-touch-tutorial",
-  "documentation_version": "experimental-2026-12-04-classic-touch-tutorial"
+  "runtime_version": "experimental-2026-12-05-classic-command-box",
+  "documentation_version": "experimental-2026-12-05-classic-command-box"
 }
