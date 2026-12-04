@@ -5,7 +5,7 @@
  * nothing here is measured. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createActivity, JOINT_LATCH, composePose, lookHandPose, LOOK_HAND, JOINT_LIMITS, ACTION_TARGETS, REST_POSE, ROTATION, DEFAULT_BODY_MAP } from '../scene/src/ns-actions.mjs';
+import { createActivity, JOINT_LATCH, composePose, lookHandPose, LOOK_HAND, JOINT_LIMITS, ACTION_TARGETS, REST_POSE, ROTATION, DEFAULT_BODY_MAP, CLICK_HALF_S } from '../scene/src/ns-actions.mjs';
 import { DEFAULT_BODY_POSTURE, bodyPostureAngles, bodyPostureLimits } from '../scene/src/ns-body.mjs';
 import { jointAreaIndex } from '../scene/src/ns-grasp.mjs';
 import { POSE_RANGES, ENVELOPE_GRID } from '../scene/src/ns-arm.mjs';
@@ -26,6 +26,22 @@ const bodyMoves = () => {
   return out;
 };
 const endOf = (j, deg) => Math.max(LIM[j] ? LIM[j][0] : -Infinity, Math.min(LIM[j] ? LIM[j][1] : Infinity, deg));
+// (3 December 2026: since dbdad5c, "Control and activate limbs directly in first-person play", a press (a click, a tap, a
+// 'muscle' event) drives the part on a half-cosine to its end in CLICK_HALF_S and straight back in as long: no spring,
+// no kick, no hold and no rebound. Its end comes between two frames: at 60 frames a second the nearest frame is a fifth
+// of a frame before it, 99.9 % of the way. The look's own switch-on of an area, a rest on it, still runs the spring of
+// JOINT_LATCH with its hold; the cases below that guard the spring's rules (backStop, holdS, kickRoomOmega) now switch
+// the area on that way. dwell() keeps the look on the area until the rest starts the movement (GAZE_DWELL.latchS) and
+// returns the state of that frame, in which the movement's note is set, as in a press's own step, but its joints have not
+// moved yet.)
+const CLICK_REACH = 0.999;
+function dwell(A, s, rid, aid) {
+  const started = t => Object.keys(t.bodyJerk).length > 0 || Object.keys(t.armJerk).length > 0 || Boolean(t.rotation && t.rotation.move);
+  let t = A.stepGated(s, [{ type: 'gaze', kind: 'region', regionId: rid, actionId: aid, at: 0 }], H).state;
+  for (let i = 0; i < 60 && !started(t); i++) t = A.stepGated(t, [], H).state;
+  assert.ok(started(t), `${rid}/${aid}: the rest started the movement`);
+  return t;
+}
 
 test('a movement is never thrown back past where the part started, so it always shows the way it is named', () => {
   assert.equal(JOINT_LATCH.backStop, true);
@@ -47,14 +63,26 @@ test('a movement is never thrown back past where the part started, so it always 
     const far = frames.reduce((m, t) => (Math.abs(t.bodyPos[j] - REST[j]) > Math.abs(m) ? t.bodyPos[j] - REST[j] : m), 0);
     assert.ok(Math.abs(far - want) < 0.01, `${aid}: its largest movement is its own (${far.toFixed(2)}, want ${want})`);
   }
-  // without the rule (the behaviour before) the knee is thrown into a bend of more than 10 degrees
+  // the look's own switch-on runs the spring, where the rule acts: every movement switched on by a rest never goes the
+  // other way either, and without the rule (the behaviour before) the knee is thrown into a bend of more than 10 degrees
+  for (const { r, a } of bodyMoves()) {
+    const frames = run(A, dwell(A, s, r.id, a.id), 60);
+    for (const [j, deg] of Object.entries(a.joints)) {
+      const end = endOf(j, deg), way = Math.sign(end - REST[j]);
+      if (way === 0) continue;
+      for (const t of frames) assert.ok((t.bodyPos[j] - REST[j]) * way >= -1e-9, `${r.id}/${a.id} by a rest: ${j} went the other way (${(t.bodyPos[j] - REST[j]).toFixed(2)})`);
+    }
+  }
   const old = started({ jointSpring: { ...JOINT_LATCH, backStop: false } });
-  const bend = run(old.A, old.A.stepGated(old.s, [press('rh_knee', 'rh_knee_extend')], H).state, 60).reduce((m, t) => Math.min(m, t.bodyPos.knee_ext_L - REST.knee_ext_L), 0);
+  const bend = run(old.A, dwell(old.A, old.s, 'rh_knee', 'rh_knee_extend'), 60).reduce((m, t) => Math.min(m, t.bodyPos.knee_ext_L - REST.knee_ext_L), 0);
   assert.ok(bend < -10, `before: a bend of ${(-bend).toFixed(1)} degrees`);
+  // a press runs no spring, so it is never thrown the other way, with the rule or without it
+  const pressed = run(old.A, old.A.stepGated(old.s, [press('rh_knee', 'rh_knee_extend')], H).state, 60).reduce((m, t) => Math.min(m, t.bodyPos.knee_ext_L - REST.knee_ext_L), 0);
+  assert.ok(pressed >= -1e-9, `a press without the rule: ${pressed.toFixed(2)}`);
   // 25 November 2026: the stop bounce is gone (its twitch went the other way first); the jaw rests 3 degrees open, so
   // "Clench the jaw" closes it and never opens it (update 80: it opened 11.7 degrees first)
   const jaw = run(A, A.stepGated(s, [press('rh_jaw', 'rh_jaw_clench')], H).state, 30);
-  assert.ok(Math.max(...jaw.map(t => t.bodyPos.jaw_open)) <= REST.jaw_open && Math.min(...jaw.map(t => t.bodyPos.jaw_open)) === 0, 'the jaw closes, never opens');
+  assert.ok(Math.max(...jaw.map(t => t.bodyPos.jaw_open)) <= REST.jaw_open && Math.min(...jaw.map(t => t.bodyPos.jaw_open)) <= (1 - CLICK_REACH) * REST.jaw_open, 'the jaw closes, never opens');
   // reduced motion has no rebound to stop
   assert.equal(JOINT_LATCH.reducedMotion.backStop, undefined);
 });
@@ -203,8 +231,9 @@ test('"Turn left palm up" turns the palm up from its rest a part-turn short of t
     assert.ok(first && first.rotation.value > rest, `the first motion is toward palm up${rm}`);
     assert.ok(frames.every(t => t.rotation.value >= rest - 1e-9 && t.rotation.value <= 1), `never toward palm down${rm}`);
     assert.ok(Math.max(...frames.map(t => t.rotation.value)) > 1 - 0.02, `it turns right up${rm}`);
+    // (lit for the contraction: since dbdad5c a press's contraction lasts CLICK_HALF_S)
     const lit = frames.filter(t => (t.regionActivity.rh_forearm || 0) > 0.5).length * H;
-    assert.ok(lit > 0.3 && lit < 0.5, `lit ${lit.toFixed(2)} s${rm}`);
+    assert.ok(lit >= 0.5 * CLICK_HALF_S && lit <= CLICK_HALF_S + 1e-9, `lit ${lit.toFixed(2)} s${rm}`);
     const back = run(A, frames[frames.length - 1], 60);
     assert.ok(Math.abs(back[back.length - 1].rotation.value - rest) < 1e-3 && back[back.length - 1].rotationState === 'pronated', `and back to its rest${rm}`);
     // "Turn left palm down" turns the whole way and back
@@ -221,7 +250,9 @@ test('"Turn left palm up" turns the palm up from its rest a part-turn short of t
   assert.ok(still.every(x => x.rotation.value === 1), 'nothing turns (update 80: 38 degrees toward palm down first)');
 });
 
-test('a movement stays at its end long enough to read: lit for the contraction, held 0.3 s more unlit, then back unlit', async () => {
+test('a movement switched on by a rest stays at its end long enough to read: lit for the contraction, held 0.3 s more unlit, then back unlit', async () => {
+  // (3 December 2026: the hold is the spring's, which since dbdad5c only the look's own switch-on runs; a press is the
+  // next case)
   assert.equal(JOINT_LATCH.driveS, 0.4, 'the lit contraction is not lengthened');
   assert.equal(JOINT_LATCH.holdS, 0.3);
   assert.equal(JOINT_LATCH.reducedMotion.holdS, 0.3);
@@ -230,8 +261,8 @@ test('a movement stays at its end long enough to read: lit for the contraction, 
   let least = Infinity, leastOld = Infinity;
   for (const { r, a } of bodyMoves()) {
     const key = `${r.id}/${a.id}`;
-    const frames = run(A, A.stepGated(s, [press(r.id, a.id)], H).state, 180);
-    const before = run(old.A, old.A.stepGated(old.s, [press(r.id, a.id)], H).state, 180);
+    const frames = run(A, dwell(A, s, r.id, a.id), 180);
+    const before = run(old.A, dwell(old.A, old.s, r.id, a.id), 180);
     for (const [j, deg] of Object.entries(a.joints)) {
       const end = endOf(j, deg), room = Math.abs(end - REST[j]);
       if (room < 0.5) continue; // (a joint the movement keeps at its start angle: the upper lip in "Purse the lips")
@@ -256,27 +287,68 @@ test('a movement stays at its end long enough to read: lit for the contraction, 
   }
   assert.ok(least >= 0.5 && leastOld < 0.4, `near the end for at least ${least.toFixed(2)} s (it was ${leastOld.toFixed(2)} s without the hold)`);
   // the game arm's movements and the left forearm's turn hold the same way
-  const bend = run(A, A.stepGated(s, [press('rh_elbow', 'elbow_flexion')], H).state, 180);
+  const bend = run(A, dwell(A, s, 'rh_elbow', 'elbow_flexion'), 180);
   const at = Math.round(0.7 / H) - 3;
   assert.ok(bend[at].drive.elbow_flexion > 0.9 && bend[at].armJerk.elbow_flexion[0] > 0, 'the left elbow is held bent');
   assert.equal(bend[at].regionActivity.rh_elbow, 0, 'unlit by then');
   assert.equal(bend[bend.length - 1].drive.elbow_flexion, 0);
-  const turn = run(A, A.stepGated(s, [press('rh_forearm', 'pronation')], H).state, 180);
+  const turn = run(A, dwell(A, s, 'rh_forearm', 'pronation'), 180);
   assert.ok(turn[at].rotation.value < 0.02 && Array.isArray(turn[at].rotation.move), 'the left forearm is held turned');
   assert.equal(turn[at].regionActivity.rh_forearm, 0, 'unlit by then');
   assert.ok(Math.abs(turn[turn.length - 1].rotation.value - s.rotation.value) < 1e-6, 'back to its rest');
   assert.equal(turn[turn.length - 1].rotation.move, null);
   // a press during the hold is a further press: the part is thrown into its end again and the light comes on again
-  const knee = run(A, A.stepGated(s, [press('rh_knee', 'rh_knee_flex')], H).state, at);
+  const knee = run(A, dwell(A, s, 'rh_knee', 'rh_knee_flex'), at);
   const again = run(A, A.stepGated(knee[knee.length - 1], [press('rh_knee', 'rh_knee_flex')], H).state, 12);
   assert.ok(again.some(t => (t.regionActivity.rh_knee || 0) > 0.9), 'lit again');
-  assert.ok(again[again.length - 1].bodyJerk.knee_ext_L[1] > 0.4, 'and its own contraction and hold run from the press');
+  assert.ok(again[2].bodyJerk.knee_ext_L && again[2].bodyJerk.knee_ext_L[1] > 0, 'and its own contraction runs from the press');
   // reduced motion: the same hold on its soft spring
   const R = started({ jointSpring: JOINT_LATCH.reducedMotion });
-  const calm = run(R.A, R.A.stepGated(R.s, [press('rh_knee', 'rh_knee_flex')], H).state, 240);
+  const calm = run(R.A, dwell(R.A, R.s, 'rh_knee', 'rh_knee_flex'), 240);
   const room = Math.abs(endOf('knee_ext_L', -135) - REST.knee_ext_L);
   assert.ok(calm.filter(t => Math.abs(t.bodyPos.knee_ext_L - REST.knee_ext_L) >= 0.8 * room).length * H >= 0.5);
   assert.ok(Math.abs(calm[calm.length - 1].bodyPos.knee_ext_L - REST.knee_ext_L) < 1e-6);
+});
+
+// 3 December 2026: dbdad5c ("Control and activate limbs directly in first-person play") made a press reach its end in
+// CLICK_HALF_S (0.18 s) and come straight back in as long, unlit ("A represented action takes 180 ms to reach peak
+// contraction and 180 ms to return passively", PLAYER-GUIDE-TECHNICAL.md). This case checks that movement as it now is:
+// each part reaches its end, is near it for about a tenth of a second (the half-cosine's own share above 0.8 of its
+// room; it was at least 0.5 s with the hold of section 189, which a press no longer has), is lit only while it
+// contracts and comes back unlit. Whether a press should keep a readable hold is a question for the change's author.
+test('a press reaches its end in CLICK_HALF_S, lit, and comes straight back unlit in as long', () => {
+  const nearS = 2 * CLICK_HALF_S * (1 - Math.acos(1 - 2 * 0.8) / Math.PI); // the half-cosine's time at 0.8 of its room or more
+  for (const opts of [{}, { jointSpring: JOINT_LATCH.reducedMotion }]) {
+    const { A, s } = started(opts);
+    const rm = opts.jointSpring ? ' (reduced motion)' : '';
+    let least = Infinity;
+    for (const { r, a } of bodyMoves()) {
+      const key = `${r.id}/${a.id}${rm}`;
+      // (frames[i] is (i + 1) frames after the press: the press's own step first)
+      const first = A.stepGated(s, [press(r.id, a.id)], H).state, frames = [first, ...run(A, first, 60)];
+      const endAt = Math.round(CLICK_HALF_S / H) - 1;
+      for (const [j, deg] of Object.entries(a.joints)) {
+        const end = endOf(j, deg), room = Math.abs(end - REST[j]);
+        if (room < 0.5) continue;
+        const off = t => Math.abs(t.bodyPos[j] - REST[j]);
+        const far = Math.max(...frames.map(off));
+        assert.ok(far >= CLICK_REACH * room && far <= room + 1e-9, `${key}: ${j} reaches its end (${far.toFixed(2)} of ${room.toFixed(2)})`);
+        assert.ok(Math.abs(off(frames[endAt]) - room) <= 0.01 * room, `${key}: ${j} at its end after CLICK_HALF_S (${off(frames[endAt]).toFixed(2)} of ${room.toFixed(2)})`);
+        const near = frames.filter(t => off(t) >= 0.8 * room).length * H;
+        assert.ok(near >= nearS - H, `${key}: ${j} near its end for ${near.toFixed(2)} s`);
+        least = Math.min(least, near);
+      }
+      // lit while it contracts only, dark from the return on
+      const litAt = frames.map(t => (t.regionActivity[r.id] || 0) > 0.5);
+      assert.ok(litAt.some(Boolean), `${key}: lit`);
+      assert.ok(litAt.every((on, i) => !on || (i + 1) * H <= CLICK_HALF_S + 1e-9), `${key}: lit only while it contracts`);
+      for (const t of frames.slice(endAt)) assert.ok(Object.values(t.regionActivity).every(v => v === 0) && Object.values(t.bodyDisplay).every(v => v === 0), `${key}: nothing lit on the way back`);
+      const last = frames[frames.length - 1];
+      for (const j of Object.keys(a.joints)) assert.ok(Math.abs(last.bodyPos[j] - REST[j]) < 1e-6, `${key}: ${j} back where it was`);
+      assert.deepEqual(last.bodyJerk, {}, `${key}: over`);
+    }
+    assert.ok(least >= nearS - H && least < 0.5, `near the end for at least ${least.toFixed(2)} s${rm}`);
+  }
 });
 
 test('the eye view keeps its swing through a neck movement\'s hold and comes back with the neck, never past the pointer', async () => {
@@ -285,11 +357,14 @@ test('the eye view keeps its swing through a neck movement\'s hold and comes bac
   // until about 0.35 s, so the view would keep its swing without neckViewStep's rule for a neck still in its movement;
   // at 0.6, without that rule, the view eased back during the hold and was then carried 9 degrees past the pointer
   // when "Tilt head back" returned, 8 after a side tilt: this test fails then.)
-  for (const holdS of [JOINT_LATCH.holdS, 0.6]) {
-    const { A, s } = started({ jointSpring: { ...JOINT_LATCH, holdS } });
-    const keepAt = Math.round((JOINT_LATCH.driveS + holdS - 0.05) / H);
+  // (3 December 2026: the hold is the spring's, which since dbdad5c only the look's own switch-on runs, so these movements
+  // are switched on by a rest on the area; a press, with no hold, is the last pass: the view keeps its swing until the
+  // neck's contraction ends, CLICK_HALF_S after the press)
+  for (const holdS of [JOINT_LATCH.holdS, 0.6, null]) {
+    const { A, s } = started(holdS === null ? {} : { jointSpring: { ...JOINT_LATCH, holdS } });
+    const keepAt = holdS === null ? Math.round(CLICK_HALF_S / H) - 2 : Math.round((JOINT_LATCH.driveS + holdS - 0.05) / H);
     for (const [rid, aid, field, sign] of [['rh_neck', 'rh_neck_turn_left', 'yawDeg', 1], ['rh_neck', 'rh_neck_extend', 'pitchDeg', 1], ['rh_neck', 'rh_neck_flex', 'pitchDeg', -1], ['rh_neck', 'rh_neck_side', 'rollDeg', 1]]) {
-      const frames = run(A, A.stepGated(s, [press(rid, aid)], H).state, 300);
+      const frames = run(A, holdS === null ? A.stepGated(s, [press(rid, aid)], H).state : dwell(A, s, rid, aid), 300);
       // (the view counts from where the neck stood before the press: the start posture)
       let v = app.neckViewStep(null, { neck_rot: 0, neck_flex: 0, neck_side: 0 }, H, app.NECK_VIEW, { contracting: false, smoothS: app.NECK_VIEW.smoothS }); const view = [];
       for (const t of frames) {
@@ -298,7 +373,7 @@ test('the eye view keeps its swing through a neck movement\'s hold and comes bac
         v = app.neckViewStep(v, neck, H, app.NECK_VIEW, { contracting, smoothS: app.NECK_VIEW.smoothS });
         view.push(v[field] * sign + 0);
       }
-      const peak = Math.max(...view), tag = `${aid}, hold ${holdS} s`;
+      const peak = Math.max(...view), tag = holdS === null ? `${aid}, a press` : `${aid}, hold ${holdS} s`;
       assert.ok(peak > 10, `${tag}: the view swings ${peak.toFixed(1)} degrees`);
       assert.ok(view.every(x => x > -0.31), `${tag}: never past the pointer the other way (${Math.min(...view).toFixed(2)})`);
       // held through the hold: just before the return the view is still at its swing
@@ -314,17 +389,22 @@ test('no movement flashes: the part never covers more than half its room in the 
   // the end inside the press frame and the part stood at its end for one frame between two at its start ("Straighten
   // left knee" 6.0, 0.0, 0.3, 1.3 ... 6.0 degrees). JOINT_LATCH.kickRoomOmega caps the kick.
   assert.equal(JOINT_LATCH.kickRoomOmega, 1);
-  const check = (A, s) => {
+  // (3 December 2026: the kick and its cap are the spring's, which since dbdad5c only the look's own switch-on runs; the
+  // checks are made for a press, which goes to its end on a half-cosine (reached at CLICK_REACH of its room), and for a
+  // rest on the area, where the cap acts)
+  const byPress = (A, s, r, a) => A.stepGated(s, [press(r.id, a.id)], H).state;
+  const byRest = (A, s, r, a) => dwell(A, s, r.id, a.id);
+  const check = (A, s, start = byPress) => {
     const bad = [];
     for (const { r, a } of bodyMoves()) for (const [j, deg] of Object.entries(a.joints)) {
       const end = endOf(j, deg), room = end - REST[j];
       if (Math.abs(room) < 0.5) continue; // (a joint the movement keeps at its start angle: the upper lip in "Purse the lips")
-      const tr = [A.stepGated(s, [press(r.id, a.id)], H).state];
+      const tr = [start(A, s, r, a)];
       for (let i = 0; i < 40; i++) tr.push(A.stepGated(tr[tr.length - 1], [], H).state);
       const f = tr.map(t => (t.bodyPos[j] - REST[j]) / room);
       const key = `${r.id}/${a.id} ${j}`;
       if (f[0] > 0.5) bad.push(`${key}: ${f[0].toFixed(2)} of its room in the first frame`);
-      const arrive = f.findIndex(x => x >= 1 - 1e-6);
+      const arrive = f.findIndex(x => x >= (start === byPress ? CLICK_REACH : 1 - 1e-6));
       if (arrive < 0) bad.push(`${key}: never reaches its end`);
       for (let i = 1; i <= arrive; i++) if (f[i] < f[i - 1] - 1e-9) { bad.push(`${key}: turns back at frame ${i} before its end`); break; }
       for (let i = 1; i < f.length; i++) if (Math.abs(f[i] - f[i - 1]) > 0.5) { bad.push(`${key}: jumps ${Math.abs(f[i] - f[i - 1]).toFixed(2)} of its room at frame ${i}`); break; }
@@ -339,18 +419,26 @@ test('no movement flashes: the part never covers more than half its room in the 
   };
   const { A, s } = started();
   assert.deepEqual(check(A, s), []);
+  assert.deepEqual(check(A, s, byRest), []);
   // without the cap: the five movements with little room flash (both halves), and the fast ones cover over half their room
   const old = started({ jointSpring: { ...JOINT_LATCH, kickRoomOmega: undefined } });
-  const bad = check(old.A, old.s);
+  assert.deepEqual(check(old.A, old.s), [], 'a press has no kick to cap');
+  const bad = check(old.A, old.s, byRest);
   for (const k of ['rh_knee/rh_knee_extend', 'lh_elbow/lh_r_elbow_extend', 'lh_shoulder/lh_r_shoulder_add', 'rh_hip/rh_hip_adduct', 'rh_neck/rh_neck_flex']) {
     assert.ok(bad.some(b => b.startsWith(k) && /jumps/.test(b)), `${k} flashed before: ${bad.filter(b => b.startsWith(k)).join('; ')}`);
   }
-  // the knee frame by frame now: 2.2, 4.5, 6.0, then thrown back part of the way and in again, never past its start
-  const knee = [A.stepGated(s, [press('rh_knee', 'rh_knee_extend')], H).state];
-  for (let i = 0; i < 20; i++) knee.push(A.stepGated(knee[knee.length - 1], [], H).state);
+  // the knee frame by frame now, switched on by a rest (from the frame the rest starts it, still at its place): 2.2, 4.5,
+  // 6.0, then thrown back part of the way and in again, never past its start
+  const knee = [dwell(A, s, 'rh_knee', 'rh_knee_extend')];
+  for (let i = 0; i < 21; i++) knee.push(A.stepGated(knee[knee.length - 1], [], H).state);
   const kd = knee.map(t => t.bodyPos.knee_ext_L - REST.knee_ext_L);
-  assert.deepEqual(kd.slice(0, 3).map(x => Math.round(x * 10) / 10), [2.2, 4.5, 6]);
-  assert.ok(Math.min(...kd.slice(3, 12)) > 3 && Math.min(...kd.slice(3, 12)) < 5, `thrown back to ${Math.min(...kd.slice(3, 12)).toFixed(1)}, then in again`);
+  assert.deepEqual(kd.slice(0, 4).map(x => Math.round(x * 10) / 10), [0, 2.2, 4.5, 6]);
+  assert.ok(Math.min(...kd.slice(4, 13)) > 3 && Math.min(...kd.slice(4, 13)) < 5, `thrown back to ${Math.min(...kd.slice(4, 13)).toFixed(1)}, then in again`);
+  // a press of the same movement goes to its end and stays there until it comes back: never thrown back on the way
+  const pk = [A.stepGated(s, [press('rh_knee', 'rh_knee_extend')], H).state];
+  for (let i = 0; i < 21; i++) pk.push(A.stepGated(pk[pk.length - 1], [], H).state);
+  const pd = pk.map(t => t.bodyPos.knee_ext_L - REST.knee_ext_L), top = pd.indexOf(Math.max(...pd));
+  assert.ok(pd.slice(0, top + 1).every((x, i) => i === 0 || x >= pd[i - 1]) && pd.slice(top).every((x, i, a) => i === 0 || x <= a[i - 1]), `a press: out, then back (${pd.map(x => x.toFixed(1)).join(' ')})`);
 });
 
 test('a face movement\'s shape is whole at the movement\'s end (it stopped at three quarters)', async () => {
@@ -429,21 +517,25 @@ test('your own left hand turns its face toward the eye while one of its opening 
   assert.deepEqual([...T.moves].sort(), ['index_extension', 'little_extension', 'middle_extension', 'open_hand', 'ring_extension']);
   for (const id of ['index_flexion', 'grasp_close', 'spread_fingers', 'fingers_together', 'thumb_mcp_flexion', 'thumb_mcp_extension', 'thumb_opposition', 'thumb_reposition'])
     assert.equal(leftHandTiltWanted({ armJerk: { [id]: [0.2, 0] } }), false, `${id} does not tilt the hand`);
-  for (const [r, id] of [['rh_index', 'index_extension'], ['rh_middle', 'middle_extension'], ['rh_hand', 'open_hand']]) {
+  // (3 December 2026: switched on by a rest, with the spring's hold, as a press was before dbdad5c; and by a press, which
+  // since dbdad5c drives the finger for CLICK_HALF_S only and brings it straight back: the tilt, which eases in over inS
+  // and out over outS, then comes in about two thirds and has not quite gone when the finger is back, 0.33 s after the press)
+  for (const [r, id] of [['rh_index', 'index_extension'], ['rh_middle', 'middle_extension'], ['rh_hand', 'open_hand']]) for (const how of ['rest', 'press']) {
     const { A, s: s0 } = started();
-    const frames = run(A, A.stepGated(s0, [press(r, id)], H).state, 240);
+    const frames = run(A, how === 'rest' ? dwell(A, s0, r, id) : A.stepGated(s0, [press(r, id)], H).state, 240);
     let share = 0, back = -1, shareBack = NaN, maxShare = 0;
-    const d0 = frames[0].drive[id];
+    const d0 = frames[0].drive[id], backFrom = how === 'rest' ? 45 : Math.round(CLICK_HALF_S / H);
     for (let i = 0; i < frames.length; i++) {
       share = leftHandTiltStep(share, leftHandTiltWanted(frames[i]), H);
       maxShare = Math.max(maxShare, share);
       const d = frames[i].drive[id];
-      if (back < 0 && i > 45 && Math.abs(d) < 0.02 * Math.max(Math.abs(d0), 1)) { back = i; shareBack = share; }
+      if (back < 0 && i > backFrom && Math.abs(d) < 0.02 * Math.max(Math.abs(d0), 1)) { back = i; shareBack = share; }
     }
-    assert.ok(maxShare > 0.9, `${id}: the tilt comes in while the finger is driven (${maxShare.toFixed(2)})`);
-    assert.ok(back > 0, `${id}: the finger comes back`);
-    assert.ok(shareBack < 0.2, `${id}: the tilt has nearly gone when the finger is back (${shareBack.toFixed(2)} at ${((back + 1) / 60).toFixed(2)} s)`);
-    assert.equal(share, 0, `${id}: nothing left after 4 s`);
+    const tag = `${id} (${how})`;
+    assert.ok(maxShare > (how === 'rest' ? 0.9 : 0.6), `${tag}: the tilt comes in while the finger is driven (${maxShare.toFixed(2)})`);
+    assert.ok(back > 0, `${tag}: the finger comes back`);
+    assert.ok(shareBack < (how === 'rest' ? 0.2 : 0.5), `${tag}: the tilt has nearly gone when the finger is back (${shareBack.toFixed(2)} at ${((back + 1) / 60).toFixed(2)} s)`);
+    assert.equal(share, 0, `${tag}: nothing left after 4 s`);
   }
   // a bend from the activity never tilts the hand
   {
@@ -553,22 +645,26 @@ test('"Bend head forward" bows the upper body with the neck from outside only, e
   assert.ok(bent.bendDeg <= HEAD_LOOK.trunkFlexDeg + 1e-9);
   // over a whole "Bend head forward" from the activity: from outside the bow follows the neck out and back, eased (the
   // neck's spring no longer shakes the trunk), and ends at 0; in the eye view there is none at all
-  const { A, s } = started();
-  const frames = run(A, A.stepGated(s, [press('rh_neck', 'rh_neck_flex')], H).state, 200);
-  let bowOut = 0, bowEye = 0; const bows = [];
-  for (const t of frames) {
-    const n = t.bodyPos.neck_flex - REST.neck_flex;
-    bowOut = neckBowStep(bowOut, n, 1, H); bowEye = neckBowStep(bowEye, n, 0, H);
-    bows.push(bowOut);
-    assert.equal(bowEye, 0, 'the eye view: no bow');
+  // (3 December 2026: switched on by a rest, with the spring's hold, as a press was before dbdad5c; and by a press, whose
+  // neck since dbdad5c is at its end for a moment only, so the eased bow reaches about 11.6 of its 15 degrees)
+  for (const how of ['rest', 'press']) {
+    const { A, s } = started();
+    const frames = run(A, how === 'rest' ? dwell(A, s, 'rh_neck', 'rh_neck_flex') : A.stepGated(s, [press('rh_neck', 'rh_neck_flex')], H).state, 200);
+    let bowOut = 0, bowEye = 0; const bows = [];
+    for (const t of frames) {
+      const n = t.bodyPos.neck_flex - REST.neck_flex;
+      bowOut = neckBowStep(bowOut, n, 1, H); bowEye = neckBowStep(bowEye, n, 0, H);
+      bows.push(bowOut);
+      assert.equal(bowEye, 0, 'the eye view: no bow');
+    }
+    assert.ok(Math.max(...bows) > (how === 'rest' ? 13 : 10), `nearly the whole bow at the neck's end (${how}: ${Math.max(...bows).toFixed(1)})`);
+    for (let i = 1; i < bows.length; i++) assert.ok(Math.abs(bows[i] - bows[i - 1]) < 3, `no jolt of the bow at frame ${i} (${bows[i - 1].toFixed(1)} -> ${bows[i].toFixed(1)})`);
+    // (update 64 wobbled 15 -> 9.8 -> 15 degrees within 0.2 s with the neck's spring; eased it dips far less)
+    const peak = bows.findIndex(b => b === Math.max(...bows)), firstTop = bows.findIndex(b => b > 10);
+    const dip = Math.max(...bows.slice(firstTop, peak + 1).map((b, i, a) => Math.max(...a.slice(0, i + 1)) - b));
+    assert.ok(dip < 3, `the trunk does not wobble with the neck's spring (dip ${dip.toFixed(2)} degrees)`);
+    assert.equal(bows[bows.length - 1], 0, 'and none left after the return');
   }
-  assert.ok(Math.max(...bows) > 13, `nearly the whole bow at the neck's end (${Math.max(...bows).toFixed(1)})`);
-  for (let i = 1; i < bows.length; i++) assert.ok(Math.abs(bows[i] - bows[i - 1]) < 3, `no jolt of the bow at frame ${i} (${bows[i - 1].toFixed(1)} -> ${bows[i].toFixed(1)})`);
-  // (update 64 wobbled 15 -> 9.8 -> 15 degrees within 0.2 s with the neck's spring; eased it dips far less)
-  const peak = bows.findIndex(b => b === Math.max(...bows)), firstTop = bows.findIndex(b => b > 10);
-  const dip = Math.max(...bows.slice(firstTop, peak + 1).map((b, i, a) => Math.max(...a.slice(0, i + 1)) - b));
-  assert.ok(dip < 3, `the trunk does not wobble with the neck's spring (dip ${dip.toFixed(2)} degrees)`);
-  assert.equal(bows[bows.length - 1], 0, 'and none left after the return');
   // the change of view fades it in proportion (the camera's way out of the eye, ns-camera progress)
   assert.ok(Math.abs(neckBowStep(15 * 0.5, 10, 0.5, 10) - 7.5) < 1e-9);
 });

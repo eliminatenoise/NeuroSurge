@@ -83,8 +83,9 @@ test('UI4 item 1: cheap steps run in the frame of the step before, never more th
   assert.ok(all.every(f => f.steps.length <= 1 + RELEASE_FINE.maxMerges));
   // a pick at the start of the next tick never takes a step (it still sees the frame before)
   assert.deepEqual(releaseCursorAt({ cursor: 3, at: 7, serial: 7, releaseAt: 0, hold: 2 }), { cursor: 3, at: 7 });
-  assert.match(SRC, /const F = NsArrows\.RELEASE_FINE, merge = mergeOk === true && releaseFine && F\.mergeMs > 0;/);
-  assert.equal((SRC.match(/updateArrows\(true\);/g) || []).length, 2, 'only the drawing and the overlay layout may merge');
+  // (3 December 2026: since dbdad5c the arrows and their plan are gone, so no call of the scene merges release steps;
+  // the merge rule itself is still checked below)
+  assert.doesNotMatch(SRC, /updateArrows\(/, 'no arrow plan is called, to merge or not');
   // the merge rule itself
   assert.deepEqual(releaseCursorAt({ cursor: 2, at: 5, serial: 5, releaseAt: 0, hold: 2, spentMs: 0.4, mergeMs: 1.5, merges: 0, maxMerges: 3 }), { cursor: 3, at: 5, merges: 1 });
   assert.deepEqual(releaseCursorAt({ cursor: 2, at: 5, serial: 5, releaseAt: 0, hold: 2, spentMs: 2, mergeMs: 1.5, merges: 0, maxMerges: 3 }), { cursor: 2, at: 5, merges: 0 }, 'a step that cost something ends the frame');
@@ -92,15 +93,12 @@ test('UI4 item 1: cheap steps run in the frame of the step before, never more th
   assert.deepEqual(releaseCursorAt({ cursor: 0, at: -1, serial: 2, releaseAt: 0, hold: 2, spentMs: 0, mergeMs: 1.5, merges: 0, maxMerges: 3 }), { cursor: 0, at: -1, merges: 0 }, 'the frames that hold do no work at all');
 });
 
-test('UI4 item 1: a plan\'s rescue pass waits for its own step; a new hold finishes it at once', () => {
-  assert.match(SRC, /if \(releaseFine && rel\.step === 'plan-brain'\) B\.pendingFit = fitB; else fitB\(\);/);
-  assert.match(SRC, /if \(releaseFine && rel\.step === 'plan-mirror'\) M\.pendingFit = fitM; else fitM\(\);/);
-  assert.match(SRC, /if \(B\.pendingFit && \(rel\.step !== 'plan-brain' \|\| rel\.stage === 'none'\)\) finishPendingFit\(B\);/);
-  assert.match(SRC, /if \(M\.pendingFit && \(rel\.step !== 'plan-mirror' \|\| rel\.stage === 'none'\)\) finishPendingFit\(M\);/);
-  assert.match(SRC, /if \(t\) finishPendingFits\(\);/);
-  // the grids and the opening view on their own steps
-  assert.match(SRC, /if \(\(releaseFine \? rel\.step === 'grids' : preparing\) && showB\) \{/);
-  assert.match(SRC, /if \(\(rel\.step === 'tester-opening' \|\| !releaseFine\) && mc\.look === mc\.start && mOpeningLandscape\) \{/);
+// (3 December 2026: the plan's rescue pass, its grids and its opening view went with the arrows in dbdad5c; with no plan
+// nothing waits for a step. The case that checked their steps now checks that none of that work is left.)
+test('UI4 item 1: with the arrows gone no rescue pass, grids or opening view of a plan waits for a step', () => {
+  assert.doesNotMatch(SRC, /\.pendingFit = fit[BM]/, 'no rescue pass is put off');
+  assert.doesNotMatch(SRC, /rel\.step === 'grids'/);
+  assert.doesNotMatch(SRC, /rel\.step === 'tester-opening'/);
 });
 
 test('UI4 item 1: the processor copies of the muscles the graphics card draws have a budget of their own', () => {

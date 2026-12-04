@@ -20,6 +20,7 @@ const root = process.env.NS_TEST_ROOT ? resolve(process.env.NS_TEST_ROOT) : file
 const { createHandler, HOST } = await import(pathToFileURL(resolve(root, 'serve-local.mjs')));
 const { chromium } = await import(process.env.NS_PLAYWRIGHT_MODULE || 'playwright');
 const { placeSpots } = await import(pathToFileURL(resolve(root, 'tests/place-spots.mjs')));
+const { CLICK_HALF_S } = await import(pathToFileURL(resolve(root, 'scene/src/ns-actions.mjs')));
 const allowedHosts = new Set();
 const server = createServer(createHandler({ root, allowedHosts }));
 server.listen(0, HOST);
@@ -38,6 +39,9 @@ try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   report.chromium = browser.version();
   const page = await browser.newPage({ viewport: { width, height } });
+  // (3 December 2026: since dbdad5c the look follows the pointer by default, cursorLook. This check rests the free pointer on an area to start its movement, which only the free-pointer mode does, so it
+  // turns cursorLook off in the stored settings, as the pause page's switch does.)
+  await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
   page.setDefaultTimeout(45_000);
   page.on('pageerror', error => errors.push(String(error)));
   await page.goto('http://' + host + '/scene/example/preview.html', { waitUntil: 'domcontentloaded' });
@@ -97,12 +101,15 @@ try {
     const places = [...new Set(span.map(r => r.place))];
     const badHand = span.filter(r => r.hand && !(r.hand.every(Number.isFinite) && r.hand[2] - r.hand[0] <= width && r.hand[3] - r.hand[1] <= height));
     const handOff = span.filter(r => r.hand && r.out > 0);
-    visits.push({ frames: span.length, moving: span.filter(r => r.runs).length, places, words: span.length ? span[0].words : null, badHand: badHand.length, handOff: handOff.length, handFrames: span.filter(r => r.hand).length, bones: Math.max(0, ...span.map(r => r.bones)) });
+    const run1 = span.filter(r => r.runs), runMs = run1.length ? run1[run1.length - 1].t - run1[0].t : 0;
+    visits.push({ frames: span.length, moving: run1.length, runMs, places, words: span.length ? span[0].words : null, badHand: badHand.length, handOff: handOff.length, handFrames: span.filter(r => r.hand).length, bones: Math.max(0, ...span.map(r => r.bones)) });
   }
-  report.visits = visits.map((v, i) => ({ i, frames: v.frames, moving: v.moving, places: v.places.length, handFrames: v.handFrames, bones: v.bones, badHand: v.badHand, handOff: v.handOff }));
+  report.visits = visits.map((v, i) => ({ i, frames: v.frames, moving: v.moving, runMs: v.runMs, places: v.places.length, handFrames: v.handFrames, bones: v.bones, badHand: v.badHand, handOff: v.handOff }));
   report.words = visits[0] && visits[0].words;
   for (const [i, v] of visits.entries()) {
-    assert.ok(v.moving > 10, `visit ${i}: the movement ran (${v.moving} frames)`);
+    // (3 December 2026: since dbdad5c the click's movement lasts 2 CLICK_HALF_S, 0.36 s out and back, which is 8 frames
+    // at this page's rate where the check asked for more than 10: it is now asked by time, within a frame or two)
+    assert.ok(v.moving >= 4 && v.runMs >= 2 * CLICK_HALF_S * 1000 - 120, `visit ${i}: the movement ran (${v.moving} frames, ${v.runMs} ms)`);
     assert.ok(v.words && /Swing left arm in across the body/.test(v.words), `visit ${i}: the tip names the movement (${v.words})`);
     assert.equal(v.places.length, 1, `visit ${i}: the tip keeps its place while the pointer rests and the movement runs (${v.places.join(' ; ')})`);
     assert.equal(v.badHand, 0, `visit ${i}: the hand's box is finite and no larger than the picture`);

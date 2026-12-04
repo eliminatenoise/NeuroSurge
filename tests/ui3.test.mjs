@@ -76,13 +76,16 @@ test('UI3 item 1: the cursor moves once per drawn frame and only after the frame
   assert.deepEqual([1, 2, 3, 4].map(a => releasePlanStage(a, ARROW_REPLAN.spreadFrames)), ['hold', 'hold', 'prepare', 'plan']);
 });
 
-test('UI3 item 1: the scene builds the covers ahead on their steps and the plan uses them; no frame plans both items', () => {
+// (3 December 2026: dbdad5c, "Control and activate limbs directly in first-person play", took the turn arrows out; the
+// brain and the mirror body are turned by a drag. The scene no longer plans arrows, so no frame after a release does
+// any of the plan's work, the stronger form of "no frame plans both items". The pure step rules above are kept as they
+// are; tests/cam70.test.mjs checks that no arrow rig is made and no tip answers a pick.)
+test('UI3 item 1: with the arrows gone no frame after a release plans them: none of the plan\'s steps is acted on', () => {
   const src = readFileSync(new URL('../scene/src/ns-scene-three.mjs', import.meta.url), 'utf8');
-  assert.match(src, /if \(!test\) test = sightFor\(cam\);/, 'the planner\'s sight lines take the cover built ahead');
-  assert.match(src, /if \(rel\.step === 'tester-brain' && showB\) \{/);
-  assert.match(src, /if \(arrowReleased === 'mirror' \|\| !B\.plan \|\| !at \|\| arrowCameraKey\(rc\) !== B\.planningCameraKey \|\| at\.some\(\(v, i\) => v !== c\[i\]\)\) sightAheadFor\(rc\);/);
-  assert.match(src, /const bMay = rel\.stage === 'none' \? !heldNow : rel\.step === 'plan-all' \|\| rel\.step === 'plan-brain';/);
-  assert.match(src, /const mMay = rel\.stage === 'none' \? !heldNow : rel\.step === 'plan-all' \|\| rel\.step === 'plan-mirror';/);
+  assert.doesNotMatch(src, /function updateArrows\(/, 'no arrow plan');
+  for (const step of ['tester-brain', 'tester-mirror', 'plan-brain', 'plan-mirror', 'plan-all']) {
+    assert.doesNotMatch(src, new RegExp(`rel\\.step === '${step}'`), `the scene does no work on the step ${step}`);
+  }
 });
 
 test('UI3 item 2: "behind you" waits while the box round the brain\'s points in front of the camera meets the picture', () => {

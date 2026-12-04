@@ -19,6 +19,7 @@ import {
   patchMuscleLookShaders, patchPowerUpShaders, patchComicShaders, patchBehindGlassShaders, patchMuscleShareShaders, MUSCLE_SHARE
 } from '../scene/src/ns-scene-three.mjs';
 import * as THREE from '../vendor/three.module.js';
+import { patchMappedDepth } from '../scene/src/ns-mapped-light.mjs';
 
 const VERTEX = 'void main() {\n#include <project_vertex>\n}';
 const FRAGMENT = 'void main() {\nvec3 outgoingLight = vec3( 0.0 );\nvec3 totalEmissiveRadiance = vec3( 0.0 );\nvec3 vViewPosition;\n' +
@@ -112,7 +113,11 @@ test('the bloom reads the picture clamped and drops what is not a number', () =>
 // R558 (performance): one material per class of muscle. The rewrite must apply to the REAL patch chains (the ones
 // createScene composes for your own muscles and for the mirror's), change nothing but the seven declarations and the
 // two lines it adds, and refuse (null: the caller keeps one material per muscle) whenever it cannot be sure.
-test('the one-material-per-class rewrite moves a muscle\'s seven values from uniforms to per-mesh attributes, and nothing else', () => {
+// (3 December 2026: since dbdad5c, "Control and activate limbs directly in first-person play", the rewrite also gives the
+// shared muscle the mapped light, ns-mapped-light patchMappedDepth, with the row's emission as its colour and the row's
+// last value, vNsS4.a, as its gain. That block is added to what is compared below, and checked to be there.)
+test('the one-material-per-class rewrite moves a muscle\'s seven values from uniforms to per-mesh attributes, and adds the mapped light, and nothing else', () => {
+  const MAPPED = ['(0.52 + 0.48*min(vec3(1.0),vNsS1.rgb))', 'vNsS4.a'];
   const lib = THREE.ShaderLib.physical;
   const count = (s, t) => s.split(t).length - 1;
   const chain = steps => {
@@ -148,7 +153,11 @@ test('the one-material-per-class rewrite moves a muscle\'s seven values from uni
     for (const other of 'omp') if (other !== set) assert.ok(!p.vertexShader.includes(`nsS${other}A`));
     // take the added lines away again: the vertex shader is the chain's, the fragment shader differs only in the seven declarations
     assert.equal(p.vertexShader.split('\n').filter(l => !/vNsS[0-5]|nsS[a-z][ABC]/.test(l)).join('\n').replace('\nvec4 nsCharge;', '\nuniform vec4 nsCharge;').replace(/^vec4 nsCharge;/, 'uniform vec4 nsCharge;'), c.v);
-    assert.equal(p.fragmentShader.split('\n').filter(l => !/vNsS[0-5]/.test(l)).join('\n'), MUSCLE_SHARE.uniforms.reduce((s, d) => s.replace(`uniform ${d};`, `${d};`), c.f));
+    const plain = MUSCLE_SHARE.uniforms.reduce((s, d) => s.replace(`uniform ${d};`, `${d};`), c.f);
+    assert.notEqual(patchMappedDepth(plain, ...MAPPED), plain, 'the mapped light has its hook in the chain');
+    assert.equal(p.fragmentShader.split('\n').filter(l => !/vNsS[0-5]/.test(l)).join('\n'), patchMappedDepth(plain, ...MAPPED).split('\n').filter(l => !/vNsS[0-5]/.test(l)).join('\n'));
+    assert.equal(count(p.fragmentShader, `if (${MAPPED[1]} > 0.0001) {`), 1, 'the mapped light, once, with the row\'s gain');
+    assert.equal(count(p.fragmentShader, `clamp(${MAPPED[0]},0.0,1.0)`), 1, 'and the row\'s emission as its colour');
     assert.ok(!(p.vertexShader + p.fragmentShader).includes('undefined') && !(p.vertexShader + p.fragmentShader).includes('NaN'));
     // refusals
     assert.equal(patchMuscleShareShaders(p.vertexShader, p.fragmentShader, set), null, 'not twice');

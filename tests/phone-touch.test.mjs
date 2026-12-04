@@ -39,6 +39,32 @@ test('a tap at the tutorial\'s first step does that step and only that step; the
   assert.equal(still.lookStill, true);
 });
 
+test('a tap on a coloured area, which the game sends as a press of that area, still counts as a tap for the tutorial', async () => {
+  // Since the press acts at once on what lies under the press point, ns-app turns a tap on an area into a 'muscle'
+  // event with touch set. The activity's mark kept the touch flag only for a 'click', so the touch tutorial never saw
+  // the tap and stayed at its first step (a phone check: the card read 1/10 after the tap).
+  const { createActivity } = await import('../scene/src/ns-actions.mjs');
+  const { DEFAULT_BODY_POSTURE, bodyPostureAngles, bodyPostureLimits } = await import('../scene/src/ns-body.mjs');
+  const { BODY_MOTOR_MAP } = await import('../scene/src/ns-bodymap.mjs');
+  const H = 1 / 60;
+  const A = createActivity({ bodyRest: bodyPostureAngles(DEFAULT_BODY_POSTURE), bodyJointLimits: bodyPostureLimits(DEFAULT_BODY_POSTURE) });
+  let s = A.step(A.state, [], 2.5);
+  s = A.step(s, [{ type: 'gaze', kind: 'empty', at: 0 }], H);
+  const press = { type: 'muscle', regionId: 'rh_knee', actionId: 'rh_knee_flex', regionOnly: false, viaArea: true, at: 0 };
+  const tapped = A.stepGated(s, [{ ...press, touch: true }], H);
+  assert.equal(tapped.marks.length, 1);
+  assert.equal(tapped.marks[0].touch, true, 'the tap\'s mark keeps touch');
+  const clicked = A.stepGated(s, [press], H);
+  assert.equal(clicked.marks.length, 1);
+  assert.equal(clicked.marks[0].touch, undefined, 'a mouse press of the same area is not a tap');
+  const guideAfter = out => {
+    const evs = NG.guideEventsFromFrame({ prev: { activity: s }, next: out.state, out, bodyMap: BODY_MOTOR_MAP });
+    return NG.currentGoal(NG.guideStep(NG.createGuide({ tutorial: true, features: F }), evs, 3, { ...NG.GUIDE_OPTIONS, touch: true }));
+  };
+  assert.equal(guideAfter(tapped), 'pressArea', 'the tap does the touch tutorial\'s first step');
+  assert.equal(guideAfter(clicked), 'lookStrip', 'on a touch page a press that is not a tap does not');
+});
+
 test('every touch line of the tutorial names a finger action or a touch button, never a key or the mouse', () => {
   // The touch lines are ns-text GUIDE.touchGoals. The tutorial shows them while a finger was the last pointer
   // (ns-guide guideView with { touch: true }), on the card (ns-quiet quietPromptText) and in the long line.
@@ -82,7 +108,8 @@ test('every touch line of the tutorial names a finger action or a touch button, 
 test('the hint line and the pause page name the touch buttons while the touch set is on', () => {
   const playing = { mode: 'playing', locked: false };
   assert.equal(NA.shellToastText(playing, { touch: true }), NT.SHELL.touchLookHint);
-  assert.equal(NA.shellToastText(playing), NT.SHELL.freeLookHint, 'desktop keeps the keys');
+  assert.equal(NA.shellToastText(playing), NT.SHELL.dragLookHint, 'desktop keeps the keys (with the look-follows-pointer setting off: drag to look)');
+  assert.equal(NA.shellToastText(playing, { cursorLook: true }), 'Move the cursor to look. Click a brain area to activate it.', 'and its own line with the setting on');
   assert.equal(NA.shellToastText({ ...playing, lockFailed: true }, { touch: true }), NT.SHELL.touchLookHint);
   for (const hint of [NT.SHELL.touchLookHint, NT.SHELL.touchControlsHint]) { assert.doesNotMatch(hint, KEY_WORDS, hint); assert.match(hint, /\bPause\b/); }
   const menu = NT.SHELL.touchMenu;
@@ -90,7 +117,13 @@ test('the hint line and the pause page name the touch buttons while the touch se
   const words = menu.flatMap(g => [g.title, g.note || '', ...g.rows.flat()]).join(' | ');
   assert.doesNotMatch(words, KEY_WORDS, words);
   assert.doesNotMatch(words, /W A S D|Capture mouse/);
-  for (const name of ['View', 'Info', 'Pause', 'Grip', 'Drag empty space', 'Limb buttons']) assert.ok(words.includes(name), `names ${name}`);
+  for (const name of ['View', 'Info', 'Pause', 'Grip', 'Tap Turn', 'Drag empty space', 'Limb buttons']) assert.ok(words.includes(name), `names ${name}`);
+  // every button of the touch set is named on the page by the word on it (main's Turn button had no row)
+  const html = readFileSync(new URL('../scene/example/preview.html', import.meta.url), 'utf8');
+  const set = html.slice(html.indexOf('<div id="ns-device-touch"'), html.indexOf('<div id="ns-hud"'));
+  const buttons = [...set.matchAll(/<button\b[^>]*>([^<]+)<\/button>/g)].map(m => m[1].trim());
+  assert.ok(buttons.includes('Turn') && buttons.length >= 9, `the touch set's buttons: ${buttons.join(', ')}`);
+  for (const word of buttons) assert.ok(new RegExp(`\\b${word}\\b`).test(words), `the pause page names the ${word} button`);
   assert.equal(NT.SHELL.resumeTouch, 'Resume');
   // the pictures: the four movement buttons in the W A S D shape, named by the words on them (Out, In, Left and Right,
   // as main's buttons read), Grip in the space bar's place, the three action buttons

@@ -41,6 +41,9 @@ let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   const page = await browser.newPage({ viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  // (3 December 2026: since dbdad5c the look follows the pointer by default, cursorLook. This check puts the free pointer on each limb's wrist or ankle and must not turn the look as it goes, so it
+  // turns cursorLook off in the stored settings, as the pause page's switch does.)
+  await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
   page.setDefaultTimeout(60_000);
   const limbChoices = page.getByRole('group', { name: /Choose a limb to move/ });
   const chosenLimb = limbChoices.locator('[aria-current="true"]');
@@ -60,15 +63,13 @@ try {
     assets.refusedPackIndexes++;
     return route.abort();
   });
+  // (3 December 2026: dbdad5c, "Control and activate limbs directly in first-person play", took the brain's and the mirror
+  // body's turn arrows out. Until then this check walked to the thumb area with a faded mirror tip over it, carried the
+  // mirror body until that tip lay on the crosshair, and checked that a click followed the arrow while Shift pressed the
+  // area. Now no arrow is shown or taken in either view, and a click at the area presses it.)
   const inspect = () => page.evaluate(() => {
     const s = window.__nsQA.inspect({ arrowTrace: true });
     const compasses = s.arrowTrace.value;
-    const mirrorForward = compasses.mirror.dirs.forward;
-    // 24 November 2026 (DESIGN-DECISIONS section 204): the tip clear of the strip is the first of the brain's four that is
-    // shown and covers no motor area (until then always its forward tip; with main's camera the outside view at the
-    // thumb area puts the brain's forward tip over the strip, where it is faded by design, 0.34)
-    const brainTips = ['forward', 'back', 'left', 'right'].map(dir => ({ dir, ...compasses.brain.dirs[dir].retainedDraw }));
-    const brainForward = brainTips.find(t => t.rootVisible && t.boxOverlapsMotorArea === false) || brainTips[0];
     const tip = document.querySelector('.ns-tip');
     const gl = document.querySelector('#ns-canvas').getContext('webgl2');
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -83,9 +84,7 @@ try {
       thumbOpposition: s.state.activity.drive.thumb_opposition,
       thumbDrives: Object.fromEntries(['thumb_mcp_flexion', 'thumb_mcp_extension', 'thumb_opposition', 'thumb_reposition'].map(k => [k, s.state.activity.drive[k]])),
       rightArm: ['r_elbow_flex', 'r_shoulder_flex', 'r_shoulder_abd'].map(joint => s.bodyJointTargets[joint]),
-      mirrorHover: compasses.mirror.hovered,
-      overlapTip: mirrorForward.retainedDraw, overlapClick: mirrorForward.clickPx,
-      clearTip: brainForward,
+      arrowsShown: [compasses.brain.shown, compasses.mirror.shown],
       // each limb's wrist or ankle in the picture (x: -1 .. 1 across, up: 0 .. 1 from the bottom) and the view's turn
       limbs: { turning: s.limbs.turning, ends: Object.fromEntries(Object.entries(s.limbs.ends).map(([limb, e]) => [limb, e && e.inPicture])) },
       renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null,
@@ -105,7 +104,17 @@ try {
     assert.equal(after.area, after.step.to);
     assert.equal(after.tip.kind, 'area');
     assert.equal(after.quietArea, after.area);
-    assert.equal(after.input.front, `brain:area:${after.area}`);
+    // (3 December 2026: since dbdad5c a body part seen in front of the area, here the mirror body's trunk at some areas of
+    // the walk, is the front, and the area is the item behind it, which Shift reaches. That area must be the one the walk
+    // named. An open question for the author of dbdad5c: the item behind is the area mesh the ray meets, and near an
+    // area's edge that mesh can be the neighbouring area while the look names the walk's area (in one run of four the mesh
+    // behind the mirror body's trunk was the elbow area where the walk had named the forearm area). Should a press there
+    // take the area the look names or the area mesh under the press point? Until that is answered, this check fails
+    // when they differ.)
+    if (after.input.front !== `brain:area:${after.area}`) {
+      assert.match(after.input.front || '', /^(?:own|mirror):/, `${key}: a body part in front of ${after.area}`);
+      assert.equal(after.input.behind, `brain:area:${after.area}`, `${key}: the area behind the ${after.input.front} is the area the walk named`);
+    }
     return after;
   }
   async function openPreview() {
@@ -257,9 +266,13 @@ try {
     // looks along the same look from its orbit, so after E the crosshair rests on another place of the strip, which can be
     // an area (rh_jaw, where the eye view's look was on rh_scan_inferior); the walk then goes on from the area under the
     // crosshair, as it does anywhere. With the crosshair on no area it goes on from the card's area, as before.
+    // (3 December 2026: since dbdad5c the eye view has no stand-off, and E leaves the crosshair on another place of the
+    // strip, rh_brow in these runs; the walk takes that area up (ns-app areaWalk) and goes on from it after the carry, also
+    // where the carry has left the crosshair on another area (rh_scan_inferior in one run). With no area under the
+    // crosshair after E it goes on from the area stepped to before.)
     const beforeWalk = await inspect();
     let covered = await step('ArrowRight');
-    assert.equal(covered.step.from, beforeWalk.area || firstLeft.area, 'after the carry the walk goes on from the area under the crosshair, or else from the area stepped to before it');
+    assert.equal(covered.step.from, third.area || firstLeft.area, `after the carry the walk goes on from the area E left under the crosshair, or else from the area stepped to before it (the crosshair is on ${beforeWalk.area})`);
     for (let i = 0; i < 20 && covered.area !== 'rh_thumb'; i++) {
       const previous = covered.area;
       covered = await step('ArrowRight');
@@ -274,48 +287,11 @@ try {
       rest => Object.entries(rest).some(([k, v]) => window.__nsQA.inspect().state.activity.drive[k] > v),
       initial.thumbDrives, { polling: 80, timeout: 5_000 });
     covered = await inspect();
-    // Move the drawn forward tip toward the same crosshair. A pointer carry restores the previous look on release.
-    // Each correction uses part of the measured screen error because the camera moves with the look during a carry.
-    // (24 November 2026, section 204, second pass: four corrections, as before the first pass. The first pass allowed 8,
-    // for a reason that was wrong: its walks were made with the mirror body tilted by the capture click above. With the
-    // mirror body at rest the tip came under the crosshair at the third carry in most walks; in some walks no place of
-    // the mirror body puts it there at all (the tip jumps from about y 345 to about y 520 as the mirror body comes
-    // down, also with the mirror body's opening plan of the first pass), and then neither 8 carries nor smaller ones
-    // reach it: DESIGN-DECISIONS section 204, "Not done". Each carry and the mirror body's centre are logged.)
-    for (let n = 0; n < 4 && (!covered.input.arrow || covered.mirrorHover !== 'forward'); n++) {
-      assert.ok(covered.overlapClick?.every(Number.isFinite));
-      const dx = Math.round((width / 2 - covered.overlapClick[0]) * 0.42);
-      const dy = Math.round((height / 2 - covered.overlapClick[1]) * 0.42);
-      covered = await moveMirror(dx, dy);
-      console.log(JSON.stringify({ case: 'mirror tip correction', n, dx, dy, click: covered.overlapClick, hover: covered.mirrorHover, arrow: covered.input.arrow, area: covered.area, front: covered.input.front, centre: covered.mirrorCentre, orbit: turnOf(covered) }));
-    }
-    assert.equal(covered.mirrorHover, 'forward', 'the carried mirror tip reaches the actual thumb ray');
-    // Pointer movement releases keyboard aim. Step away from the area now under the compass tip and then back to it.
-    if (covered.area !== 'rh_thumb') {
-      const adjacent = await step('ArrowRight');
-      assert.equal(adjacent.step.from, 'rh_thumb');
-      assert.equal(adjacent.area, 'rh_index');
-      covered = await step('ArrowLeft');
-      assert.equal(covered.step.from, adjacent.area);
-      // 20 November 2026: read the tip's hover from the next frames, not from the step's own frame. A frame finds the
-      // tip under the crosshair (arrowHitAt, for the hover) before it applies the camera of that frame's look, and the
-      // outside view's camera turns with the look, so the hover follows a step one frame later; controlTargets is picked
-      // again after the camera. Recorded frame by frame on a busy machine: the step back to the thumb area at frame 337
-      // with input.arrow true and the hover still null, the hover 'forward' from frame 338 on (and on the step away,
-      // frame 333, the hover still 'forward'). This test read the step's own frame when the machine was busy.
-      covered = await nextFrames(covered.frames, 2);
-    }
+    // no arrow is shown in this view, and none lies over the area: the area at the crosshair is what a click takes
+    assert.deepEqual(covered.arrowsShown, [false, false], 'no turn arrows in the outside view');
+    assert.notEqual(covered.input.arrow, true, 'no arrow at the crosshair');
     assert.equal(covered.area, 'rh_thumb');
-    assert.equal(covered.input.arrow, true, 'the regression path must include an actual orbit tip');
-    assert.equal(covered.mirrorHover, 'forward');
     assert.equal(covered.input.front, 'brain:area:rh_thumb');
-    assert.equal(covered.overlapTip.rootVisible, true);
-    assert.equal(covered.overlapTip.meshVisible, true);
-    assert.equal(covered.overlapTip.boxOverlapsMotorArea, true);
-    assert.ok(covered.overlapTip.opacityScale > 0 && covered.overlapTip.opacityScale < 0.5);
-    assert.equal(covered.clearTip.rootVisible, true);
-    assert.equal(covered.clearTip.opacityScale, 1);
-    assert.match(covered.tip.text, /Click follows the arrow\. Shift-click presses this area\./);
     assert.match(covered.status, /Looking at \(motor area\)/);
     assert.equal(covered.trigger.source, 'gaze', 'A motor-area look makes a keyboard look activate its area');
     assert.equal(covered.trigger.regionId, covered.area);
@@ -412,22 +388,17 @@ try {
     console.log(JSON.stringify({ chromium: browser.version(), raw, reduced, case: 'first-person limb framing', framed, automatic: automatic.look, manual: manual.look }));
   }
 
+  // (3 December 2026: actionId null: any movement of the area. Since dbdad5c a click presses the movement of the area
+  // mesh under the press point, which on the thumb area, cut into four movements, need not be the one the walk's look
+  // switched on.)
   async function waitForPress(before, actionId) {
     await page.waitForFunction(({ area, seq, actionId }) => {
       const trigger = window.__nsQA.inspect().state.trigger;
-      return trigger.seq > seq && trigger.regionId === area && trigger.source === 'click' && trigger.actionId === actionId;
+      return trigger.seq > seq && trigger.regionId === area && trigger.source === 'click' && (actionId === null || trigger.actionId === actionId);
     }, { area: before.area, seq: before.trigger.seq, actionId }, { polling: 80, timeout: 5_000 });
     return inspect();
   }
 
-  async function orbitForward(before) {
-    await page.waitForFunction(pitch => window.__nsQA.inspect().scene.mirror?.orbit?.pitchDeg > pitch, before.orbit.pitchDeg, { polling: 80, timeout: 5_000 });
-    const after = await inspect();
-    assert.equal(after.orbit.pitchDeg, before.orbit.pitchDeg + 15);
-    assert.equal(after.orbit.yawDeg, before.orbit.yawDeg);
-    assert.equal(after.trigger.seq, before.trigger.seq, 'clicking the arrow does not press the covered area');
-    return after;
-  }
 
   async function checkStrip() {
     // Keep limb selection in the outside view so the eye-view framing turn
@@ -458,16 +429,33 @@ try {
     assert.ok(await selected('4', 'Right arm').isVisible());
     console.log(JSON.stringify({ chromium: browser.version(), width, height, case: 'limb selection, left step and W', ...selection, left, moved }));
 
+    // (Shift held reaches the other thing in line: with nothing behind the area, Shift + click presses the area; with the
+    // carried mirror body behind it there, the click taps that body part, not the area: a muscle's tap starts its own
+    // area's movement and says so on the status card, a tap on anything else (a bone) says it is a bone. Either way the
+    // click does something.)
     const shifted = await aim();
     await page.keyboard.down('Shift');
     await page.waitForFunction(() => window.__nsQA.inspect().controlTargets.reach);
+    const reached = await inspect();
     // While captured, mouse.click(x, y) first moves the pointer and therefore the player's look.
     await page.mouse.down();
     await page.mouse.up();
     await page.keyboard.up('Shift');
-    const withShift = await waitForPress(shifted.covered, shifted.covered.trigger.actionId);
+    let withShift;
+    if (!reached.input.behind) withShift = await waitForPress(shifted.covered, null);
+    else {
+      assert.match(reached.input.behind, /^(?:own|mirror):/, 'the thing behind the area is a body part');
+      const tapped = await page.waitForFunction(seq => {
+        const note = document.querySelector('#ns-hud .ns-slot-note')?.textContent || '';
+        return window.__nsQA.inspect().state.trigger.seq > seq || /You tapped |That is a bone/.test(note);
+      }, shifted.covered.trigger.seq, { polling: 80, timeout: 5_000 }).then(() => true, () => false);
+      withShift = await inspect();
+      withShift.note = await page.evaluate(() => document.querySelector('#ns-hud .ns-slot-note')?.textContent || '');
+      assert.ok(tapped, `Shift + click on ${reached.input.behind} behind the area does something: a tap of that body part (note: ${withShift.note})`);
+      assert.ok(!(withShift.trigger.seq > shifted.covered.trigger.seq && withShift.trigger.regionId === shifted.covered.area && withShift.trigger.source === 'click' && !/You tapped /.test(withShift.note)), `Shift + click reaches ${reached.input.behind}, not the area in front`);
+    }
     assert.deepEqual(withShift.orbit, shifted.covered.orbit);
-    console.log(JSON.stringify({ case: 'Shift-click area', ...shifted, after: withShift }));
+    console.log(JSON.stringify({ case: 'Shift-click area', behind: reached.input.behind, ...shifted, after: withShift }));
 
     const arrow = await aim();
     await page.keyboard.press('r');
@@ -480,31 +468,18 @@ try {
     assert.equal(withCards.tip, null);
     await page.mouse.down();
     await page.mouse.up();
-    const withClick = await orbitForward(arrow.covered);
+    const withClick = await waitForPress(arrow.covered, null);
+    assert.deepEqual(withClick.orbit, arrow.covered.orbit, 'a plain click presses the area and leaves the mirror body as it was');
     assert.doesNotMatch(withClick.tip?.text || '', /Shift-click presses this area/);
     await page.keyboard.press('e');
     await page.waitForFunction(() => window.__nsQA.inspect().camera.pose.firstPerson, null, { polling: 80 });
     const returned = await inspect();
     assert.equal(returned.healthy, true);
     assert.doesNotMatch(returned.tip?.text || '', /Shift-click presses this area/);
-    console.log(JSON.stringify({ case: 'cards show selected area, plain click turns mirror and E returns', ...arrow, withCards, after: withClick, returned }));
+    console.log(JSON.stringify({ case: 'cards show selected area, plain click presses it and E returns', ...arrow, withCards, after: withClick, returned }));
 
-    await aim();
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.pointerLockElement && window.__nsQA.inspect().shell.mode === 'paused', null, { polling: 80 });
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.pointerLockElement && window.__nsQA.inspect().shell.mode === 'playing', null, { polling: 80 });
-    const freePointer = await inspect();
-    assert.ok(freePointer.overlapClick?.every(Number.isFinite), 'the visible mirror tip has a real pointer position');
-    await page.mouse.move(...freePointer.overlapClick);
-    const hovered = await nextFrames(freePointer.frames);
-    assert.equal(hovered.input.arrow, true);
-    assert.equal(hovered.mirrorHover, 'forward');
-    assert.equal(hovered.overlapTip.opacityScale, freePointer.overlapTip.opacityScale);
-    assert.deepEqual(hovered.orbit, freePointer.orbit, 'hovering leaves the mirror still');
-    await page.mouse.click(...freePointer.overlapClick);
-    const withPointer = await orbitForward(hovered);
-    console.log(JSON.stringify({ case: 'free pointer clicks a faded tip at its drawn position', freePointer, hovered, after: withPointer }));
+    // (until dbdad5c: with the pointer freed, the faded mirror tip was clicked at its drawn place and turned the mirror
+    // body; there is no tip now, and with the pointer free a click on an area presses it, which browser-free-aim checks)
   }
 
   await checkLimbFraming();

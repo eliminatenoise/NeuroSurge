@@ -555,6 +555,23 @@ export function heldCueRim(amount, o = HELD_CUE) {
 }
 
 /**
+ * LABEL_PRESS_HOLD (a press on an area label, ns-app PILL_PRESS). The labels keep off the tutorial's tip, and on a touch
+ * screen the tip goes where the finger is, so a tap can move the tip and with it the label under the finger. On a
+ * phone page at the tutorial's third step, where the tip lay just under the "Face and neck" label, the label stepped
+ * 14 px down while the tap was taken, so the tap's place lay off it and the tap pressed an area that moves nothing
+ * (3 runs of 3 of a browser check). Now a label that moved or went within holdMs is still found where it stood
+ * (labelHeldBox), after the labels as they stand now.
+ */
+export const LABEL_PRESS_HOLD = Object.freeze({ holdMs: 400 });
+/** LABEL_PRESS_HOLD: whether (x, y) lies in the box a label stood in until it moved or went (was: { box: [x0, y0, x1,
+ * y1], until: the time in ms until which it counts } or null), at the time nowMs. Pure. */
+export function labelHeldBox(was, x, y, nowMs) {
+  if (!was || !Array.isArray(was.box) || was.box.length !== 4 || !(nowMs < was.until)) return false;
+  const [x0, y0, x1, y1] = was.box;
+  return x1 > x0 && y1 > y0 && x >= x0 && x <= x1 && y >= y0 && y <= y1;
+}
+
+/**
  * Transparent draw order (visual-clarity source candidate). All six existing passes remain:
  *  1 glass X-RAY: faint cortical context is drawn before the translucent activity field, so its existing
  *    surface traces can remain visible through that field instead of being erased by the field's depth pass;
@@ -7212,7 +7229,25 @@ export function createScene({
       return { group: `${L.group.hemisphere}:${L.group.key}`, regionIds: L.group.regionIds.slice(),
         anchor: it && Number.isFinite(it.x) && Number.isFinite(it.y) ? [it.x, it.y] : null, box: [x0, y0, x1, y1] };
     }
+    // (LABEL_PRESS_HOLD: a label that moved or went within holdMs, where it stood; `held` marks it for checks)
+    const tNow = nowMs();
+    for (let i = 0; i < labelEls.length; i++) {
+      const L = labelEls[i];
+      if (!labelHeldBox(L.was, x, y, tNow)) continue;
+      const it = labelItems[i];
+      return { group: `${L.group.hemisphere}:${L.group.key}`, regionIds: L.group.regionIds.slice(),
+        anchor: it && Number.isFinite(it.x) && Number.isFinite(it.y) ? [it.x, it.y] : null, box: L.was.box.slice(), held: true };
+    }
     return null;
+  }
+  /** LABEL_PRESS_HOLD: keep the box a shown label stands in, as drawn (CSS px of the picture, as labelAt reads it), until
+   * holdMs from now; called just before the label moves or goes. One layout read, made only then. */
+  function labelWas(L) {
+    if (typeof L.el.getBoundingClientRect !== 'function') return;
+    let ox = 0, oy = 0;
+    try { const c = canvas.getBoundingClientRect(); ox = c.left; oy = c.top; } catch { /* the picture at the page's corner */ }
+    const r = L.el.getBoundingClientRect();
+    if (r.right > r.left && r.bottom > r.top) L.was = { box: [r.left - ox, r.top - oy, r.right - ox, r.bottom - oy], until: nowMs() + LABEL_PRESS_HOLD.holdMs };
   }
   let faceLabel = null, insetFrame = null, faceLabelW = 0, xlShift = 0, faceCaption = null;
   // R5-integrate-core (D20): the face layer's captions: the round-4 FACE ("no face, chewing or tongue muscles") until the
@@ -16785,6 +16820,8 @@ export function createScene({
       for (let i = 0; i < labelEls.length; i++) {
         const L = labelEls[i], q = pos[i], b = labelBoxes[i];
         const shown = q.shown;
+        // (LABEL_PRESS_HOLD: where a shown label stood, kept for a press made as it moves or goes)
+        if (L.last.shown && !L.el.hidden && (!shown || L.last.left !== px(q.x) || L.last.top !== px(q.y))) labelWas(L);
         L.shownNow = shown;
         b.x = q.x; b.y = q.y; b.skip = !shown;
         if (L.last.shown !== shown) { L.last.shown = shown; L.el.hidden = !shown; }

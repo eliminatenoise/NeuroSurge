@@ -46,6 +46,39 @@ const errors = [];
 const report = { errors, sizes: [] };
 const MOVES = BODY_MOTOR_MAP.regions.flatMap(r => r.actions.map(a => `${r.id}/${a.id}`));
 const SMALL = new Set(['rh_throat/rh_swallow', 'rh_throat/rh_throat_relax']);
+// (3 December 2026: dbdad5c, "Control and activate limbs directly in first-person play", took the brain's turn arrows out
+// and turns the brain by a drag, DRAG_TURN.degPerPx a CSS pixel. Where this check pressed the brain's "back" and
+// "forward" arrows (15 degrees each) it now drags the brain's own glass up or down by as much. The look follows the
+// pointer by default since that change; this check looks at the start view and finds the glass with the free pointer,
+// so it turns that off in the stored settings, as the pause page's switch does.)
+const { DRAG_TURN } = await import(pathToFileURL(resolve(root, 'scene/src/ns-app.mjs')));
+const setOff = page => page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
+/** Turns the brain about its own centre by `deg` of its orbit's pitch with a vertical drag that starts on its glass (the
+ * free pointer finds the glass with the game's own pick), and puts the pointer back at `park`. Returns the orbit. */
+async function tiltBrain(page, deg, park) {
+  const vp = page.viewportSize(), orbit = () => page.evaluate(() => window.__nsQA.inspect().state.view.orbit);
+  const pts = [];
+  for (let y = 20; y < vp.height * 0.6; y += 24) for (let x = 20; x < vp.width - 20; x += 24) pts.push([x, y]);
+  pts.sort((p, q) => Math.hypot(p[0] - vp.width / 2, p[1] - vp.height * 0.2) - Math.hypot(q[0] - vp.width / 2, q[1] - vp.height * 0.2));
+  let at = null;
+  for (const [x, y] of pts) {
+    await page.mouse.move(x, y); await page.waitForTimeout(60);
+    const t = await page.evaluate(() => window.__nsQA.inspect().controlTargets);
+    if (t && t.at === 'pointer' && /^brain:(glass|outline)/.test(t.front || '') && !t.arrow) { at = [x, y]; break; }
+  }
+  assert.ok(at, 'a place on the brain\'s glass to drag');
+  const before = await orbit();
+  // (which way a drag down turns the brain's orbit: asked of the game once, by a small drag, then the rest of the turn)
+  const drag = async dy => { await page.mouse.move(...at); await page.waitForTimeout(120); await page.mouse.down(); for (let i = 1; i <= 10; i++) { await page.mouse.move(at[0], at[1] + dy * i / 10); await page.waitForTimeout(30); } await page.mouse.up(); await page.waitForTimeout(700); };
+  const probePx = 20;
+  await drag(probePx);
+  const mid = await orbit(), sign = Math.sign(mid.pitch - before.pitch);
+  assert.ok(sign !== 0 && Math.abs(mid.yaw - before.yaw) < 1e-6, `a drag down on the brain's glass tilts it (${JSON.stringify(before)} -> ${JSON.stringify(mid)})`);
+  const left = deg - (mid.pitch - before.pitch);
+  if (Math.abs(left) > 1e-6) await drag(sign * left / DRAG_TURN.degPerPx);
+  await page.mouse.move(...park); await page.waitForTimeout(600);
+  return orbit();
+}
 const SIZES = [
   { width: 1600, height: 900, minPx: 150, smallPx: 120, lattice: true },
   { width: 1280, height: 720, minPx: 96, smallPx: 70, lattice: false }
@@ -58,6 +91,7 @@ try {
   for (const S of SIZES) {
     const tag = `${S.width}x${S.height}`;
     const page = await browser.newPage({ viewport: { width: S.width, height: S.height } });
+    await setOff(page);
     page.setDefaultTimeout(60_000);
     page.on('pageerror', error => errors.push(String(error)));
     await page.goto('http://' + host + '/scene/example/preview.html', { waitUntil: 'domcontentloaded' });
@@ -101,16 +135,10 @@ try {
         assert.equal(own(u3), 9, `${tag}: under the ${d.actionId} dot: ${JSON.stringify(u3)}`);
         assert.ok(u5.every(q => q.key === key) && own(u5) >= 16, `${tag}: round the ${d.actionId} dot, no other movement's place: ${JSON.stringify(u5)}`);
       }
-      // after presses of the brain's arrows: the places fitted to each new view
+      // after the brain is tilted back and forward (as by presses of its arrows before): the places fitted to each new view
       out.tilts = [];
-      for (const seq of [['back'], ['back'], ['forward', 'forward', 'forward'], ['forward']]) {
-        for (const dir of seq) {
-          const tip = await page.evaluate(d => window.__nsQA.inspect({ arrowTrace: true }).arrowTrace.value.brain.dirs[d], dir);
-          assert.ok(tip && tip.clickPx, `${tag}: the brain's ${dir} arrow`);
-          await page.mouse.move(...tip.clickPx); await page.waitForTimeout(250); await page.mouse.click(...tip.clickPx); await page.waitForTimeout(900);
-          await page.mouse.move(S.width - 40, S.height - 150); await page.waitForTimeout(600);
-        }
-        const orbit = await page.evaluate(() => window.__nsQA.inspect().state.view.orbit);
+      for (const deg of [-15, -15, 45, 15]) {
+        const orbit = await tiltBrain(page, deg, [S.width - 40, S.height - 150]);
         const past = await page.evaluate(b => window.__nsQA.inspect({ placesAudit: { box: b, step: 2 } }).placesAudit, [-300, -700, S.width + 299, S.height - 1]);
         const inPic = await page.evaluate(b => window.__nsQA.inspect({ placesAudit: { box: b, step: 2 } }).placesAudit, [0, 0, S.width - 1, S.height - 1]);
         const areaPx = new Map();
@@ -139,6 +167,7 @@ try {
   {
     const W = 700, H = 900, tag = `${W}x${H}`, park = [W - 120, Math.round(H * 0.47)];
     const page = await browser.newPage({ viewport: { width: W, height: H } });
+    await setOff(page);
     page.setDefaultTimeout(60_000);
     page.on('pageerror', error => errors.push(String(error)));
     await page.goto('http://' + host + '/scene/example/preview.html', { waitUntil: 'domcontentloaded' });
@@ -174,13 +203,10 @@ try {
     assert.deepEqual(lost, [], `${tag}: after three movements every spot of the start still picks its own movement`);
     assert.equal(f1, f0, `${tag}: three movements fit no place again (fits ${f0} -> ${f1})`);
     assert.deepEqual(stay.dotsMoved, [], `${tag}: the left-arm dots stand where they stood`);
-    // the view changes: the places are fitted again
-    const tip = await page.evaluate(() => window.__nsQA.inspect({ arrowTrace: true }).arrowTrace.value.brain.dirs.back);
-    assert.ok(tip && tip.clickPx, `${tag}: the brain's back arrow`);
-    await page.mouse.move(...tip.clickPx); await page.waitForTimeout(250); await page.mouse.click(...tip.clickPx); await page.waitForTimeout(900);
-    await page.mouse.move(...park); await page.waitForTimeout(600);
+    // the view changes (the brain tilted back, as by a press of its "back" arrow before): the places are fitted again
+    await tiltBrain(page, -15, park);
     const f2 = await fitted();
-    assert.ok(f2 > f1, `${tag}: fitted again after a press of the brain's back arrow (fits ${f1} -> ${f2})`);
+    assert.ok(f2 > f1, `${tag}: fitted again after the brain is tilted back (fits ${f1} -> ${f2})`);
     await page.setViewportSize({ width: 780, height: 840 }); await page.waitForTimeout(1200);
     const f3 = await fitted();
     assert.ok(f3 > f2, `${tag}: fitted again in a window of another size (fits ${f2} -> ${f3})`);

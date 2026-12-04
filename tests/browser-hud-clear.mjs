@@ -17,6 +17,10 @@
 //    share nothing with the other cue marks, the labels and the cards, Space there carries the brain and the step goes
 //    on, and a drag from the ring of step 7 turns it; while Space holds the brain the information card stands inside
 //    the window with its title in sight and no line cut, at the short reading level and at the full one.
+// (3 December 2026: dbdad5c, "Control and activate limbs directly in first-person play", took the brain's and the mirror
+// body's turn arrows out; the checks of the tips above are now that no tip is drawn, at the start and from outside, and
+// step 7 shows no arrow captions. Since that change the look also follows the pointer by default; this check points and
+// drags with the free pointer, so it turns that off in the stored settings, as the pause page's switch does.)
 // The mirror body's head and neck are the scene's own box (inspect().scene.mirror.onScreen.headPx: the head's and the
 // neck's meshes as drawn now). Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the
 // other browser tests).
@@ -80,16 +84,16 @@ try {
   for (const [width, height] of sizes) {
     const tag = `${width}x${height}`;
     let page = await browser.newPage({ viewport: { width, height } });
+    await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
     page.setDefaultTimeout(60_000);
     page.on('pageerror', error => report.errors.push(`${tag}: ${String(error)}`));
     await page.goto(`http://${host}/scene/example/preview.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => ['playing', 'error'].includes(document.querySelector('#ns-app')?.dataset.nsPhase));
     await page.locator('.ns-keys.ns-ctl').waitFor({ state: 'detached' });
-    // the first cue shows its ring and words, and the arrows are planned
+    // the first cue shows its ring and words
     await page.waitForFunction(() => {
       const n = document.querySelector('.ns-guide-cues:not([hidden]) .ns-guide-mark-motor:not([hidden]) .ns-guide-mark-name');
-      const t = window.__nsQA.inspect({ arrowTrace: true }).arrowTrace.value;
-      return n && n.getBoundingClientRect().width > 0 && t.brain.shown && t.mirror.shown;
+      return n && n.getBoundingClientRect().width > 0;
     });
     const advance = async (count = 6) => { const f = await page.evaluate(() => window.__nsQA.inspect().frames); await page.waitForFunction(([f, n]) => window.__nsQA.inspect().frames >= f + n, [f, count]); };
     await advance();
@@ -129,15 +133,16 @@ try {
       if (h.hint[0] < h.foot[2] && h.hint[2] > h.foot[0]) assert.ok(h.foot[1] - h.hint[3] >= 3, `${tag}: ${when} with a gap above it (${Math.round(h.foot[1] - h.hint[3])} px)`);
     };
     { const h = await footOf(); one.start.foot = h.foot && h.foot.map(Math.round); hintClearOfFoot(h, 'at the start'); }
+    assert.deepEqual(start.tips.map(t => t.id), [], `${tag}: no turn arrow is drawn at the start`);
     for (const t of start.tips) for (const c of start.cards) {
       assert.equal(area(t.box, c.box), 0, `${tag}: the ${t.id} tip ${JSON.stringify(t.box.map(Math.round))} lies under no HUD card (${c.name} ${JSON.stringify(c.box.map(Math.round))})`);
     }
     // the outside view
     await page.keyboard.press('e');
     await page.waitForFunction(() => { const p = window.__nsQA.inspect().camera.pose; return p.thirdPerson && !p.moving; });
-    await page.waitForFunction(() => Boolean(window.__nsQA.inspect({ arrowTrace: true }).arrowTrace.value.outside));
     await advance();
     const outside = await page.evaluate(readScreen);
+    assert.deepEqual(outside.tips.map(t => t.id), [], `${tag}: no turn arrow is drawn from outside`);
     one.outside = { head: outside.head, tips: outside.tips.map(t => `${t.id} ${t.box.map(Math.round).join(',')}`) };
     assert.ok(Array.isArray(outside.head) && outside.head.length === 4, `${tag}: from outside the mirror body's head and neck are on the screen`);
     one.outside.report = outside.outside;
@@ -268,17 +273,17 @@ try {
     // In a fresh page at the start look: the looks above leave the view where their mouse steps ended.
     await page.close();
     page = await browser.newPage({ viewport: { width, height } });
+    await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
     page.setDefaultTimeout(60_000);
     page.on('pageerror', error => report.errors.push(`${tag}: ${String(error)}`));
     await page.goto(`http://${host}/scene/example/preview.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => ['playing', 'error'].includes(document.querySelector('#ns-app')?.dataset.nsPhase));
     await page.locator('.ns-keys.ns-ctl').waitFor({ state: 'detached' });
-    await page.waitForFunction(() => { const t = window.__nsQA.inspect({ arrowTrace: true }).arrowTrace.value; return t.brain.shown && t.mirror.shown; });
     await advance();
     const front = () => page.evaluate(() => { const c = window.__nsQA.inspect().controlTargets; return c ? { front: c.front, arrow: c.arrow, at: c.at } : null; });
     const frontAt = async (x, y) => { await page.mouse.move(x, y, { steps: 3 }); await advance(4); return front(); };
-    // (10) after a look up the hint goes beside the brain's back arrow, on the left where the right has no room, and lay
-    // on the foot line there: 8 px shared in height at 1280x720 and 1600x900 (261 and 144 px across). Three drags on
+    // (10) after a look up the hint went beside the brain's back arrow (gone since dbdad5c), on the left where the right
+    // had no room, and lay on the foot line there: 8 px shared in height at 1280x720 and 1600x900 (261 and 144 px across). Three drags on
     // empty space, 60, 40 and 30 px up, as the tester's (the second is the one that put the hint on the foot line);
     // where the brain fills the picture's sides no drag is made and the start's check stands.
     {
@@ -326,7 +331,6 @@ try {
           await page.reload({ waitUntil: 'domcontentloaded' });
           await page.waitForFunction(() => ['playing', 'error'].includes(document.querySelector('#ns-app')?.dataset.nsPhase));
           await page.locator('.ns-keys.ns-ctl').waitFor({ state: 'detached' });
-          await page.waitForFunction(() => { const t = window.__nsQA.inspect({ arrowTrace: true }).arrowTrace.value; return t.brain.shown && t.mirror.shown; });
           await advance();
         }
         one.lookBack = back ? 'dragged' : 'page loaded again';
@@ -488,13 +492,14 @@ try {
     await page.mouse.move(width - 46, Math.round(height * 0.42));
     await ringShown('in step 7');
     await advance(4);
-    // (step 7 shows a caption by every brain arrow: from outside too the ring, its word and the captions keep apart)
+    // (step 7 showed a caption by every brain arrow until dbdad5c; from outside too the ring and its word keep apart from
+    // the other marks, the labels and the cards, and no arrow caption shows)
     await page.keyboard.press('e');
     await page.waitForFunction(() => { const p = window.__nsQA.inspect().camera.pose; return p.thirdPerson && !p.moving; });
     await ringShown('in step 7 from outside');
     await advance(6);
     const out7 = await page.evaluate(cueMarks);
-    assert.ok(out7.cards.some(o => o.name.startsWith('caption')), `${tag}: step 7 shows the brain arrows' captions`);
+    assert.ok(!out7.cards.some(o => o.name.startsWith('caption')), `${tag}: step 7 shows no arrow captions`);
     const outAt7 = brainCueClear(out7, 'in step 7 from outside');
     one.brainCue.pick.step7outside = await brainPick(outAt7, 'in step 7 from outside');
     await page.mouse.move(width - 46, Math.round(height * 0.42));

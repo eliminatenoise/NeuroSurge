@@ -80,11 +80,19 @@ test('H18: an area that moved nothing during the first tutorial step asks for an
   assert.equal(v.goalId, 'lookStrip');
   assert.equal(v.text, GUIDE.partial.lookStripStill);
   assert.equal(quietPromptText(v, GUIDE.short), 'Nothing moved: aim at another colour');
-  // a click on an area that moves clears the hint (a click does not do this step), a look that moves does the step
+  // (3 December 2026: since dbdad5c a look no longer moves anything without a click, and the step asks for a click on a
+  // motor area: "Click a motor area on the brain and watch the linked body part move.") A click on an area that moves
+  // does the step and clears the hint; so does the look's own switch-on of one, where a look still moves a part.
+  assert.equal(GUIDE.goals.lookStrip, 'Click a motor area on the brain and watch the linked body part move.');
   g = guideStep(g, [{ type: 'activate', regionId: 'rh_brow', isLeftArm: false, kind: 'effector', moves: true, source: 'click' }], 2);
-  assert.equal(guideView(g, 2).text, GUIDE.goals.lookStrip);
-  g = guideStep(g, [{ type: 'activate', regionId: 'rh_brow', isLeftArm: false, kind: 'effector', moves: true, source: 'gaze' }], 3);
-  assert.equal(guideView(g, 3).goalId, 'pressArea');
+  assert.equal(guideView(g, 2).goalId, 'pressArea');
+  assert.notEqual(guideView(g, 2).text, GUIDE.partial.lookStripStill);
+  let l = guideStep(createGuide({ tutorial: true }), [{ type: 'activate', regionId: 'rh_brow', isLeftArm: false, kind: 'effector', moves: true, source: 'gaze' }], 3);
+  assert.equal(guideView(l, 3).goalId, 'pressArea');
+  // a click on an area that moves nothing does not do it, and asks for another colour
+  l = guideStep(createGuide({ tutorial: true }), [{ type: 'activate', regionId: 'rh_tongue', isLeftArm: false, kind: 'effector', moves: false, source: 'click' }], 1);
+  assert.equal(guideView(l, 1).goalId, 'lookStrip');
+  assert.equal(guideView(l, 1).text, GUIDE.partial.lookStripStill);
 });
 
 test('H22: the Esc page says W and S move along the limb and A and D swing it', () => {

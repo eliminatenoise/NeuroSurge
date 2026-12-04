@@ -36,9 +36,11 @@ const report = { errors, cases: [] };
 const CHAIN = { leftLeg: ['hip_flex_L', 'hip_abd_L', 'knee_ext_L'], rightLeg: ['hip_flex_R', 'hip_abd_R', 'knee_ext_R'], rightArm: ['r_shoulder_flex', 'r_shoulder_abd', 'r_elbow_flex'] };
 // [the key that chooses the limb (null: the left arm, chosen at the start), the area and its movement, where the movement
 // lies on the strip in the eye view at the start at 1600x900, the limb it pushes, the chosen limb]
+// (3 December 2026: since dbdad5c the hips start turned inward, and from that start "Lift left thigh" with the left leg
+// chosen no longer meets the left arm: no movement of a leg, the trunk or an arm pushes another limb with the left leg
+// chosen. That case is left out; the left arm pushed by the leg is still checked with the look below.)
 const CASES = [
   [null, 'rh_shoulder', 'shoulder_adduction', [656, 118], 'leftLeg', 'leftArm'],
-  ['2', 'rh_hip', 'rh_hip_flex', [722, 146], 'leftArm', 'leftLeg'],
   ['3', 'lh_hip', 'lh_hip_flex', [875, 148], 'rightArm', 'rightLeg'],
   ['3', 'lh_hip', 'lh_hip_flex', [875, 148], 'rightArm', 'rightLeg'],
   ['3', 'lh_hip', 'lh_hip_flex', [875, 148], 'rightArm', 'rightLeg']
@@ -78,6 +80,9 @@ try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   report.chromium = browser.version();
   const page = await browser.newPage({ viewport: { width, height } });
+  // (3 December 2026: since dbdad5c the look follows the pointer by default, cursorLook. This check rests the free pointer on each area to start its movement, which only the free-pointer mode does, so it
+  // turns cursorLook off in the stored settings, as the pause page's switch does.)
+  await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
   page.setDefaultTimeout(45_000);
   page.on('pageerror', error => errors.push(String(error)));
   await page.goto('http://' + host + '/scene/example/preview.html', { waitUntil: 'domcontentloaded' });

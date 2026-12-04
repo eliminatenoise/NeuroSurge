@@ -159,7 +159,8 @@ try {
   const menu = shell.locator('.ns-menu');
   // Restated 25 November 2026 (ns-controls LOOK_KEY: the up and down arrow keys turn the look; a group keeps five rows,
   // so the four arrow keys share one row). Was /← →\s+aim at the next motor area/.
-  assert.match(await menu.locator('.ns-menu-look').innerText(), /← → \/ ↑ ↓\s+next area \/ look up or down/);
+  // (3 December 2026: since dbdad5c the row names the keys in words, 'Arrow keys')
+  assert.match(await menu.locator('.ns-menu-look').innerText(), /Arrow keys\s+next area \/ look up or down/);
   // Restated 20 November 2026 (the right button no longer grips anything; Space grips with every limb at the same
   // time): the Space row says that the hands and the feet grip. Was /Space\s+hold to grasp, tap to toggle/.
   assert.match(await menu.locator('.ns-menu-hold').innerText(), /Space\s+hands and feet grip; tap toggles/);

@@ -1,5 +1,16 @@
-// Exercises both vertical brain arrows during ordinary play. NS_BROWSER_CDP can attach to an
-// isolated headful Chromium to repeat the landscape test at native 200% page zoom.
+// The brain's turn in ordinary play. Until 3 December 2026 this check pressed the brain's up and down turn arrows. Since
+// dbdad5c ("Control and activate limbs directly in first-person play") the brain has no arrows and is turned by a drag
+// that starts on it (ns-app DRAG_TURN: degPerPx a CSS pixel; a drag down tilts its top toward you). In Chromium at
+// 1600x900 (NS_WIDTH, NS_HEIGHT), the eye view at the start: no turn arrow is shown or taken; a drag down on the brain's
+// glass tilts it by the drag's length, and a drag up by as much tilts it back to where it was, without moving the camera
+// or the look, without turning the mirror body and without starting a movement; then the right arrow key still steps the
+// look to a motor area and the tutorial goes on. A drag down must tilt the brain's top toward you (its pitch grows) and
+// a drag up away from you (tests/drag-turn.mjs DRAG_WAY).
+// Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; with
+// NS_ANGLE=vulkan the renderer must be Vulkan). NS_RAW=1 refuses the mesh-pack index. NS_BROWSER_CDP can attach to an
+// isolated headful Chromium to repeat the landscape test at native 200% page zoom. NS_TOUCH=1 makes the page a touch page
+// (NS_WIDTH and NS_HEIGHT for a portrait phone) and drags the brain with a finger; the arrow-key step is then left out.
+// NS_SCREENSHOTS=dir saves pictures.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { writeFile } from 'node:fs/promises';
@@ -7,6 +18,8 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHandler, HOST } from '../serve-local.mjs';
+import { DRAG_TURN } from '../scene/src/ns-app.mjs';
+import { setOff, readTurn, findOn, dragBy, DRAG_WAY, turnBy } from './drag-turn.mjs';
 
 const { chromium } = await import(process.env.NS_PLAYWRIGHT_MODULE || 'playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -23,6 +36,7 @@ const viewport = { width: Number(process.env.NS_WIDTH || 1600), height: Number(p
 const args = ['--disable-background-networking'];
 if (process.env.NS_ANGLE) args.push(`--use-angle=${process.env.NS_ANGLE}`);
 const report = { raw, errors: [], assets: { packs: 0, indexesRefused: 0, rawMeshes: 0 } };
+const DRAG_PX = 50, near = (a, b, e) => Math.abs(a - b) <= e;
 let browser;
 
 try {
@@ -32,6 +46,7 @@ try {
   report.browser = browser.version();
   const page = nativeBrowser ? browser.contexts()[0].pages()[0]
     : await browser.newPage({ viewport, isMobile: portraitTouch, hasTouch: portraitTouch });
+  await setOff(page);
   page.setDefaultTimeout(30_000);
   await page.bringToFront();
   page.on('pageerror', error => report.errors.push(String(error)));
@@ -45,49 +60,15 @@ try {
     report.assets.indexesRefused++;
     return route.abort();
   });
-  const screenshotSession = nativeBrowser && process.env.NS_SCREENSHOTS ? await page.context().newCDPSession(page) : null;
+  const cdp = nativeBrowser || portraitTouch ? await page.context().newCDPSession(page) : null;
   async function screenshot(name) {
     if (!process.env.NS_SCREENSHOTS) return;
     const path = join(process.env.NS_SCREENSHOTS, name + '.png');
-    if (!screenshotSession) return page.screenshot({ path });
-    const { data } = await screenshotSession.send('Page.captureScreenshot', { format: 'png' });
+    if (!nativeBrowser) return page.screenshot({ path });
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
     await writeFile(path, Buffer.from(data, 'base64'));
   }
-  const read = () => page.evaluate(() => {
-    const state = window.__nsQA.inspect({ arrowTrace: true });
-    const trace = state.arrowTrace.value;
-    const canvas = document.querySelector('#ns-canvas');
-    const gl = canvas.getContext('webgl2');
-    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
-    const describe = dir => {
-      const tip = trace.brain.dirs[dir];
-      const click = tip.clickPx;
-      return { click, box: tip.boxPx, draws: trace.brain.groupVisible && tip.retainedDraw.rootVisible && tip.retainedDraw.meshVisible,
-        overlap: tip.retainedDraw.boxOverlapsMotorArea,
-        clear: click ? document.elementFromPoint(...click) === canvas : false };
-    };
-    return {
-      frames: state.frames,
-      healthy: state.phase === 'running' && state.features.bodyRig && !state.placeholder && !state.qa,
-      renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null,
-      viewport: [innerWidth, innerHeight],
-      ratio: devicePixelRatio,
-      camera: state.camera.pose,
-      strip: trace.brain.frame?.targetBoxPx,
-      up: describe('forward'),
-      down: describe('back'),
-      hovered: trace.brain.hovered,
-      locked: document.pointerLockElement?.id ?? null,
-      targets: state.controlTargets,
-      mirrorHover: trace.mirror.hovered,
-      orbit: state.state.view.orbit,
-      trigger: state.state.trigger,
-      guideCount: document.querySelector('.ns-prompt-count')?.textContent,
-      guideText: document.querySelector('.ns-prompt-words')?.textContent,
-    };
-  });
-  const advance = (frames, count = 4) => page.waitForFunction(
-    ([frames, count]) => window.__nsQA.inspect().frames >= frames + count, [frames, count]);
+  const advance = async (count = 4) => { const f = (await readTurn(page)).frames; await page.waitForFunction(([f, n]) => window.__nsQA.inspect().frames >= f + n, [f, count]); };
   if (nativeBrowser) {
     await page.goto('about:blank');
     report.beforeZoom = await page.evaluate(() => ({ width: innerWidth, ratio: devicePixelRatio }));
@@ -96,82 +77,67 @@ try {
     await zoom.selectOption({ label: '200%' });
     assert.equal(await zoom.evaluate(select => select.selectedOptions[0].textContent.trim()), '200%');
   }
-  const start = performance.now();
-  await page.goto(`http://${host}/scene/example/preview.html`, {waitUntil: 'domcontentloaded'});
+  await page.goto(`http://${host}/scene/example/preview.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => ['playing', 'error'].includes(document.querySelector('#ns-app')?.dataset.nsPhase));
-  report.readyMs = Math.round(performance.now() - start);
-  await advance((await read()).frames);
-  report.initial = await read();
+  await advance();
+  const initial = report.initial = await readTurn(page);
+  report.renderer = await page.evaluate(() => { const gl = document.querySelector('#ns-canvas').getContext('webgl2'), ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null; });
+  report.ratio = await page.evaluate(() => devicePixelRatio);
   await screenshot('opening');
-  assert.ok(report.initial.healthy && report.initial.camera.firstPerson);
-  if (process.env.NS_ANGLE === 'vulkan') assert.match(report.initial.renderer, /Vulkan/);
+  assert.ok(initial.healthy && initial.camera.firstPerson);
+  if (process.env.NS_ANGLE === 'vulkan') assert.match(report.renderer, /Vulkan/);
   if (nativeBrowser) {
-    assert.ok(report.initial.ratio >= report.beforeZoom.ratio * 1.99);
-    assert.ok(report.initial.viewport[0] <= report.beforeZoom.width * 0.51);
+    assert.ok(report.ratio >= report.beforeZoom.ratio * 1.99);
+    assert.ok(initial.viewport[0] <= report.beforeZoom.width * 0.51);
   }
+  const [width, height] = initial.viewport;
   if (raw) assert.ok(report.assets.indexesRefused > 0 && report.assets.rawMeshes > 0 && !report.assets.packs);
   else assert.ok(report.assets.packs > 0 && !report.assets.rawMeshes);
+  assert.equal(initial.compassArrows, false, 'the game reports no turn arrows');
+  assert.deepEqual(initial.arrows, [false, false], 'neither the brain nor the mirror body shows turn arrows');
+  assert.notEqual(initial.arrow, true, 'no arrow is taken at the start');
+  const guideCount = await page.evaluate(() => document.querySelector('.ns-prompt-count')?.textContent);
 
-  async function orbit(name, direction, sign) {
-    const before = await read();
-    const tip = before[name];
-    const [width, height] = before.viewport;
-    assert.ok(tip.draws && tip.click && tip.clear, `the ${name} arrow has a visible stroke on the canvas`);
-    assert.ok(tip.box.x0 >= 0 && tip.box.y0 >= 0 && tip.box.x1 <= width && tip.box.y1 <= height);
-    // The portrait plan predates this repair. Its up arrow can overlap a coloured region.
-    if (!portraitTouch) assert.equal(tip.overlap, false, `the ${name} arrow leaves the motor colours clear`);
-    if (portraitTouch) await page.touchscreen.tap(...tip.click);
-    else {
-      await page.mouse.move(...tip.click);
-      try {
-        await page.waitForFunction(direction => window.__nsQA.inspect({ arrowTrace: true }).arrowTrace.value.brain.hovered === direction,
-          direction, { timeout: 5_000 });
-      } catch (error) {
-        report.failedHover = await read();
-        throw error;
-      }
-      await screenshot(`hover-${name}`);
-      await page.mouse.click(...tip.click);
-    }
-    await page.waitForFunction(({ pitch, sign }) => sign * (window.__nsQA.inspect().state.view.orbit.pitch - pitch) > 0,
-      { pitch: before.orbit.pitch, sign });
-    await advance((await read()).frames);
-    const after = await read();
-    assert.equal(after.orbit.pitch, before.orbit.pitch + sign * 15);
-    assert.equal(after.orbit.yaw, before.orbit.yaw);
-    assert.equal(after.trigger.seq, before.trigger.seq, 'an orbit press does not trigger a motor movement');
-    assert.deepEqual(after.camera.position, before.camera.position, 'the brain turns without moving the camera');
-    return after;
+  // a place on the brain's own glass, as the game's pick names it, in the upper part of the picture where the brain is
+  // (a finger cannot hover: on a touch page the place is found with the mouse, and the drag made with a finger)
+  const onGlass = from => findOn(page, /^brain:(glass|outline)$/, { box: [20, 20, width - 20, Math.round(height * 0.6)], near: from });
+  async function tilt(name, dir, from) {
+    const at = await onGlass(from);
+    assert.ok(at, `${name}: a place on the brain's glass`);
+    const before = await readTurn(page);
+    await dragBy(page, at, 0, dir === 'down' ? DRAG_PX : -DRAG_PX, { touch: portraitTouch ? cdp : null });
+    const after = await readTurn(page);
+    const [axis, sign] = DRAG_WAY[dir], want = sign * DRAG_PX * DRAG_TURN.degPerPx, turned = turnBy(before.brain[axis], after.brain[axis], axis);
+    assert.ok(near(turned, want, 1.5), `${name}: a drag ${dir} of ${DRAG_PX} px turns the brain's ${axis} by ${want} degrees, the drag's way (${before.brain.pitch} -> ${after.brain.pitch})`);
+    assert.ok(near(after.brain.yaw, before.brain.yaw, 1e-6), `${name}: and does not turn it sideways`);
+    assert.deepEqual(after.mirror, before.mirror, `${name}: the mirror body stays as it was`);
+    assert.equal(after.trigger.seq, before.trigger.seq, `${name}: the drag starts no movement`);
+    assert.deepEqual(after.camera.position, before.camera.position, `${name}: the brain turns without moving the camera`);
+    assert.equal(after.lens, before.lens, `${name}: nor changing the lens`);
+    assert.deepEqual(after.look, before.look, `${name}: nor the look`);
+    assert.deepEqual(after.arrows, [false, false], `${name}: still no turn arrows`);
+    return { at, before, after };
   }
-  async function releasePointer() {
-    if (!(await read()).locked) return;
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.pointerLockElement && window.__nsQA.inspect().shell.mode === 'paused');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => window.__nsQA.inspect().shell.mode === 'playing');
-    await advance((await read()).frames);
-  }
-
-  report.up = await orbit('up', 'forward', 1);
-  await releasePointer();
-  report.down = await orbit('down', 'back', -1);
-  assert.deepEqual(report.down.orbit, report.initial.orbit);
+  const down = report.tilted = await tilt('down', 'down', [width / 2, height * 0.2]);
+  await screenshot('tilted');
+  // and back: a drag up by as much, from the brain's glass again
+  const up = report.back = await tilt('back up', 'up', down.at);
+  assert.ok(near(up.after.brain.pitch, down.before.brain.pitch, 0.5) && near(up.after.brain.yaw, down.before.brain.yaw, 1e-6), `a drag up by as much tilts it back (${JSON.stringify(up.after.brain)} for ${JSON.stringify(down.before.brain)})`);
   await screenshot('after-turns');
 
   if (!portraitTouch) {
-    // Turn the brain and then take a genuine gameplay step with the ordinary keyboard.
+    // the ordinary keyboard still steps the look to a motor area, and the tutorial goes on
+    await page.mouse.move(width - 20, height * 0.45);
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(() => window.__nsQA.inspect().areaStep?.to);
     await page.waitForFunction(count => parseInt(document.querySelector('.ns-prompt-count')?.textContent, 10) > count,
-      parseInt(report.initial.guideCount, 10), { timeout: 5_000 });
-    const aimed = await page.evaluate(() => {
+      parseInt(guideCount, 10), { timeout: 5_000 });
+    const aimed = report.aimed = await page.evaluate(() => {
       const state = window.__nsQA.inspect();
-      return { step: state.areaStep, front: state.controlTargets.front,
-        guideCount: document.querySelector('.ns-prompt-count')?.textContent };
+      return { step: state.areaStep, front: state.controlTargets.front, guideCount: document.querySelector('.ns-prompt-count')?.textContent };
     });
     assert.equal(aimed.front, `brain:area:${aimed.step.to}`);
-    assert.ok(parseInt(aimed.guideCount, 10) > parseInt(report.initial.guideCount, 10), 'the guide advances after real motor-area progression');
-    report.aimed = aimed;
+    assert.ok(parseInt(aimed.guideCount, 10) > parseInt(guideCount, 10), 'the guide advances after real motor-area progression');
     await screenshot('motor-area');
   }
   assert.deepEqual(report.errors, []);

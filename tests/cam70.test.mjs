@@ -61,19 +61,25 @@ test('Reset body drops main\'s joint aim, and the aim is taken up again only fro
   assert.equal((appSrc.match(/let jointAim = null/g) || []).length, 1, 'one joint aim, the one Reset body clears');
 });
 
-test('the arrows are planned in the view the player gets: the player camera\'s eye view (setPlanEye)', () => {
+test('the turn arrows are gone from both views; the plan views that remain stand in the view the player gets (setPlanEye)', () => {
   // (until then the plan views stood at the earlier eye view's place, the eye plus EYE_DOLLY's stand-off, 0.46 m in front
   // of where the player camera stands: with the strip framed for the new camera the mirror body's top tip came out on the
   // left leg area at 1600x900)
+  // Since dbdad5c ("Control and activate limbs directly in first-person play") the brain and the mirror body are turned by
+  // a drag, and neither has turn arrows: no arrow rig is made, no arrow plan runs and no tip answers a pick. That is a
+  // stronger form of what the plan's checks guarded here (no tip on the crosshair, the strip or the tutorial card).
   assert.match(appSrc, /if \(playerCamera && sceneFn\('setPlanEye'\)\) callScene\('setPlanEye', playerCamera\.first\);/);
   const sceneSrc = fs.readFileSync(path.join(repo, 'scene/src/ns-scene-three.mjs'), 'utf8');
   const i = sceneSrc.indexOf('function arrowRefAt(look) {');
   assert.ok(i > 0);
   assert.match(sceneSrc.slice(i, i + 200), /^function arrowRefAt\(look\) \{\s*if \(planEye\) return planEye\.slice\(\);/);
-  assert.match(sceneSrc, /const refAt = arrowRefAt;/, 'the plan of every frame uses the same place');
-  assert.match(sceneSrc, /\$\{planEye \? planEye\.join\(','\) : ''\}/, 'a new plan eye makes a new plan');
   assert.match(sceneSrc, /setView, setEyePosition, setReferenceOrigin, setPlanEye,/);
   assert.equal((sceneSrc.match(/eyeDolly\(look\)\.offset/g) || []).length, 1, 'one place keeps the earlier rule');
+  assert.match(sceneSrc, /for \(const target of \['brain', 'mirror'\]\) arrowSets\[target\] = \{ target, rig: null,/, 'no arrow rig is made for either item');
+  assert.doesNotMatch(sceneSrc, /createArrowRig\(/, 'nothing else makes one');
+  assert.doesNotMatch(sceneSrc, /function updateArrows\(/, 'no arrow plan runs');
+  assert.match(sceneSrc, /function pickArrows\(\) \{ return \[\]; \}/, 'no tip answers a pick');
+  assert.match(appSrc, /compassArrows: false,/);
 });
 
 // (pass 2, after an independent check: the mirror body's lower tip lay on the player's crosshair at the start, and the
@@ -99,15 +105,19 @@ test('with the player camera the mirror body\'s opening plan looks along the pla
   assert.match(sceneFn('brainPlanCamFor()'), /const brainLook = defaultLandscape \? referenceLook : arrowRef;/);
 });
 
-test('the start check and mirror-compass look at the mirror body\'s tips against the crosshair; keyboard-aim at the capture click', () => {
+test('the start check finds no arrows in either view and none on the crosshair; mirror-compass and keyboard-aim at the capture click', () => {
+  // (until dbdad5c the start check looked at the mirror body's tips against the crosshair; with the arrows gone it asks
+  // that neither item shows any, which no tip on the crosshair follows from)
   const boot = fs.readFileSync(path.join(repo, 'scene/example/eye-view-r558.mjs'), 'utf8');
-  assert.match(boot, /'the mirror body\\'s ' \+ d \+ ' tip must not lie on the crosshair at the start look'/);
+  assert.match(boot, /requireCase\(trace\?\.brain\?\.shown === false && trace\?\.mirror\?\.shown === false,/);
   assert.match(boot, /requireCase\(!s\.controlTargets \|\| s\.controlTargets\.arrow !== true,/);
+  // (mirror-compass now checks that the middle of the window does not start on an arrow, and keyboard-aim no longer
+  // carries the mirror body until its tip lies on the crosshair: there are no tips since dbdad5c)
   const mc = fs.readFileSync(path.join(repo, 'tests/browser-mirror-compass.mjs'), 'utf8');
-  assert.match(mc, /does not start on the crosshair/);
+  assert.match(mc, /does not start on a turn arrow/);
+  assert.match(mc, /assert\.deepEqual\(initial\.arrows, \[false, false\],/);
   const ka = fs.readFileSync(path.join(repo, 'tests/browser-keyboard-aim.mjs'), 'utf8');
   assert.equal((ka.match(/assert\.deepEqual\(turnOf\(/g) || []).length, 2, 'both capture clicks leave the mirror body as it was');
-  assert.match(ka, /for \(let n = 0; n < 4 && /, 'four carries, as before the first pass');
   assert.match(ka, /assert\.ok\(inLimbBand\(end, BAND_SLACK\), `\$\{name\}: from the start view/, 'the band, not only the picture');
 });
 

@@ -39,6 +39,7 @@ const root = process.env.NS_TEST_ROOT ? resolve(process.env.NS_TEST_ROOT) : file
 const { createHandler, HOST } = await import(pathToFileURL(resolve(root, 'serve-local.mjs')));
 const { chromium } = await import(process.env.NS_PLAYWRIGHT_MODULE || 'playwright');
 const { placeSpots, placeSpotsClear, dotSpots } = await import(pathToFileURL(resolve(root, 'tests/place-spots.mjs')));
+const { MOVE_MARK } = await import(pathToFileURL(resolve(root, 'scene/src/ns-move-mark.mjs')));
 const allowedHosts = new Set();
 const server = createServer(createHandler({ root, allowedHosts }));
 server.listen(0, HOST);
@@ -190,14 +191,23 @@ try {
         const shown = R.filter(r => r[who].ring);
         const spanS = shown.length ? (shown[shown.length - 1].t - shown[0].t) / 1000 : 0;
         const lateS = shown.length ? (shown[shown.length - 1].t - t0) / 1000 : 0;
-        const nearRows = shown.filter(r => r[who].at && r[who].part && r[who].d >= travel / 2);
+        // (3 December 2026: the ring is measured against the part on its way out. Since dbdad5c a press goes out in
+        // CLICK_HALF_S and comes straight back in as long; a frame of the way back, where the ring stays round the place the
+        // part reached, counted the part's later place, 19 to 20 px off the ring. The frames counted run up to the frame of
+        // the part's furthest travel; on a slow page, where the ring is first drawn after that frame, up to the first frame
+        // with the ring, as long as that comes before MOVE_MARK.retakeS, until when the ring is taken from the part's
+        // furthest travel so far.)
+        const peakAt = R.reduce((a, r) => (r[who].d > a[who].d ? r : a), R[0]).t, ringAt = shown.length ? shown[0].t : Infinity;
+        const outTo = Math.max(peakAt, Math.min(ringAt, t0 + MOVE_MARK.retakeS * 1000));
+        const nearRows = shown.filter(r => r.t <= outTo && r[who].at && r[who].part && r[who].d >= travel / 2);
         const off = nearRows.length ? Math.max(...nearRows.map(r => Math.hypot(r[who].ring[0] - r[who].part[0], r[who].ring[1] - r[who].part[1]))) : null;
         const outside = nearRows.length ? Math.max(...nearRows.map(r => Math.hypot(r[who].ring[0] - r[who].at[0], r[who].ring[1] - r[who].at[1]) - r[who].ring[2] / 2)) : null;
         row[who] = { travelPx: Math.round(travel * 10) / 10, ringFromS: shown.length ? Math.round((shown[0].t - t0)) / 1000 : null, ringForS: Math.round(spanS * 100) / 100, lastRingS: Math.round(lateS * 100) / 100,
           offPx: off === null ? null : Math.round(off * 10) / 10, ringPx: shown.length ? Math.round(shown[0][who].ring[2]) : null, furthestOutPx: outside === null ? null : Math.round(outside * 10) / 10, endPx: Math.round(last[who].d * 10) / 10 };
         if (travel < SMALL && travel >= 0.6) {
           assert.ok(spanS >= SHOWN_S, `${C.size} ${key} ${who}: moves ${travel.toFixed(1)} px, and its ring shows for ${SHOWN_S} s or more (${spanS.toFixed(2)})`);
-          assert.ok(off !== null && off <= NEAR_PX, `${C.size} ${key} ${who}: the ring is round the moving part (${off})`);
+          assert.ok(nearRows.length > 0, `${C.size} ${key} ${who}: a frame of the part's way out shows the ring (the part furthest out ${((peakAt - t0) / 1000).toFixed(3)} s after the start, the ring first ${shown.length ? ((ringAt - t0) / 1000).toFixed(3) + ' s' : 'never'}, its retake time ${MOVE_MARK.retakeS} s)`);
+          assert.ok(off <= NEAR_PX, `${C.size} ${key} ${who}: the ring is round the moving part (${off})`);
           assert.ok(outside <= 2, `${C.size} ${key} ${who}: the furthest-moved bone is inside the ring (${outside})`);
           assert.ok(lateS <= GONE_S, `${C.size} ${key} ${who}: the ring is gone ${GONE_S} s after the start (last seen at ${lateS.toFixed(2)})`);
         } else if (travel >= LARGE) assert.equal(shown.length, 0, `${C.size} ${key} ${who}: moves ${travel.toFixed(1)} px, which shows by itself: no ring`);

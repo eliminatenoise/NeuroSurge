@@ -271,7 +271,10 @@ test('the leg turn: the foot leads, the three parts add up to the turn at both e
     return d.map((x, i) => x - t * u[i]);
   };
   const ang = (p, q) => Math.acos(Math.max(-1, Math.min(1, (p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) / (Math.hypot(...p) * Math.hypot(...q))))) * 180 / Math.PI;
-  const pose = t => body.poseBodyDetailed(rig, { ...rest, ...t }, { baked, anchor: 'pelvis' }).segments;
+  // (3 December 2026: since dbdad5c the start posture turns both hips 15 degrees inward; the thigh's share of the whole
+  // in-turn is then cut at the hip's own end, as the case above asks, and the foot line turns about 94 degrees from it.
+  // The leg turn's own range is measured from a hip with no turn of its own, so the hips are posed at 0.)
+  const pose = t => body.poseBodyDetailed(rig, { ...rest, hip_rot_L: 0, hip_rot_R: 0, ...t }, { baked, anchor: 'pelvis' }).segments;
   // (the start posture itself holds both legs at the turn's outward end since the game starts on the underside, so
   // the unturned leg is posed explicitly)
   const base = pose({ leg_turn_L: 0, leg_turn_R: 0 });

@@ -229,7 +229,8 @@ test('both ways back run the room test through one step, which ends a wait', () 
   assert.match(back, /if \(NsPace\.pushBackRoomChecked\(rec\) && Object\.keys\(b\.joints\)\.length\) b = backRoomStep\(rec, b, act\.bodyGoal, dt, \(joints, prev\) => backClearShare\(limb, out, act\.bodyGoal, joints, prev\)\);/);
   assert.doesNotMatch(back, /if \(rec\.by && NsPace\.PUSH_BACK\.moveClear/, 'no longer for pushed limbs only');
   const hand = fnBody('stepHandBack(');
-  assert.match(hand, /if \(NsPace\.PUSH_BACK\.moveClear && !rec\.pass && Object\.keys\(b\.joints\)\.length\) b = backRoomStep\(rec, b, place, dt, \(joints, prev\) => handBackClearShare\(out, place, joints, prev\)\);/);
+  assert.match(hand, /if \(NsPace\.PUSH_BACK\.moveClear && !rec\.pass && Object\.keys\(b\.joints\)\.length\) b = backRoomStep\(rec, b, place, dt, \(joints, prev\) => \{\n\s*const cl = handBackClearShare\(out, place, joints, prev\);/);
+  assert.match(hand, /return \{ \.\.\.cl, share: Math\.min\(cl\.share, NsPace\.handNearShare\(len, dt\)\) \};\n\s*\}\);/, '(PUSH_BACK handNearMmS: near another limb the hand\'s step is shorter, in the same room test)');
   const room = fnBody('backRoomStep(');
   assert.match(room, /if \(cl\.share < 1\) \{ step = NsPace\.pushBackCut\(b, place, cl\.share\); limbPush\.cuts\+\+; \}/);
   assert.match(room, /if \(rec\.aim\) \{\s*const w = NsPace\.aimBackWait\(rec\.clear && rec\.clear\.waitedS, dt, !\(cl\.share > 0\)\);\s*if \(w\.pass\) return \{ \.\.\.b, rec: \{ \.\.\.b\.rec, clear: null, pass: true \} \};/, 'only a limb the look aimed or carried; a pushed limb still goes back as far as there is room');

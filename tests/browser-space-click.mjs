@@ -57,6 +57,9 @@ try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   report.chromium = browser.version();
   const page = await browser.newPage({ viewport: { width, height } });
+  // (3 December 2026: since dbdad5c the look follows the pointer by default, cursorLook. This check aims with the free pointer (a resting pointer names the area under it), so it
+  // turns cursorLook off in the stored settings, as the pause page's switch does.)
+  await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
   page.setDefaultTimeout(45_000);
   page.on('pageerror', error => errors.push(String(error)));
   await page.goto('http://' + host + '/scene/example/preview.html', { waitUntil: 'domcontentloaded' });
@@ -374,11 +377,14 @@ try {
     await page.keyboard.down('Space');
     s = await frames(6);
     assert.equal(s.carry, 'mirror', 'Space takes the mirror body');
+    // (3 December 2026: since dbdad5c a plain click belongs to the foremost visible body part, so with the carried mirror
+    // body in front of a motor area the mirror body is the front and the area the item behind; until then the area was
+    // the front there)
     n = 0;
-    while (!(/^brain:area:/.test(s.input.front || '') && /^mirror:/.test(s.input.behind || '')) && n++ < 80) s = await look(-5, 0);
-    assert.match(s.input.front || '', /^brain:area:/, 'the look names a motor area behind the carried mirror body');
-    assert.match(s.input.behind || '', /^mirror:/);
-    const areaBehind = s.input.front.split(':').pop();
+    while (!(/^mirror:/.test(s.input.front || '') && /^brain:area:/.test(s.input.behind || '')) && n++ < 80) s = await look(-5, 0);
+    assert.match(s.input.behind || '', /^brain:area:/, 'the look names a motor area behind the carried mirror body');
+    assert.match(s.input.front || '', /^mirror:/);
+    const areaBehind = s.input.behind.split(':').pop();
     await click();
     const pressed = await pressedAfter(s.trigger.seq);
     await shot('carried-mirror');

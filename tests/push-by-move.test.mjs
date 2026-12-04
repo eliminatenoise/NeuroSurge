@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = await import(path.join(repo, 'scene/src/ns-limb-pace.mjs'));
-const { createActivity } = await import(path.join(repo, 'scene/src/ns-actions.mjs'));
+const { createActivity, CLICK_HALF_S } = await import(path.join(repo, 'scene/src/ns-actions.mjs'));
 const B = await import(path.join(repo, 'scene/src/ns-body.mjs'));
 const H = 1 / 60, REST = B.bodyPostureAngles(B.DEFAULT_BODY_POSTURE), LIM = B.bodyPostureLimits(B.DEFAULT_BODY_POSTURE);
 
@@ -71,7 +71,9 @@ test('PUSH_BACK byMove on the activity: the left leg pushed by "Swing left arm i
   // (the push the hunt traced: hip flexion -2.05, knee -6 to -2.2, hip abduction +0.4 degrees)
   const push = { hip_flex_L: -2.05, knee_ext_L: 3.8, hip_abd_L: 0.4 };
   const r = run({ regionId: 'rh_shoulder', actionId: 'shoulder_adduction' }, 'leftArm', push);
-  assert.ok(r.moveEnd > 60 && r.moveEnd < 200, `the arm's movement ends (frame ${r.moveEnd})`);
+  // (3 December 2026: since dbdad5c a press's movement lasts 2 CLICK_HALF_S, out and back: it ends about 22 frames after
+  // the press at frame 3)
+  assert.ok(r.moveEnd >= 3 + Math.round(2 * CLICK_HALF_S / H) - 2 && r.moveEnd < 200, `the arm's movement ends (frame ${r.moveEnd})`);
   assert.ok(r.recEnd !== null && r.recEnd <= r.moveEnd + 6, `the way back ends with it (frame ${r.recEnd}; the movement ${r.moveEnd})`);
   for (const id of Object.keys(push)) assert.ok(Math.abs(r.end[id] - r.before[id]) < 1e-9, `${id} back at its place (${r.end[id]} for ${r.before[id]})`);
   // while the arm still comes in the leg stays pushed (nothing is pulled back into the arm); once the arm goes back the

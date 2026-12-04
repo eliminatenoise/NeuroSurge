@@ -37,6 +37,9 @@ try {
   for (const [width, height] of sizes) {
     const tag = `${width}x${height}`;
     const page = await browser.newPage({ viewport: { width, height } });
+    // (3 December 2026: since dbdad5c the look follows the pointer by default, cursorLook. This check points the free pointer over a grid of places of the picture, which must not turn the look, so it
+    // turns cursorLook off in the stored settings, as the pause page's switch does.)
+    await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
     page.setDefaultTimeout(45_000);
     page.on('pageerror', error => errors.push(String(error)));
     await page.goto('http://' + host + '/scene/example/preview.html', { waitUntil: 'domcontentloaded' });

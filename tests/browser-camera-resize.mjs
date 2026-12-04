@@ -89,7 +89,10 @@ try {
   const outside = await camera();
   assert.equal(outside.quality, 'low');
   assert.equal(outside.fov, 78);
-  assert.ok(outside.pickPoint, 'the outside view shows the mirror tilt arrow');
+  // (3 December 2026: dbdad5c, "Control and activate limbs directly in first-person play", took the mirror body's tilt
+  // arrow out, and with it this check's click on it and the arrow's place kept over a resize. The camera, the lens and
+  // the drawing buffer are checked as before; no arrow is shown in either view.)
+  assert.equal(outside.pickPoint, null, 'the outside view shows no mirror tilt arrow');
 
   // A display-scale change grows the drawing buffer without changing CSS dimensions or the camera pose.
   const session = await page.context().newCDPSession(page);
@@ -103,15 +106,7 @@ try {
   assert.deepEqual([scaled.width, scaled.height], [outside.width, outside.height]);
   assert.deepEqual(scaled.position, outside.position);
   assert.equal(scaled.fov, outside.fov, 'buffer-only resize keeps the outside lens');
-  assert.deepEqual(scaled.pickPoint, outside.pickPoint, 'buffer-only resize keeps the visible arrow at the same CSS point');
-  await page.mouse.move(...outside.pickPoint);
-  await advance(3);
-  assert.equal((await camera()).arrow, 'forward');
-  await page.mouse.click(...outside.pickPoint);
-  await page.waitForFunction(pitch => window.__nsQA.inspect().scene.mirror.orbit.pitchDeg > pitch, scaled.pitch);
-  const clicked = await camera();
-  assert.equal(clicked.pitch, scaled.pitch + 15);
-  assert.equal(clicked.muscleAction, scaled.muscleAction);
+  assert.equal(scaled.pickPoint, null);
 
   // A normal window resize recomputes aspect and arrow projection while retaining the outside lens.
   await page.setViewportSize({ width: 1440, height: 810 });
@@ -138,7 +133,7 @@ try {
   const narrow = await camera();
   assert.ok(Math.abs(narrow.fov - 55) < 1e-6, 'square viewport fits the eye lens');
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ chromium: browser.version(), outside, scaled, clicked, resized, high, eye, narrow }));
+  console.log(JSON.stringify({ chromium: browser.version(), outside, scaled, resized, high, eye, narrow }));
 } finally {
   if (browser) await browser.close();
   server.close();

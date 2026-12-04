@@ -5928,8 +5928,15 @@ export function shellToastText(s, { dragLook = true, touch = false, cursorLook =
   if (!s || s.mode !== 'playing' || s.locked) return '';
   if (touch) return dragLook ? SHELL_TEXT.touchLookHint : SHELL_TEXT.touchControlsHint;
   if (cursorLook) return 'Move the cursor to look. Click a brain area to activate it.';
-  if (s.lockFailed) return SHELL_TEXT.lockRefused;
-  return dragLook ? SHELL_TEXT.freeLookHint : SHELL_TEXT.lookOff;
+  // (3 December 2026: here the look-follows-pointer setting is off, and the view turns only by a drag on empty space)
+  if (s.lockFailed) return SHELL_TEXT.dragLockRefused;
+  return dragLook ? SHELL_TEXT.dragLookHint : SHELL_TEXT.lookOff;
+}
+/** The shell's notice line. A refused mouse capture names the way to look in the mode in use: with the look-follows-pointer
+ * setting off (cursorLook false) the view turns only by a drag on empty space. Pure. */
+export function shellNoticeText(s, { cursorLook = false } = {}) {
+  const n = s ? s.notice : null;
+  return n === SHELL_TEXT.lockRefused && !cursorLook ? SHELL_TEXT.dragLockRefused : n;
 }
 
 
@@ -7019,7 +7026,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     const introWaiting = mode === 'intro' && !Number.isFinite(s.introHideAtMs);
     overlay.setAttribute('data-intro-timer', mode === 'intro' ? (introWaiting ? 'waiting' : 'running') : 'off');
     setText(modeNote, mode === 'intro' ? (introWaiting && typeof text.introNoteLoading === 'string' ? text.introNoteLoading : text.introNote) : mode === 'paused' ? (touch && typeof text.pausedNoteTouch === 'string' ? text.pausedNoteTouch : text.pausedNote) : '');
-    setText(notice, mode === 'error' ? NT.appErrorLine(s.error, s.errorHint) : s.notice);
+    setText(notice, mode === 'error' ? NT.appErrorLine(s.error, s.errorHint) : shellNoticeText(s, { cursorLook: current.cursorLook }));
     if (mode === 'error') setText(status, '');
     renderToast(s);
     show(context, Boolean(s.contextLost));
@@ -7816,12 +7823,12 @@ export function start(params = {}) {
   // the next step, where the chosen limb's end was last frame, the pushed limbs' solve notes and the counters.
   // (22 November 2026, LIMBS2: back, the limbs pushed during a trunk movement and their way back, ns-limb-pace PUSH_BACK;
   // first, each pair's overlap when they first touched, and block, the pair that stops the chosen limb, LIMB_BLOCK)
-  const limbPush = { pen: new Map(), handMove: null, endPrev: null, rodsPrev: null, endOf: null, memo: {}, pushes: 0, last: null, offPush: 0, back: new Map(), first: new Map(), block: null, blocked: 0, handBack: null, cuts: 0, waited: null, waitPushes: 0 }; // (handBack: PUSH_BACK byMove, the left hand's way back; cuts: frames moveClear cut one; waited, waitPushes: LIMB_BLOCK waitPushMS)
+  const limbPush = { pen: new Map(), handMove: null, endPrev: null, rodsPrev: null, endOf: null, memo: {}, pushes: 0, last: null, offPush: 0, back: new Map(), first: new Map(), block: null, blocked: 0, handBack: null, cuts: 0, press: null, presses: 0, pastPushes: 0, handWay: null, noWay: 0 }; // (handBack: PUSH_BACK byMove, the left hand's way back; cuts: frames moveClear cut one; press, presses, pastPushes, handWay, noWay: LIMB_BLOCK press, pastStop, handNoWay)
   /** Every limb is at its start place again (Reset body, and the rescue after a long run of skipped frames): no contact,
    * no push under way and no way back is kept from before. 2 December 2026: the rescue kept the ways back, so a limb
    * just put at its start place could be stepped on toward a place from before the rescue. */
   const limbPushForget = () => {
-    limbPush.pen.clear(); limbPush.handMove = null; limbPush.endPrev = null; limbPush.rodsPrev = null; limbPush.back.clear(); limbPush.first.clear(); limbPush.block = null; limbPush.handBack = null;
+    limbPush.pen.clear(); limbPush.handMove = null; limbPush.endPrev = null; limbPush.rodsPrev = null; limbPush.back.clear(); limbPush.first.clear(); limbPush.block = null; limbPush.handBack = null; limbPush.press = null; limbPush.handWay = null;
   };
   // TURN_SIDES: the side the limb turn last brought up ('under' | 'over'), whether the turn is still under way, when it
   // ended, and the two muscle lists (made once from the body map).
@@ -11983,9 +11990,9 @@ export function start(params = {}) {
             if (!(inner || beyond || offWay) && NsPace.LIMB_BLOCK.on && NsPace.LIMB_BLOCK.ahead && (keyed || carried) && holdTrunkAtRest()) {
               const cut = aheadCut(limb, out, start, r.joints, asDrawn, project);
               if (cut) {
-                // (LIMB_BLOCK waitPushMS: a key move cut short, or waiting, while a limb blocks this one; the push of this
-                // frame pushes that limb on where the two lie at the stop)
-                if (keyed && cut.blocked) limbPush.waited = limb;
+                // (LIMB_BLOCK press: a held key's move that waits or is cut short at the limb that blocks pushes that limb
+                // on, in this frame's push below; the keys only, so nothing is pressed once the key is let go)
+                if (keyed && cut.press) limbPush.press = { mover: limb, other: cut.press.other, pastM: cut.press.pastM };
                 if (!(cut.share > 0)) { offWay = true; holdDbg.aheadWait = (holdDbg.aheadWait || 0) + 1; }
                 else { r = { ...r, joints: cut.joints, endMm: cut.endMm, errorMm: Math.hypot(wantMm[0] - cut.endMm[0], wantMm[1] - cut.endMm[1], wantMm[2] - cut.endMm[2]) }; holdDbg.aheadCut = (holdDbg.aheadCut || 0) + 1; }
               }
@@ -12134,9 +12141,10 @@ export function start(params = {}) {
        * overlap now, or deepM past where they first touched; for the limb that blocks it, blockAllowM: the whole move as
        * for the others, a share of it no deeper than that, or than it lies now).
        * asDrawn / project: the hold's own (the pose as drawn, the joints' combined ranges). null: the whole move is within
-       * (or nothing to test); else { share, joints, endMm (drawn mm), blocked (the limb has a pair that blocks it) }
-       * (share 0: none of it). One pose a frame when nothing is near; aheadSteps more when a move would sink in too deep
-       * (and as many again for a blocked limb whose move found no share, blockedShare). */
+       * (or nothing to test); else { share, joints, endMm (drawn mm), press } (share 0: none of it; press: for the limb
+       * that blocks, { other, pastM: how far past the stop the whole move would go }, else null). One pose a frame when
+       * nothing is near; aheadSteps more when a move would sink in too deep (and as many again for a blocked limb whose
+       * move found no share, blockedShare). */
       function aheadCut(limb, out, start, joints, asDrawn, project) {
         const A0 = limbRods(limb, out);
         if (!A0) return null;
@@ -12150,7 +12158,7 @@ export function start(params = {}) {
           const blocks = limbPush.block && limbPush.block.mover === limb && limbPush.block.other === other;
           if (blocks) blocked = true;
           const allow = blocks ? NsPace.blockAllowM(pen, limbPush.block.pen0, true) : NsPace.aheadAllowM(pen, Number.isFinite(first) ? first : LIMB_PUSH.slackM);
-          others.push({ B, allow, allowShare: blocks ? NsPace.blockAllowM(pen, limbPush.block.pen0, false) : allow });
+          others.push({ B, other, blocks, allow, allowShare: blocks ? NsPace.blockAllowM(pen, limbPush.block.pen0, false) : allow });
         }
         if (!others.length) return null;
         const ids = Object.keys(joints);
@@ -12162,17 +12170,23 @@ export function start(params = {}) {
           for (const id of ids) js[id] = qp[id];
           return js;
         };
+        // (LIMB_BLOCK press: how far past the stop the whole move would take the chosen limb into the limb that blocks it)
+        let press = null;
         const overAt = s => {
           const A = limbRods(limb, out, asDrawn({ ...start, ...poseAt(s) }));
           let over = -Infinity;
-          for (const o of others) over = Math.max(over, NsPace.limbsOverlapM(A, o.B, rodsNearest) - (s === 1 ? o.allow : o.allowShare));
+          for (const o of others) {
+            const past = NsPace.limbsOverlapM(A, o.B, rodsNearest) - (s === 1 ? o.allow : o.allowShare);
+            if (s === 1 && o.blocks) press = { other: o.other, pastM: past };
+            over = Math.max(over, past);
+          }
           return over;
         };
         const share = blocked ? NsPace.blockedShare(overAt) : NsPace.aheadShare(overAt);
         if (share === 1) return null;
-        if (!(share > 0)) return { share: 0, joints: null, endMm: null, blocked };
+        if (!(share > 0)) return { share: 0, joints: null, endMm: null, press };
         const js = poseAt(share);
-        return { share, joints: js, endMm: NsGrasp.limbPoint(bodyRig, asDrawn({ ...start, ...js }), limb, 'end'), blocked };
+        return { share, joints: js, endMm: NsGrasp.limbPoint(bodyRig, asDrawn({ ...start, ...js }), limb, 'end'), press };
       }
       /* ---- 22 November 2026, round r31 (LIMBS4): the shadow of a limb, the same input played with the trunk at rest ----
        * (ns-limb-pace KEY_SHADOW). Three shadows: a pushed limb chosen during a trunk movement (on its PUSH_BACK record,
@@ -12419,14 +12433,14 @@ export function start(params = {}) {
        * some other way is passed through, as one that cannot give way at all already was. */
       function stepLimbPush(out, dt) {
         const P = limbPush, perFrame = pushFrameShare(dt); // (LIMB_PUSH frameRefS: the per-frame distances on a short frame)
-        const waited = P.waited; P.waited = null; // (LIMB_BLOCK waitPushMS: the hold's wait at the stop, for this frame only)
+        const asked = P.press; P.press = null; // (LIMB_BLOCK press: this frame's only, set by the hold just before)
         if (!LIMB_PUSH.on || !LIMB_KEYS.on || !HOLD.hold || !camBodyToWorld) { P.pen.clear(); P.endPrev = null; P.rodsPrev = null; return; }
         const mover = chosenLimb(), A = limbRods(mover, out);
         if (!A) { P.endPrev = null; P.rodsPrev = null; return; }
         const same = P.endOf === mover && P.endPrev;
         // (22 November 2026, LIMBS2, ns-limb-pace LIMB_BLOCK: a new chosen limb starts with no contacts; the pair that
         // blocks lets go once the two no longer touch, measured every frame, also when the chosen limb did not move)
-        if (P.endOf !== mover) { P.first.clear(); P.block = null; }
+        if (P.endOf !== mover) { P.first.clear(); P.block = null; P.handWay = null; }
         if (P.block) {
           const pen = NsPace.limbsOverlapM(A, limbRods(P.block.other, out), rodsNearest);
           if (!(pen > LIMB_PUSH.slackM)) { P.first.delete(`${mover}>${P.block.other}`); P.block = null; } else P.block.pen = pen;
@@ -12435,11 +12449,14 @@ export function start(params = {}) {
         const dir = same ? [A.end[0] - P.endPrev[0], A.end[1] - P.endPrev[1], A.end[2] - P.endPrev[2]] : [0, 0, 0];
         const prevRods = same && P.rodsPrev ? P.rodsPrev : null;
         P.endPrev = A.end; P.endOf = mover; P.rodsPrev = [[A.root, A.bend], [A.bend, A.tip]];
-        // (ns-limb-pace LIMB_BLOCK waitPushMS: on a frame the chosen limb's key move was cut short, or waited, while a
-        // limb blocks it, that limb is pushed on all the same where the two lie at the stop: a move too small to push, or
-        // none, left the two as they were for as long as the key was held)
-        const waitOn = waited === mover && P.block && P.block.mover === mover && holdTrunkAtRest() ? P.block.other : null;
-        if (!(moved || waitOn) || holdBusy()) return;
+        // (ns-limb-pace LIMB_BLOCK press: the limb that blocks the chosen limb is also pushed on a frame the held key's
+        // move into it waited or was cut short, where the chosen limb did not move; no other limb is touched then)
+        const press = asked && asked.mover === mover && P.block && P.block.other === asked.other ? asked : null;
+        const pressM = press ? NsPace.pressStepM(press.pastM, LIMB_PUSH.maxStepM) : 0;
+        // (LIMB_BLOCK handNoWay: on a frame the chosen limb did not move, the left hand's count ends unless the press is asked
+        // of its pair: the key let go, or a move that fits, ends it, as for a frame the chosen limb moved, below)
+        if (P.handWay && NsPace.handWayEnds(P.handWay.key, moved, pressM > 0 ? `${mover}>${press.other}` : null)) P.handWay = null;
+        if ((!moved && !(pressM > 0)) || holdBusy()) return;
         // (25 November 2026, ns-limb-pace PUSH_BACK byMove: with the trunk at rest, the chosen limb carried by its own
         // movement from the brain; what it pushes then goes back with that movement's return)
         const trunkRest = holdTrunkAtRest(), byMove = trunkRest && NsPace.PUSH_BACK.on && NsPace.PUSH_BACK.byMove && HOLD_BODY.on ? NsPace.pushMoverMove(simState && simState.activity, mover) : null;
@@ -12450,7 +12467,9 @@ export function start(params = {}) {
         const aimBy = trunkRest && !moverMove && NsPace.AIM_BACK.on && NsPace.AIM_BACK.pushes && aimHome.has(mover);
         const rodsA = [[A.root, A.bend, A.r[0], 0], [A.bend, A.tip, A.r[1], 1]];
         for (const other of LIMB_KEYS.order) {
-          if (other === mover || (!moved && other !== waitOn)) continue;
+          if (other === mover) continue;
+          const pressed = pressM > 0 && press.other === other;
+          if (!moved && !pressed) continue;
           const B = limbRods(other, out);
           if (!B) continue;
           const rodsB = [[B.root, B.bend, B.r[0], 0], [B.bend, B.tip, B.r[1], 1]];
@@ -12460,7 +12479,7 @@ export function start(params = {}) {
             if (pen > LIMB_PUSH.slackM && (!best || pen > best.pen)) best = { pen, q, lower: b[3] === 1, rodA: a[3] };
           }
           const key = `${mover}>${other}`, was = P.pen.get(key) || 0;
-          if (!best) { if (was) P.pen.delete(key); P.first.delete(key); if (P.block && P.block.other === other) P.block = null; continue; }
+          if (!best) { if (was) P.pen.delete(key); P.first.delete(key); if (P.block && P.block.other === other) P.block = null; if (P.handWay && P.handWay.key === key) P.handWay = null; continue; }
           // (LIMBS2, LIMB_BLOCK: the overlap when they first touched; grown deepM past it, the other limb has not given way
           // as fast as the chosen one came, and the pair blocks the chosen limb's moves deeper into it)
           // (with the trunk at rest only: a trunk movement carries the limbs together and back by itself, PUSH_BACK)
@@ -12475,47 +12494,83 @@ export function start(params = {}) {
             }
             if (NsPace.pushBlocks(best.pen, P.first.get(key)) && !(P.block && P.block.other === other)) { P.block = { mover, other, pen: best.pen, pen0: P.first.get(key) }; P.blocked++; }
           }
-          // (LIMB_BLOCK waitPushMS: the limb that blocks a key move held back at the stop, pushed by blockWaitPushM)
-          const waitM = other === waitOn && P.block ? NsPace.blockWaitPushM(best.pen, P.block.pen0, dt) : 0;
-          if (!moved && !(waitM > 0)) continue; // (no move and no push: the overlap kept is left as it was)
           // only the growth of the overlap is pushed away (what already lay together stays), at most maxStepM a frame
-          const grow = best.pen - was, growing = moved && grow > 0.0005 * perFrame;
-          if (!growing && !(waitM > 0)) { P.pen.set(key, Math.max(best.pen, 0)); continue; }
+          const grow = best.pen - was, grew = moved && grow > 0.0005 * perFrame;
+          // (ns-limb-pace LIMB_BLOCK pastStop: on a frame the chosen limb moved, what lies past the stop is pushed away too,
+          // grown this frame or not; a long frame's growth, more than one push takes, is not left in the other limb. Also
+          // during the chosen limb's own movement from the brain: that push is kept on the pushed limb's way back, PUSH_BACK
+          // byMove, and goes back with the movement's return, which then leaves the two no deeper than the stop (moveClear).
+          // Also while the look aims the chosen limb (aimBy): that push is kept on the pushed limb's way back too, AIM_BACK
+          // pushes. Not of a limb on its way back from such a push once the movement is over, with no aim: a push at rest
+          // would end that way back, restPushEnds; nor of the right arm while its own way back from a trunk movement runs,
+          // rightBack)
+          const restEndsBack = !moverMove && !aimBy && (P.back.has(other) || (other === 'leftArm' && P.handBack));
+          const pastM = moved && P.first.has(key) && !restEndsBack && !(other === 'rightArm' && rightBack) ? NsPace.pastStopStepM(best.pen, P.first.get(key), LIMB_PUSH.maxStepM) : 0, behind = pastM > 0;
+          if (!pressed && !behind && P.handWay && P.handWay.key === key) P.handWay = null; // (LIMB_BLOCK handNoWay: neither asked now)
+          if (!grew && !pressed && !behind) { P.pen.set(key, Math.max(best.pen, 0)); continue; }
           let n = [best.q.c2[0] - best.q.c1[0], best.q.c2[1] - best.q.c1[1], best.q.c2[2] - best.q.c1[2]], nl = Math.hypot(n[0], n[1], n[2]);
           if (!(nl > 1e-5)) { n = dir; nl = Math.hypot(n[0], n[1], n[2]); } // (the rods cross: away along the mover's own way)
           if (!(nl > 1e-6)) { P.pen.set(key, best.pen); continue; }
           // (1) how far the mover's point of contact came toward the other limb this frame
-          const approach = !growing ? 0 : prevRods ? pushApproach(prevRods[best.rodA], best.q, n) : Infinity;
-          const moveStep = growing && approach > LIMB_PUSH.approachM * perFrame ? Math.min(grow, approach, LIMB_PUSH.maxStepM) : 0;
-          if (!(moveStep > 0) && !(waitM > 0)) { P.pen.set(key, best.pen); continue; }
-          const step = Math.min(Math.max(moveStep, waitM), LIMB_PUSH.maxStepM);
+          const approach = prevRods ? pushApproach(prevRods[best.rodA], best.q, n) : Infinity, came = grew && approach > LIMB_PUSH.approachM * perFrame;
+          if (!came && !pressed && !behind) { P.pen.set(key, best.pen); continue; }
+          // (pressed: what the key's move asked past the stop; behind: what lies past the stop; or this frame's own
+          // approach, whichever is most. The first two, for a limb that gives way through its joints, only where the push
+          // takes it out of the chosen limb's way, LIMB_BLOCK clearShare: a push near its root swings its end and leaves
+          // the two as deep; the left arm is pushed as its hand's move, as before)
+          const stepGrow = came ? Math.min(grow, approach, LIMB_PUSH.maxStepM) : 0, stepMore = Math.max(pressed ? pressM : 0, pastM);
+          let step = Math.max(stepGrow, stepMore), more = stepMore > stepGrow;
           // the END moves by more than the place of contact does: the nearer the contact is to the root, the more
           const lever = best.lower ? 1 / Math.max(0.45, 0.5 + 0.5 * best.q.t) : 1 / Math.max(0.3, 0.5 * best.q.t);
-          const mv = Math.min(step * lever, LIMB_PUSH.maxStepM * 2.5), d = [n[0] / nl * mv, n[1] / nl * mv, n[2] / nl * mv];
+          const pushOf = st => { const m = Math.min(st * lever, LIMB_PUSH.maxStepM * 2.5); return [n[0] / nl * m, n[1] / nl * m, n[2] / nl * m]; };
+          let d = pushOf(step), mv = Math.hypot(d[0], d[1], d[2]);
           let gave = false;
           if (other === 'leftArm') {
-            P.handMove = P.handMove ? [P.handMove[0] + d[0], P.handMove[1] + d[1], P.handMove[2] + d[2]] : d; gave = true;
-            // (PUSH_BACK byMove: the hand's kept place before the first push, in mm, for its way back; not while the room
-            // holds the hand, leftKept: the push does not move it then)
-            // (AIM_BACK: a hand on its way back from the look's aim of it goes on home from where the push puts it)
-            const aimBack = Boolean(P.handBack && P.handBack.aim);
-            const rel = (moverMove || aimBy) && !aimBack && !leftKept && simState && simState.hand && Array.isArray(simState.hand.rel) ? simState.hand.rel : null;
-            if (rel) { const mm = { x: rel[0] * 1000, y: rel[1] * 1000, z: rel[2] * 1000 }; P.handBack = { ...NsPace.pushBackAfter(P.handBack, mm, mm, moverMove ? moverMove.away : 0, mover), ...(aimBy ? { aimBy: true } : {}) }; }
-            // (PUSH_BACK restPushEnds: pushed at rest by your keys, a drag or the look, it stays where that push puts it)
-            else if (P.handBack && !aimBack && trunkRest && !moverMove && !aimBy && NsPace.PUSH_BACK.restPushEnds) P.handBack = null;
+            // (LIMB_BLOCK handNoWay: the press's or the stop's push of the left hand is made only while such pushes make way:
+            // after handNoWay of them in a row that neither let the two limbs' overlap fall nor let the chosen limb go on,
+            // by clearShare of the push, none is made until one of those happens, or the press and the stop's push end for
+            // this pair, or the two part; this frame's own approach is pushed as before. A contact near the shoulder could
+            // otherwise swing the hand on by up to 30 mm a frame for as long as the key is held, while the chosen limb stays)
+            if (more) {
+              const w = P.handWay && P.handWay.key === key ? P.handWay : null;
+              const nw = NsPace.handNoWayCount(w, best.pen, w && pressed ? Math.hypot(A.end[0] - w.end[0], A.end[1] - w.end[1], A.end[2] - w.end[2]) : 0);
+              if (nw >= NsPace.LIMB_BLOCK.handNoWay) { P.handWay = { ...w, n: nw }; P.noWay++; step = stepGrow; more = false; d = pushOf(step); mv = Math.hypot(d[0], d[1], d[2]); }
+              else P.handWay = { key, penM: best.pen, stepM: step, end: A.end, n: nw };
+            }
+            if (step > 0) {
+              P.handMove = P.handMove ? [P.handMove[0] + d[0], P.handMove[1] + d[1], P.handMove[2] + d[2]] : d; gave = true;
+              // (PUSH_BACK byMove: the hand's kept place before the first push, in mm, for its way back; not while the room
+              // holds the hand, leftKept: the push does not move it then)
+              // (AIM_BACK: a hand on its way back from the look's aim of it goes on home from where the push puts it)
+              const aimBack = Boolean(P.handBack && P.handBack.aim);
+              const rel = (moverMove || aimBy) && !aimBack && !leftKept && simState && simState.hand && Array.isArray(simState.hand.rel) ? simState.hand.rel : null;
+              if (rel) { const mm = { x: rel[0] * 1000, y: rel[1] * 1000, z: rel[2] * 1000 }; P.handBack = { ...NsPace.pushBackAfter(P.handBack, mm, mm, moverMove ? moverMove.away : 0, mover), ...(aimBy ? { aimBy: true } : {}) }; }
+              // (PUSH_BACK restPushEnds: pushed at rest by your keys, a drag or the look, it stays where that push puts it)
+              else if (P.handBack && !aimBack && trunkRest && !moverMove && !aimBy && NsPace.PUSH_BACK.restPushEnds) P.handBack = null;
+            }
           } else {
             const c = NsGrasp.LIMB_CHAIN[other], Jx = out && out.bodyJointTargets, Bi = NsCollide.affineInverse(camBodyToWorld);
-            const wantMm = NsCollide.apply(Bi, B.end[0] + d[0], B.end[1] + d[1], B.end[2] + d[2]);
             const start = { ...bodyPosed };
             if (Jx) for (const id of c.joints) if (Number.isFinite(Jx[id])) start[id] = Jx[id];
             const asDrawn = q => { let t = q; if (typeof mods.body.passiveKneeAngles === 'function') t = mods.body.passiveKneeAngles(t); if (typeof mods.body.softExtensionAngles === 'function') t = mods.body.softExtensionAngles(t); return segmentsFor(t); };
             const memo = P.memo[other] || (P.memo[other] = {});
             try {
-              const r = NsGrasp.solveLimb({ rig: bodyRig, segmentsFor: asDrawn, targets: start, limb: other, targetMm: wantMm, limits: limbLimits(), opts: NsGrasp.LIMB_HOLD_FOLLOW,
-                project: typeof mods.body.clampBodyJointTargets === 'function' ? t => mods.body.clampBodyJointTargets(t).applied : null, memo });
+              const solveFor = (dd, mem) => NsGrasp.solveLimb({ rig: bodyRig, segmentsFor: asDrawn, targets: start, limb: other, targetMm: NsCollide.apply(Bi, B.end[0] + dd[0], B.end[1] + dd[1], B.end[2] + dd[2]), limits: limbLimits(), opts: NsGrasp.LIMB_HOLD_FOLLOW,
+                project: typeof mods.body.clampBodyJointTargets === 'function' ? t => mods.body.clampBodyJointTargets(t).applied : null, memo: mem });
+              // (a push that may yet be thrown away, below, is solved on a copy of the limb's solve notes: kept only if taken.
+              // solveLimb only sets the memo's fields, never changes what they hold, so a shallow copy is enough)
+              const trial = more ? { ...memo } : memo;
+              let r = solveFor(d, trial);
               // (3) the pushed limb gives way along the push, or not at all
-              const ne = worldOf(camBodyToWorld, r.endMm), alongWay = pushGivesWay([ne[0] - B.end[0], ne[1] - B.end[1], ne[2] - B.end[2]], d);
-              if (!alongWay) P.offPush = (P.offPush || 0) + 1;
+              const along = rr => { const ne = worldOf(camBodyToWorld, rr.endMm); return pushGivesWay([ne[0] - B.end[0], ne[1] - B.end[1], ne[2] - B.end[2]], d); };
+              let alongWay = along(r);
+              // (LIMB_BLOCK clearShare: the press's or the stop's push is taken where the place it gives the other limb lies
+              // that much less deep in the chosen limb; else only this frame's own approach is pushed, as before)
+              if (more && !(alongWay && NsPace.pushClears(best.pen, NsPace.limbsOverlapM(A, limbRods(other, out, asDrawn({ ...start, ...r.joints })), rodsNearest), step))) {
+                step = stepGrow; more = false; d = pushOf(step); mv = Math.hypot(d[0], d[1], d[2]);
+                if (step > 0) { r = solveFor(d, memo); alongWay = along(r); } else alongWay = false;
+              } else if (trial !== memo) Object.assign(memo, trial);
+              if (!alongWay && step > 0) P.offPush = (P.offPush || 0) + 1;
               // (second pass, PUSH_BACK: a joint in a movement is left to its movement, a place set now would end it; and the
               // places before and after the push are the activity's bodyGoal, never where a movement has the joint now)
               const actP = simState && simState.activity, jerkP = actP && actP.bodyJerk ? actP.bodyJerk : null, goalP = actP && actP.bodyGoal ? actP.bodyGoal : null;
@@ -12544,7 +12599,9 @@ export function start(params = {}) {
           }
           // (what could not be pushed away is remembered as overlap that is there: it is not asked for again every frame)
           P.pen.set(key, gave ? Math.max(0, best.pen - step) : best.pen);
-          if (gave) { P.pushes++; if (waitM > 0) P.waitPushes++; P.last = { mover, other, overlapMm: Math.round(best.pen * 1000), stepMm: Math.round(mv * 1000), approachMm: Number.isFinite(approach) ? Math.round(approach * 10000) / 10 : null }; }
+          if (gave && more && pressed && pressM >= pastM) P.presses++;
+          if (gave && more && pastM > 0 && pastM > (pressed ? pressM : 0)) P.pastPushes++;
+          if (gave) { P.pushes++; P.last = { mover, other, overlapMm: Math.round(best.pen * 1000), stepMm: Math.round(mv * 1000), approachMm: Number.isFinite(approach) ? Math.round(approach * 10000) / 10 : null }; }
         }
       }
       /** 22 November 2026 (LIMBS2, ns-limb-pace PUSH_BACK): one frame of the limbs pushed during a trunk movement: their
@@ -12623,7 +12680,14 @@ export function start(params = {}) {
         const mv = NsPace.pushMoverMove(act, rec.by), place = { x: hd.rel[0] * 1000, y: hd.rel[1] * 1000, z: hd.rel[2] * 1000 };
         let b = NsPace.pushBackStep(rec, { place, away: mv.moving ? mv.away : 0, atRest: !mv.moving, dt }, { ...NsPace.PUSH_BACK, restDegS: NsPace.PUSH_BACK.handRestMmS });
         // (PUSH_BACK moveClear: the hand comes back no deeper into another limb than touching, or than the least since)
-        if (NsPace.PUSH_BACK.moveClear && !rec.pass && Object.keys(b.joints).length) b = backRoomStep(rec, b, place, dt, (joints, prev) => handBackClearShare(out, place, joints, prev));
+        // (PUSH_BACK handNearMmS: near another limb, at most that far a second: the test is made on a guess at where the
+        // arm goes with its hand, which a long step can miss by much)
+        if (NsPace.PUSH_BACK.moveClear && !rec.pass && Object.keys(b.joints).length) b = backRoomStep(rec, b, place, dt, (joints, prev) => {
+          const cl = handBackClearShare(out, place, joints, prev);
+          if (!cl.near) return cl;
+          const len = Math.hypot(...['x', 'y', 'z'].map(k => (Number.isFinite(joints[k]) && Number.isFinite(place[k]) ? joints[k] - place[k] : 0)));
+          return { ...cl, share: Math.min(cl.share, NsPace.handNearShare(len, dt)) };
+        });
         // (2 December 2026, AIM_BACK pushes: a push of the hand made this frame, P.handMove, moves it only in the next
         // step; until then it is still home, and a record made at rest would end before the push it is for had landed)
         P.handBack = b.done && !P.handMove ? null : b.rec;
@@ -12696,22 +12760,25 @@ export function start(params = {}) {
        * `place` to `joints`, mm in the chest's axes): the arm tested with its hand moved by the same amount in the room
        * (leftArmRodsAt, as LEFT_ARM_BLOCK tests the hand's place). */
       function handBackClearShare(out, place, joints, prev = null) {
-        const A0 = limbRods('leftArm', out), a = out && out.attachment, whole = { share: 1, clear: prev || null };
+        const A0 = limbRods('leftArm', out), a = out && out.attachment, whole = { share: 1, clear: prev || null, near: false };
         if (!A0 || !a || !a.bodyToCamera || !a.cameraToWorld) return whole;
         const Bs = clearOthers('leftArm', out);
         if (!Bs.length) return whole;
         const sig = clearSig([place.x, place.y, place.z], Bs);
-        if (prev && prev.wait === sig) return { share: 0, clear: prev };
+        if (prev && prev.wait === sig) return { share: 0, clear: prev, near: true };
         const d = ['x', 'y', 'z'].map(k => (Number.isFinite(joints[k]) && Number.isFinite(place[k]) ? joints[k] - place[k] : 0) / 1000);
         const dW = transformDirection(a.cameraToWorld, transformDirection(a.bodyToCamera, d)), M = {};
-        for (const o of Bs) M[o.limb] = o.allow = NsPace.pushBackAllowM(prev && prev.M ? prev.M[o.limb] : NaN, NsPace.limbsOverlapM(A0, o.B, rodsNearest), LIMB_PUSH.slackM);
-        const share = NsPace.aheadShare(s => {
+        let near = false; // (PUSH_BACK handNearM: another limb that near the arm now, or where the whole step would take it)
+        for (const o of Bs) { const now = NsPace.limbsOverlapM(A0, o.B, rodsNearest); if (now > -NsPace.PUSH_BACK.handNearM) near = true; M[o.limb] = o.allow = NsPace.pushBackAllowM(prev && prev.M ? prev.M[o.limb] : NaN, now, LIMB_PUSH.slackM); }
+        const overAt = (s, raw = false) => {
           const A = leftArmRodsAt(A0, [A0.end[0] + dW[0] * s, A0.end[1] + dW[1] * s, A0.end[2] + dW[2] * s]);
           let over = -Infinity;
-          for (const o of Bs) over = Math.max(over, NsPace.limbsOverlapM(A, o.B, rodsNearest) - o.allow);
+          for (const o of Bs) over = Math.max(over, NsPace.limbsOverlapM(A, o.B, rodsNearest) - (raw ? 0 : o.allow));
           return over;
-        });
-        return { share, clear: { M, wait: share > 0 ? null : sig } };
+        };
+        if (!near && overAt(1, true) > -NsPace.PUSH_BACK.handNearM) near = true;
+        const share = NsPace.aheadShare(s => overAt(s));
+        return { share, clear: { M, wait: share > 0 ? null : sig }, near };
       }
       /** One frame of the controlled limb (LIMB_CLICK, the look free): the keys move its end through a grasp that lives
        * only while a key is down (its target starts where the limb's end is drawn, so a drag or a movement switched on
@@ -13710,6 +13777,21 @@ export function start(params = {}) {
       // 19 November 2026 (LIMB_KEYS): the four limbs for checks: where each one's end, wrist or ankle and root are (world
       // m), where the wrist or ankle stands in the picture (share of the picture's height from the bottom, 0..1; x in
       // NDC), the chosen limb and the view's hold on it. Plain numbers, read from what is drawn.
+      // (LIMB_BLOCK, for checks: how deep the chosen limb lies in each other limb it touches, as the push measures it on
+      // the limbs as drawn, and the stop of that pair, deepM past where they first touched, to a tenth of a millimetre;
+      // the limbs' ends below are rounded to the millimetre, too coarse to tell a limb at the stop from one just past it)
+      const limbTouchReport = () => {
+        const m = chosenLimb(), A = limbRods(m, current.out), o = {};
+        if (!A) return o;
+        for (const k of LIMB_KEYS.order) {
+          if (k === m) continue;
+          const B = limbRods(k, current.out), pen = B ? NsPace.limbsOverlapM(A, B, rodsNearest) : NaN;
+          if (!(pen > LIMB_PUSH.slackM)) continue;
+          const f = limbPush.first.get(`${m}>${k}`);
+          o[k] = { mm: Math.round(pen * 10000) / 10, stopMm: Number.isFinite(f) ? Math.round((f + NsPace.LIMB_BLOCK.deepM) * 10000) / 10 : null };
+        }
+        return o;
+      };
       limbReportFn = () => {
         const r3 = v => (Array.isArray(v) ? v.map(x => Math.round(x * 1000) / 1000) : null);
         const ends = {};
@@ -13732,7 +13814,7 @@ export function start(params = {}) {
           // (FIX76, ROWS_OUTSIDE, for checks: your head's and trunk's box in the outside view and the strip the two rows took)
           rows: { body: rowsOutBody ? [rowsOutBody.x0, rowsOutBody.y0, rowsOutBody.x1, rowsOutBody.y1].map(Math.round) : null, strip: rowsOutNow ? { side: rowsOutNow.side, x0: Math.round(rowsOutNow.x0), x1: Math.round(rowsOutNow.x1), tight: rowsOutNow.tight } : null },
           push: { pushes: limbPush.pushes, last: limbPush.last, offPush: limbPush.offPush, pairs: [...limbPush.pen].map(([k, v]) => [k, Math.round(v * 1000)]),
-            block: limbPush.block ? { mover: limbPush.block.mover, other: limbPush.block.other, penMm: Math.round(limbPush.block.pen * 1000) } : null, blocked: limbPush.blocked, cuts: limbPush.cuts, waitPushes: limbPush.waitPushes, back: [...limbPush.back.keys(), ...(limbPush.handBack ? ['leftArm'] : [])], aimHome: [...aimHome.keys()], aimHomePlaces: Object.fromEntries([...aimHome].map(([k, h]) => [k, h && h.places ? { ...h.places } : null])), by: Object.fromEntries([...limbPush.back].filter(([, r]) => r && r.by).map(([k, r]) => [k, r.by]).concat(limbPush.handBack ? [['leftArm', limbPush.handBack.by]] : [])) }, // (LIMBS2: LIMB_BLOCK, PUSH_BACK; byMove: by)
+            block: limbPush.block ? { mover: limbPush.block.mover, other: limbPush.block.other, penMm: Math.round(limbPush.block.pen * 1000) } : null, blocked: limbPush.blocked, presses: limbPush.presses, pastPushes: limbPush.pastPushes, noWay: limbPush.noWay, touch: limbTouchReport(), cuts: limbPush.cuts, back: [...limbPush.back.keys(), ...(limbPush.handBack ? ['leftArm'] : [])], aimHome: [...aimHome.keys()], aimHomePlaces: Object.fromEntries([...aimHome].map(([k, h]) => [k, h && h.places ? { ...h.places } : null])), by: Object.fromEntries([...limbPush.back].filter(([, r]) => r && r.by).map(([k, r]) => [k, r.by]).concat(limbPush.handBack ? [['leftArm', limbPush.handBack.by]] : [])) }, // (LIMBS2: LIMB_BLOCK, PUSH_BACK; byMove: by)
           leftHand: hd ? { besideShoulderM: r3(hd.rel), elbowDeg: fit && fit.solution ? Math.round(fit.solution.elbowFlexRad / DEG * 10) / 10 : null,
             shoulder: fit && fit.shoulder ? { elevationDeg: Math.round(fit.shoulder.elevationDeg * 10) / 10, planeDeg: Math.round(fit.shoulder.planeDeg * 10) / 10 } : null,
             free: Boolean(fit && fit.free), clamped: fit ? fit.clamped : null,

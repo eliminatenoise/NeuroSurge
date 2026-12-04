@@ -9451,7 +9451,9 @@ and the held button moved the leg's end 0 to 7 mm in 7 s (every try at 40 to 50 
 30). Now a key move that is cut short or waits while the chosen limb is blocked pushes the limb in its way on by 80 mm
 a second, only while the two lie as deep as the stop and only where that limb gives way along the push
 (`LIMB_BLOCK.waitPushMS`, `blockWaitPushM`; `stepLimbPush`). Against a limb that cannot give way the chosen limb still
-waits at the stop. And the timed replay runs the hold twice in a frame at that frame rate, each time starting again
+waits at the stop. Update 85 replaced this push at a fixed pace with the press, a push at the key's own pace made
+only where the limb in the way is what holds the move back (section 222, point 1). And the timed replay runs the hold
+twice in a frame at that frame rate, each time starting again
 the 30 mm that the tutorial counts as a key's move (`GUIDE_KEY_MOVE`), so the swing step sometimes moved on only after
 the leg had swung 15 to 32 cm; a later run in the same frame now goes on from the run before it (`guideKeyFrom` in
 `stepLimbHoldCore`). With the three changes the swing step was done in 4 of 4 tries, in 0.55 to 1.1 s, after the leg's
@@ -9608,6 +9610,203 @@ three runs; in the other two its check at 1600x900 failed by 19 to 20 px with th
 it also counts a frame of the part's way back (point 3). That fault of the check is left for the next update. `browser-phone-tutorial` stops at the tutorial's first step (above); with its first two steps skipped it plays
 steps 3 to 7 and stops at step 8, which shows no captions since main's change.
 
+## 222. A held key pushes the limb in its way at the key's own pace, the touch pause page names Turn, and the checks are fitted to main's direct limb controls (3 December)
+
+This update joins four fixes of limbs against limbs, names main's Turn button on the touch pause page, fits the checks
+to main's change that controls and activates limbs directly in first-person play, and makes a tap on an area label
+count while the label moves. Each fix but the last was made on a branch of its own and read by a reviewer who had not
+made it; the last was made while joining them, and no such reader has read it yet. Three terms are used below. The
+*stop* (section 221) is how far a limb moved by a key may sink into another limb: 8 mm past where the two first touched
+(`LIMB_BLOCK.deepM` in `ns-limb-pace.mjs`); two limbs count as touching at 3 mm on the push's rods (`LIMB_PUSH.slackM`
+in `ns-app.mjs`), so the stop lies 11 mm deep. The *push* moves a limb that is in the chosen limb's way, at most 12 mm
+a frame where the two touch (`LIMB_PUSH.maxStepM`). The *press* is the push that point 1 adds for a held key.
+
+**1. Limbs against limbs.** The four faults below were found on update 83, before main's new start posture. A number
+given for update 84 was measured on update 84 as published, with main's posture, side by side with this update.
+
+- *A lifted leg held on its outward key.* On update 83, with the right leg lifted by the look (the thigh at about 110
+  degrees), D held to swing it outward did nothing: the foot moved 0.0 cm in 3 s on 5 fresh pages of 5 at 1600x900,
+  the right arm was never pushed, and only A freed the leg. The lifted thigh lay at the stop against the arm. Every
+  frame, the key's move into the arm waited, and the push acted only on a frame the chosen limb moved. Update 84's
+  push at a fixed pace (section 221, point 1) already let the leg go on; the last item of this point says why the
+  press replaced it. Now a held key's move that waits or is cut short at the limb that blocks it pushes that limb on:
+  by as much as the move asked past the stop, at most 12 mm a frame, only where that limb gives way along the push,
+  and for a leg or the right arm only where the push takes it out of the way (the place the push gives it lies at
+  least 0.3 of the push less deep). This is the press (`LIMB_BLOCK.press`, `pressStepM`, `clearShare`, `pushClears`).
+  Only keys press (the touch arrows count as keys), so nothing is pressed once the key is let go. On this update, with
+  the right leg lifted by six presses of the up arrow, D swings it 47.2 cm, to the end of its range; the arm is pushed
+  16.7 to 17.9 cm aside, the leg ends 9.5 to 12.2 mm in it (about at the stop), and nothing moves once D is let go.
+- *A leg lifted by a drag on a phone.* On update 84, on a phone page (390x844, touch), a drag of empty space that
+  lifts the right leg left the thigh 30.9 to 31 mm inside the right arm, on every one of 14 pages. The look lifts the
+  leg by giving its hip a place, past the hold and its test of each move, so only the push stands between the thigh
+  and the arm. The push took only the overlap's growth. On a phone's long frames the hip came in faster than 12 mm a
+  frame, and once the thigh rose past the hand the overlap stopped growing and the push stopped with it. Now, on a
+  frame the chosen limb moves, what lies past the stop is pushed away too, grown this frame or not, where the other
+  limb gives way and, for a leg or the right arm, where that takes it out of the way (`LIMB_BLOCK.pastStop`,
+  `pastStopStepM`). This push also acts while the look aims the chosen limb; it is then kept on the pushed limb's way
+  back, and goes back when the aimed limb goes home (section 221, point 2). The leg now ends 4.5 to 4.6 mm in the arm,
+  on every one of 16 pages, with the hip at 106.4 degrees as before, and nothing moves once the finger is lifted. On a
+  desktop, the same lift by a drag of the mouse leaves the leg 12.4 mm in the arm (update 84: 32.8 mm).
+- *An arm pushed by a leg's own movement.* On update 83, with the right leg chosen, "Lift right thigh" and the look
+  turned up during it, the look held the leg up, and the right arm, pushed aside by the movement, came back 10 to 15
+  mm into it (more than 13 mm on 5 runs of 9 of `browser-push-back`). The push of what lies past the stop was left out
+  during the chosen limb's own movement, and the arm's way back keeps it no deeper than the least it has lain in the
+  leg since (`PUSH_BACK.moveClear`), so it stayed as deep as the movement had left it. Now that push acts during the
+  movement too, and it is kept on the arm's way back (`PUSH_BACK.byMove`), so it goes back with the movement's return.
+  On the fix's branch the arm ended 8.3 to 12.5 mm in the leg. On this update, with main's start posture, it ends 0 to
+  9.7 mm clear of the leg in 12 runs, where the look alone leaves the leg 12.4 mm in the arm, and it goes home once the
+  leg is down.
+- *Your left hand's way back near another limb.* On update 83, with the left leg chosen, "Lift left thigh" and the
+  look turned up during it, your left hand came back up to 17 mm into the leg on a busy machine (15.9 and 16.8 mm at
+  the end of two runs of `browser-push-back`). Each frame's step of the hand's way back is tested with a guessed elbow
+  (`leftArmRodsAt` in `ns-app.mjs`). The arm the game then fits to the hand's new place goes elsewhere, by more the
+  longer the step, and the steps were 13 to 26 mm a frame. Now, where another limb lies within 2 cm of the left arm,
+  the hand's way back goes at most 100 mm a second, a frame counted as no longer than 40 ms, so at most 4 mm a frame
+  (`PUSH_BACK.handNearM`, `handNearMmS`, `handNearFrameS`, `handNearShare`). Traced, the hand ended 4.6 to 5.7 mm in
+  the leg, against 8.1 to 12.4 mm without the rule. Main's start posture turns the hips inward, and from it that
+  movement no longer meets the hand, so no browser check reaches this case now; a model checks the rule
+  (`tests/push-back-hand-near.test.mjs`).
+- *One push at the stop.* Update 84 pushed the limb in the way at a fixed 80 mm a second whenever a key's move was cut
+  short or waited while a pair blocked the chosen limb (`LIMB_BLOCK.waitPushMS`, `blockWaitPushM`). With the press as
+  well, one contact would be pushed twice in a frame. The press is kept and the fixed-pace push is removed, for three
+  reasons. The press acts only where the limb that blocks is what holds the move back; the fixed-pace push also acted
+  where another limb had cut the move. The press goes at the key's own pace. And the press is made only where it takes
+  a leg or the right arm out of the way. Your left arm is pushed as a move of its hand, so whether its press made way
+  is read from what followed: the two limbs' overlap fell, or the chosen limb went on, by 0.3 of the push. After 4 in a
+  row that did neither, no more are made until one does, the key is let go, or the two part (`LIMB_BLOCK.handNoWay`,
+  `handNoWayCount`, `handWayEnds`), so the hand goes on at most about 12 cm where pushing it frees nothing. The press,
+  the push of what lies past the stop and the push of the move's own approach are one push per contact a frame, the
+  largest of the three (`stepLimbPush` in `ns-app.mjs`). Measured against update 84: the left leg swung at rest into
+  the right leg, where the thighs meet by the hips, ends 11.5 to 12.2 mm in it after 6 s of D (update 84: 17.1 to 17.2
+  mm, past the stop), and a second hold moves it 0 to 0.7 cm (update 84: it crept 1.9 to 4.2 cm). The mirrored case
+  with the right leg ends 12.1 to 12.3 mm in, and a second hold moves it 0 cm (update 84: 14.8 to 14.9 mm, and 3.9 to
+  8.8 cm). The tutorial's swing step, the case the fixed-pace push was made for, is still done: in 0.70 to 0.95 s, in
+  the tries of the integrator and the final reading.
+
+**2. The touch pause page names the Turn button.** On a touch page the pause page named Grip, View, Info, Pause and
+the movement buttons, but not main's Turn button (its label for screen readers: "Turn all four limbs"), which does what
+two taps of Space do. The page's touch rows were written before main added the button. Now the Hold and carry group
+has the row "Tap Turn": all four limbs turn once; hold to keep turning (`SHELL.touchMenu` in `ns-text.mjs`). A check
+asks that every button of the touch set is named on that page by the word on it (`tests/phone-touch.test.mjs`). The
+row fits on the phone's pause page.
+
+**3. Main's changes, and the checks fitted to them.** Main's change that controls and activates limbs directly in
+first-person play came in with update 84 (section 221), and 39 of its unit checks and 24 of its browser checks failed
+on main itself. Main has since published the examination room of NeuroSurge Classic, a note on its own page on where to
+use the commands and the camera, a touch tutorial fix that counts a tap on the motor strip as a tap (the first fix
+below), and a command box, opened with F, in which one movement can be typed by its name. Their changes to the game's
+sources, its page and style sheet, one test and the two player guides are taken as published; main's own pages are not
+edited here. The failing checks were sorted on a branch from update 84 as published. A check that a behaviour main
+changed on purpose had made out of date was fitted to that behaviour. A check of something main did not mean to change
+was kept, and either the game was fixed or the question is left to main's maintainer (point 4).
+
+- *Out of date, and fitted.* The arrow-plan checks now ask that the brain and the mirror body show no turn arrows. The
+  movement checks measure a press as main makes it: out to its end in 0.18 s and back in as long, lit only on the way
+  out (`CLICK_HALF_S` in `ns-actions.mjs`). The spring's rules are checked through a look's rest on an area, which
+  still uses the spring, and a new case checks the press's timing for every movement. The limbs' mechanisms are
+  checked from the arm turn they were made for. The arrow keys are read as main names them ("Left", "Arrow keys"). The
+  tutorial's first step is a click on a moving area. A plain click takes the body part in front of an area, and Shift
+  takes the area. The shared-muscle shading check counts the mapped light. The mirror body's turning words are read by
+  their new name (`MIRROR.turning`). Browser checks that point with the free pointer turn the look-follows-pointer
+  setting off. The compass, places, camera-resize, step-7 captions, HUD and phone tutorial checks turn the brain and
+  the mirror body with a drag, and check how far and which way it turns them (`tests/drag-turn.mjs`). The electrical
+  map check asks that M starts nothing. The space-click, push-back, limb-stuck, keyboard-aim and move-mark checks are
+  fitted to the new press and the new start posture. The read-moves check waits for its frame recorder before it acts:
+  the recorder's first frame had come 0.2 s after the click.
+- *Restored.* The outside view check again compares the eye camera after a round trip with the camera before, checks
+  the lens in each view, and checks that the mirror body is drawn at the turn it reports. The compass checks have back
+  their options that are not about arrows (a visible browser, touch, screenshots and the Vulkan check).
+- *Two fixes of the game from that branch.* A tap on a coloured area completes the touch tutorial's first two steps
+  again. Main's press sends the tap as a press of the area, and that press lost the tap's touch flag, so on a phone
+  those steps could only be skipped. The press now keeps the flag, as a click does, and `browser-phone-tutorial` plays
+  all ten steps by touch. Main's touch tutorial, published since, makes the same fix in `ns-actions.mjs` (for a tap on
+  the strip), and main's lines are taken in place of this one's. With the look-follows-pointer setting off, the hint
+  line said "Move the pointer to look" and a refused mouse capture said "Use the free pointer to look", but in that
+  mode only a drag of empty space turns the view. They now say "Drag empty space to look around" and "Mouse capture
+  unavailable. Drag empty space to look" (`SHELL.dragLookHint`, `SHELL.dragLockRefused`; `shellToastText` and
+  `shellNoticeText` in `ns-app.mjs`).
+- *A tap on an area label as the label moves.* Since a tap completes the first two steps, a phone reaches the
+  tutorial's third step by tapping, and there the tip lay just under the "Face and neck" label. The labels keep off
+  the tip, and on a touch screen the tip goes where the finger is. As the label was tapped, the tip moved away and the
+  label stepped 14 px down, so the tap's place lay above it and the tap pressed an area that moves nothing (3 runs of 3
+  of `browser-touch-press`). Now the scene keeps, for 0.4 s, the box a shown label stood in just before it moves or
+  goes, and a press finds such a label there after the labels as they stand now (`LABEL_PRESS_HOLD`, `labelHeldBox`
+  and `labelWas` in `ns-scene-three.mjs`). The tap then presses one of that label's own areas, as any tap on a label
+  does (3 runs of 3).
+
+**What this update does not do.**
+- *The keys from the inward start posture.* Main's start posture turns the limbs inward. From it, a straight leg
+  stretched back and in to the ends of its range (thigh -30, sideways -30, knee 0 degrees) moves with one key only (D
+  for the right leg, A for the left). The right arm has two faults: after S then A, D leaves the hand 90 to 95 mm off
+  where S had left it, and S, A, D lifts the arm over the head (raised 131 degrees). Three changes to the keys' solve
+  were tried and undone: the hip turned outward where a thigh's joints are at their end; A's turn of the folded right
+  arm stopped where D can still turn it back; and a swing that turns the upper arm away from the key's side refused.
+  They cleared the grid of poses, but in play they caused new faults. With a leg held at its stop against the other
+  leg, the hip turn swung back and forth and the foot sprang back 4 to 8 mm after the key was let go. A held from the
+  start turned the hip about 50 degrees outward, and no key turned it back. After S, A, D the right arm moved with W
+  only. And with the trunk keep-out, D still did not undo A. The four checks that find these faults fail (Tests). A
+  fix needs a decision: keep the posture and add a key rule, or change the posture.
+- *The look lift by the arrow keys.* The up arrow turns the look 3 degrees a press (`LOOK_KEY` in `ns-controls.mjs`),
+  and main's joint aim turns the hip about 18 degrees for it, in one frame. The last step can leave more past the stop
+  than one push takes, and the push of what lies past the stop acts only on a frame the leg moves. After six presses
+  the right leg lies about 24 mm inside the right arm (update 84: 35.4 mm); a drag of the view leaves 12.4 mm. Nothing
+  is stuck: D then swings the leg 47.2 cm. Pushing on for a short time after the last step would need its own review.
+- *Slow phone frames.* On frames of 150 to 250 ms a lifted thigh can pass through the upper arm in one frame. On the
+  fix's own branch, 2 of 6 phone lifts ended 13.3 and 31.2 mm in the arm.
+- *Your left arm as the chosen limb has no press.* Held against another limb, it waits at the stop as before.
+- *The unit checks of the push* mostly model its rules rather than the game's wiring.
+- *Questions for main's maintainer.* Each is left as main made it, and the checks that find it are unchanged.
+  - The picture shift. With the look following the pointer, the game moves the picture up or down, with the camera's
+    place and turn unchanged, so that the chosen limb's wrist or ankle stands a quarter of the way down the picture
+    (`frameLimbAtHeight` in `ns-scene-three.mjs`), also when only the keys move the limb. That goes against the rule
+    that the camera never shifts by itself.
+  - The readable hold. A press stays within 80 % of its end for about 0.11 s, where section 189's hold gave 0.70 s.
+  - Colours. The cortex's new colour has no retuned highlight tint (its hue turns by up to 22 degrees), and two
+    touching muscles are drawn almost the same colour.
+  - Which area a press takes. The areas' meshes under the press point and the look's area finder disagree in places.
+    On a phone a tap on the nose's place starts a movement of the brow, and behind the mirror body's trunk the mesh
+    names the elbow's area where the look names the forearm's.
+  - The tutorial's short look step names no key, and only its click step still has a hand picture.
+  - A limb locked away behind a body part in front of an area can no longer be reached with Shift there.
+  - "Open left hand", started by a resting pointer, draws the mirror body's left index 7.9 px shorter than at rest.
+  - With the look-follows-pointer setting off, should a resting pointer still start a movement? Main's guide no longer
+    says so, and several fitted checks rely on it.
+  - From the new start, with the left leg chosen, "Lift left thigh" no longer meets your left hand and pushes nothing
+    (seen with the look-follows-pointer setting off). Is that meant?
+
+**Main's lines changed here.** None. The tap fix of point 3 changed one argument of main's call in the press of an
+area; main has since made the same fix, and its lines are taken. Main's tests that were out of date are fitted as point
+3 says.
+
+**Tests.** New unit tests `limb-block-press`, `limb-block-past-stop`, `limb-block-hand-no-way`, `push-back-hand-near`
+and `label-press-hold`, with additions to `limb-block-share`, `aim-back-carry` and `phone-touch`, and new cases of the
+keys from the inward start posture in `limbs2`, `limbs4` and `limbs5`; a new browser test, `browser-phone-leg-lift`;
+and a helper for the browser tests' drags, `tests/drag-turn.mjs`. On the final tree all 1044 unit tests were run: 1036
+pass and 8 fail. Four of the 8 are the checks of the keys from the inward start posture (`limb-hold`, `limbs2`,
+`limbs4`, `limbs5`), and four are main's questions (`limb-cue`: the hand pictures; `look-keys`: the short look step; two
+in `look-fixes-r26`: the colours). In another run of them all a ninth failed: the check that the packs load one after
+another, which times the loading; it passed when run alone, 3 times of 3, and in the run above. The start-up build
+checks pass (19 of 19), the check of the mobile packs passes, and the game starts on a phone, on a phone at the
+published address and in Lite with no errors (4.8 to 7.8 s to play). Of the 43 browser tests, 36 passed in one run on
+the final game. Each of the 7 that failed was run twice more on its own. Five of them failed again at the same check
+each time, and they stop at main's questions: `browser-brain-eyes` and `browser-keyboard-only` at the picture shift, as
+on main; `browser-move-mark` on the phone, where a tap on the nose's place starts the brow; `browser-read-moves` at the
+left index of "Open left hand"; and `browser-muscle-shades` at two touching muscles drawn almost the same colour. The
+sixth, `browser-hud-clear`, stops at 800x600, where the tutorial cue's words jump 23 times in the wide look and it
+allows 18; it failed the same way before main's change. Its counts vary from run to run (in the wide look at 1280x720,
+14 jumps in one run and 18 in another), and in one of its two reruns it stopped earlier, at 1920x1080, where the words
+went straight back to the side they had left once (twice in a rerun on the game before main's touch tutorial and command
+box were taken). The seventh, `browser-aim-back`, failed in the run and in one rerun and passed in the other. Where it
+failed, it stopped before the checks of its case 8, at its own condition that S moves the leg the look has carried to
+the side by more than 2 degrees. S moves that leg only on its first frames and then waits against the right leg, and how
+far it goes varies from run to run: 1.81 and 0.89 degrees where the check failed and 2.4 where it passed; on the game
+before main's touch tutorial and command box, 2.62 and 2.74 in two earlier runs and 1.94 in a run made since; and 2.59
+to 2.90 in six tries of that case alone on the final game. Its cases 1 to 7 passed in each run.
+`browser-phone-tutorial` passed in that run and failed in all five runs of the final reading, at its step 8: its fixed
+list of press points missed the brain where the lifted left thigh covered the lower points, the same on the game before
+main's touch tutorial and command box. A wider search for a point on the brain would make it pass; that is left to the
+next update.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
@@ -9694,7 +9893,7 @@ steps 3 to 7 and stops at step 8, which shows no captions since main's change.
 - Performance. Holding and carrying the mirror body, the slow limb turn and the view over the shoulder still fall below 60 frames a second on the test machine (66, 71).
 - Part-way positions from the brain. An activation takes a part to the end of its movement (59).
 - Controls. Replaced on 17 November: a held thing follows the pointer across the view (80). The mirror body's top and bottom arrows turn it (73).
-- Limbs knocking each other about. Your own limbs are checked against each other as two rods each: the limb you move, your left arm too, pushes another aside and stops against it where it cannot give way, also after a long frame (139, 195, 199, 201); a key held against a limb that blocks it pushes that limb on, so the two no longer stay as they are (221); overlaps of a centimetre or two remain.
+- Limbs knocking each other about. Your own limbs are checked against each other as two rods each: the limb you move, your left arm too, pushes another aside and stops against it where it cannot give way, also after a long frame (139, 195, 199, 201); a key held against a limb that blocks it pushes that limb on, so the two no longer stay as they are (221, 222); overlaps of a centimetre or two remain.
 - From the requirements of 17 and 18 November, not done yet: limbs that do not look small in the start picture, with bulkier muscles, wider far ends of the limbs and chunky fingers and toes; a thicker neck; the mirror body magnified and nearer; a down arrow for the brain that is always reachable; vessels laid out as anatomy and a brain plainly different in shade from muscle; a neon blinking, shuddering effect on activity; muscles that swell as they contract; the colour code of the strip and the body redone from scratch with visible links between an area and its part; grouping ("chunking") of every overlay (the Esc page, its full instructions, the controls card and the tip are grouped; the cards are not: 115, 197); a pass over all earlier requirements for small fixes; collision effects (one limb pushes another since 174, with the limits above); a limb hidden behind another limb staying visible; what the sweep of 87 still shows (the kneecap and the lower end of rectus femoris at a fully bent knee) and a rule for joint angles in combination; the move from the Borderlands look toward a more detailed, glossy, fleshy graphic-novel look.
 - Arrow places. The brain's bottom arrow is off the middle of its side (59).
 - The graphics as a whole, and the review of earlier requirements and versions, are done in part only.

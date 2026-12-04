@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { partPickName } from '../scene/src/ns-scene-three.mjs';
-import { createActivity, GAZE_DWELL, LOOK_ARMS, JOINT_LATCH } from '../scene/src/ns-actions.mjs';
+import { createActivity, GAZE_DWELL, LOOK_ARMS, JOINT_LATCH, CLICK_HALF_S } from '../scene/src/ns-actions.mjs';
 
 const H = 1 / 60;
 const look = (regionId, actionId) => ({ type: 'gaze', kind: 'region', regionId, actionId, at: 0 });
@@ -73,14 +73,19 @@ test('S3: from the start posture, "Straighten left knee" then "Bend left knee" b
   const press = (A, s, actionId) => A.step(s, [{ type: 'muscle', regionId: 'rh_knee', actionId, regionOnly: false, at: 0 }], H);
   const { A, s } = started({ bodyRest: { knee_ext_L: -6, knee_ext_R: -6 }, bodyJointLimits: { knee_ext_L: [-135, 0], knee_ext_R: [-135, 0] } });
   assert.equal(s.bodyGoal.knee_ext_L, -6);
+  // (3 December 2026: since dbdad5c a press reaches its end on a half-cosine in CLICK_HALF_S, between two frames: at 60
+  // frames a second the nearest frame is 99.9 % of the way; and it is back 2 CLICK_HALF_S after the press, so each press
+  // below starts from the start posture)
+  assert.ok(30 * H > 2 * CLICK_HALF_S);
+  const reached = far => far <= 0 && far >= -0.001 * 6;
   const straight = furthest(A, press(A, s, 'rh_knee_extend'), 30, 'knee_ext_L', 1);
-  assert.equal(straight.far, 0, 'straightened to its end');
+  assert.ok(reached(straight.far), `straightened to its end (${straight.far})`);
   const bent = furthest(A, press(A, straight.s, 'rh_knee_flex'), 30, 'knee_ext_L', -1);
   assert.ok(bent.far <= -130, `the first press bends (${bent.far.toFixed(1)})`);
   // (there is no stage rule any more: bent or not, "Straighten" straightens on the first press, and every press
   // returns to the place the knee had before it, the start posture here)
   const back = furthest(A, press(A, bent.s, 'rh_knee_extend'), 30, 'knee_ext_L', 1);
-  assert.equal(back.far, 0, 'straightened on the first press, from wherever the bend had got to');
+  assert.ok(reached(back.far), `straightened on the first press, after the bend (${back.far})`);
   assert.equal(frames(A, back.s, 180).s.bodyPos.knee_ext_L, -6, 'and back at the start posture');
   assert.equal(frames(A, back.s, 180).s.bodyGoal.knee_ext_L, -6, 'its place never changed');
 });

@@ -73,8 +73,12 @@ const chainQ = (limb, q) => { const c = G.LIMB_CHAIN[limb], o = {}; for (const i
 const play = (sh, keys, e) => { for (const [ax, az, n] of keys) { for (let i = 0; i < n; i++) sh = P.keyShadowStep(sh, ax, az, 1 / 60, e); sh = P.keyShadowStep(sh, 0, 0, 1 / 60, e); } return sh; };
 const endOf = (sh, e) => P.keyShadowPoints(sh, e).end;
 
+// (3 December 2026: since dbdad5c the right arm starts turned inward with the back of the hand in view, r_shoulder_rot -15
+// and r_pronation 140. This case checks the mechanism from the turn it was made for, 35 and 20; the next one makes the
+// same moves from the new start.)
 test('LIMB_ACROSS on the game\'s body: after S, A brings the folded right arm\'s hand across at the keys\' step with the elbow still, and D brings it back', () => {
-  const e = env('rightArm'), way = app.LIMB_KEYS.view.speedMps / 60;
+  const start = project({ ...body.bodyPostureAngles(baked), r_shoulder_rot: 35, r_pronation: 20 });
+  const e = env('rightArm', start), way = app.LIMB_KEYS.view.speedMps / 60;
   let s = play(P.keyShadowNew('rightArm', chainQ('rightArm', start)), [[0, -1, 150]], e);
   const afterS = P.keyShadowPoints(s, e), shoulder = afterS.root;
   assert.ok(P.limbFolded(afterS), 'S folds the arm');
@@ -91,6 +95,22 @@ test('LIMB_ACROSS on the game\'s body: after S, A brings the folded right arm\'s
   s = play(s, [[1, 0, 15]], e);
   assert.ok(nrm(sub(endOf(s, e), afterS.end)) < 0.04, `D brings it back: ${(nrm(sub(endOf(s, e), afterS.end)) * 1000).toFixed(0)} mm from where S left it`);
   // (update 68's slow curl, the hand 0.4 to 0.5 mm a frame, is shown in the browser before and after: section 201)
+});
+
+test('LIMB_ACROSS from the start posture turned inward: after S, A brings the folded right arm\'s hand further across at the keys\' step with the elbow still, and D brings it back', () => {
+  // (from this start the folded hand already lies a little inside the shoulder after S; A takes it on across)
+  const e = env('rightArm'), way = app.LIMB_KEYS.view.speedMps / 60;
+  let s = play(P.keyShadowNew('rightArm', chainQ('rightArm', start)), [[0, -1, 150]], e);
+  const afterS = P.keyShadowPoints(s, e), shoulder = afterS.root;
+  assert.ok(P.limbFolded(afterS), 'S folds the arm');
+  let hand = 0, elbowMost = 0, prev = afterS;
+  for (let i = 0; i < 15; i++) { s = P.keyShadowStep(s, -1, 0, 1 / 60, e); const p = P.keyShadowPoints(s, e); hand += nrm(sub(p.end, prev.end)); elbowMost = Math.max(elbowMost, nrm(sub(p.bend, prev.bend))); prev = p; }
+  assert.ok(hand / 15 > 0.9 * way, `the hand ${(hand / 15 * 1000).toFixed(1)} mm a frame (the keys' ${(way * 1000).toFixed(0)})`);
+  assert.ok(elbowMost < 1e-3, `the elbow still (${(elbowMost * 1000).toFixed(2)} mm a frame at most)`);
+  assert.ok(prev.end[0] > afterS.end[0] + 0.06 && prev.end[0] > shoulder[0] + 0.03, `the hand from ${((afterS.end[0] - shoulder[0]) * 1000).toFixed(0)} to ${((prev.end[0] - shoulder[0]) * 1000).toFixed(0)} mm across the shoulder`);
+  s = P.keyShadowStep(s, 0, 0, 1 / 60, e);
+  s = play(s, [[1, 0, 15]], e);
+  assert.ok(nrm(sub(endOf(s, e), afterS.end)) < 0.04, `D brings it back: ${(nrm(sub(endOf(s, e), afterS.end)) * 1000).toFixed(0)} mm from where S left it`);
 });
 
 // ---- items 3 and 4: the shadow plays the keys as the hold does at rest -------------------------------------------

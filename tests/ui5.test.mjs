@@ -336,12 +336,11 @@ test('(pass 2, 3) the cue layer keeps the words\' place, across a new caption to
   assert.match(fnOf(sceneSrc, 'cueMidline()'), /HUD_CLEAR\.cueHalf && brainTransformSet/);
 });
 
-test('both plans keep every tip clear of the tutorial card, at the largest it has been in this window', () => {
-  const u = fnOf(sceneSrc, 'updateArrows(mergeOk = false)');
-  assert.match(u, /const promptBox = hudObs\.find\(r => r\.prompt\) \|\| null;/);
-  assert.match(u, /const bAvoid = \(crossBox \? \[crossBox\] : \[\]\)\.concat\(mTop \? \[mTop\] : \[\], promptBox \? \[promptBox\] : \[\]\);/);
-  assert.match(u, /\.concat\(crossBox \? \[crossBox\] : \[\], promptBox \? \[promptBox\] : \[\]\);/);
-  assert.match(u, /\|\$\{promptPlanKey\}`;/, 'the card\'s first sight (or its growth over a shown tip) plans again');
+// (3 December 2026: since dbdad5c, "Control and activate limbs directly in first-person play", there are no turn arrows
+// and no plan of them, so no tip can lie on the tutorial card: tests/cam70.test.mjs checks that no arrow rig is made. The
+// card's keep-out, which only grows, is still kept with the HUD's obstacles.)
+test('no tip lies on the tutorial card, as there are no tips; the card\'s keep-out is kept at the largest it has been in this window', () => {
+  assert.doesNotMatch(sceneSrc, /function updateArrows\(/, 'no arrow plan');
   assert.match(fnOf(sceneSrc, 'arrowObstacles()'), /if \(HUD_CLEAR\.promptKeep && promptKeep\) out\.push\(\{ \.\.\.promptKeep, prompt: true \}\);/);
   const n = fnOf(sceneSrc, 'notePromptKeep(r)');
   assert.match(n, /Math\.min\(was\.x0, r\.x0\)/, 'it only grows');

@@ -92,67 +92,67 @@ test('LIMB_BLOCK ahead: against a limb that cannot give way the blocked limb sti
 });
 
 /** frames of a held key at a slow pace: as `hold`, but the push acts only on a frame the chosen limb came in by more
- * than LIMB_PUSH approachM (as ns-app's push does), and with `waitPush` the limb that blocks is pushed by
- * blockWaitPushM on a frame the chosen limb's move was cut short or found no room. dt: the frame's time (s). */
-function holdSlow({ frames, stepM, penStart, pen0 = slack, gives, waitPush, dt = 1 / 45 }) {
-  let x = penStart, y = 0, deepest = penStart, moved = 0, waitPushes = 0;
+ * than LIMB_PUSH approachM (as ns-app's push does), and with `press` the limb that blocks is pushed by pressStepM (what
+ * the whole move asks past the stop, at most the push's step) on a frame the chosen limb's move was cut short or found
+ * no room, in the same push: the most of the two, never both. */
+function holdSlow({ frames, stepM, penStart, pen0 = slack, gives, press }) {
+  let x = penStart, y = 0, deepest = penStart, moved = 0, presses = 0;
   for (let f = 0; f < frames; f++) {
-    const penNow = x - y, share = shareOf(P.blockAllowM)(penNow, stepM, pen0);
+    const penNow = x - y, past = s => penNow + stepM * s - P.blockAllowM(penNow, pen0, s === 1, o);
+    const share = P.blockedShare(past, o);
+    let pushM = 0;
     if (share > 0) {
       x += stepM * share; moved++;
       deepest = Math.max(deepest, x - y);
-      if (gives && stepM * share > app.LIMB_PUSH.approachM) y += (x - y) - penNow;
+      if (stepM * share > app.LIMB_PUSH.approachM) pushM = (x - y) - penNow;
     }
-    if (share < 1 && gives && waitPush) {
-      const m = P.blockWaitPushM(penNow, pen0, dt);
-      if (m > 0) { y += m; waitPushes++; }
+    if (share < 1 && press) {
+      const m = P.pressStepM(past(1), app.LIMB_PUSH.maxStepM, o);
+      if (m > pushM) { pushM = m; presses++; }
     }
+    if (gives) y += pushM;
   }
-  return { travelM: x - penStart, deepest, moved, waitPushes };
+  return { travelM: x - penStart, deepest, moved, presses };
 }
 
-test('LIMB_BLOCK waitPushMS: a limb that came in slowly to the stop pushes the limb that blocks it on, and goes on', () => {
+test('LIMB_BLOCK press: a limb that came in slowly to the stop pushes the limb that blocks it on, and goes on', () => {
   // the fault as measured on a phone-sized page at 40 to 50 frames a second: the leg, drawn in at a slow pace, came in
   // by less than approachM a frame, so the arm was never pushed, and lay at the stop (11 mm here) or deeper (17 mm);
   // there its move found no room on any frame. (Steps of more than tolM a frame, as in the checks above.)
   for (const penStart of [0.011, 0.017]) for (const stepM of [0.002, 0.004, 0.02]) {
-    const before = holdSlow({ frames: 300, stepM, penStart, gives: true, waitPush: false });
+    const before = holdSlow({ frames: 300, stepM, penStart, gives: true, press: false });
     assert.ok(before.travelM <= Math.max(0, slack + o.deepM - penStart) + o.tolM + 1e-9, `(the fault: ${(before.travelM * 1000).toFixed(2)} mm, then it waits)`);
-    const now = holdSlow({ frames: 300, stepM, penStart, gives: true, waitPush: true });
+    const now = holdSlow({ frames: 300, stepM, penStart, gives: true, press: true });
     assert.ok(now.travelM > 0.05, `${penStart * 1000} mm in, ${stepM * 1000} mm a frame: the limb goes on, ${(now.travelM * 1000).toFixed(0)} mm in 300 frames`);
     assert.ok(now.deepest <= Math.max(penStart, slack + o.deepM) + o.tolM + 1e-9, `no deeper than it lay or than the stop: ${(now.deepest * 1000).toFixed(2)} mm`);
-    assert.ok(now.waitPushes > 0);
+    assert.ok(now.presses > 0);
   }
   // against a limb that cannot give way nothing is pushed, and the limb still waits at the stop
-  const fixed = holdSlow({ frames: 600, stepM: 0.002, penStart: 0.006, gives: false, waitPush: true });
+  const fixed = holdSlow({ frames: 600, stepM: 0.002, penStart: 0.006, gives: false, press: true });
   assert.ok(fixed.deepest <= slack + o.deepM + o.tolM + 1e-9, `stops ${(fixed.deepest * 1000).toFixed(2)} mm in`);
-  assert.equal(fixed.waitPushes, 0);
 });
 
-test('LIMB_BLOCK waitPushMS: blockWaitPushM pushes only at the stop, by a distance that grows with the frame\'s time', () => {
-  assert.ok(o.waitPushMS > 0);
-  const stop = slack + o.deepM;
-  assert.equal(P.blockWaitPushM(stop - 2 * o.tolM, slack, 1 / 30), 0, 'short of the stop: no push');
-  assert.ok(Math.abs(P.blockWaitPushM(stop, slack, 1 / 30) - o.waitPushMS / 30) < 1e-12, 'at the stop: waitPushMS a second');
-  assert.ok(Math.abs(P.blockWaitPushM(stop + 0.01, slack, 1 / 60) * 2 - P.blockWaitPushM(stop + 0.01, slack, 1 / 30)) < 1e-12, 'twice the time, twice as far');
-  assert.equal(P.blockWaitPushM(stop + 0.01, slack, 1), P.blockWaitPushM(stop + 0.01, slack, 0.1), 'a long frame counts as 0.1 s');
-  assert.equal(P.blockWaitPushM(stop, slack, 0), 0, 'no time: no push');
-  assert.equal(P.blockWaitPushM(stop, slack, 1 / 30, { ...o, waitPushMS: 0 }), 0, 'waitPushMS 0: off');
+test('LIMB_BLOCK press: the one push at the stop (no second rule pushes the limb that blocks at a fixed pace)', () => {
+  assert.equal(o.waitPushMS, undefined, 'the fixed-pace push at the stop is gone');
+  assert.equal(P.blockWaitPushM, undefined);
+  assert.equal(o.press, true);
 });
 
-test('LIMB_BLOCK waitPushMS: the wiring in the game (the hold marks the wait, the push of the same frame acts on it)', async () => {
+test('LIMB_BLOCK press: the wiring in the game (the hold asks the press, the push of the same frame makes it, once a contact)', async () => {
   const { readFile } = await import('node:fs/promises');
   const src = await readFile(path.join(repo, 'scene/src/ns-app.mjs'), 'utf8');
-  assert.match(src, /if \(cut\) \{\n(?:\s*\/\/.*\n)*\s*if \(keyed && cut\.blocked\) limbPush\.waited = limb;\n/, 'a key move cut short or waiting while a pair blocks the limb is marked');
-  assert.match(src, /if \(!\(share > 0\)\) return \{ share: 0, joints: null, endMm: null, blocked \};/, 'the ahead cut says whether a pair blocks the limb');
-  assert.match(src, /endMm: NsGrasp\.limbPoint\(bodyRig, asDrawn\(\{ \.\.\.start, \.\.\.js \}\), limb, 'end'\), blocked \};/);
+  assert.match(src, /if \(cut\) \{\n(?:\s*\/\/.*\n)*\s*if \(keyed && cut\.press\) limbPush\.press = \{ mover: limb, other: cut\.press\.other, pastM: cut\.press\.pastM \};\n/, 'a held key\'s move cut short or waiting at the limb that blocks asks the press');
+  assert.match(src, /if \(!\(share > 0\)\) return \{ share: 0, joints: null, endMm: null, press \};/, 'the ahead cut says how far past the stop the whole move goes');
+  assert.match(src, /endMm: NsGrasp\.limbPoint\(bodyRig, asDrawn\(\{ \.\.\.start, \.\.\.js \}\), limb, 'end'\), press \};/);
+  assert.doesNotMatch(src, /limbPush\.waited|blockWaitPushM|waitPushes/, 'no second push at the stop');
   const i = src.indexOf('function stepLimbPush(out, dt) {'), body = src.slice(i, src.indexOf('\n      function ', i + 10));
-  assert.match(body, /const waited = P\.waited; P\.waited = null;/, 'the mark lasts one frame');
-  assert.match(body, /const waitOn = waited === mover && P\.block && P\.block\.mover === mover && holdTrunkAtRest\(\) \? P\.block\.other : null;/);
-  assert.match(body, /if \(!\(moved \|\| waitOn\) \|\| holdBusy\(\)\) return;/);
-  assert.match(body, /const waitM = other === waitOn && P\.block \? NsPace\.blockWaitPushM\(best\.pen, P\.block\.pen0, dt\) : 0;/);
-  assert.match(body, /const moveStep = growing && approach > LIMB_PUSH\.approachM \* perFrame \? Math\.min\(grow, approach, LIMB_PUSH\.maxStepM\) : 0;/, 'a push by the move is as before');
-  assert.match(body, /const step = Math\.min\(Math\.max\(moveStep, waitM\), LIMB_PUSH\.maxStepM\);/);
+  assert.match(body, /const asked = P\.press; P\.press = null;/, 'the press lasts one frame');
+  assert.match(body, /const press = asked && asked\.mover === mover && P\.block && P\.block\.other === asked\.other \? asked : null;/, 'only of the limb that blocks');
+  assert.match(body, /const pressM = press \? NsPace\.pressStepM\(press\.pastM, LIMB_PUSH\.maxStepM\) : 0;/);
+  // one push a contact a frame: the most of the move's own approach, the press and what lies past the stop
+  assert.match(body, /const stepGrow = came \? Math\.min\(grow, approach, LIMB_PUSH\.maxStepM\) : 0, stepMore = Math\.max\(pressed \? pressM : 0, pastM\);\n\s*let step = Math\.max\(stepGrow, stepMore\)/);
+  assert.equal(body.match(/P\.handMove = P\.handMove \?/g).length, 1, 'the hand is pushed in one place');
+  assert.equal(body.match(/applyLimbJoints\(/g).length, 1, 'a limb that gives way through its joints is pushed in one place');
   // the push still gives way only along the push (pushGivesWay), as every push does
-  assert.match(body, /alongWay = pushGivesWay\(/);
+  assert.match(body, /pushGivesWay\(/);
 });

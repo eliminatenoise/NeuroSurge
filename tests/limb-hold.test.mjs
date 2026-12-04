@@ -16,6 +16,7 @@ const { LIMB_KEYS, LIMBS_PASS_ITEMS, TRUNK_KEEP_OUT, viewFrameOf, viewFramePoint
 const { FREE_HAND, freeHandAngles, freeHandInRange, freeHandPole } = await import(path.join(repo, 'scene/src/ns-arm.mjs'));
 const G = await import(path.join(repo, 'scene/src/ns-grasp.mjs'));
 const PACE = await import(path.join(repo, 'scene/src/ns-limb-pace.mjs'));
+const { apply: collideApply } = await import(path.join(repo, 'scene/src/ns-collide.mjs'));
 const { loadBody } = await import(path.join(repo, 'tools/load-body.mjs'));
 const { body, rig, baked } = await loadBody(repo);
 const DEG = Math.PI / 180;
@@ -493,6 +494,35 @@ test('the keys\' leave to turn the upper arm ends when the hand is out past the 
 // ---- 20 November 2026, evening (LIMBFREE: no pose in a limb's range may leave it stuck) ------------------------------
 const KEYS4 = [['W', 0, 1], ['S', 0, -1], ['A', -1, 0], ['D', 1, 0]];
 const moves = (limb, q, frames = 6) => Object.fromEntries(KEYS4.map(([k, ax, az]) => [k, driveKeys(limb, q, ax, az, frames).travel]));
+// (3 December 2026: the grid below is played on the key shadow, ns-limb-pace keyShadowStep, the hold's own frame of the
+// keys on a limb at rest (ns-app stepLimbHoldCore), with the hold's ranges. driveKeys was written before LIMB_ACROSS and
+// does not play it: on the hold A on a folded right arm first turns the upper arm about its length. From the inward start
+// posture of dbdad5c driveKeys found the folded right arm out at the side (raise 0, out 45, elbow 145) moved by W alone,
+// where the hold moves it with W (59 mm in 6 frames) and A (the upper arm's turn).)
+// (Later the same day: the right arm is played with the trunk keep-out, as the game sets up its own shadow (ns-app
+// shadowEnv: TRUNK_KEEP_OUT on the shadow's own pose), so a key that takes the hand deeper into the trunk moves nothing
+// here either. Without it the check was looser than the game for the right arm: at the earlier start posture (the upper
+// arm turned 35 outward, the forearm turn 20, the legs' turn 25 outward and no hip turn) the arm raised back with the
+// elbow bent (raise -30, out 135, elbow 145) moves with D alone with the keep-out, and with W, A and D without it.)
+const trunkKeepOut = (t, p) => {
+  const sg = asDrawn(t);
+  let d = 0;
+  for (const b of TRUNK_KEEP_OUT) { const M = sg[b.seg]; if (!M) continue; const w = collideApply(M, b.at[0], b.at[1], b.at[2]); d = Math.max(d, b.r - Math.hypot(p[0] - w[0] / 1000, p[1] - w[1] / 1000, p[2] - w[2] / 1000)); }
+  return d;
+};
+const heldMoves = (limb, q, frames = 6) => {
+  const c = G.LIMB_CHAIN[limb], q0 = {};
+  for (const id of [...c.joints, ...(c.spin ? [c.spin.joint] : [])]) q0[id] = q[id];
+  const env = { rig, chain: c, base: q, asDrawn, limbPoint: G.limbPoint, solveLimb: G.solveLimb, limits: G.holdLimits(limits, limb, q), project,
+    opts: { follow: G.LIMB_HOLD_FOLLOW, track: G.LIMB_HOLD_TRACK, reach: G.LIMB_HOLD_REACH }, keyMove: limbKeyMove, keyFollow: limbKeyFollow, keyCut: keyMoveCut,
+    speedMps: LIMB_KEYS.view.speedMps, leadM: LIMB_KEYS.view.leadM, maxDt: 0.1, keepOut: limb === 'rightArm' ? trunkKeepOut : null };
+  return Object.fromEntries(KEYS4.map(([k, ax, az]) => {
+    let sh = PACE.keyShadowNew(limb, q0);
+    const e0 = PACE.keyShadowPoints(sh, env).end;
+    for (let i = 0; i < frames; i++) sh = PACE.keyShadowStep(sh, ax, az, 1 / 60, env);
+    return [k, Math.hypot(...PACE.keyShadowPoints(sh, env).end.map((v, i) => v - e0[i])) * 1000];
+  }));
+};
 test('no pose of a leg or the right arm is a trap: from every pose on a grid through their ranges at least two keys move the end', () => {
   // (the grid inside the ranges the keys' solve works in, the combined-range rule applied; a corner of the range, a
   // joint at its end on two axes, leaves two keys; one key or none was a trap: 3 such poses of the right arm and 5 of
@@ -509,7 +539,7 @@ test('no pose of a leg or the right arm is a trap: from every pose on a grid thr
     for (const x of av) for (const y of bv) for (const z of cv) {
       const q = project({ ...start, [a]: inLim(a, x), [b]: inLim(b, y), [c]: inLim(c, z) }), key = [a, b, c].map(id => q[id].toFixed(1)).join(',');
       if (seen.has(key)) continue; seen.add(key);
-      const m = moves(limb, q), works = Object.values(m).filter(t => t >= 3).length;
+      const m = heldMoves(limb, q), works = Object.values(m).filter(t => t >= 3).length;
       assert.ok(works >= 2, `${limb} at ${key}: only ${works} key(s) move it ${JSON.stringify(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.round(v)])))}`);
     }
   }

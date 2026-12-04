@@ -52,6 +52,9 @@ try {
   report.chromium = browser.version();
   for (const reduced of [false, true]) {
     const page = await browser.newPage({ viewport: { width, height } });
+    // (3 December 2026: since dbdad5c the look follows the pointer by default, cursorLook. This check rests the free pointer on an area to start its movement, which only the free-pointer mode does, so it
+    // turns cursorLook off in the stored settings, as the pause page's switch does.)
+    await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
     page.setDefaultTimeout(45_000);
     page.on('pageerror', error => errors.push(String(error)));
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });

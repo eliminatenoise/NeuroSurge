@@ -15,10 +15,9 @@
 //    with one finger while a second finger's drag carries the brain; a drag that starts on the brain does step 8; View,
 //    a second in the view from behind, and View again do step 9;
 //  - the step is saved, and after a reload no step card comes back;
-//  - the tip at step 4 and the arrows' captions at step 8 (with the look lowered and with it raised) lie on none of the
-//    hint line, the tip, the information card, the touch buttons and the limb buttons, and no caption on another. Where
-//    the carry leaves the brain, at the crosshair, the captions are still crowded on a phone: that view is written to
-//    the report and not checked.
+//  - the tip at step 4 lies on none of the hint line, the information card, the touch buttons and the limb buttons; step
+//    8 shows no arrow captions (3 December 2026: the brain's arrows and their captions went with dbdad5c, and the brain
+//    is turned by a drag).
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
 // for another tree).
 import assert from 'node:assert/strict';
@@ -263,11 +262,10 @@ try {
   await waitCount('8/10', 'Grip let go after the carry');
   assert.equal((await brainAt()).held, null, 'Grip lifted: nothing is held');
 
-  // 6. step 8: the brain arrows' captions. With the look lowered so that the whole brain shows above the hint line, and
-  // with it raised so that the brain is low in the picture, no caption lies on a card, the tip or another caption.
-  // (Where the carry leaves the brain, at the crosshair, the brain's lower arrow is under the hint line and the
-  // information card, and the picture has no clear place for every caption: what is found there is written to the
-  // report and is not checked here.)
+  // 6. step 8 with the look lowered so that the whole brain shows above the hint line, and with it raised so that the
+  // brain is low in the picture. (3 December 2026: until dbdad5c, "Control and activate limbs directly in first-person
+  // play", the step showed the brain arrows' captions, and none could lie on a card, the tip or another caption. The
+  // arrows went with that change and the brain is turned by a drag, so the step shows no caption at all.)
   report.captions = {};
   for (const [name, dy] of [['carried', 0], ['look lowered', 100], ['look raised', -140]]) {
     if (dy) await lookDrag(0, dy);
@@ -275,8 +273,7 @@ try {
     assert.equal(await count(), '8/10', `still at step 8 (${name})`);
     const caps = await overlaps('.ns-arrow-tip', `${CARDS}, .ns-tip, .ns-arrow-tip`);
     report.captions[name] = caps;
-    assert.ok(caps.n >= 3, `the step shows the brain arrows' captions (${name}: ${caps.n})`);
-    if (/^look/.test(name)) assert.deepEqual(caps.out, [], `no caption lies on a card, the tip, the hint line, a touch button or another caption (${name})`);
+    assert.equal(caps.n, 0, `no arrow caption is shown (${name}: ${caps.n})`);
   }
 
   // 7. the pause page, opened and closed by touch
@@ -290,7 +287,7 @@ try {
   report.pause = pause.slice(0, 400);
   assert.doesNotMatch(pause, /Capture mouse|\(Esc\)/, 'no Capture mouse, and Resume names no key');
   assert.doesNotMatch(pause, KEY_WORDS, 'the pause page names no key');
-  for (const name of ['View', 'Info', 'Pause', 'Grip', 'Drag empty space']) assert.ok(pause.includes(name), `the pause page names ${name}`);
+  for (const name of ['View', 'Info', 'Pause', 'Grip', 'Turn', 'Drag empty space']) assert.ok(pause.includes(name), `the pause page names ${name}`);
   await tap(await centre('.ns-shell-actions .ns-shell-play'));
   await page.waitForFunction(() => window.__nsQA.inspect().shell.mode === 'playing');
   await page.waitForTimeout(800);

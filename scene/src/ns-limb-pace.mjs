@@ -374,23 +374,87 @@ export function holdLightStep(prev, d, o = HOLD_LIGHT) {
  *           push only acts on a frame the chosen limb moved, so the arm, which can give way, was never pushed again,
  *           the two never came apart and the block never let go (measured on a phone-sized page: the leg's end moved
  *           2 cm in 3 s of the held key in 4 of 6 fresh pages, and 49 cm in the other 2, where the arm lay clear).
- *           Once the two lie as deep as the stop allows, a move deeper still waits, also against a limb that could
- *           give way; a move along it or away is free.
- *   waitPushMS  on a frame the chosen limb's key move was cut short, or waited, while the two lie at the stop of
- *           the limb that blocks it, that limb is pushed on all the same, by this many metres a second
- *           (blockWaitPushM), along the line between the two and only where it gives way along the push, as any push.
- *           The chosen limb then has room again and goes on. The push acts only on a frame the chosen limb came in by
- *           more than approachM (ns-app LIMB_PUSH), so a limb that came in slowly, or by a share too small to count as a
- *           move, never pushed: at the stop it had no room, and the two stayed as they were for as long as the key was
- *           held. (A check of the
- *           tutorial's swing step on a phone-sized page: the left leg, drawn in at a slow pace, came 11 to 17 mm into
- *           the left arm without pushing it, and then the held left swing arrow moved its end 0 to 7 mm in 7 s; at 40
- *           to 50 frames a second it stayed so on every try, at 20 to 30 now and then.) Against a limb that cannot give
- *           way nothing moves, and the chosen limb still waits at the stop.
+ *           Once the two lie as deep as the stop allows, a move deeper still waits; a move along it or away is free.
+ *   press   that wait could still hold a limb for good against a limb that CAN give way: the push acts only on a
+ *           frame the chosen limb moved, and at the stop it does not move. (Measured, a wide page: the right leg
+ *           lifted with the look lay 12 to 14 mm into the right arm, at the stop; the right swing key held 3 s moved
+ *           its end 0 cm on 5 fresh pages of 5, a second hold 0 cm, and the arm was never pushed. The left leg in the
+ *           mirrored place went on, mostly: the left arm is pushed as a hand's move that always counts as given way
+ *           and had cleared it during the lift; on 1 page of 2 of a browser check it stuck as well, 0.9 cm. On a phone
+ *           the right leg lifted and drawn in moved 2 to 3 cm in 2 s of its swing arrow on 2 checks of 3.) Now a held
+ *           key's move that waits or is cut short at the limb that blocks pushes that limb on by itself (pressStepM):
+ *           by as much as the whole move asked would go past the stop, at most the push's step a frame, and only where
+ *           the limb gives way along the push, as for any push, and where that takes it out of the chosen limb's way
+ *           (clearShare below). So a limb that can give way is pushed on at the key's own pace, the chosen limb
+ *           follows it, and one that cannot is not moved: the stop holds there as before (measured: the right leg on
+ *           D 46.7 to 47.0 cm in 3 s on 5 pages of 5, the arm pushed 18 to 19 cm aside). Of the moves the hold makes
+ *           only the keys press (the touch arrows are keys): a look that carries the limb's end stays where you leave
+ *           it and would press on after you let go. Nothing is pressed where the move asks nothing deeper (a key held
+ *           at a range end, a move along the limb or away). The same wait held the tutorial's left leg on a
+ *           phone-sized page: drawn in at a slow pace, it came 11 to 17 mm into the left arm without pushing it (a push
+ *           by the move acts only on a frame the chosen limb's point of contact comes in by more than approachM, ns-app
+ *           LIMB_PUSH), and then the held left swing arrow moved its end 0 to 7 mm in 7 s, at 40 to 50 frames a second
+ *           on every try, at 20 to 30 now and then. The press frees it too: the arrow's move asks past the stop, and
+ *           the arm is pushed at the arrow's pace. (A first rule for that case pushed the limb that blocks at a fixed
+ *           80 mm a second whenever a key move was cut short while a pair blocked the chosen limb, also where another
+ *           limb cut the move, and with no test that the push takes it out of the way. It is replaced by the press,
+ *           so one push acts on such a contact in a frame.)
+ *   clearShare  a press (or a push of what lies past the stop, below) of a limb that gives way through its joints (a
+ *           leg, the right arm) is made only where it takes that limb out of the chosen limb's way: the place it gives
+ *           the limb must lie at least this share of the push less deep (pushClears). A push near the limb's root
+ *           swings its end, which counts as giving way, and leaves the two as deep as they were: a left leg swung at
+ *           rest into the right leg, where the thighs meet by the hips, swept the right leg 58 cm to the end of its
+ *           range while the left leg stayed, and the two ended 17 mm deep, past the stop. Where it is not made, the
+ *           push of the overlap's growth acts as before. The left arm is pushed as its hand's move, as before: the
+ *           hand goes where it is pushed, and the arm follows it in the next step (tried: the same test on the arm's
+ *           two rods with the hand moved held the left leg, lifted and swung outward into the stretched left arm, at
+ *           the stop on 2 fresh pages of 8, where pushing the hand does free it).
+ *   handNoWay  so the left arm's press (or push of what lies past the stop) is read from what followed it instead
+ *           (handNoWayCount): the two limbs' overlap fell, or (a press) the chosen limb went on, by at least clearShare
+ *           of that push. After this many in a row that did neither, none is made, and only the overlap's growth is
+ *           pushed, as before the press, until one of those happens, or the press and the push of what lies past the
+ *           stop end for that pair (the key let go, a move that fits), or the two part. Without it a contact near the
+ *           shoulder, where pushing the hand hardly moves the arm's face, could swing the hand on by up to 30 mm a
+ *           frame (the push's step through its lever) for as long as the key is held while the chosen limb stays put;
+ *           with it the hand goes on for this many pushes at most, 12 cm, before the chosen limb waits at the stop as
+ *           it did before the press. Where pushing the hand frees the chosen limb, it goes on as before.
+ *   pastStop the look lifts the chosen limb by its first joint (a look up or down with no key held), past the hold
+ *           and its test of a move: the joint is given its place and goes there at its own pace, so only the push stands
+ *           between it and a limb beside it. The push takes the overlap's growth, at most maxStepM a frame, and what one
+ *           frame's growth leaves past that stays (it is remembered as overlap that is there); on a long frame the
+ *           joint's move is more than one push takes, and once the thigh rises past the hand the overlap stops growing
+ *           and the push stops with it. (Measured, a phone's page with touch, 390x844 at three pixels to a point: a drag
+ *           that lifted the right leg left it 10 to 32 mm inside the right arm on 6 fresh pages, past the stop (11 mm)
+ *           on 4 of them.) Now, on a frame the chosen limb moved, what lies past the stop (deepM past where the two
+ *           first touched) is pushed away too, grown this frame or not, at most maxStepM a frame, only where the other
+ *           limb gives way along the push and where that takes it out of the way (pastStopStepM, clearShare). So the
+ *           arm is pushed aside while the thigh rises and the lift goes as far as the look asks, as before (measured:
+ *           10 to 12 mm in the arm on 6 pages of 6, the hip at 106 degrees). A limb that cannot give way is not moved;
+ *           nothing is pushed on a frame the chosen limb did not move, so nothing moves once the look is still and the
+ *           joint has come to its place. Also during a movement of the chosen limb from the brain: such a push is kept
+ *           on the pushed limb's way back (PUSH_BACK byMove) and goes back with the movement's return, and that way back
+ *           takes the limb no deeper than the least it lay in the chosen limb since (moveClear), so no deeper than the
+ *           stop. (Left out during such a movement at first: with the right leg chosen, "Lift right thigh" and the look
+ *           turned up during it, the right arm came to rest 10 to 15 mm in the leg held up by the look, more than 13 mm
+ *           on 5 runs of 9 of the push-back check, against 10 to 12 mm after the look alone, and the check failed once.
+ *           Now 10 to 12.5 mm on 6 runs, the arm's end as the page rounds it to the millimetre.) Not of a limb on its
+ *           way back from such a push once the movement is over: a push at rest ends that way back (restPushEnds), and
+ *           a look turned down after "Lift right thigh" with the look up left the right arm 6.4 degrees off its places
+ *           on 1 run of 2 of the push-back check; nor of the right arm while its own way back from a trunk movement
+ *           runs (rightBack), which would undo it. While the look aims the chosen limb (AIM_BACK pushes) such a push
+ *           is made too, also on a limb with a way back: it is kept on that way back, marked with the aimed limb, and
+ *           goes back once that limb goes home, as a push during a movement does. (The look's lift is such an aim: the
+ *           first push of the arm gives it a way back, so without this the push of what lies past the stop would have
+ *           acted only once in a lift.) Where the look lifts the leg in steps a frame apart (the up arrow key turns the
+ *           look 3 degrees at a press, LOOK_KEY in ns-controls, and the joint aim turns the hip about 18 degrees for it
+ *           in that frame), the last step can leave more past the stop than one push takes, and the leg then stands
+ *           still: not covered (measured on a wide page: the right leg 23.7 mm in the right arm after six presses, where
+ *           a drag of the view leaves 12.4 mm).
  * ahead false: only the block below, after the first touch, as before (a move deeper into the limb that blocks waits
- * as a whole, blockRefuses).
+ * as a whole, blockRefuses), no press and no push of what lies past the stop.
  */
-export const LIMB_BLOCK = Object.freeze({ on: true, deepM: 0.008, tolM: 0.001, ahead: true, aheadSteps: 5, waitPushMS: 0.08 });
+export const LIMB_BLOCK = Object.freeze({ on: true, deepM: 0.008, tolM: 0.001, ahead: true, aheadSteps: 5, press: true, pastStop: true,
+  clearShare: 0.3, handNoWay: 4 });
 
 /** LIMB_BLOCK ahead: the overlap (m) a move of the chosen limb may reach with another limb it is not blocked by: the
  * overlap now (penNow) or deepM past where they first touched (firstM: slackM when they do not touch yet), whichever is
@@ -516,13 +580,61 @@ export function blockedShare(overAt, o = LIMB_BLOCK) {
   return aheadShare(s => overAt(s * least), o) * least;
 }
 
-/** LIMB_BLOCK waitPushMS: how far (m) the limb that blocks the chosen limb is pushed on a frame of dt seconds in which
- * the chosen limb's key move was cut short or waited for want of room: waitPushMS a second (a frame counts at most
- * 0.1 s), while the two lie at least as deep as the stop (penNow at least deepM past pen0, less tolM); else 0. Pure. */
-export function blockWaitPushM(penNow, pen0, dt, o = LIMB_BLOCK) {
-  if (!o || o.on === false || !(o.waitPushMS > 0) || !Number.isFinite(penNow) || !(dt > 0)) return 0;
-  if (penNow < (Number.isFinite(pen0) ? pen0 : 0) + o.deepM - o.tolM) return 0;
-  return o.waitPushMS * Math.min(dt, 0.1);
+/** LIMB_BLOCK press: how far (m) the limb that blocks the chosen limb is pushed on a frame a held key's move into it
+ * waited or was cut short. pastM: how far past what the stop allows (blockAllowM, the whole move) the whole move asked
+ * this frame would take the two. 0 when the move goes no more than tolM past it (it is taken whole and the push acts
+ * as before; a key held at a range end, a move along the limb or away ask nothing deeper); else that distance, at most
+ * maxStepM a frame (the push's own cap). The caller moves the limb only where it gives way along the push. Pure. */
+export function pressStepM(pastM, maxStepM, o = LIMB_BLOCK) {
+  if (!o || o.on === false || o.ahead === false || o.press === false) return 0;
+  if (!(Number.isFinite(pastM) && pastM > o.tolM)) return 0;
+  return Number.isFinite(maxStepM) && maxStepM > 0 ? Math.min(pastM, maxStepM) : pastM;
+}
+
+/** LIMB_BLOCK pastStop: how far (m) the push moves another limb, on a frame the chosen limb moved, for the part of
+ * their overlap that lies past the stop. penM: the overlap now; firstM: the overlap when they first touched (the stop:
+ * deepM past that). 0 when it lies no more than tolM past the stop; else that distance, at most maxStepM a frame (the
+ * push's own cap). The caller moves the limb only where it gives way along the push. Pure. */
+export function pastStopStepM(penM, firstM, maxStepM, o = LIMB_BLOCK) {
+  if (!o || o.on === false || o.ahead === false || o.pastStop === false) return 0;
+  if (!Number.isFinite(penM) || !Number.isFinite(firstM)) return 0;
+  const past = penM - (firstM + o.deepM);
+  if (!(past > o.tolM)) return 0;
+  return Number.isFinite(maxStepM) && maxStepM > 0 ? Math.min(past, maxStepM) : past;
+}
+
+/** LIMB_BLOCK clearShare: whether a push of `stepM` (m) made for the press or for what lies past the stop takes the
+ * other limb out of the chosen limb's way: the place it gives the other limb lies at least clearShare of the step less
+ * deep in the chosen limb than now (penNow, penAfter: the two limbs' overlaps, m). A push near the other limb's root
+ * swings that limb's end, which counts as giving way, and leaves the two as deep as they were: pressed again every
+ * frame of the key, it swept the other limb to the end of its range while the chosen limb stayed. Pure. */
+export function pushClears(penNow, penAfter, stepM, o = LIMB_BLOCK) {
+  if (!o || !Number.isFinite(o.clearShare)) return true;
+  if (!Number.isFinite(penNow) || !Number.isFinite(penAfter) || !Number.isFinite(stepM)) return false;
+  return penAfter <= penNow - o.clearShare * stepM;
+}
+
+/** LIMB_BLOCK handNoWay: for the left arm, pushed as its hand's move, whether its last press (or push of what lies past
+ * the stop) made way, read from what followed it: the two limbs' overlap fell, or the chosen limb went on, by at least
+ * clearShare of that push. prev: { penM: the overlap when it was made, stepM: the push, n: such pushes in a row that made
+ * no way before it } or null (none yet); penNowM: the overlap now; goneM: how far the chosen limb's end went since (m;
+ * 0 for a push of what lies past the stop, made while the chosen limb moves by itself). Returns the pushes in a row
+ * that made no way, this one included (0: it made way); at handNoWay no more are made. Pure. */
+export function handNoWayCount(prev, penNowM, goneM, o = LIMB_BLOCK) {
+  if (!prev || !Number.isFinite(prev.penM) || !Number.isFinite(prev.stepM)) return 0;
+  const way = (Number.isFinite(penNowM) ? prev.penM - penNowM : 0) + (Number.isFinite(goneM) ? goneM : 0);
+  return way >= (Number.isFinite(o.clearShare) ? o.clearShare : 0) * prev.stepM ? 0 : (Number.isFinite(prev.n) ? prev.n : 0) + 1;
+}
+
+/** LIMB_BLOCK handNoWay: whether the left hand's count of pushes that made no way, kept for the pair wayKey ('mover>other'),
+ * ends on a frame the chosen limb did not move (moved false). Then the press is the only push that could be asked, and the
+ * count ends unless a press is asked of that same pair (pressKey; null: none, as when the key is let go or its move fits
+ * whole). On a frame the chosen limb moved, the push reads each pair itself (false here). The count also ended only
+ * there before, so a key let go while the chosen limb stood still left it standing, and the next press of the key into
+ * the same contact was refused at once. Pure. */
+export function handWayEnds(wayKey, moved, pressKey) {
+  if (moved || !wayKey) return false;
+  return wayKey !== pressKey;
 }
 
 /**
@@ -586,8 +698,28 @@ export function blockWaitPushM(penNow, pen0, dt, o = LIMB_BLOCK) {
  *   restPushEnds a push made with your trunk at rest and no movement of the chosen limb under way (your keys, a drag or
  *                the look on it) ends such a way back of the limb it pushes: that push stays, as a push at rest does.
  * The trunk's way back is not changed. moveClear false: the whole step is taken; restPushEnds false: the way back goes on.
+ * A check of moveClear for the left hand (browser-push-back on a busy machine, frames of 25 to 50 ms and now and then
+ * 150 to 200 ms): with the left leg chosen, "Lift left thigh" and the look turned up, the hand's way back took steps of
+ * 13 to 26 mm a frame, and the frame after such a step the hand lay 4 to 9 mm deeper in the leg than the step's test
+ * had allowed (3 to 6 mm before it, 8 to 13.5 mm after, on 7 traced runs; 15.9 and 16.8 mm at the end of two runs of
+ * the check). The test moves the drawn arm's end by the step and guesses where the elbow goes (ns-app leftArmRodsAt);
+ * the arm as the game then fits it to the hand's new place goes elsewhere, by more the longer the step.
+ *   handNearM, handNearMmS, handNearFrameS  so where another limb lies within handNearM of the left arm, now or at
+ *               the end of the step, the hand's way back goes at most handNearMmS, a frame counted as no longer than
+ *               handNearFrameS (handNearShare; a frame of 157 ms, which a busy machine has now and then, still took a
+ *               step of 14 mm): short steps, which the guess follows closely, and the least-since rule above stops the
+ *               hand within a step of where it should. Away from the other limbs it goes as fast as before.
  */
-export const PUSH_BACK = Object.freeze({ on: true, shareMin: 0.02, restDegS: 90, chosenKept: true, byMove: true, handRestMmS: 300, moveClear: true, restPushEnds: true });
+export const PUSH_BACK = Object.freeze({ on: true, shareMin: 0.02, restDegS: 90, chosenKept: true, byMove: true, handRestMmS: 300, moveClear: true, restPushEnds: true,
+  handNearM: 0.02, handNearMmS: 100, handNearFrameS: 0.04 });
+
+/** PUSH_BACK handNearMmS: the share (0..1) of one frame's step of the left hand's way back (lenMm long, mm) to take near
+ * another limb: at most handNearMmS * dt (s; at most handNearFrameS) of it. 1 for no step, or with nothing set. Pure. */
+export function handNearShare(lenMm, dt, o = PUSH_BACK) {
+  if (!o || !Number.isFinite(o.handNearMmS) || !(lenMm > 0)) return 1;
+  const most = o.handNearMmS * (Number.isFinite(dt) && dt > 0 ? Math.min(dt, Number.isFinite(o.handNearFrameS) ? o.handNearFrameS : dt) : 0);
+  return lenMm > most ? most / lenMm : 1;
+}
 
 /** PUSH_BACK moveClear: the overlap (m) a pushed limb's way back may reach with one other limb: touching (slackM), or
  * the least it has lain in that limb since the way back began (prevM: this rule's last answer, none at first; nowM: the

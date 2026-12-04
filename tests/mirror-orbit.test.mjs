@@ -271,7 +271,7 @@ check('a held top arrow keeps tilting gently and stops at the limit', () => {
 
 check('the words say tilt, not slide', () => {
   const said = [NM.MIRROR_TEXT.arrows, NM.MIRROR_TEXT.escRow, NT.ARROWS.mirror.tip.forward, NT.ARROWS.mirror.tip.back,
-    NT.ARROWS.mirror.label.forward, NT.ARROWS.mirror.label.back, NT.MIRROR.arrows, NT.MIRROR.escRow, NT.MIRROR.reach, NT.MIRROR.rowTurn];
+    NT.ARROWS.mirror.label.forward, NT.ARROWS.mirror.label.back, NT.MIRROR.turning, NT.MIRROR.escRow, NT.MIRROR.reach, NT.MIRROR.rowTurn];
   for (const s of said) {
     assert.equal(typeof s, 'string');
     assert.ok(!/slid/i.test(s), `still says slide: ${s}`);

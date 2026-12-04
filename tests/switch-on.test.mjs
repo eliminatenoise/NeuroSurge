@@ -141,7 +141,9 @@ test('H8: the game arm\'s wrist bends sideways: toward the thumb for the radial 
     if (back === null && A.motionView(s).arm.returning.includes('wrist_radial_deviation')) back = i;
     if (back !== null) assert.equal(s.regionActivity.rh_wrist || 0, 0, 'nothing lit on the way back');
   }
-  assert.equal(peak, 1, 'driven to the end');
+  // (3 December 2026: since dbdad5c a press reaches its end on a half-cosine in CLICK_HALF_S, between two frames: at 60
+  // frames a second the nearest frame is 99.9 % of the way)
+  assert.ok(peak >= 0.999 && peak <= 1, `driven to the end (${peak})`);
   assert.ok(back !== null, 'it returned');
   assert.equal(s.drive.wrist_radial_deviation, 0, 'back at its place');
 });

@@ -89,6 +89,9 @@ try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   report.chromium = browser.version();
   const page = await browser.newPage({ viewport: { width, height } });
+  // (3 December 2026: since dbdad5c the look follows the pointer by default, cursorLook. This check rests the free pointer on each area to start its movement, which only the free-pointer mode does, so it
+  // turns cursorLook off in the stored settings, as the pause page's switch does.)
+  await page.addInitScript(() => { try { const k = 'neurosurge.settings.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), cursorLook: false })); } catch { /* no storage */ } });
   page.setDefaultTimeout(45_000);
   page.on('pageerror', error => errors.push(String(error)));
   await page.goto('http://' + host + '/scene/example/preview.html', { waitUntil: 'domcontentloaded' });
@@ -104,8 +107,12 @@ try {
   // per frame: the bones kept, the drawn wrists, the left elbow, the trigger, what is lit and the area labels
   await page.evaluate(keep => {
     const K = new RegExp(keep);
+    // (3 December 2026: __runRows counts the frames a run has kept, so a check can wait for the run's first frames before
+    // it moves the pointer or clicks: on a busy machine the first frame of a run came up to 0.2 s after it was asked for,
+    // after the click, so the run had no frame from before the click and the check read that as no movement)
     window.__readRun = ms => new Promise(res => {
       const rows = [], t0 = performance.now();
+      window.__runRows = 0;
       const f = () => {
         const s = window.__nsQA.inspect({ bonePx: true, graspTrace: true }), bp = s.bonePx || {}, m = s.motion || {}, dr = s.bodyDrawnJoints || {};
         const gt = s.graspTrace && s.graspTrace.produced, J = (gt && gt.fittedJointsDeg) || {}, lh = (s.limbs && s.limbs.leftHand) || {};
@@ -116,6 +123,7 @@ try {
           noteR: Boolean(s.state.activity.bodyJerk && (s.state.activity.bodyJerk.r_wrist_flex || s.state.activity.bodyJerk.r_wrist_ext)),
           busy: (m.contracting || []).length + (m.returning || []).length + ((m.arm || {}).contracting || []).length + ((m.arm || {}).returning || []).length, lit: m.lit ?? null,
           shown: Object.keys(s.areasShown || {}).filter(k => s.areasShown[k] > 0.02).length });
+        window.__runRows = rows.length;
         if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(rows);
       };
       requestAnimationFrame(f);
@@ -125,16 +133,19 @@ try {
     // every frame: the area labels as drawn (group, left, top; '-' hidden), the trigger and what moves
     window.__labRun = ms => new Promise(res => {
       const rows = [], t0 = performance.now();
+      window.__runRows = 0;
       const f = () => {
         const s = window.__nsQA.inspect(), m = s.motion || {};
         rows.push({ t: performance.now() - t0, seq: s.state.trigger.seq, act: s.state.trigger.actionId, lit: m.lit ?? null,
           busy: (m.contracting || []).length + (m.returning || []).length + ((m.arm || {}).contracting || []).length + ((m.arm || {}).returning || []).length,
           labs: [...document.querySelectorAll('.ns-region-label')].map(e => `${e.dataset.nsRegionGroup}:${e.hidden ? '-' : `${e.style.left},${e.style.top}`}`).join('|') });
+        window.__runRows = rows.length;
         if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(rows);
       };
       requestAnimationFrame(f);
     });
   }, KEEP);
+  const runStarted = () => page.waitForFunction(() => window.__runRows >= 2, null, { polling: 10 });
   const settle = async () => { await page.waitForFunction(() => { const s = window.__nsQA.inspect(), m = s.motion || {}; return (m.contracting || []).length + (m.returning || []).length + ((m.arm || {}).contracting || []).length + ((m.arm || {}).returning || []).length === 0 && !m.lit && Object.values(s.areasShown || {}).every(v => !(v > 0.02)); }, null, { polling: 60, timeout: 10_000 }); await page.waitForTimeout(500); };
   const toPark = async () => { await page.mouse.move(...park, { steps: 3 }); await page.waitForTimeout(300); await settle(); };
   const wristOf = (r, side) => side === 'L' ? r.wL : r.wR;
@@ -144,7 +155,7 @@ try {
     await toPark();
     const pre = await page.evaluate(() => window.__readRun(100)), P = pre[pre.length - 1];
     let run = page.evaluate(() => window.__readRun(1500));
-    await page.waitForTimeout(30);
+    await runStarted();
     await page.mouse.move(...AT[key], { steps: 4 });
     let rows = await run;
     const want = key.split('/')[1];
@@ -167,7 +178,7 @@ try {
     assert.ok(eDiff <= 0.5, `${key}: with the aim resting on the hand the left elbow is ${r1(eDiff)} degrees from its own (0.5 or less)`);
     const labelsBefore = await page.evaluate(() => window.__labels());
     run = page.evaluate(() => window.__readRun(1500));
-    await page.waitForTimeout(30);
+    await runStarted();
     await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up();
     rows = await run;
     const rep = cut(rows, T.seq, null);
@@ -236,7 +247,7 @@ try {
     await toPark();
     await page.mouse.move(...AT[from], { steps: 4 }); await page.waitForTimeout(400); await settle();
     const run = page.evaluate(() => window.__readRun(1400));
-    await page.waitForTimeout(20);
+    await runStarted();
     await page.mouse.move(...AT[to], { steps: 3 });
     const rows = await run, iN = rows.findIndex(r => (side === 'L' ? r.noteL : r.noteR));
     assert.ok(iN > 0, `${from} -> ${to}: the wrist's movement begins`);
@@ -256,7 +267,7 @@ try {
   for (const [key, spot] of [...Object.entries(LABEL_STILL), ...Object.entries(LABEL_PUSH)]) {
     await toPark();
     const run = page.evaluate(() => window.__labRun(3300));
-    await page.waitForTimeout(30);
+    await runStarted();
     await page.mouse.move(...spot, { steps: 4 });
     const rows = await run, i0 = rows.findIndex(r => r.seq > rows[0].seq);
     assert.ok(i0 > 0, `${key}: the movement starts`);

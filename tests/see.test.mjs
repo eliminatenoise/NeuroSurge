@@ -336,14 +336,16 @@ test('controlTargets: the new ghosts take nothing: a trunk, the other body or th
   const v = controlTargets([near, hand], { ghost: every });
   assert.equal(v.front, hand, 'clear glass in front of a body part was always see-through for the controls (unchanged)');
   assert.equal(v.ghost, null);
-  // a motor area the look names behind your knee, with the trunk and another limb behind the knee too: the area stays
+  // a motor area the look names behind your knee, with the trunk and another limb behind the knee too. (3 December 2026:
+  // since dbdad5c a plain click belongs to the foremost visible body part, the knee, and Shift reaches the area.)
   const knee = own(G.rThigh, 0.9, 'right thigh'), foot = own(G.lFoot, 1.0, 'left foot'), a = area(7);
   const w = controlTargets([knee, trunk, foot, a], { lookArea: true, ghost: new Array(9).fill(false) });
-  assert.equal(w.front.kind, 'area');
-  assert.equal(w.front.item, 'brain');
-  assert.equal(w.behind, knee, 'Shift takes the knee in front of the area');
+  assert.equal(w.front, knee, 'the knee in front of the area is the default');
+  assert.equal(w.behind.kind, 'area', 'Shift takes the area behind the knee');
+  assert.equal(w.behind.item, 'brain');
   const x = controlTargets([knee, trunk, foot, a], { lookArea: true, ghost: every });
-  assert.equal(x.front.kind, 'area', 'even a locked-away limb behind the knee does not take the area\'s place');
+  assert.equal(x.front, knee, 'even a locked-away limb behind the knee does not take the knee\'s place');
+  assert.equal(x.behind.kind, 'area', 'nor the area\'s');
 });
 
 test('controlTargets: a filled ghost is the default target and Shift reaches the part in front', () => {
@@ -369,15 +371,22 @@ test('controlTargets: a filled ghost is the default target and Shift reaches the
   assert.equal(w.behind, behindGlass);
 });
 
-test('controlTargets: behind a motor area the area stays the default; Shift takes a locked-away ghost, else the part seen', () => {
+// (3 December 2026: dbdad5c, "Control and activate limbs directly in first-person play": "A plain click belongs to the
+// foremost visible body part. Reach-behind can still select the motor area." Until then the area the look named was the
+// default and Shift took a locked-away ghost behind the body part, else that body part. A locked-away ghost there is now
+// neither; whether that is meant is a question for the change's author, so it is not pinned here.)
+test('controlTargets: in front of a motor area the body part seen is the default; Shift takes the area', () => {
   const leg = own(G.rThigh, 0.9, 'right thigh'), foot = own(G.lFoot, 1.0, 'left foot'), a = area(7);
   const t = controlTargets([leg, foot, a], { lookArea: true, ghost: lockedOf(3) });
-  assert.equal(t.front.item, 'brain');
-  assert.equal(t.front.kind, 'area');
-  assert.equal(t.behind, foot);
+  assert.equal(t.front, leg, 'the leg in front of the strip is the default, also with a locked-away limb behind it');
+  assert.equal(t.behind.item, 'brain');
+  assert.equal(t.behind.kind, 'area', 'Shift takes the area');
   const u = controlTargets([leg, foot, a], { lookArea: true });
-  assert.equal(u.front.kind, 'area');
-  assert.equal(u.behind, leg, 'the leg in front of the strip: Shift takes the leg');
+  assert.equal(u.front, leg, 'the leg in front of the strip: a plain click takes the leg');
+  assert.equal(u.behind.kind, 'area');
+  // with nothing in front of the area, the area is the default, as before
+  const v = controlTargets([a, glass(9)], { lookArea: true });
+  assert.equal(v.front, a);
 });
 
 // 19 November 2026: this test used to pin one colour per limb (the strip families: blue left arm, orange right arm,

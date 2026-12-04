@@ -6,7 +6,7 @@
  * (ns-body), as ns-app builds it. Display values and angles only; nothing here is measured. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createActivity, GAZE_DWELL, JOINT_LATCH, composePose, SHOULDER_ACTION_DEG } from '../scene/src/ns-actions.mjs';
+import { createActivity, GAZE_DWELL, JOINT_LATCH, composePose, SHOULDER_ACTION_DEG, CLICK_HALF_S } from '../scene/src/ns-actions.mjs';
 import { DEFAULT_BODY_POSTURE, bodyPostureAngles, bodyPostureLimits } from '../scene/src/ns-body.mjs';
 
 const H = 1 / 60;
@@ -23,6 +23,10 @@ function started(opts = {}) {
 /** n frames with `ev` each frame (or none); every frame's state. */
 function frames(A, s0, n, ev) { const out = []; let s = s0; for (let i = 0; i < n; i++) { s = A.stepGated(s, ev ? [ev()] : [], H).state; out.push(s); } return out; }
 const last = a => a[a.length - 1];
+// (3 December 2026: since dbdad5c, "Control and activate limbs directly in first-person play", a press drives the part on
+// a half-cosine to its end in CLICK_HALF_S and straight back in as long, with no spring, kick or hold. Its end comes
+// between two frames: at 60 frames a second the nearest frame is a fifth of a frame before it, 99.9 % of the way.)
+const CLICK_REACH = 0.999;
 
 test('a press contracts the part to the movement\'s end, then it returns to where it was, and stays', () => {
   const { A, s } = started();
@@ -63,9 +67,10 @@ test('during the return no activity is shown: the area, the muscles, the beam an
     const run = frames(A, A.stepGated(s, [press('rh_knee', 'rh_knee_flex')], H).state, 150);
     const contracting = run.filter(t => t.bodyJerk.knee_ext_L && t.bodyJerk.knee_ext_L[1] > 0);
     const returning = run.filter(t => t.bodyJerk.knee_ext_L && t.bodyJerk.knee_ext_L[1] === 0);
-    // (the press's own step and the last partial frame are not in the list)
-    assert.ok(contracting.length >= Math.round((opts.jointSpring ? opts.jointSpring.driveS : JOINT_LATCH.driveS) / H) - 2, `${contracting.length} contracting frames`);
-    assert.ok(returning.length > 10, `${returning.length} returning frames`);
+    // (the press's own step and the last partial frame are not in the list; a press contracts for CLICK_HALF_S and
+    // returns for as long, under reduced motion too)
+    assert.ok(contracting.length >= Math.round(CLICK_HALF_S / H) - 2, `${contracting.length} contracting frames`);
+    assert.ok(returning.length >= Math.round(CLICK_HALF_S / H) - 2, `${returning.length} returning frames`);
     // lit while it contracts: the area, its muscles, the glow link (the beam's data)
     assert.ok(contracting.some(t => t.regionActivity.rh_knee > 0.9 && t.bodyDisplay[key] > 0.9));
     assert.ok(contracting.some(t => A.glowLinks(t).links.some(l => l.regionId === 'rh_knee')), 'a beam while it contracts');
@@ -105,8 +110,8 @@ test('no movement is thrown past its own end: the end is a stop for the contract
   for (const [rid, aid, j] of [['rh_hip', 'rh_hip_adduct', 'hip_abd_L'], ['lh_hip', 'lh_hip_adduct', 'hip_abd_R'], ['lh_shoulder', 'lh_r_shoulder_in', 'r_shoulder_rot']]) {
     const end = A.binding.bodyActions.get(`${rid}/${aid}`).joints[j];
     const run = frames(A, A.stepGated(s, [press(rid, aid)], H).state, 150);
-    const low = Math.min(...run.map(t => t.bodyPos[j]));
-    assert.ok(Math.abs(low - end) < 1e-9, `${aid}: reached its end ${end} and never passed it (${low.toFixed(2)})`);
+    const low = Math.min(...run.map(t => t.bodyPos[j])), room = Math.abs(end - REST[j]);
+    assert.ok(low >= end - 1e-9 && Math.abs(low - end) <= (1 - CLICK_REACH) * room, `${aid}: reached its end ${end} and never passed it (${low.toFixed(3)})`);
     assert.equal(last(run).bodyPos[j], REST[j], `${aid}: and returned`);
   }
   assert.equal(A.binding.bodyActions.get('rh_hip/rh_hip_adduct').jerkStop, true, 'the map\'s own flag on "Swing thigh in"');
@@ -142,7 +147,7 @@ test('the movements that struck their stop go the way they are named first, neve
       assert.ok(first && (first.bodyPos[j] - REST[j]) * way > 0, `${aid}${rm}: the first motion is the named way`);
       assert.ok(run.every(t => (t.bodyPos[j] - REST[j]) * way >= -1e-9), `${aid}${rm}: never the other way`);
       const far = Math.max(...run.map(t => (t.bodyPos[j] - REST[j]) * way));
-      assert.ok(Math.abs(far - room) < 0.05, `${aid}${rm}: reaches its end (${far.toFixed(2)} of ${room})`);
+      assert.ok(far <= room + 1e-9 && far >= CLICK_REACH * room, `${aid}${rm}: reaches its end (${far.toFixed(2)} of ${room})`);
       assert.ok(Math.abs(last(run).bodyPos[j] - REST[j]) < 1e-6, `${aid}${rm}: and back`);
     }
   }
@@ -199,7 +204,8 @@ test('the two planes of the right shoulder: at the peak of "out to the side" the
 test('the left shoulder area\'s swing contracts and returns like every other movement', () => {
   const { A, s } = started();
   const run = frames(A, A.stepGated(s, [press('rh_shoulder', 'shoulder_flexion')], H).state, 150);
-  assert.equal(Math.max(...run.map(t => t.drive.shoulder_flexion)), 1, 'the swing to its end');
+  const swing = Math.max(...run.map(t => t.drive.shoulder_flexion));
+  assert.ok(swing >= CLICK_REACH && swing <= 1, `the swing to its end (${swing})`);
   assert.equal(composePose({ shoulder_flexion: 1 }).shoulderLiftDeg, SHOULDER_ACTION_DEG.lift);
   assert.equal(last(run).drive.shoulder_flexion, 0, 'and back');
   assert.equal(composePose(last(run).drive).shoulderLiftDeg, undefined, 'the arm is back on the place the look and keys give it');

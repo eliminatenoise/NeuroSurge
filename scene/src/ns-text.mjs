@@ -479,7 +479,7 @@ export const SHELL = deepFreeze({
   // The same groups for a player using the on-screen touch buttons (ns-app createShell shows them in place of `menu`
   // while the touch set is on): each row names a finger action or one of the buttons on the screen. The pictures are
   // the touch surface, the four movement buttons (named by the words on them: Out, In, Left and Right), the Grip
-  // button and the three action buttons.
+  // button and the three action buttons. The Turn button has a row and no picture.
   touchMenu: [
     // (main took the arrow tips by the brain and the mirror body out of play: a drag turns either, as the keyboard
     // page's 'Drag a model' row says)
@@ -490,8 +490,9 @@ export const SHELL = deepFreeze({
       ['Hold Out / In', 'reach it out or draw it in'], ['Hold Left / Right', 'swing it left or right'],
       ['Drag a limb', 'turn or bend it']],
       note: 'In the eye view the chosen limb goes with your view: drag empty space up to raise it, down to lower it.' },
+    // (the Turn button does what a double tap of Space does: all four limbs turn once, and held they keep turning)
     { id: 'hold', title: 'Hold and carry', picture: 'space', keys: ['Grip'], rows: [['Hold Grip', 'hands and feet grip; lift to let go'],
-      ['Grip + drag', 'carry the held item with a second finger']] },
+      ['Grip + drag', 'carry the held item with a second finger'], ['Tap Turn', 'all four limbs turn once; hold to keep turning']] },
     { id: 'view', title: 'Views and reading', picture: 'keys', keys: ['View', 'Info', 'Pause'], rows: [['View', 'switch eye and outside views'],
       ['Info', 'information: short, more, off'], ['Pause', 'this page: controls and settings']] }
   ],
@@ -543,6 +544,11 @@ export const SHELL = deepFreeze({
   touchControlsHint: 'Tap Pause for controls.',
   freeLookHint: 'Move the pointer to look · Esc: controls',
   lockRefused: 'Mouse capture unavailable. Use the free pointer to look · Esc: controls',
+  // (3 December 2026: with the Esc page's "Turn the view by moving the cursor" cleared, the pointer no longer turns the
+  // view; only a drag on empty space does. The hint line and the refused capture say so in that mode: ns-app
+  // shellToastText, shellNoticeText.)
+  dragLookHint: 'Drag empty space to look around · Esc: controls',
+  dragLockRefused: 'Mouse capture unavailable. Drag empty space to look · Esc: controls',
   lookOff: 'Use W/A/S/D, Space and clicks · Esc: controls',
   contextLost: 'The graphics stopped (WebGL context lost). The game waits until the browser brings them back.',
   contextLostLong: 'The graphics have not come back. Reloading the page usually fixes this.'

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const app = await import(path.join(repo, 'scene/src/ns-app.mjs'));
 const body = await import(path.join(repo, 'scene/src/ns-body.mjs'));
-const { createActivity, SHOULDER_ACTION_DEG } = await import(path.join(repo, 'scene/src/ns-actions.mjs'));
+const { createActivity, SHOULDER_ACTION_DEG, CLICK_HALF_S } = await import(path.join(repo, 'scene/src/ns-actions.mjs'));
 const arm = await import(path.join(repo, 'scene/src/ns-arm.mjs'));
 const { buildPlaceholderArm } = await import(path.join(repo, 'scene/src/ns-placeholder.mjs'));
 const { deriveRig, segmentBoxes } = await import(path.join(repo, 'scene/src/ns-rig.mjs'));
@@ -95,7 +95,9 @@ test('R2: a trunk contraction stopped by contact holds there for its contraction
   assert.equal(stops, 1, 'stopped once');
   assert.ok(furthest <= wall + 1e-6 && furthest > wall - 0.5, `never past the wall (${furthest.toFixed(2)})`);
   const held = run.filter(r => r.view.contracting.includes('trunk_flex'));
-  assert.ok(held.length > 10 && held.slice(3).every(r => Math.abs(r.off - wall) < 0.5), 'held at the stop while its contraction runs');
+  // (3 December 2026: since dbdad5c a press contracts for CLICK_HALF_S, about 11 frames, not 0.4 s; it is stopped at the
+  // wall on the way, so it is held there for the rest of its contraction)
+  assert.ok(held.length >= Math.round(CLICK_HALF_S / H) - 5 && held.slice(3).every(r => Math.abs(r.off - wall) < 0.5), `held at the stop while its contraction runs (${held.length} frames)`);
   assert.ok(run.filter(r => r.view.returning.includes('trunk_flex')).every(r => r.lit < 0.05), 'the return is unlit');
   assert.equal(t.bodyPos.trunk_flex, REST.trunk_flex, 'back at the start posture');
   assert.equal(t.bodyGoal.trunk_flex, REST.trunk_flex, 'its place never changed');

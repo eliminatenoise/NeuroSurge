@@ -113,25 +113,30 @@ test('the binding: on a focused game button the arrows are the game\'s; in a tex
 });
 
 test('every list of the keys names the up and down arrow keys, and the tutorial\'s look step names them', () => {
+  // (3 December 2026: dbdad5c, "Control and activate limbs directly in first-person play", writes the arrow keys as words:
+  // the rows 'Up / Down' and 'Left / Right', and the Esc page's 'Arrow keys')
   const full = Object.fromEntries(SHELL.controls), short = Object.fromEntries(SHELL.introControls);
-  assert.match(full['↑ / ↓'], /look a little up or down/);
-  assert.match(full['↑ / ↓'], /chosen limb follows/);
-  assert.match(short['↑ / ↓'], /look up or down/);
+  assert.match(full['Up / Down'], /look a little up or down/);
+  assert.match(full['Up / Down'], /chosen limb follows/);
+  assert.match(short['Up / Down'], /arrow keys: look up or down/);
   const rows = Object.fromEntries(SHELL.menu.flatMap(g => g.rows));
-  assert.equal(rows['← → / ↑ ↓'], 'next area / look up or down');
+  assert.equal(rows['Arrow keys'], 'next area / look up or down');
   assert.equal(SHELL.menu.find(g => g.id === 'look').rows.length, 5, 'the group keeps five rows');
   assert.equal(SHELL.keyboard.keys.ArrowUp, 'look');
   assert.equal(SHELL.keyboard.keys.ArrowDown, 'look');
   assert.match(SHELL.keyboard.label, /up and down arrow keys turn your look/);
   assert.deepEqual([...KEYBOARD_PICTURE_ROWS.find(r => r.row === 'space').keys], ['Space', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight']);
-  // (the short card shows the two signs as key caps, kept on one line by a no-break space; the long line of the full
-  // reading level has no caps, so it names the keys in words)
-  assert.match(GUIDE.short.aimJoint, /\(↑\u00a0↓\)/);
+  // (the long line of the full reading level names the keys in words)
   assert.match(GUIDE.tutorialGoals.aimJoint, /the up or down arrow key/);
   assert.doesNotMatch(GUIDE.tutorialGoals.aimJoint, /[↑↓]/);
   // (and the start page's short words name only the two keys that step to an area)
   assert.match(SHELL.introInstructions.join(' '), /The left and right arrow keys step to the next area\./);
   assert.doesNotMatch(SHELL.introInstructions.join(' '), /The arrow keys step/);
+  // (the short card showed the two signs as key caps, kept on one line by a no-break space. Since dbdad5c its look step
+  // reads "Look a little up or down to move the limb" and names no key, so a player with the keyboard alone sees none at
+  // the short reading level. Whether that is meant is a question for the change's author; the check is left as it was,
+  // last in this case.)
+  assert.match(GUIDE.short.aimJoint, /\(↑\u00a0↓\)/);
 });
 
 /** A small element tree for keyScrollBox: { el, styles } with el.parentElement links up to the page's body. */
@@ -219,27 +224,32 @@ test('the lost view names the arrow key that turns back the way the look went', 
 
 test('a key cell of arrow signs only is drawn larger on the Esc page (arrowKeysClass)', () => {
   for (const k of ['← → / ↑ ↓', '← / →', '↑ / ↓', '↑']) assert.equal(arrowKeysClass(k), 'ns-keys-arrows', k);
-  for (const k of ['W S', 'Drag, arrow tips', 'Shift + press', '', '/', 'Orbit arrows', '1 / 2', null]) assert.equal(arrowKeysClass(k), '', String(k));
+  for (const k of ['W S', 'Drag, arrow tips', 'Shift + press', '', '/', 'Orbit arrows', '1 / 2', null, 'Arrow keys', 'Up / Down', 'Left / Right']) assert.equal(arrowKeysClass(k), '', String(k));
+  // (3 December 2026: since dbdad5c the Esc page writes the arrow keys as words, 'Arrow keys', so no cell of it is of
+  // arrow signs only and none is drawn larger; a cell of signs would still be)
   const doc = fakeDoc(), card = doc.createElement('div');
   const menu = buildShellMenu(doc, card, SHELL.menu);
   const dts = all(menu, e => e.tagName === 'DT');
-  assert.deepEqual(dts.filter(e => e.className === 'ns-keys-arrows').map(e => e.textContent), ['← → / ↑ ↓']);
-  assert.ok(dts.filter(e => e.textContent !== '← → / ↑ ↓').every(e => e.className === ''), 'no other row');
+  assert.ok(dts.some(e => e.textContent === 'Arrow keys'), 'the arrow keys\' row');
+  assert.ok(dts.length > 10 && dts.every(e => e.className === ''), 'no row is classed');
+  const signs = all(buildShellMenu(doc, doc.createElement('div'), [{ id: 'look', title: 'Look', rows: [['← → / ↑ ↓', 'next area / look up or down'], ['W S', 'reach']] }]), e => e.tagName === 'DT');
+  assert.deepEqual(signs.map(e => e.className), ['ns-keys-arrows', '']);
 });
 
 // A review: with Arrow Up and Arrow Down turning the look, "Press the other arrow key" (the walk's end, in the tip and the
 // full card) could be read as one of them, and "then press the arrow key" (while something is held) named none.
-test('the words at the end of an area walk name the key that walks back; the words while holding name ← and →', () => {
-  assert.equal(otherAreaKey(areaKeyDir('ArrowRight')), '←');
-  assert.equal(otherAreaKey(areaKeyDir('ArrowLeft')), '→');
-  assert.equal(otherAreaKey(0), '← or\u00a0→', 'the direction not known');
-  assert.equal(TIP.areaEnd(1), 'No more areas this way. Press\u00a0← to go back.', 'no line ends between the word and its key');
-  assert.equal(TIP.areaEnd(-1), 'No more areas this way. Press\u00a0→ to go back.');
-  assert.match(HUD.areaEnd(1), /^No more motor areas that way from here\. Press\u00a0← to go back, or turn the brain/);
-  assert.match(HUD.areaEnd(-1), /Press\u00a0→ to go back/);
-  assert.match(HUD.areaUnreachable(1), /press\u00a0← to go the other way/);
-  assert.match(HUD.areaUnreachable(-1), /press\u00a0→ to go the other way/);
-  assert.equal(HUD.areaWhileHolding, 'Let go of what you hold first, then press\u00a0← or\u00a0→.');
+test('the words at the end of an area walk name the key that walks back; the words while holding name Left and Right', () => {
+  // (3 December 2026: since dbdad5c the keys are named in words, Left and Right, not by their signs)
+  assert.equal(otherAreaKey(areaKeyDir('ArrowRight')), 'Left');
+  assert.equal(otherAreaKey(areaKeyDir('ArrowLeft')), 'Right');
+  assert.equal(otherAreaKey(0), 'Left or Right', 'the direction not known');
+  assert.equal(TIP.areaEnd(1), 'No more areas this way. Press\u00a0Left to go back.', 'no line ends between the word and its key');
+  assert.equal(TIP.areaEnd(-1), 'No more areas this way. Press\u00a0Right to go back.');
+  assert.match(HUD.areaEnd(1), /^No more motor areas that way from here\. Press\u00a0Left to go back, or turn the brain/);
+  assert.match(HUD.areaEnd(-1), /Press\u00a0Right to go back/);
+  assert.match(HUD.areaUnreachable(1), /press\u00a0Left to go the other way/);
+  assert.match(HUD.areaUnreachable(-1), /press\u00a0Right to go the other way/);
+  assert.equal(HUD.areaWhileHolding, 'Let go of what you hold first, then press Left or Right.');
   for (const t of [TIP.areaEnd(1), TIP.areaEnd(-1), TIP.areaEnd(0), HUD.areaEnd(1), HUD.areaEnd(0), HUD.areaUnreachable(-1), HUD.areaWhileHolding]) {
     assert.doesNotMatch(t, /arrow key/, `names the key itself: ${t}`);
     assert.doesNotMatch(t, /[↑↓]/, 'never the look keys');
