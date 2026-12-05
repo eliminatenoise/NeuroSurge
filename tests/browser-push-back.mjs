@@ -10,6 +10,11 @@
 // on the rods below; with the left leg, your left hand 18 mm). Now the way back takes the pushed limb no deeper into the
 // leg than the same look alone leaves it (a look at rest pushes the arm and leaves the two just touching: 11 to 14 mm),
 // waits there, and goes on home once the look is turned back down and the leg goes down.
+// (5 December 2026: since dbdad5c the hips start turned inward, and from that start the left thigh lifted by the movement
+// and the look passed 7.9 mm clear of your left hand, so no browser check came to the rule that slows the hand's way
+// back near another limb, PUSH_BACK handNearMmS. The hand is now first placed with D, held 0.25 s with the left arm
+// chosen, about 14 cm in toward the body: the lifted thigh then pushes it, its way back runs beside the leg, and the
+// page's count of the frames that rule cut a step of that way back, push.nearCuts, must have grown.)
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -21,6 +26,7 @@ const root = process.env.NS_TEST_ROOT ? resolve(process.env.NS_TEST_ROOT) : file
 const { createHandler, HOST } = await import(pathToFileURL(resolve(root, 'serve-local.mjs')));
 const { chromium } = await import(process.env.NS_PLAYWRIGHT_MODULE || 'playwright');
 const { placeSpots } = await import(pathToFileURL(resolve(root, 'tests/place-spots.mjs')));
+const { LIMB_PUSH } = await import(pathToFileURL(resolve(root, 'scene/src/ns-app.mjs')));
 const allowedHosts = new Set();
 const server = createServer(createHandler({ root, allowedHosts }));
 server.listen(0, HOST);
@@ -46,10 +52,11 @@ const CASES = [
   ['3', 'lh_hip', 'lh_hip_flex', [875, 148], 'rightArm', 'rightLeg']
 ];
 const park = [1480, 420];
-// [the key that chooses the leg, the area and its movement, where it lies on the strip, the limb it pushes, the leg]
+// [the key that chooses the leg, the area and its movement, where it lies on the strip, the limb it pushes, the leg,
+// and a key held on your left arm before the leg is chosen, with how long, that places the hand where the leg meets it]
 const LOOK_CASES = [
-  ['3', 'lh_hip', 'lh_hip_flex', [875, 148], 'rightArm', 'rightLeg'],
-  ['2', 'rh_hip', 'rh_hip_flex', [722, 146], 'leftArm', 'leftLeg']
+  ['3', 'lh_hip', 'lh_hip_flex', [875, 148], 'rightArm', 'rightLeg', null],
+  ['2', 'rh_hip', 'rh_hip_flex', [722, 146], 'leftArm', 'leftLeg', ['d', 250]]
 ];
 // the limbs' rods as the game's push measures them (ns-app LIMB_PUSH: radiusM, and an arm's hand 7 cm past its end)
 const RADII = { leftArm: [0.05, 0.04], rightArm: [0.05, 0.04], leftLeg: [0.082, 0.056], rightLeg: [0.082, 0.056] };
@@ -140,16 +147,19 @@ try {
     await page.mouse.up();
   };
   const still = async () => { await page.waitForFunction(() => { const m = window.__nsQA.inspect().motion || {}; return (m.contracting || []).length + (m.returning || []).length + ((m.arm || {}).contracting || []).length + ((m.arm || {}).returning || []).length === 0; }, null, { polling: 50, timeout: 10_000 }); await page.waitForTimeout(1500); };
-  const resetBody = async key => {
+  const resetBody = async (key, hand = null) => {
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     await page.getByRole('button', { name: 'Reset body', exact: true }).click(); await page.waitForTimeout(250);
     await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__nsQA.inspect().shell.mode === 'playing'); await page.waitForTimeout(500);
-    await page.mouse.move(...park); await page.keyboard.press(key); await page.waitForTimeout(1500); await quiet();
+    await page.mouse.move(...park);
+    // (the hand placed with a key on the left arm, which stays where the key puts it once the leg is chosen)
+    if (hand) { await page.keyboard.press('1'); await page.waitForTimeout(1500); await page.keyboard.down(hand[0]); await page.waitForTimeout(hand[1]); await page.keyboard.up(hand[0]); await page.waitForTimeout(600); }
+    await page.keyboard.press(key); await page.waitForTimeout(1500); await quiet();
   };
-  for (const [key, area, action, at0, other, mover] of LOOK_CASES) {
+  for (const [key, area, action, at0, other, mover, hand] of LOOK_CASES) {
     const at = spotOf(area, action, at0);
     const name = `${area}/${action} and the look (${mover} chosen)`;
-    await resetBody(key);
+    await resetBody(key, hand);
     const s0 = await state();
     assert.equal(s0.chosen, mover, `${name}: the chosen limb`);
     // the same look alone, at rest: how far it leaves the leg in the limb it pushes
@@ -157,29 +167,43 @@ try {
     let r = await rods();
     const alone = overlapMm(mover, r[mover], other, r[other]);
     await lookBy(80); await page.waitForTimeout(1500);
-    await resetBody(key);
-    // the movement, and the look turned up during it
-    await page.mouse.move(at[0], at[1], { steps: 4 });
-    await page.waitForFunction(({ seq, area, action }) => { const t = window.__nsQA.inspect().state.trigger; return t.seq > seq && t.regionId === area && t.actionId === action; },
-      { seq: s0.trigger.seq, area, action }, { polling: 30, timeout: 5_000 });
-    await page.waitForTimeout(500);
-    await lookBy(-80);
-    await still();
-    r = await rods();
-    const s1 = await state();
-    const c = { name, aloneMm: +alone.toFixed(1), withMoveMm: +overlapMm(mover, r[mover], other, r[other]).toFixed(1), hipDeg: +s1.goal[mover === 'rightLeg' ? 'hip_flex_R' : 'hip_flex_L'].toFixed(1) };
-    assert.ok(c.hipDeg > 90, `${name}: the look holds the leg up (hip ${c.hipDeg} degrees)`);
-    assert.ok(c.withMoveMm <= c.aloneMm + 4, `${name}: the ${other} comes back no deeper into the leg than the look alone leaves it (${c.withMoveMm} mm; alone ${c.aloneMm} mm)`);
-    // the look turned back down: the leg goes down, and the pushed limb goes on home
-    await lookBy(80);
-    await quiet(); await page.waitForTimeout(1200); // (the limb as drawn catches up with its places, which are home)
-    const s2 = await state();
-    c.otherEndMm = +mm(s2.ends[other], s0.ends[other]).toFixed(2);
-    if (other === 'leftArm') c.handMm = +mm(s2.hand, s0.hand).toFixed(2); else c.otherDeg = +off(s2.goal, s0.goal, CHAIN[other]).toFixed(3);
-    report.cases.push(c);
-    if (other === 'leftArm') assert.ok(c.handMm < 1, `${name}: the left hand's place is back (${c.handMm} mm off)`);
-    else assert.ok(c.otherDeg < 0.1, `${name}: the ${other}'s places are back (${c.otherDeg} degrees off)`);
-    assert.ok(c.otherEndMm < 1, `${name}: the ${other} is home once the leg is down (its end ${c.otherEndMm} mm off)`);
+    // (the movement is made up to three times, until the hand's way back has come to the rule that slows it near the
+    // leg: where the leg's push leaves the hand from one try to the next varies, and in 1 try of 8 its way back took no
+    // step beside the leg. Every try is checked; with the rule gone no try comes to it)
+    for (let tries = 1; ; tries++) {
+      await resetBody(key, hand);
+      const sm = await state();
+      // the movement, and the look turned up during it
+      await page.mouse.move(at[0], at[1], { steps: 4 });
+      await page.waitForFunction(({ seq, area, action }) => { const t = window.__nsQA.inspect().state.trigger; return t.seq > seq && t.regionId === area && t.actionId === action; },
+        { seq: sm.trigger.seq, area, action }, { polling: 30, timeout: 5_000 });
+      await page.waitForTimeout(500);
+      await lookBy(-80);
+      await still();
+      r = await rods();
+      const s1 = await state();
+      const c = { name, tries, aloneMm: +alone.toFixed(1), withMoveMm: +overlapMm(mover, r[mover], other, r[other]).toFixed(1), hipDeg: +s1.goal[mover === 'rightLeg' ? 'hip_flex_R' : 'hip_flex_L'].toFixed(1),
+        pushes: s1.push.pushes - sm.push.pushes, nearCuts: (s1.push.nearCuts || 0) - (sm.push.nearCuts || 0) };
+      report.cases.push(c);
+      assert.ok(c.hipDeg > 90, `${name}: the look holds the leg up (hip ${c.hipDeg} degrees)`);
+      assert.ok(c.pushes > 0 && s1.push.last && s1.push.last.mover === mover && s1.push.last.other === other, `${name}: the leg pushed the ${other} (${c.pushes} pushes, the last ${JSON.stringify(s1.push.last)}), else there is nothing to check`);
+      // (or than touching, LIMB_PUSH slackM, as the way back's own rule has it: where the look alone leaves the two
+      // apart, the hand placed in toward the body comes back to rest beside the leg)
+      assert.ok(c.withMoveMm <= Math.max(c.aloneMm, LIMB_PUSH.slackM * 1000) + 4, `${name}: the ${other} comes back no deeper into the leg than the look alone leaves it, or than touching (${c.withMoveMm} mm; alone ${c.aloneMm} mm)`);
+      // the look turned back down: the leg goes down, and the pushed limb goes on home
+      await lookBy(80);
+      await quiet(); await page.waitForTimeout(1200); // (the limb as drawn catches up with its places, which are home)
+      // (home is where the limbs stood just before the movement: a hand placed with a key lies a step of the key's pace
+      // further or nearer from one placement to the next, up to 9 mm, so the places before the look alone do not count)
+      const s2 = await state();
+      c.otherEndMm = +mm(s2.ends[other], sm.ends[other]).toFixed(2);
+      if (other === 'leftArm') c.handMm = +mm(s2.hand, sm.hand).toFixed(2); else c.otherDeg = +off(s2.goal, sm.goal, CHAIN[other]).toFixed(3);
+      if (other === 'leftArm') assert.ok(c.handMm < 1, `${name}: the left hand's place is back (${c.handMm} mm off)`);
+      else assert.ok(c.otherDeg < 0.1, `${name}: the ${other}'s places are back (${c.otherDeg} degrees off)`);
+      assert.ok(c.otherEndMm < 1, `${name}: the ${other} is home once the leg is down (its end ${c.otherEndMm} mm off)`);
+      if (other !== 'leftArm' || c.nearCuts > 0) break;
+      assert.ok(tries < 3, `${name}: in ${tries} tries the hand's way back never ran beside the leg, where PUSH_BACK handNearMmS cuts its steps (the page reports ${JSON.stringify(s1.push.nearCuts)} frames cut)`);
+    }
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(report, null, 2));

@@ -7448,6 +7448,7 @@ export function start(params = {}) {
   const commandTrigger = doc.getElementById?.('ns-classic-command-open');
   const commandInput = doc.getElementById?.('ns-classic-command-input');
   const commandStatus = doc.getElementById?.('ns-classic-command-status');
+  const commandTouch = doc.getElementById?.('ns-device-command'); // (5 December 2026: the touch set's Command button opens the same box)
   const limbKeysTimeline = createKeyTimeline({maxEdges:16});
   const keyedLegTiming = { frames: 0, steps: 0, last: null };
   let keyInputEpoch = 0;
@@ -7823,7 +7824,7 @@ export function start(params = {}) {
   // the next step, where the chosen limb's end was last frame, the pushed limbs' solve notes and the counters.
   // (22 November 2026, LIMBS2: back, the limbs pushed during a trunk movement and their way back, ns-limb-pace PUSH_BACK;
   // first, each pair's overlap when they first touched, and block, the pair that stops the chosen limb, LIMB_BLOCK)
-  const limbPush = { pen: new Map(), handMove: null, endPrev: null, rodsPrev: null, endOf: null, memo: {}, pushes: 0, last: null, offPush: 0, back: new Map(), first: new Map(), block: null, blocked: 0, handBack: null, cuts: 0, press: null, presses: 0, pastPushes: 0, handWay: null, noWay: 0 }; // (handBack: PUSH_BACK byMove, the left hand's way back; cuts: frames moveClear cut one; press, presses, pastPushes, handWay, noWay: LIMB_BLOCK press, pastStop, handNoWay)
+  const limbPush = { pen: new Map(), handMove: null, endPrev: null, rodsPrev: null, endOf: null, memo: {}, pushes: 0, last: null, offPush: 0, back: new Map(), first: new Map(), block: null, blocked: 0, handBack: null, cuts: 0, press: null, presses: 0, pastPushes: 0, handWay: null, noWay: 0, nearCuts: 0, pastStill: Infinity, afterPushes: 0 }; // (handBack: PUSH_BACK byMove, the left hand's way back; cuts: frames moveClear cut one; press, presses, pastPushes, handWay, noWay: LIMB_BLOCK press, pastStop, handNoWay; nearCuts: frames PUSH_BACK handNearMmS cut a step of the hand's way back; pastStill, afterPushes: LIMB_BLOCK pastStopRestS and pastStopAfterS, how long the chosen limb has stood still and the pushes made then)
   /** Every limb is at its start place again (Reset body, and the rescue after a long run of skipped frames): no contact,
    * no push under way and no way back is kept from before. 2 December 2026: the rescue kept the ways back, so a limb
    * just put at its start place could be stepped on toward a place from before the rescue. */
@@ -8449,6 +8450,7 @@ export function start(params = {}) {
     if (limbHud) limbHud.box.inert = !shellIsPlaying(after) || after.contextLost;
     if (shell) shell.render(after);
     if (commandTrigger) commandTrigger.disabled = !canOpenCommand();
+    if (commandTouch) commandTouch.disabled = !canOpenCommand();
   }
 
   function canOpenCommand() {
@@ -8906,6 +8908,9 @@ export function start(params = {}) {
           (event.target === canvas || event.target?.closest?.('[data-hold], [data-touch-turn]'))) revokeCommandPresentation();
     }, true);
   }
+  // (5 December 2026: on a phone the link in the bottom line was 103 by 21 px, and the touch set had no way in; its
+  // finger-sized Command button opens the box as the link and F do)
+  if (commandBox && commandTouch) listen(commandTouch, 'click', event => { if (event.isTrusted) openCommand(); });
   listen(view, 'keydown', nativeEscapeDown, true);
   listen(view, 'keyup', nativeEscapeUp, true);
   // A focus/visibility change is not an Escape release. Invalidate only this private proof and retain the
@@ -12446,6 +12451,10 @@ export function start(params = {}) {
           if (!(pen > LIMB_PUSH.slackM)) { P.first.delete(`${mover}>${P.block.other}`); P.block = null; } else P.block.pen = pen;
         }
         const moved = same ? Math.hypot(A.end[0] - P.endPrev[0], A.end[1] - P.endPrev[1], A.end[2] - P.endPrev[2]) > 0.0004 * perFrame : false;
+        // (ns-limb-pace LIMB_BLOCK pastStopRestS, pastStopAfterS: once the chosen limb has stood still a little, for a short
+        // time, what lies past the stop is still pushed while the look aims it, below; the time starts again on a move)
+        P.pastStill = same ? NsPace.pastStopStillS(P.pastStill, moved, dt) : Infinity;
+        const lingers = same && !moved && NsPace.pastStopAfter(P.pastStill);
         const dir = same ? [A.end[0] - P.endPrev[0], A.end[1] - P.endPrev[1], A.end[2] - P.endPrev[2]] : [0, 0, 0];
         const prevRods = same && P.rodsPrev ? P.rodsPrev : null;
         P.endPrev = A.end; P.endOf = mover; P.rodsPrev = [[A.root, A.bend], [A.bend, A.tip]];
@@ -12456,7 +12465,7 @@ export function start(params = {}) {
         // (LIMB_BLOCK handNoWay: on a frame the chosen limb did not move, the left hand's count ends unless the press is asked
         // of its pair: the key let go, or a move that fits, ends it, as for a frame the chosen limb moved, below)
         if (P.handWay && NsPace.handWayEnds(P.handWay.key, moved, pressM > 0 ? `${mover}>${press.other}` : null)) P.handWay = null;
-        if ((!moved && !(pressM > 0)) || holdBusy()) return;
+        if ((!moved && !(pressM > 0) && !lingers) || holdBusy()) return;
         // (25 November 2026, ns-limb-pace PUSH_BACK byMove: with the trunk at rest, the chosen limb carried by its own
         // movement from the brain; what it pushes then goes back with that movement's return)
         const trunkRest = holdTrunkAtRest(), byMove = trunkRest && NsPace.PUSH_BACK.on && NsPace.PUSH_BACK.byMove && HOLD_BODY.on ? NsPace.pushMoverMove(simState && simState.activity, mover) : null;
@@ -12465,11 +12474,12 @@ export function start(params = {}) {
         // that aim lasts only while the limb is chosen; what it pushes then goes back as far as there is room, marked with
         // that limb, as a push by its own movement does. The keys or a drag on it forget its home: those pushes stay.)
         const aimBy = trunkRest && !moverMove && NsPace.AIM_BACK.on && NsPace.AIM_BACK.pushes && aimHome.has(mover);
+        const after = lingers && aimBy; // (LIMB_BLOCK pastStopAfterS: only while the look aims the chosen limb)
         const rodsA = [[A.root, A.bend, A.r[0], 0], [A.bend, A.tip, A.r[1], 1]];
         for (const other of LIMB_KEYS.order) {
           if (other === mover) continue;
           const pressed = pressM > 0 && press.other === other;
-          if (!moved && !pressed) continue;
+          if (!moved && !pressed && !after) continue;
           const B = limbRods(other, out);
           if (!B) continue;
           const rodsB = [[B.root, B.bend, B.r[0], 0], [B.bend, B.tip, B.r[1], 1]];
@@ -12505,7 +12515,7 @@ export function start(params = {}) {
           // would end that way back, restPushEnds; nor of the right arm while its own way back from a trunk movement runs,
           // rightBack)
           const restEndsBack = !moverMove && !aimBy && (P.back.has(other) || (other === 'leftArm' && P.handBack));
-          const pastM = moved && P.first.has(key) && !restEndsBack && !(other === 'rightArm' && rightBack) ? NsPace.pastStopStepM(best.pen, P.first.get(key), LIMB_PUSH.maxStepM) : 0, behind = pastM > 0;
+          const pastM = (moved || after) && P.first.has(key) && !restEndsBack && !(other === 'rightArm' && rightBack) ? NsPace.pastStopStepM(best.pen, P.first.get(key), LIMB_PUSH.maxStepM) : 0, behind = pastM > 0;
           if (!pressed && !behind && P.handWay && P.handWay.key === key) P.handWay = null; // (LIMB_BLOCK handNoWay: neither asked now)
           if (!grew && !pressed && !behind) { P.pen.set(key, Math.max(best.pen, 0)); continue; }
           let n = [best.q.c2[0] - best.q.c1[0], best.q.c2[1] - best.q.c1[1], best.q.c2[2] - best.q.c1[2]], nl = Math.hypot(n[0], n[1], n[2]);
@@ -12600,7 +12610,7 @@ export function start(params = {}) {
           // (what could not be pushed away is remembered as overlap that is there: it is not asked for again every frame)
           P.pen.set(key, gave ? Math.max(0, best.pen - step) : best.pen);
           if (gave && more && pressed && pressM >= pastM) P.presses++;
-          if (gave && more && pastM > 0 && pastM > (pressed ? pressM : 0)) P.pastPushes++;
+          if (gave && more && pastM > 0 && pastM > (pressed ? pressM : 0)) { P.pastPushes++; if (after) P.afterPushes++; }
           if (gave) { P.pushes++; P.last = { mover, other, overlapMm: Math.round(best.pen * 1000), stepMm: Math.round(mv * 1000), approachMm: Number.isFinite(approach) ? Math.round(approach * 10000) / 10 : null }; }
         }
       }
@@ -12686,7 +12696,9 @@ export function start(params = {}) {
           const cl = handBackClearShare(out, place, joints, prev);
           if (!cl.near) return cl;
           const len = Math.hypot(...['x', 'y', 'z'].map(k => (Number.isFinite(joints[k]) && Number.isFinite(place[k]) ? joints[k] - place[k] : 0)));
-          return { ...cl, share: Math.min(cl.share, NsPace.handNearShare(len, dt)) };
+          const near = NsPace.handNearShare(len, dt);
+          if (near < cl.share) limbPush.nearCuts++; // (5 December 2026: the frames this rule cut the step, for the checks)
+          return { ...cl, share: Math.min(cl.share, near) };
         });
         // (2 December 2026, AIM_BACK pushes: a push of the hand made this frame, P.handMove, moves it only in the next
         // step; until then it is still home, and a record made at rest would end before the push it is for had landed)
@@ -13814,7 +13826,7 @@ export function start(params = {}) {
           // (FIX76, ROWS_OUTSIDE, for checks: your head's and trunk's box in the outside view and the strip the two rows took)
           rows: { body: rowsOutBody ? [rowsOutBody.x0, rowsOutBody.y0, rowsOutBody.x1, rowsOutBody.y1].map(Math.round) : null, strip: rowsOutNow ? { side: rowsOutNow.side, x0: Math.round(rowsOutNow.x0), x1: Math.round(rowsOutNow.x1), tight: rowsOutNow.tight } : null },
           push: { pushes: limbPush.pushes, last: limbPush.last, offPush: limbPush.offPush, pairs: [...limbPush.pen].map(([k, v]) => [k, Math.round(v * 1000)]),
-            block: limbPush.block ? { mover: limbPush.block.mover, other: limbPush.block.other, penMm: Math.round(limbPush.block.pen * 1000) } : null, blocked: limbPush.blocked, presses: limbPush.presses, pastPushes: limbPush.pastPushes, noWay: limbPush.noWay, touch: limbTouchReport(), cuts: limbPush.cuts, back: [...limbPush.back.keys(), ...(limbPush.handBack ? ['leftArm'] : [])], aimHome: [...aimHome.keys()], aimHomePlaces: Object.fromEntries([...aimHome].map(([k, h]) => [k, h && h.places ? { ...h.places } : null])), by: Object.fromEntries([...limbPush.back].filter(([, r]) => r && r.by).map(([k, r]) => [k, r.by]).concat(limbPush.handBack ? [['leftArm', limbPush.handBack.by]] : [])) }, // (LIMBS2: LIMB_BLOCK, PUSH_BACK; byMove: by)
+            block: limbPush.block ? { mover: limbPush.block.mover, other: limbPush.block.other, penMm: Math.round(limbPush.block.pen * 1000) } : null, blocked: limbPush.blocked, presses: limbPush.presses, pastPushes: limbPush.pastPushes, afterPushes: limbPush.afterPushes, noWay: limbPush.noWay, touch: limbTouchReport(), cuts: limbPush.cuts, nearCuts: limbPush.nearCuts, back: [...limbPush.back.keys(), ...(limbPush.handBack ? ['leftArm'] : [])], aimHome: [...aimHome.keys()], aimHomePlaces: Object.fromEntries([...aimHome].map(([k, h]) => [k, h && h.places ? { ...h.places } : null])), by: Object.fromEntries([...limbPush.back].filter(([, r]) => r && r.by).map(([k, r]) => [k, r.by]).concat(limbPush.handBack ? [['leftArm', limbPush.handBack.by]] : [])) }, // (LIMBS2: LIMB_BLOCK, PUSH_BACK; byMove: by)
           leftHand: hd ? { besideShoulderM: r3(hd.rel), elbowDeg: fit && fit.solution ? Math.round(fit.solution.elbowFlexRad / DEG * 10) / 10 : null,
             shoulder: fit && fit.shoulder ? { elevationDeg: Math.round(fit.shoulder.elevationDeg * 10) / 10, planeDeg: Math.round(fit.shoulder.planeDeg * 10) / 10 } : null,
             free: Boolean(fit && fit.free), clamped: fit ? fit.clamped : null,

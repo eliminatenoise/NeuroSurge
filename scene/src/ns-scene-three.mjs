@@ -13303,7 +13303,10 @@ export function createScene({
     const root = typeof p.closest === 'function' ? p.closest('.ns-app') : null;
     const open = Boolean(info.more && info.more.open) || Boolean(root && root.getAttribute('data-ns-unfold') === 'true');
     // (UI3, INFO_WHOLE: and whether the brain is in view; the body views lay the card out with other clamps)
-    const sig = `${cssW}x${cssH}|${info.grewN | 0}|${open ? 1 : 0}|${INFO_WHOLE.on ? brainInViewAttr : ''}|${emapFoot === null ? '' : emapFoot}`; // (INFO_UNDER_MAP: and the map card's foot)
+    // (5 December 2026: while the touch buttons show, the card keeps clear of them in a smaller box and scrolls, quiet.css:
+    // it gives up no part, and what does not fit is reached by scrolling it)
+    const touchScroll = Boolean(root && typeof root.querySelector === 'function' && root.querySelector('#ns-device-touch:not([hidden])'));
+    const sig = `${cssW}x${cssH}|${info.grewN | 0}|${open ? 1 : 0}|${INFO_WHOLE.on ? brainInViewAttr : ''}|${emapFoot === null ? '' : emapFoot}|${touchScroll ? 1 : 0}`; // (INFO_UNDER_MAP: and the map card's foot)
     if (sig === info.fitSig) return;
     info.fitSig = sig;
     // 24 November 2026 (KEY_CARD_FIT): a key's card (the grip, a reach key) has its own stages, at every reading level:
@@ -13318,7 +13321,7 @@ export function createScene({
     }
     // 22 November 2026 (UI3, INFO_WHOLE): the lead sentence is shown whole (no line clamp) or left out whole
     if (INFO_WHOLE.on && p.getAttribute('data-ns-lead') !== 'whole') p.setAttribute('data-ns-lead', 'whole');
-    for (let t = 0; t <= (open ? 0 : INFO_TRIM_MAX); t++) {
+    for (let t = 0; t <= (open || touchScroll ? 0 : INFO_TRIM_MAX); t++) {
       const mark = String(t);
       if (p.getAttribute('data-ns-trim') !== mark) p.setAttribute('data-ns-trim', mark);
       let over = p.scrollHeight - p.clientHeight;

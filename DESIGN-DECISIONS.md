@@ -9807,6 +9807,181 @@ list of press points missed the brain where the lifted left thigh covered the lo
 main's touch tutorial and command box. A wider search for a point on the brain would make it pass; that is left to the
 next update.
 
+## 223. On a phone the information card keeps clear of the touch buttons and the touch set has a Command button; a look lifted by the arrow keys no longer leaves the leg inside the arm; three checks made reliable (5 December)
+
+This update takes two findings of a check of the published game on a phone (Chromium's phone emulation: 390x844,
+touch and a phone's user agent) and four points that section 222 left open. Main has not changed since update 85.
+Each change to the game came in its own commit with a check that fails on the game before it and passes after it;
+the three checks made reliable were each changed in their own commit. A reader who had not made the fixes measured them again; what that reading found is part of the points below, and one of
+its findings, on Skip step, is fixed here. The *stop* is as in section 222: a limb moved by a key may lie 8 mm past
+where two limbs first touched, and two limbs count as touching at 3 mm, so the stop lies 11 mm deep.
+
+**1. On a phone the information card keeps clear of the touch buttons and scrolls.** After the tutorial's first two
+taps on the ringed motor area, the card of that area (Left toes) opened at the foot of the band, 84 px tall at 390x844.
+Its muscle line showed only its top 3 px, the card could not scroll, and the View and Pause buttons lay on it (1672 and
+1684 px2). Held sideways (844x390) Grip, Turn and Info lay on it; at 375x667 and 320x568 it was 30 px tall, all padding,
+under View and Pause; and the card opened with Info lay under the buttons too. Over the sizes and the two reading levels
+2649 to 9708 px2 of buttons lay on the card, in Full and Lite alike. In a window up to 640 px wide the touch buttons
+stand 130 px up and their right-hand group reaches 270 px up, while the card's box ended 232 px up.
+- While the touch buttons show, the card, short or opened, stands left of the right-hand group and above the left-hand
+  group on an upright page, and under the right-hand group on a page held sideways (`quiet.css`). It scrolls with a
+  finger's drag, which does not turn the look; at the short reading level a fade at its foot shows while more lies
+  below. It gives up no part there: `fitInfoCard` in `ns-scene-three.mjs` makes none of its trims while the touch
+  buttons show, and what does not fit is reached by scrolling. Its top stays where it stood, under the look-around hint
+  and off the brain; where that leaves it less than 36 px, on a short phone held upright, it is 36 px tall.
+- Measured in Full and Lite, the same in both: 242 by 90 px at 390x844, 158 by 94 at 844x390, 227 by 36 at 375x667 and
+  172 by 36 at 320x568; on no button at any size and at either reading level; 0 px2 on the brain's box (the box the
+  touch list of movements keeps clear of), as before; and scrolled to its end, its last line ends inside it. The hint,
+  the touch list of movements and the tutorial card stand where they did.
+- The same rules hold wherever the touch set shows, so the card also moves on a desktop with Touch controls switched on
+  and on a tablet, in each case for the better. At 1600x900 with the touch set on, the card lay on View, Pause, Grip,
+  Turn and Info (8184 px2); it now stands in the lower right corner, 74 px tall, scrolling, on no button. At 1024x768
+  with touch it is on no button, where the opened card covered 5 buttons and 9860 px2 of the brain before. At 768x1024
+  the short card is clear of every touch button, and the opened card lies over the "Sources and rights" summary (1056
+  px2). A desktop page without the touch set is as it was.
+
+**2. Finger-sized ways in on a touch page.** The command box, the only way to type a movement on a phone, opened from a
+link 103 by 21 px in the bottom line; Skip step on the tutorial card was 76 by 28 px; the bottom line's other links were
+12 to 14 px tall (30 px where a name wraps to a second line), and the game has no other way to them.
+- The touch set has a Command button in the free place after Info, 76 by 44 px at 390x844, so the column of Pause, Turn
+  and Command is 26 px wider. It opens the same box as the link and F, through main's own opening of the box, and is
+  disabled whenever main's link is; play goes on once the box is closed. The touch pause page names it: "Command: type
+  one movement, such as Bend my left knee" (`SHELL.touchMenu` in `ns-text.mjs`).
+- While the touch set shows, Skip step is at least 88 by 44 px, and the card is no taller: a taller card pushed the
+  touch list of movements lower at 320x568, onto the look-around hint. The card's line above Skip step gives it its 3 px
+  of padding below; Skip step's box starts where that line ends and reaches 10 px down past the card's last row, and its
+  words stand where they did. Its first form reached 8 px up into that line instead, 704 px2 of it at each phone size,
+  so a tap on the foot of the line skipped the step. Now it lies on 0 px2 of the line at 390x844, 844x390 and 320x568,
+  the card is 116, 106 and 134 px tall there as before, and a tap 2 px inside the top or the foot of the box skips the
+  step. At 320x568, where the list of movements stands under the card, the box's foot lies on 2.5 px of the list's frame
+  and 1.5 px of the tip, neither of which takes taps; no name of the list is under it.
+- In play there is no room at the foot of a phone's screen for the bottom line's links at a finger's size: the touch
+  buttons and the limb buttons fill it. On the pause page of a touch page, where those buttons are gone, the bottom line
+  spans the width with links 44 px tall, and the pause page's card ends above it (150 px up; 196 px under 360 px wide;
+  104 px held sideways). In play the line is as small as before.
+
+A desktop page (1600x900) is as it was: no touch set, the bottom line 658 by 23 px, Skip step 85 by 28 px.
+
+**3. A look lifted by the arrow keys no longer leaves the leg inside the arm.** Each press of the up arrow turns the
+look 3 degrees, and main's joint aim turns the chosen leg's hip about 18 degrees for it, in one frame. The push of what
+lies past the stop (section 222) acted only on a frame the leg moved, at most 12 mm a frame, so it took only part of
+what one press brought: after six presses the right leg lay 23.5 mm in the right arm on 4 fresh pages of 4 at 1600x900
+and 1280x720, and 91 mm after the second press.
+- Now, while the look aims the chosen limb, the same push also acts on a frame the limb stands still, once it has stood
+  still 0.1 s and until it has stood still 0.6 s (`LIMB_BLOCK.pastStopRestS` and `pastStopAfterS`, `pastStopStillS`
+  and `pastStopAfter` in `ns-limb-pace.mjs`; `stepLimbPush` in `ns-app.mjs`). It is the same push: only what lies past
+  the stop, at most 12 mm a frame, only where the other limb gives way along the push and that takes it out of the way,
+  kept on that limb's way back and gone back with the aim. After six presses the right leg now lies 9.6 to 10.5 mm in
+  the arm on 13 fresh pages over two readings (58 mm after the second press), the hip still comes to 110 degrees, and
+  both limbs are back within 1 to 2 mm once another limb is chosen. D then swings the leg 47.2 cm, as before, and
+  nothing moves after it is let go. The left leg only touches the left arm (1 mm) and pushes nothing, as before.
+- The arm now moves on for a moment after the last key. At 1600x900 it stops about 0.15 s after the last key (0.13 to
+  0.17 s after the leg's last move), about 39 mm over its last two frames, and nothing moves in the second after. With the processor slowed six
+  times (frames up to 300 ms) it stops 0.34 to 0.39 s after the last key, the leg 9.1 to 9.7 mm in the arm. Presses
+  120 ms apart leave 9.2 mm, 400 ms apart 10.4 mm. No push is made on a frame that ends more than 0.6 s after the leg
+  last moved; a pushed limb's way back home is as before.
+- The wait of 0.1 s keeps the push out of a lift whose steps come less than 0.1 s apart. A first form pushed from the
+  first still frame: a drag of the view, which lifts the leg in steps a frame or two apart, then carried the right arm
+  up with the thigh until it could give way no more, folded 75 to 91 degrees at the elbow, with the leg 88 to 92 mm
+  inside it on 5 pages of 5. With the wait the same drag leaves 9.9 to 10.4 mm with the elbow as before (12.4 mm
+  without this push), a pointer lift in steps 20 ms apart leaves 4.6 mm with the elbow at 20 degrees, as before, and on
+  a phone the drag leaves 2 mm (section 222: 4.5 to 4.6).
+- A lift with pauses of 0.1 s or more is pushed on those pauses too: a slow or staged drag, and, with the look following
+  the pointer as main has it by default, a pointer moved up slowly or in stages. At 1600x900, with the right leg chosen
+  and the pointer moved 150 px up in steps of 5 px every 150 ms, 34 to 36 pushes are made while the leg stands still:
+  the right arm is carried up with the thigh, its elbow folds from 14 to 145 degrees, the end of its range (20 degrees
+  on the game before), and the leg ends 11.7 and 20.6 mm in it (4.6 mm before). In a lift of 10 px at a time with a
+  pause of 250 ms after each, as a hand might make it, the elbow ends at 141 degrees and the leg 11.2 to 11.7 mm in the
+  arm; A then swings the leg 49.5 cm and the arm goes home. On the game before, that lift left the leg 93 mm inside the
+  arm with the elbow at 104 degrees, A moved the leg only 17 to 18 cm, and the arm stayed 443 mm off its start after
+  another limb was chosen. Once the leg swings away, the folded arm goes back home, 13 to 15 cm over about 0.6 s, as its
+  way back finds room. Nothing is stuck, and every push goes back with the aim.
+
+**4. Three checks made reliable.**
+- *The phone tutorial's step 8.* The check needs a press that would turn the brain, and its fixed list of nine points
+  missed the brain where the lifted left thigh lay in front of the lower points (all five runs of section 222's final
+  reading failed there). Where none of the nine turns the brain, it now searches round the ring the card puts on the
+  brain, out to 200 px, and then the whole picture in steps of 30 px, pressing only where the picture itself takes the
+  press, at most 120 presses. With the nine points left out it found the brain at its first press beside the ring; with
+  the look turned away from the brain all 120 presses missed and the check failed, as it should.
+- *The push-back check's left-leg look case.* Since main's inward start posture the left thigh lifted by the movement
+  and the look passed 7.9 mm clear of your left hand, so no browser check came to the rule that slows the hand's way
+  back near another limb (`PUSH_BACK.handNearMmS`, section 222). The case now first places the hand about 14 cm in
+  toward the body with D, held 0.25 s with the left arm chosen: the thigh then pushes it (6 to 12 pushes a try) and its
+  way back runs beside the leg. The game counts the frames on which that rule cut a step of the hand's way back
+  (`push.nearCuts` in the page's report), and the case asks that the count grew. Where the push leaves the hand varies,
+  and in 1 try of 8 its way back took no step beside the leg, so the movement is made up to three times. With the rule
+  switched off in a copy of the game no try came to it and the check failed; with it, it passed at the first try. The
+  hand comes back to rest from 7 mm clear of the leg to 2.8 mm in it, where the look alone leaves the two 1.5 to 5.9 mm
+  apart: the bound is now the look alone or touching, as the way back's own rule has it, and home is where the limbs
+  stood just before the movement (a hand placed with a key lies up to 9 mm further or nearer from one placement to the
+  next).
+- *The aim-back check's case 8.* It held S on the leg the look had carried and counted only if S moved it more than 2
+  degrees. The carry takes the leg in against the right leg, and S drew the foot back only on its first frames: 2.0 to
+  3.5 degrees in four tries, 0.9 and 1.8 in two earlier runs where the case stopped. It now holds A for 0.5 s, which
+  swings the leg back out, away from the right leg, at the keys' own pace whatever the frame rate: 18.4 to 18.7
+  degrees, leaving it 14.9 to 15.2 degrees short of its start, so that a way back home would still show. It asks for
+  more than 5 degrees of each and checks as before that the leg then stays where the key put it.
+
+**What this update does not do.**
+- *Small upright phones.* At 375x667, 360x640 and 320x568 the information card is 36 px tall, a window 34 px high onto
+  its text: one line of its title, the rest by scrolling. Opened with Info it is the same window onto 1600 to 2100 px of
+  text. At 320x568 a two-word title wraps, its second line too. The opened card there was 88 px tall before, but lay on
+  View, Pause and the list of movements. Letting the opened card grow while the brain is out of view, or once the hint
+  is gone, is left open. Held sideways the card is 94 px tall. At 320x568 the touch list of movements lies on the
+  look-around hint (1880 px2), as before.
+- *The Command button.* It widens the right-hand group by 26 px: Pause, Turn and Command are 76 px wide. The group is
+  main's, and the button's place and its label are main's maintainer's to decide; another place or a shorter word may
+  suit it better. The player guides, main's text, do not name the touch Command button.
+- *Step 1 of the touch tutorial on a small upright phone.* At 320x568 the first tap on the ring only aims at the area,
+  and the list of movements then opens over the ring; a movement started from the list does not count for the step, so
+  the counter stays at 1/10. The game before this update does the same. Counting a movement chosen from the list, or
+  keeping the list off the ring, is for the tutorial's maintainer to decide.
+- *The bottom line in play.* On a touch page its links are finger-sized only on the pause page; in play they stay 12 to
+  14 px tall.
+- *Slow and staged lifts by the view.* The arm is carried to the end of its range and the leg can end up to 21 mm in it
+  (point 3), where a quick drag leaves 4.6 mm; no browser case guards a staged lift yet. After a slow drag and then D
+  the arm stays 696 mm off its start until Reset body (238 mm on the game before): D ends the arm's way back, as it did
+  before.
+- *Slow phone frames.* On frames of 150 to 250 ms the wait of 0.1 s is shorter than one frame, so a lift is pushed on
+  its next still frame; that has not been measured on a phone page. Section 222's open point, a lifted thigh passing
+  through the upper arm in one long frame, stands.
+- *The hand-near rule's depth.* In the browser the hand's resting depth with and without the rule were within the
+  measure's spread on this machine, so the push-back case guards the rule through its count of cut frames (2 on this
+  game, at its first try): a change that kept the count but dropped the rule's effect on the step would pass it. A
+  model checks the depth (`tests/push-back-hand-near.test.mjs`).
+- *The phone tutorial check* passed before and after on this machine; the case it now handles (the thigh in front of
+  all nine points) is the one section 222's final reading met.
+- *Questions for main's maintainer.* Those of section 222 stand as listed there.
+
+**Main's lines changed here.** None reworded. In `ns-app.mjs` a line that finds the touch set's Command button follows
+main's lines that find the command box, a line that disables it follows main's line that disables the link, and its
+listener follows main's command-box block. `preview.html` has the Command button after main's Info button. Main's lines in
+the style sheets are not changed: rules added at the end of `quiet.css` enlarge main's Skip step while the touch set
+shows.
+
+**Tests.** A new browser test, `browser-phone-card`: the information card, the Command button, Skip step (its size, and
+that it lies on none of the card's line above it) and the pause page's links at 390x844, 844x390, 375x667 and 320x568,
+in Full and Lite, and a desktop page. Additions to `browser-limb-stuck` (the leg lifted by six presses of the up arrow
+lies no deeper in the arm than the stop, and nothing moves once it has come to rest), `browser-push-back`,
+`browser-aim-back` and `browser-phone-tutorial`. New unit tests of the push past the stop after the last move in
+`limb-block-past-stop`, all four of which fail on the game before; the source checks in `aim-back-carry`,
+`limb-block-hand-no-way`, `fix76-cards` and `hud74` read the changed lines.
+On the final tree all 1048 unit tests were run: 1040 pass, and the 8 that fail are those of section 222, four
+checks of the keys from the inward start posture (`limb-hold`, `limbs2`, `limbs4`, `limbs5`) and four of main's
+questions (`limb-cue`, `look-keys`, two in `look-fixes-r26`). The start-up build check and the start-up tool's 19 tests
+pass, the check of the mobile packs passes, and the game starts on a phone, on a phone at the published address and in
+Lite with no errors (4.7, 4.7 and 6.4 s to play). Of the 44 browser tests, 37 passed in one run on the final game, one
+at a time, among them every test this update adds or changes. Each of the 7 that failed was run twice more on its own.
+Six failed again at the same check each time, as in section 222. Five stop at main's questions: `browser-brain-eyes`
+and `browser-keyboard-only` at the picture shift; `browser-move-mark` on the phone, where a tap on the nose's place
+starts the brow; `browser-read-moves` at the left index of "Open left hand" (7.9 to 8 px shorter); and
+`browser-muscle-shades` at two touching muscles drawn almost the same colour. `browser-hud-clear` stops at 800x600,
+where the tutorial cue's words jump 23 to 24 times in the wide look and it allows 18, as on the game before main's
+change. The seventh, `browser-keyboard-aim`, failed in the run, where after the carry its walk of the strip went on
+from another area than the one the check expected (a difference from run to run that the check's own note names), and
+passed in both runs on its own.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

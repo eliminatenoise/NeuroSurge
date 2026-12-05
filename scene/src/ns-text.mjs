@@ -494,7 +494,9 @@ export const SHELL = deepFreeze({
     { id: 'hold', title: 'Hold and carry', picture: 'space', keys: ['Grip'], rows: [['Hold Grip', 'hands and feet grip; lift to let go'],
       ['Grip + drag', 'carry the held item with a second finger'], ['Tap Turn', 'all four limbs turn once; hold to keep turning']] },
     { id: 'view', title: 'Views and reading', picture: 'keys', keys: ['View', 'Info', 'Pause'], rows: [['View', 'switch eye and outside views'],
-      ['Info', 'information: short, more, off'], ['Pause', 'this page: controls and settings']] }
+      ['Info', 'information: short, more, off'], ['Pause', 'this page: controls and settings'],
+      // (5 December 2026: the touch set's Command button, which opens the command box)
+      ['Command', 'type one movement, such as Bend my left knee']] }
   ],
   // (the touch page: Resume has no key to name, and the note about capturing the mouse does not apply)
   resumeTouch: 'Resume',

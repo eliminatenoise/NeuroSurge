@@ -448,13 +448,32 @@ export function holdLightStep(prev, d, o = HOLD_LIGHT) {
  *           acted only once in a lift.) Where the look lifts the leg in steps a frame apart (the up arrow key turns the
  *           look 3 degrees at a press, LOOK_KEY in ns-controls, and the joint aim turns the hip about 18 degrees for it
  *           in that frame), the last step can leave more past the stop than one push takes, and the leg then stands
- *           still: not covered (measured on a wide page: the right leg 23.7 mm in the right arm after six presses, where
- *           a drag of the view leaves 12.4 mm).
+ *           still (measured on a wide page: the right leg 23.5 mm in the right arm after six presses, and 91 mm after
+ *           the second press, where a drag of the view leaves 12.4 mm): see pastStopAfterS.
+ *   pastStopRestS, pastStopAfterS: while the look aims the chosen limb (AIM_BACK pushes), the push of what lies past
+ *           the stop also acts on a frame the chosen limb stands still, once it has stood still pastStopRestS (s), until
+ *           it has stood still pastStopAfterS (pastStopStillS, pastStopAfter), so the step a key press of the look makes
+ *           in one frame is pushed out as a slow lift's would be. It is the same push: only what lies past the stop, at
+ *           most maxStepM a frame, only where the other limb gives way along the push and that takes it out of the way,
+ *           kept on that limb's way back and gone back with the aim. Nothing is pushed once that time is over, nor where
+ *           the look does not aim the chosen limb, so no push is made later than pastStopAfterS after the chosen limb
+ *           last moved (a pushed limb's way back home runs as before). The wait of pastStopRestS keeps it out of a lift
+ *           whose steps come less than pastStopRestS apart: a drag of the view in steps a frame or two apart, pushed on
+ *           its still frames too, carried the right arm up with the thigh until the arm could give way no more, folded
+ *           75 to 91 degrees at the elbow, and the leg ended 88 to 92 mm inside it on 5 pages of 5 at 1600x900, where it
+ *           ends 12.4 mm in without this push. A lift with pauses of pastStopRestS or more is pushed on those pauses:
+ *           a slow or staged drag, or the look that follows the pointer moved slowly or in stages. There the right arm
+ *           is carried up with the thigh to the end of its range (elbow 141 to 145 degrees), the leg ends 11 to 21 mm
+ *           in it, and once the leg swings away the arm goes back home over about 0.6 s. (Measured with the wait, at
+ *           1600x900 and 1280x720: after six presses of the up arrow the right leg lies 9.6 to 10.5 mm in the right arm
+ *           on 13 fresh pages, where it lay 23.5; the arm stops about 0.15 s after the last key, 0.34 to 0.39 s with
+ *           frames up to 300 ms; the hip still comes to 110 degrees, and both go back once another limb is chosen. A
+ *           drag in steps a frame or two apart leaves 9.9 to 10.4 mm, the elbow as before.)
  * ahead false: only the block below, after the first touch, as before (a move deeper into the limb that blocks waits
  * as a whole, blockRefuses), no press and no push of what lies past the stop.
  */
 export const LIMB_BLOCK = Object.freeze({ on: true, deepM: 0.008, tolM: 0.001, ahead: true, aheadSteps: 5, press: true, pastStop: true,
-  clearShare: 0.3, handNoWay: 4 });
+  clearShare: 0.3, handNoWay: 4, pastStopRestS: 0.1, pastStopAfterS: 0.6 });
 
 /** LIMB_BLOCK ahead: the overlap (m) a move of the chosen limb may reach with another limb it is not blocked by: the
  * overlap now (penNow) or deepM past where they first touched (firstM: slackM when they do not touch yet), whichever is
@@ -601,6 +620,22 @@ export function pastStopStepM(penM, firstM, maxStepM, o = LIMB_BLOCK) {
   const past = penM - (firstM + o.deepM);
   if (!(past > o.tolM)) return 0;
   return Number.isFinite(maxStepM) && maxStepM > 0 ? Math.min(past, maxStepM) : past;
+}
+
+/** LIMB_BLOCK pastStopRestS, pastStopAfterS: how long (s) the chosen limb has stood still at the end of this frame.
+ * stillS: before this frame (Infinity: no move yet); moved: it moved this frame (0); dt: this frame (s). Pure. */
+export function pastStopStillS(stillS, moved, dt) {
+  if (moved) return 0;
+  return (Number.isFinite(stillS) && stillS >= 0 ? stillS : Infinity) + (Number.isFinite(dt) && dt > 0 ? dt : 0);
+}
+
+/** LIMB_BLOCK pastStopRestS, pastStopAfterS: whether the push of what lies past the stop acts on this frame, on which the
+ * chosen limb stands still, while the look aims it: it has stood still at least pastStopRestS and at most
+ * pastStopAfterS (stillS, pastStopStillS). false when off. Pure. */
+export function pastStopAfter(stillS, o = LIMB_BLOCK) {
+  if (!o || o.on === false || o.ahead === false || o.pastStop === false || !(o.pastStopAfterS > 0)) return false;
+  const rest = Number.isFinite(o.pastStopRestS) && o.pastStopRestS > 0 ? o.pastStopRestS : 0;
+  return Number.isFinite(stillS) && stillS > 0 && stillS >= rest && stillS <= o.pastStopAfterS;
 }
 
 /** LIMB_BLOCK clearShare: whether a push of `stepM` (m) made for the press or for what lies past the stop takes the

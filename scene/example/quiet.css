@@ -553,3 +553,61 @@ body:has(.ns-shell[data-mode="paused"]) .ns-move-chooser { visibility: hidden; }
    picture (the aim goes to the mark in the middle, silently) and a press there presses nothing. */
 .ns-quiet .ns-prompt, .ns-scene-overlay .ns-infopanel, .ns-app .ns-emap-card, .ns-hud .ns-panel { pointer-events: auto; }
 
+
+/* ==== 5 December 2026 (a check of the published game on a phone, 390x844 with touch): finger-sized ways in. The
+   command box, the only way to type a movement on a phone, opened from a link 103 by 21 px in the bottom line; the
+   tutorial card's Skip step was 76 by 28 px; the bottom line's other links were 12 to 14 px tall. The touch set now has
+   a Command button (44 px, as its other buttons), Skip step is 88 by 44 px while the touch set shows, and while the game
+   is paused on a touch page, where the touch buttons and the limb buttons are gone from the foot of the screen, the
+   bottom line's links are 44 px tall over the whole width; the pause page's card ends above them. In play the line
+   stays as small as it was: the touch buttons and the limb buttons fill the foot of the screen. A desktop is as it was. */
+#ns-device-touch #ns-device-command:disabled { opacity: 0.55; }
+/* (Skip step's box starts where the line above it ends, so a tap on that line never skips the step: the line gives
+   Skip step its 3 px of padding below, and the box reaches 10 px down past the card's last row. Its words stay where
+   they were (12 px of padding below them), and the card is no taller: a taller card pushed the touch list of movements
+   lower at 320x568, onto the look-around hint. A first form reached 8 px up into the line, into its words.) */
+.ns-app:has(#ns-device-touch:not([hidden])) .ns-prompt:has(button.ns-prompt-skip:not([hidden])) .ns-prompt-words { padding-bottom: 0; }
+.ns-app:has(#ns-device-touch:not([hidden])) button.ns-prompt-skip { min-height: 44px; min-width: 88px; margin-top: 0; margin-bottom: -10px; padding-bottom: 12px; }
+body:has(#ns-app[data-ns-touch="true"]):has(.ns-shell[data-mode="paused"]) .preview-note[class] {
+  left: 6px; right: 6px; bottom: max(4px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px;
+  padding: 2px 8px; border-radius: 10px; background: rgba(6, 10, 15, 0.94); opacity: 1; font-size: 13px; line-height: 1.2;
+}
+body:has(#ns-app[data-ns-touch="true"]):has(.ns-shell[data-mode="paused"]) .preview-note[class] > :is(a, button) {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: 0;
+}
+body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidden]) { padding-bottom: 150px; }
+@media (max-width: 359px) { body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidden]) { padding-bottom: 196px; } }
+@media (min-aspect-ratio: 1/1) { body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidden]) { padding-bottom: 104px; } }
+
+/* ==== 5 December 2026 (the same check of the phone): the information card keeps clear of the touch buttons. On a
+   phone held upright, after the tutorial's first two taps, the card stood at the foot of the band, 84 px tall: its
+   muscle line was cut after its first 3 px, it could not scroll, and View and Pause lay on its right end (1672 and
+   1684 px2); held sideways (844x390) Grip, Turn and Info lay on its top, and at 375x667 and 320x568 it was 30 px tall,
+   all padding; the card opened with Info ("more") lay under the buttons the same way. While the touch buttons show,
+   the card, short or opened, now stands left of the right-hand buttons and above the left-hand ones (upright), or
+   under the right-hand ones (sideways), and it scrolls: a finger's drag on it, a fade at its foot while there is more.
+   It gives up no part there (ns-scene-three fitInfoCard). Its top stays where it was, under the look-around hint, and
+   so off the brain as before; where that leaves it under 36 px (a short phone held upright) it is 36 px tall, room for
+   one line of its title, with its top where it stood (it was 30 px tall, its foot 6 px higher). The touch buttons stand 130 px up in a
+   window up to 640 px wide, else 8 px above the limb buttons (preview.css); the right-hand group is 3 rows, at most
+   130 px wide with its Command button, the left-hand group 2 rows (96 px with the gap above it). */
+.ns-app:has(#ns-device-touch:not([hidden])) { --ns-touch-foot: calc(var(--ns-limbs-reserve, 84px) + 8px + env(safe-area-inset-bottom)); --ns-touch-right: 136px; --ns-touch-card-least: 36px; }
+@media (max-width: 640px) { .ns-app:has(#ns-device-touch:not([hidden])) { --ns-touch-foot: calc(130px + env(safe-area-inset-bottom)); } }
+.ns-app:has(#ns-device-touch:not([hidden])):is([data-ns-read="read"], [data-ns-read="more"]) .ns-infopanel { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="read"] .ns-infopanel {
+  padding-top: 4px; padding-bottom: 8px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 8px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 8px), transparent);
+}
+.ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="read"] .ns-infopanel-title { line-height: 1.1; }
+@media (max-aspect-ratio: 999/1000) {
+  .ns-app:has(#ns-device-touch:not([hidden])):is([data-ns-read="read"], [data-ns-read="more"]) .ns-infopanel {
+    left: var(--ns-gap, 12px); right: calc(var(--ns-touch-right) + env(safe-area-inset-right)); width: auto; top: auto; transform: none;
+    bottom: calc(var(--ns-touch-foot) + 96px);
+    max-height: max(var(--ns-touch-card-least), calc(var(--ns-info-portrait-vh, 36vh) + var(--ns-gap, 12px) - var(--ns-touch-foot) - 96px)) !important;
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  .ns-app:has(#ns-device-touch:not([hidden])):is([data-ns-read="read"], [data-ns-read="more"]) .ns-infopanel {
+    bottom: var(--ns-gap, 12px); max-height: max(var(--ns-touch-card-least), calc(var(--ns-touch-foot) - 4px - var(--ns-gap, 12px))) !important;
+  }
+}

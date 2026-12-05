@@ -136,7 +136,7 @@ test('LIMB_BLOCK handNoWay: the wiring in the game (the count ends on a frame th
   const { readFile } = await import('node:fs/promises');
   const src = await readFile(path.join(repo, 'scene/src/ns-app.mjs'), 'utf8');
   const i = src.indexOf('function stepLimbPush(out, dt) {'), body = src.slice(i, src.indexOf('\n      function ', i + 10));
-  assert.match(body, /if \(P\.handWay && NsPace\.handWayEnds\(P\.handWay\.key, moved, pressM > 0 \? `\$\{mover\}>\$\{press\.other\}` : null\)\) P\.handWay = null;\n\s*if \(\(!moved && !\(pressM > 0\)\) \|\| holdBusy\(\)\) return;/,
-    'before the push returns on a frame with neither a move nor a press');
+  assert.match(body, /if \(P\.handWay && NsPace\.handWayEnds\(P\.handWay\.key, moved, pressM > 0 \? `\$\{mover\}>\$\{press\.other\}` : null\)\) P\.handWay = null;\n\s*if \(\(!moved && !\(pressM > 0\) && !lingers\) \|\| holdBusy\(\)\) return;/,
+    'before the push returns on a frame with neither a move nor a press (nor the short time after a move, LIMB_BLOCK pastStopAfterS)');
   assert.match(body, /if \(!pressed && !behind && P\.handWay && P\.handWay\.key === key\) P\.handWay = null;/, '(and on a frame the chosen limb moved, pair by pair, as before)');
 });

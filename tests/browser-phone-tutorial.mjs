@@ -297,21 +297,46 @@ try {
   // drawn-in thigh is seen there in front of the brain (it is after the swing to the left, and a drag that starts on it
   // turns the leg): then at the first of a few other points clear of the buttons where the page says a press would turn
   // the brain. A press anywhere else is taken away again as a cancelled touch, which is no tap and no drag.
+  // (5 December 2026: the lifted left thigh can cover all of those other points, and the check then failed where the
+  // step could be done. Where none of them turns the brain, the search goes on round the ring the card puts on the brain,
+  // out to 200 px, and then over the whole picture in steps of 30 px, as browser-limb-stuck searches for a limb: only
+  // where the picture itself takes the press (not a button, a card or a label), at most 120 presses. The check still
+  // fails where no press anywhere would turn the brain.)
   const lookNow = () => page.evaluate(() => { const c = window.__nsQA.inspect().controls; return [c.yaw, c.pitch]; });
   const look8 = await lookNow();
   let start8 = null;
   report.press8 = [];
-  for (const [x, y] of [[192, 690], [192, 640], [80, 480], [130, 495], [40, 500], [250, 490], [330, 500], [160, 720], [225, 720]]) {
+  const onPicture = ([x, y]) => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return Boolean(e && e.tagName === 'CANVAS'); }, [x, y]);
+  const pressTurns = async ([x, y]) => {
     await send('touchStart', [{ x, y, id: 1 }]);
     await page.waitForTimeout(120);
     const turns = await page.evaluate(() => { const d = window.__nsQA.inspect().controls.drag; return d ? d.target : null; });
     report.press8.push([x, y, turns]);
-    if (turns === 'brain') { start8 = [x, y]; break; }
+    if (turns === 'brain') return true;
     await send('touchCancel', []);
     await page.waitForTimeout(200);
+    return false;
+  };
+  for (const at of [[192, 690], [192, 640], [80, 480], [130, 495], [40, 500], [250, 490], [330, 500], [160, 720], [225, 720]]) if (await pressTurns(at)) { start8 = at; break; }
+  if (!start8) {
+    const tried = new Set(report.press8.map(([x, y]) => `${x},${y}`)), wider = [];
+    const ring8 = await brainRing();
+    if (ring8) for (let r = 20; r <= 200; r += 20) for (let k = 0; k < 8; k++) wider.push([Math.round(ring8[0] + r * Math.cos(k * Math.PI / 4)), Math.round(ring8[1] + r * Math.sin(k * Math.PI / 4))]);
+    for (let y = 150; y <= 780; y += 30) for (let x = 15; x <= 375; x += 30) wider.push([x, y]);
+    let presses = 0;
+    for (const at of wider) {
+      if (presses >= 120) break;
+      if (at[0] < 4 || at[0] > 386 || at[1] < 4 || at[1] > 840 || tried.has(`${at[0]},${at[1]}`)) continue;
+      tried.add(`${at[0]},${at[1]}`);
+      if (!(await onPicture(at))) continue;
+      presses++;
+      if (await pressTurns(at)) { start8 = at; break; }
+    }
+    report.press8wider = { ring: ring8 && ring8.map(Math.round), presses };
   }
   assert.ok(start8, `a press at one of the points would turn the brain (${JSON.stringify(report.press8)})`);
-  for (let i = 1; i <= 10; i++) { await send('touchMove', [{ x: start8[0] + 5 * i, y: start8[1], id: 1 }]); await page.waitForTimeout(40); }
+  const dx8 = start8[0] > 330 ? -5 : 5; // (a point found near the right edge drags to the left, within the page)
+  for (let i = 1; i <= 10; i++) { await send('touchMove', [{ x: start8[0] + dx8 * i, y: start8[1], id: 1 }]); await page.waitForTimeout(40); }
   await send('touchEnd', []);
   await waitCount('9/10', 'a drag that starts on the brain');
   report.look8 = [look8, await lookNow()];

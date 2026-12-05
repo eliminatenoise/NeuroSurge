@@ -95,3 +95,90 @@ test('LIMB_BLOCK pastStop: once the joint is at its place nothing more is pushed
   assert.equal(long.pushedM, short.pushedM, 'the other limb is where it was when the joint came to its place');
   assert.equal(long.pen, short.pen);
 });
+
+/** frames of a lift by the up arrow key (5 December 2026): each press turns the look 3 degrees, and the joint aim gives
+ * the chosen limb's first joint stepDeg more at once, in one frame; the joint then stands still for gapFrames frames of
+ * dt s until the next press, and after the last press for tailS (the player has stopped). The push as in lift(), and
+ * with pastStopAfter also on a frame the joint stands still, once it has stood still pastStopRestS and until it has stood
+ * still pastStopAfterS (as ns-app does while the look aims the limb). Returns the overlap at the end and just before
+ * each next press, how far the other limb was pushed, the most it was pushed on still frames between two presses, and the
+ * time from the last move to the last push. */
+function keyLift({ presses = 6, stepDeg = 18.3, gapFrames = 12, tailS = 1, dt = 1 / 60, mPerDeg = 0.002, penStart = -0.01, peakDeg = 55, outPerDeg = 0.0005, endMPerDeg = 0.007, gives = true, opts = o }) {
+  const inM = d => penStart + Math.min(d, peakDeg) * mPerDeg - Math.max(0, d - peakDeg) * outPerDeg;
+  let deg = 0, y = 0, was = 0, first = null, still = Infinity, f = 0, lastMove = -1, lastPush = -1, stillPushed = 0;
+  const between = [];
+  for (let k = 0; k < presses; k++) {
+    for (let g = 0; g < (k < presses - 1 ? gapFrames : Math.ceil(tailS / dt)); g++, f++) {
+      const before = deg;
+      if (g === 0) deg += stepDeg;
+      const moved = Math.abs(deg - before) * endMPerDeg > LEAST_MOVE_M;
+      if (moved) lastMove = f;
+      still = P.pastStopStillS(still, moved, dt);
+      const lingers = !moved && P.pastStopAfter(still, opts);
+      const penBefore = inM(before) - y, pen = inM(deg) - y;
+      if (!(pen > slack)) { was = 0; first = null; continue; }
+      if (first === null) first = penBefore > slack ? Math.min(pen, penBefore) : slack;
+      if (!moved && !lingers) { was = Math.max(pen, 0); continue; }
+      const grow = pen - was, approach = inM(deg) - inM(before);
+      const came = moved && grow > LEAST_GROW_M && approach > LEAST_APPROACH_M;
+      const past = P.pastStopStepM(pen, first, maxStep, opts);
+      if (!came && !(past > 0)) { was = pen; continue; }
+      const step = Math.max(came ? Math.min(grow, approach, maxStep) : 0, past);
+      if (gives) { y += step; was = Math.max(0, pen - step); lastPush = f; if (!moved && k < presses - 1) stillPushed += step; } else was = pen;
+    }
+    if (k < presses - 1) between.push(inM(deg) - y);
+  }
+  return { deg, pen: inM(deg) - y, between, pushedM: y, stillPushedM: stillPushed, afterS: (lastPush - lastMove) * dt };
+}
+
+test('LIMB_BLOCK pastStopRestS, pastStopAfterS: how long the limb has stood still, and the frames the push acts on then', () => {
+  assert.equal(o.pastStopRestS, 0.1);
+  assert.equal(o.pastStopAfterS, 0.6);
+  assert.equal(P.pastStopStillS(0.3, true, 1 / 60), 0, 'a move: still for no time');
+  assert.ok(Math.abs(P.pastStopStillS(0.3, false, 0.05) - 0.35) < 1e-12, 'a still frame: longer by the frame');
+  assert.equal(P.pastStopStillS(Infinity, false, 0.05), Infinity, 'no move yet: still for ever');
+  for (const was of [NaN, undefined, -1]) assert.equal(P.pastStopStillS(was, false, 0.02), Infinity, `${was}: as no move yet`);
+  assert.equal(P.pastStopStillS(0.2, false, NaN), 0.2, '(no time passed: as it was)');
+  for (const [still, acts] of [[0, false], [0.05, false], [0.1, true], [0.3, true], [0.6, true], [0.61, false], [Infinity, false], [NaN, false]]) assert.equal(P.pastStopAfter(still), acts, `still ${still} s`);
+  for (const no of [{ ...o, pastStopAfterS: 0 }, { ...o, pastStopAfterS: undefined }, off, { ...o, ahead: false }, { ...o, on: false }, null]) assert.equal(P.pastStopAfter(0.3, no), false, 'switched off: never');
+});
+
+test('LIMB_BLOCK pastStopAfterS: a lift in steps of one frame no longer leaves the limb past the stop in a limb that gives way', () => {
+  const none = { ...o, pastStopAfterS: 0 };
+  // (three presses end with the thigh still coming into the other limb, six with it past the other limb's end; a press a
+  // fifth of a second after the one before)
+  for (const [dt, gapFrames] of [[1 / 60, 12], [1 / 30, 6], [0.05, 4]]) for (const presses of [3, 6]) {
+    for (const mPerDeg of [0.0015, 0.002, 0.003]) {
+      const before = keyLift({ presses, dt, gapFrames, mPerDeg, opts: none }), now = keyLift({ presses, dt, gapFrames, mPerDeg });
+      const what = `now ${(now.pen * 1000).toFixed(1)} mm in at the end, ${(before.pen * 1000).toFixed(1)} before (the stop ${(stop * 1000).toFixed(0)} mm; ${presses} presses, frames of ${Math.round(dt * 1000)} ms, ${mPerDeg * 1000} mm a degree)`;
+      assert.ok(Math.max(...before.between, before.pen) > stop + 0.01, `(the fault: ${(Math.max(...before.between, before.pen) * 1000).toFixed(0)} mm in at most; ${what})`);
+      assert.ok(now.pen <= stop + o.tolM + 1e-9, what);
+      now.between.forEach((pen, k) => assert.ok(pen <= before.between[k] + 1e-9, `before press ${k + 2}: no deeper than before (${(pen * 1000).toFixed(1)} mm, ${(before.between[k] * 1000).toFixed(1)} before; ${what})`));
+      assert.ok(Math.abs(now.deg - before.deg) < 1e-9, 'the lift goes as far as the look asks, as before');
+      // (a push after the last move comes after the wait and within the time; with six presses the thigh ends past the
+      // other limb's end, and nothing is pushed after the last move)
+      if (now.afterS > 0) assert.ok(now.afterS >= o.pastStopRestS - 1e-9 && now.afterS <= o.pastStopAfterS + 1e-9, `the last push ${now.afterS.toFixed(2)} s after the last move, after the wait and within the time`);
+      if (presses === 3) assert.ok(now.afterS > 0, '(three presses: the last push comes after the last move)');
+    }
+  }
+});
+
+test('LIMB_BLOCK pastStopRestS: a lift that goes on, a step every frame or two, is pushed only as before', () => {
+  // (a drag of the view: a step every one or two frames; the still frames between are shorter than the wait)
+  for (const [dt, gapFrames] of [[1 / 60, 2], [1 / 30, 2], [1 / 30, 3], [0.05, 2]]) {
+    const before = keyLift({ presses: 10, stepDeg: 10.6, dt, gapFrames, opts: { ...o, pastStopAfterS: 0 } }), now = keyLift({ presses: 10, stepDeg: 10.6, dt, gapFrames });
+    assert.equal(now.stillPushedM, 0, `nothing is pushed on the still frames between steps (frames of ${Math.round(dt * 1000)} ms, a step every ${gapFrames})`);
+    assert.ok(now.pen <= before.pen + 1e-9, 'and once it has stopped, no deeper than before');
+  }
+});
+
+test('LIMB_BLOCK pastStopAfterS: against a limb that cannot give way nothing changes, and once the time is over nothing more is pushed', () => {
+  const now = keyLift({ gives: false }), before = keyLift({ gives: false, opts: { ...o, pastStopAfterS: 0 } });
+  assert.equal(now.pushedM, 0, 'it is not moved');
+  assert.equal(now.pen, before.pen);
+  // 2 s still after the last press against a little more than the time: the other limb ends where it did
+  const S = o.pastStopAfterS, dt = 1 / 60;
+  const just = keyLift({ dt, tailS: S + 2 * dt }), long = keyLift({ dt, tailS: 2 });
+  assert.equal(long.pushedM, just.pushedM, 'nothing is pushed once the time is over');
+  assert.equal(long.pen, just.pen);
+});

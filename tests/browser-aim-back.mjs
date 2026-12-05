@@ -11,8 +11,9 @@
 // the right arm about 88 and 61 degrees off at the shoulder, and the left hand about 0.8 m from its place with the
 // right arm it had pushed 4 degrees off, all until Reset body. A limb the player then places with the keys still stays
 // where the keys put it (case 8: the leg is read before and after the key hold, so the case counts only if the key
-// itself moved it. The key is S: W moves nothing there, the carried leg being at the end of its reach, and the carry
-// alone is 37 degrees off the start place).
+// itself moved it. The key is A, which swings the leg carried in toward the right leg back out, free of it, and leaves
+// it short of its start place, so a way back home would still show; the carry alone is 34 to 37 degrees off the start
+// place).
 // Cases 9 to 12: the same turn made while a trunk movement is under way (the pointer on a trunk area, then the drag at
 // once). The limb goes back to where it stood before the trunk moved. While no place was kept during a trunk
 // movement, the left leg ended 19 to 37 degrees off for good, the right arm 25 degrees and the left hand 271 mm: the
@@ -261,20 +262,24 @@ try {
     await choose('2');
     const s0 = await state();
     await lookSide(150); await page.waitForTimeout(1200);
-    // (the leg as the carry left it, before the keys: the carry alone is 37 degrees off the start place, so only a
-    // change from here shows that the key placed the leg. S draws the foot back; W moves nothing here, the carried
-    // leg being at the end of its reach. S is held 1.2 s: since main's timed key moves a 0.4 s hold moved the leg
-    // only 1.6 degrees)
+    // (the leg as the carry left it, before the keys: the carry alone is 34 to 37 degrees off the start place, so only
+    // a change from here shows that the key placed the leg. 5 December 2026: the key was S, held 1.2 s. The carry takes
+    // the leg in against the right leg, and S drew the foot back only on its first frames and then waited against
+    // the right leg: 0.9 to 3.5 degrees from run to run, and the case stopped at its own condition of 2 degrees in
+    // some runs. A swings the leg back out, away from the right leg, at the keys' own pace whatever the frame rate:
+    // held 0.5 s it moves the leg about 18 degrees, and leaves it about 15 degrees short of its start place, so that a
+    // way back home would show as a move of that much after the right arm is chosen)
     const sc = await state();
-    await page.keyboard.down('s'); await page.waitForTimeout(1200); await page.keyboard.up('s'); await page.waitForTimeout(600);
+    await page.keyboard.down('a'); await page.waitForTimeout(500); await page.keyboard.up('a'); await page.waitForTimeout(600);
     const s1 = await state();
     await choose('4'); await page.waitForTimeout(2000);
     const s2 = await state();
-    const c = { name: 'left leg carried to the side, placed with S, then the right arm chosen', carriedDeg: +off(sc.goal, s0.goal, LEG_L).toFixed(2), keysDeg: +off(s1.goal, sc.goal, LEG_L).toFixed(2),
+    const c = { name: 'left leg carried to the side, placed with A, then the right arm chosen', carriedDeg: +off(sc.goal, s0.goal, LEG_L).toFixed(2), keysDeg: +off(s1.goal, sc.goal, LEG_L).toFixed(2),
       placedDeg: +off(s1.goal, s0.goal, LEG_L).toFixed(2), movedAfterDeg: +off(s2.goal, s1.goal, LEG_L).toFixed(3), aimHome: s2.aimHome };
     report.cases.push(c);
     assert.ok(c.carriedDeg > 20, `the look carried the leg (${c.carriedDeg} degrees), else there is nothing to check`);
-    assert.ok(c.keysDeg > 2, `S itself moved the carried leg (${c.keysDeg} degrees from where the carry left it), else there is nothing to check`);
+    assert.ok(c.keysDeg > 5, `A itself moved the carried leg (${c.keysDeg} degrees from where the carry left it), else there is nothing to check`);
+    assert.ok(c.placedDeg > 5, `A left the leg off its start place (${c.placedDeg} degrees), else a way back home would not show`);
     check(c.movedAfterDeg < 0.05, `a leg placed with the keys stays where they put it (it moved ${c.movedAfterDeg} degrees after another limb was chosen)`);
     check(!(s2.aimHome || []).includes('leftLeg'), 'the keys forget the kept place of the leg');
     await lookSide(-150); await resetBody();

@@ -14,6 +14,17 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const root = process.env.NS_TEST_ROOT ? resolve(process.env.NS_TEST_ROOT) : fileURLToPath(new URL('../', import.meta.url));
 const { createHandler, HOST } = await import(pathToFileURL(resolve(root, 'serve-local.mjs')));
 const { chromium } = await import(process.env.NS_PLAYWRIGHT_MODULE || 'playwright');
+const { LIMB_PUSH, rodsNearest } = await import(pathToFileURL(resolve(root, 'scene/src/ns-app.mjs')));
+const { limbsOverlapM, LIMB_BLOCK } = await import(pathToFileURL(resolve(root, 'scene/src/ns-limb-pace.mjs')));
+// how deep (mm) one limb lies in another as the game's push measures them (each limb two rods with a thickness,
+// LIMB_PUSH), from the limbs' ends as the page gives them (rounded to the millimetre)
+const rodsOf = (limb, e) => {
+  const arm = /Arm$/.test(limb), v = [e.end[0] - e.bend[0], e.end[1] - e.bend[1], e.end[2] - e.bend[2]], k = arm ? LIMB_PUSH.handBeyondM / (Math.hypot(v[0], v[1], v[2]) || 1) : 0;
+  return { root: e.root, bend: e.bend, tip: [e.end[0] + v[0] * k, e.end[1] + v[1] * k, e.end[2] + v[2] * k], r: LIMB_PUSH.radiusM[arm ? 'arm' : 'leg'] };
+};
+// the deepest a lifted leg may lie in the arm beside it: the stop (the two first touch at slackM, and the stop lies deepM
+// past that), the push's tolerance (tolM) and 1 mm for the page's rounding of the ends
+const DEEPEST_MM = Math.round((LIMB_PUSH.slackM + LIMB_BLOCK.deepM + LIMB_BLOCK.tolM) * 10000) / 10 + 1;
 const allowedHosts = new Set();
 const server = createServer(createHandler({ root, allowedHosts }));
 server.listen(0, HOST);
@@ -133,6 +144,11 @@ try {
   // and only A freed it; the left leg on A is the mirror case (mostly free, but it stuck too on 1 run of this check in
   // 2, 0.9 cm). Now the held key pushes the arm aside and the leg swings. (A fresh page each, so that the look starts
   // level.)
+  // (5 December 2026, ns-limb-pace LIMB_BLOCK pastStopAfterS: each press of the up arrow turns the hip about 18 degrees
+  // in one frame, and the push of what lies past the stop acted only on that frame. After six presses the right leg lay
+  // 23.5 mm in the right arm, on 4 fresh pages of 4 at 1600x900 and 1280x720, and 91 mm after the second press, past
+  // the stop of 11 mm. Now the lifted leg lies no deeper in the arm than the stop, and nothing moves once it has come
+  // to rest.)
   for (const [limb, digit, key, hip, arm] of [['leftLeg', '2', 'a', 'hip_flex_L', 'leftArm'], ['rightLeg', '3', 'd', 'hip_flex_R', 'rightArm']]) {
     await page.close(); page = await open();
     await page.keyboard.press(digit); await page.waitForTimeout(1500);
@@ -141,6 +157,14 @@ try {
     const lifted = await state(limb), armAt = (await state(arm)).end;
     assert.equal(lifted.chosen, limb, `${limb}: ${digit} chooses the leg`);
     assert.ok(lifted.drawn[hip] > 80, `${limb}: the look lifted the thigh (${lifted.drawn[hip]} degrees)`);
+    const ends = () => page.evaluate(() => { const L = window.__nsQA.inspect().limbs, o = {}; for (const k of Object.keys(L.ends || {})) o[k] = L.ends[k] ? { root: L.ends[k].root, bend: L.ends[k].bend, end: L.ends[k].end } : null; return o; });
+    const e1 = await ends();
+    const liftMm = Math.round(limbsOverlapM(rodsOf(limb, e1[limb]), rodsOf(arm, e1[arm]), rodsNearest) * 10000) / 10;
+    assert.ok(liftMm <= DEEPEST_MM, `${limb}: lifted by six presses of the up arrow, the leg lies no deeper in the ${arm} than the stop (${liftMm} mm, at most ${DEEPEST_MM}; 23.5 mm before on the right leg)`);
+    await page.waitForTimeout(500);
+    const e2 = await ends();
+    const restMm = Math.max(...[limb, arm].map(k => Math.hypot(...e2[k].end.map((v, i) => v - e1[k].end[i])) * 1000));
+    assert.ok(restMm < 1, `${limb}: nothing moves once the look's lift has come to rest (${restMm.toFixed(1)} mm in the next 0.5 s)`);
     const r = await hold(limb, key, 1500);
     const armCm = cm((await state(arm)).end, armAt);
     assert.ok(r.cm > 10, `${limb}: lifted by the look, ${key.toUpperCase()} held 1.6 s swings the leg (${r.cm.toFixed(1)} cm; 0.0 cm before on the right leg)`);
@@ -148,7 +172,7 @@ try {
     await page.waitForTimeout(1000);
     const after = cm((await state(limb)).end, still);
     assert.ok(after < 0.5, `${limb}: nothing moves once ${key.toUpperCase()} is let go (${after.toFixed(1)} cm in the next second)`);
-    report.cases.push({ limb, key, lift: 'look', hipDeg: Math.round(lifted.drawn[hip]), movedCm: Math.round(r.cm * 10) / 10, armCm: Math.round(armCm * 10) / 10, afterCm: Math.round(after * 10) / 10 });
+    report.cases.push({ limb, key, lift: 'look', hipDeg: Math.round(lifted.drawn[hip]), liftMm, restMm: Math.round(restMm * 10) / 10, movedCm: Math.round(r.cm * 10) / 10, armCm: Math.round(armCm * 10) / 10, afterCm: Math.round(after * 10) / 10 });
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(report, null, 2));

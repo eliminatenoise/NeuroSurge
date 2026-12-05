@@ -27,5 +27,5 @@ test('the style sheet ends the information card under the map\'s card, and the m
   assert.match(css, /@media \(max-width: 900px\) and \(min-aspect-ratio: 1\/1\) \{\n\s*\.ns-app\[data-ns-read="more"\] \.ns-emap-more \{ display: none; \}\n\}/, 'the legend leaves its More detail out where both cannot be whole');
   const scene = read('scene/src/ns-scene-three.mjs');
   assert.match(scene, /try \{ noteEmapFoot\(\); \} catch \{[^}]*\}\n\s*try \{ fitInfoCard\(\); \}/, 'the foot is measured before the card is fitted');
-  assert.match(scene, /\|\$\{emapFoot === null \? '' : emapFoot\}`;/, 'and a new foot fits the card again');
+  assert.match(scene, /\|\$\{emapFoot === null \? '' : emapFoot\}\|\$\{touchScroll \? 1 : 0\}`;/, 'and a new foot fits the card again (as the touch buttons shown or hidden do)');
 });

@@ -109,7 +109,7 @@ test('the panel draws both muscle lines, fits a key\'s card by its own stages at
   const i = scene.indexOf('function fitInfoCard()'), f = scene.slice(i, scene.indexOf('function readHudRectsNow', i));
   assert.match(f, /const keyCard = KEY_CARD_FIT\.on && p\.getAttribute\('data-ns-card'\) === 'key';/);
   assert.match(f, /keyCardStage\(st => \{ const mark = String\(st\); if \(p\.getAttribute\('data-ns-keyfit'\) !== mark\) p\.setAttribute\('data-ns-keyfit', mark\); return p\.scrollHeight - p\.clientHeight; \}\);\n\s*return;/);
-  assert.ok(f.indexOf('keyCardStage(') < f.indexOf('for (let t = 0; t <= (open ? 0 : INFO_TRIM_MAX); t++)'), 'before the area cards\' rule, which the opened level skips');
+  assert.ok(f.indexOf('keyCardStage(') < f.indexOf('for (let t = 0; t <= (open || touchScroll ? 0 : INFO_TRIM_MAX); t++)'), 'before the area cards\' rule, which the opened level skips (and a card that scrolls beside the touch buttons)');
   assert.match(f, /if \(!keyCard\) \{ if \(typeof p\.removeAttribute === 'function' && p\.getAttribute\('data-ns-keyfit'\) !== null\) p\.removeAttribute\('data-ns-keyfit'\); \}/);
 });
 
