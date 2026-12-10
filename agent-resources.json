@@ -4,7 +4,7 @@
   "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json",
   "version": "1.0",
   "name": "NeuroSurge",
-  "description": "Open the Full or Lite game in a browser. A separate Movement mirror preview can use a camera. The release manifest lists the files in the classic game.",
+  "description": "Play the current first-person game, read its file manifest or open the earlier Classic edition.",
   "url": "https://eliminatenoise.github.io/NeuroSurge/",
   "isPartOf": {
     "@id": "https://eliminatenoise.github.io/NeuroTranslation/projects/catalog.json"
@@ -15,6 +15,45 @@
   "license": "https://raw.githubusercontent.com/eliminatenoise/NeuroSurge/main/LICENSE",
   "usageInfo": "https://raw.githubusercontent.com/eliminatenoise/NeuroSurge/main/CREDITS-AND-LICENCES.md",
   "potentialAction": [
+    {
+      "@type": "ReadAction",
+      "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#current-full",
+      "identifier": "current-full",
+      "name": "Play Full",
+      "description": "Start the current first-person game.",
+      "target": {
+        "@type": "EntryPoint",
+        "httpMethod": "GET",
+        "urlTemplate": "https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html",
+        "contentType": "text/html"
+      }
+    },
+    {
+      "@type": "ReadAction",
+      "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#current-lite",
+      "identifier": "current-lite",
+      "name": "Play Lite",
+      "description": "Start the current first-person game with lighter anatomy.",
+      "target": {
+        "@type": "EntryPoint",
+        "httpMethod": "GET",
+        "urlTemplate": "https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite",
+        "contentType": "text/html"
+      }
+    },
+    {
+      "@type": "ReadAction",
+      "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#current-release-files",
+      "identifier": "current-release-files",
+      "name": "Check the current game files",
+      "description": "Read the manifest for the current Full and Lite preview.",
+      "target": {
+        "@type": "EntryPoint",
+        "httpMethod": "GET",
+        "urlTemplate": "https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/manifest.json",
+        "contentType": "application/json"
+      }
+    },
     {
       "@type": "ReadAction",
       "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#full",
@@ -58,7 +97,7 @@
       "@type": "ReadAction",
       "@id": "https://eliminatenoise.github.io/NeuroSurge/agent-resources.json#release-files",
       "identifier": "release-files",
-      "name": "Check the files in the game release",
+      "name": "Check the Classic release files",
       "description": "Read version and experimental, then find a file by path in files. Compare its bytes and sha256 with the downloaded file.",
       "target": {
         "@type": "EntryPoint",

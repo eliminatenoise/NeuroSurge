@@ -4,12 +4,13 @@
 </head>
 <body><main>
 <h1>Open NeuroSurge</h1>
-<p>Hold your aim over a movement area on the virtual brain to move the corresponding part of the body. Choose Full for the standard desktop anatomy or Lite for a smaller download. Both run in a browser with JavaScript and accept a standard gamepad, touch, mouse and keyboard input.</p>
-<p><a class="open" href="scene/example/preview.html">Play Full</a> <a class="open" href="scene/example/preview.html?edition=lite">Play Lite</a> <a href="./">Game menu</a></p>
-<p><a class="open" href="https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-command-box-20261205/NeuroSurge-Lite.zip">Download Lite offline</a></p>
-<p>Install Node.js 18 or later, extract the whole ZIP, then open the launcher for your computer in the <code>lite</code> folder. The game opens in your browser. Follow the <a href="lite/simple.html#local">launcher steps for Windows, macOS and Linux</a>.</p>
-<p>Online game build <strong>experimental-2026-12-05-body-update-86</strong>. With reduced motion enabled, the loading display stays still as it reports progress. The game draws bones and muscles from human atlases and reports simulated activity in unitless values. <a href="PREVIEW-NOTES.html">Read the controls and current limits</a>.</p>
-<h2>Save a shortcut to the online game</h2>
+<p>The current game starts in first person. Choose Full for the standard desktop anatomy or Lite for a smaller download. The movement controls are the same.</p>
+<p><a class="open" href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html">Play Full</a> <a class="open" href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite">Play Lite</a> <a href="./">Game menu</a></p>
+<h2>Play the current game offline</h2>
+<p><a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/download/full/">Download Full</a> or <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/download/lite/">download Lite</a>. With Node.js 18 or later installed, extract the whole ZIP, then open the launcher for your operating system. <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/START.html">Current setup guide</a></p>
+<h2>Play Classic</h2>
+<p><a href="scene/example/preview.html">Play Classic Full</a> · <a href="scene/example/preview.html?edition=lite">Play Classic Lite</a>. When you run this repository locally, these links open its own game. <a href="https://github.com/eliminatenoise/NeuroSurge/releases/download/classic-command-box-20261205/NeuroSurge-Lite.zip">Download Classic Lite</a> and follow the <a href="lite/simple.html#local">Classic launcher instructions</a>.</p>
+<h2>Save a Classic shortcut</h2>
 <p>Download the file for your system and open the saved bookmark. Windows and macOS bookmarks open the browser without a terminal. If a download appears as text, extract the ZIP instead. Keep filename extensions and follow normal operating-system opening prompts.</p>
 <ul>
 <li><a download="NeuroSurge-Windows.url" href="launchers/NeuroSurge-Windows.url">Windows launcher</a></li>
@@ -20,7 +21,7 @@
 </ul>
 <p>For a Linux application-menu entry, extract the ZIP, open a terminal in that folder and run <code>sh Install-NeuroSurge-Linux.sh</code>. It writes one per-user entry and opens no browser during installation. Known older project launchers are backed up and updated; custom files are preserved. Read the <a href="LAUNCHERS.md">launcher guide</a>, <a href="launchers/README.txt">package instructions</a>, <a href="launchers/SHA256SUMS">checksums</a> and <a href="launchers/MANIFEST.json">package details</a>.</p>
 <p>The shortcuts open the online preview. They contain only bookmarks and launcher instructions. The game, trained models and neural recordings are absent from this shortcut package. Older saved shortcuts may use an earlier host, so download this package's launcher when updating. Windows/macOS formats have been checked, but native opening is unverified. An earlier Linux shortcut opened successfully. The updated shortcut still needs a native launch test.</p>
-<h2>Use a local copy</h2>
-<p><a href="https://github.com/eliminatenoise/NeuroSurge/archive/refs/heads/main.zip">Download the repository source ZIP</a> and extract it. Open a terminal in the extracted folder containing <code>serve-local.mjs</code>, then run <code>node serve-local.mjs</code> with Node.js 18 or later. Open the address it prints and choose Full or Lite. The launcher ZIP contains bookmarks for the online game. The <a href="lite/simple.html#local">Lite local launchers</a> are in the repository ZIP. Opening the HTML directly from disk does not load the modules correctly.</p>
+<h2>Run Classic from the source files</h2>
+<p><a href="https://github.com/eliminatenoise/NeuroSurge/archive/refs/heads/main.zip">Download the repository source ZIP</a> and extract it. Open a terminal in the extracted folder containing <code>serve-local.mjs</code>, then run <code>node serve-local.mjs</code> with Node.js 18 or later. Open the address it prints and choose Play Classic Full or Play Classic Lite. The launcher ZIP contains bookmarks for the online game. The <a href="lite/simple.html#local">Lite local launchers</a> are in the repository ZIP. Opening the HTML directly from disk does not load the modules correctly.</p>
 <p><a href="https://github.com/eliminatenoise/NeuroSurge">Canonical source on GitHub</a> · <a href="PLAYER-GUIDE.md">Player guide</a> · <a href="CREDITS-AND-LICENCES.md">Credits and licences</a></p>
 </main></body></html>

@@ -3,6 +3,13 @@
   if (document.querySelector('[data-launch-light]')) return;
   const heading = document.querySelector('h1');
   if (!heading) return;
+  // The repository ZIP includes Classic. Put its local Play links first when opened by its launcher.
+  const included = document.getElementById('included-editions');
+  const hosted = document.getElementById('online-editions');
+  if (included && hosted && ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname)) {
+    hosted.before(included);
+    for (const link of included.querySelectorAll('a')) link.classList.add('play');
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const light = document.createElement('span');
   light.dataset.launchLight = '';

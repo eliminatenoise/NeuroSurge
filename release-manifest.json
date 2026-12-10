@@ -67,23 +67,23 @@
     },
     {
       "path": "README.md",
-      "bytes": 5268,
-      "sha256": "37040a1ff32527a5240a0a0f7a329a112a2bcb44510367b8710667b765ac4a4f"
+      "bytes": 4012,
+      "sha256": "2f6b248ec664aed90f0d653eecdacf747398c328a603a2a61b7172f87fe3da5b"
     },
     {
       "path": "START.html",
-      "bytes": 4722,
-      "sha256": "326d62ef064d3ad1c8dc28409a3281173d53eeb6ad2d869dfb46d8f1a59974fc"
+      "bytes": 4966,
+      "sha256": "7cd00c922ae0972d1103c6d090c807e77965f0fc77c776300fa34187294e1623"
     },
     {
       "path": "agent-resources.json",
-      "bytes": 3241,
-      "sha256": "bd32ed81f03665b113f165f82bcae7edd90e0239348e027c9398c12730f59194"
+      "bytes": 4778,
+      "sha256": "0e25cfd8951d9192003b1c00f1ba4608943090fe33af6f13bc1b149739eeabf9"
     },
     {
       "path": "index.html",
-      "bytes": 5195,
-      "sha256": "6019eace502bc65c7190654c6f1d81d4f61559af25dba17e8234e394015ec2c6"
+      "bytes": 4759,
+      "sha256": "c6ee580799e65dde4aef1f945663db7422e1eabf462902a1d7544358ad9cdf0f"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -197,8 +197,8 @@
     },
     {
       "path": "lite/launch-surface.js",
-      "bytes": 4739,
-      "sha256": "0ed6efbcc8388eda7fdf4ee01d2329a4ecf6ab45cf798a46fe71a27a2966ba2b"
+      "bytes": 5185,
+      "sha256": "1f643b9bb2c21f5cf271dbc3da8eecca90004d3cbe22142c72dd7de38608ad26"
     },
     {
       "path": "lite/launch.mjs",
@@ -302,8 +302,8 @@
     },
     {
       "path": "media/game-view.webp",
-      "bytes": 81162,
-      "sha256": "ecc30444f4056dc47a59745d83c58fcc1b5c07988f0b0a8078d33a5959783e7a"
+      "bytes": 112700,
+      "sha256": "f6ea2199e5c82435d346a82027ddb0e8e84a16623f466c351865259134405e41"
     },
     {
       "path": "packets/bodyparts3d-body-vessels-r1/ACQUISITION-RECORD.json",

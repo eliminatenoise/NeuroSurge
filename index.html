@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Play NeuroSurge Full or Lite, a 3D browser game about how the brain moves the body.">
-  <meta name="neurosurge-version" content="experimental-2026-12-05-body-update-86">
+  <meta name="neurosurge-classic-version" content="experimental-2026-12-05-body-update-86">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="launch.css">
   <title>NeuroSurge</title>
@@ -15,7 +15,7 @@
   <header class="masthead">
     <a class="wordmark" href="./">NeuroSurge</a>
     <nav aria-label="Project links">
-      <a href="START.html">Download</a>
+      <a href="START.html">Downloads</a>
       <a href="https://eliminatenoise.github.io/NeuroTranslation/projects/?project=neurosurge">Project browser</a>
       <a href="https://github.com/eliminatenoise/NeuroSurge">GitHub</a>
     </nav>
@@ -23,25 +23,24 @@
   <main id="main" class="layout">
     <section class="intro" aria-labelledby="page-title">
       <h1 id="page-title">NeuroSurge</h1>
-      <p class="description">Click a shoulder area on the virtual brain to move an arm. Press E for an outside view of the player and mirror bodies in the examination room.</p>
-      <div class="play-options" aria-label="Choose an edition">
+      <p class="description">Look over the backs of your hands toward the mirror. Click the shoulder area on the brain and watch both bodies move. Press E or tap View to look from outside.</p>
+      <div id="online-editions" class="play-options" aria-label="Choose an edition">
         <div class="edition">
-          <a class="play play-full" href="scene/example/preview.html">Play Classic Full <span aria-hidden="true">→</span></a>
-          <p>Standard desktop anatomy.</p>
+          <a class="play play-full" href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html">Play Full</a>
+          <p>First-person game with standard desktop anatomy.</p>
         </div>
         <div class="edition">
-          <a class="play play-lite" href="scene/example/preview.html?edition=lite">Play Classic Lite <span aria-hidden="true">→</span></a>
-          <p>Same movements and controls, smaller anatomy download.</p>
+          <a class="play play-lite" href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite">Play Lite</a>
+          <p>The same game with lighter anatomy.</p>
         </div>
       </div>
-      <p class="requirements">Use a standard gamepad, a touchscreen or a keyboard and mouse. Phones start with lighter graphics.</p>
-      <p class="requirements">In Classic Full or Lite, press <kbd>F</kbd> or tap <strong>Command box</strong> to type a movement such as <strong>Bend my left knee</strong>.</p>
-      <p class="requirements">In Movement mirror, press <kbd>F</kbd> or choose <strong>Command box</strong> to type a movement. Choose <strong>Use voice</strong> if your browser supports on-device dictation. Press <kbd>C</kbd> or choose <strong>Follow movement</strong> to open camera controls. Choose <strong>Start camera</strong> to request video access. You can forecast a tracked point or replay a saved take. <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html">Play Movement Full</a> · <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite">Play Movement Lite</a></p>
-      <p class="requirements"><a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/download/full/">Download Full with camera</a> · <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/download/lite/">Download Lite with camera</a>. Download either ZIP while online. Once you extract it, the desktop launcher and camera tracker work offline with Node.js 18 or later installed.</p>
+      <p class="requirements">Use a gamepad, touch or a keyboard and mouse. Phones start with lighter graphics.</p>
+      <p class="requirements"><a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/download/full/">Download Full</a> · <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/download/lite/">Download Lite</a>. Extract the ZIP and open its desktop launcher to play offline.</p>
+      <p id="included-editions" class="requirements">Earlier edition · <a href="scene/example/preview.html">Play Classic Full</a> · <a href="scene/example/preview.html?edition=lite">Play Classic Lite</a>. These links open the included game when you run this repository locally.</p>
     </section>
     <figure class="game-view">
-      <img src="media/game-view.webp" width="1200" height="750" alt="The NeuroSurge game showing the coloured motor strip above the player and mirror bodies.">
-      <figcaption>The coloured motor strip controls the simulated bodies below.</figcaption>
+      <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html"><img src="media/game-view.webp" width="1080" height="720" alt="Play NeuroSurge. The backs of the player’s hands face the camera, with the mirror body directly ahead."></a>
+      <figcaption>Current game. The motor strip sits above the mirror body.</figcaption>
     </figure>
     <section class="help" aria-label="Controls and downloads">
       <details>
@@ -52,17 +51,17 @@
           <li>Press <kbd>E</kbd> to change view and <kbd>Esc</kbd> to pause or open the tutorial.</li>
         </ol>
         <div class="resource-links">
-          <a href="https://github.com/eliminatenoise/NeuroSurge/blob/main/PLAYER-GUIDE.md">Simple player guide</a>
-          <a href="https://github.com/eliminatenoise/NeuroSurge/blob/main/PLAYER-GUIDE-TECHNICAL.md">Technical player guide</a>
+          <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/PLAYER-GUIDE.html">Simple player guide</a>
+          <a href="https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/PLAYER-GUIDE-TECHNICAL.html">Technical player guide</a>
         </div>
       </details>
       <details>
         <summary>Full and Lite downloads</summary>
-        <p>Both editions use the same controls and movements. Lite uses fewer triangles to draw the anatomy. Its anatomy download is 4.21 MB, compared with 6.00 MB for Full.</p>
+        <p>For offline play, download a Full or Lite ZIP for the current game. Install Node.js 18 or later, extract the whole ZIP, and open its launcher for your operating system.</p>
         <div class="resource-links">
           <a href="START.html">Desktop launchers and local play</a>
-          <a href="lite/technical.html">Lite file sizes and format</a>
-          <a href="PREVIEW-NOTES.html">Preview notes and credits</a>
+          <a href="lite/technical.html">Classic Lite file sizes and format</a>
+          <a href="PREVIEW-NOTES.html">Classic notes and credits</a>
         </div>
       </details>
     </section>
