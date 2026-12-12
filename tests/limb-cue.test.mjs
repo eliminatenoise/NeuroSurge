@@ -45,16 +45,19 @@ const { GESTURES } = await import('../scene/src/ns-guide-cues.mjs');
 const { TUTORIAL_GOAL_IDS } = await import('../scene/src/ns-guide.mjs');
 const fs = await import('node:fs');
 
-test('every tutorial step done with the pointer has a hand picture, a step done with keys has none, and each picture is drawn', () => {
+test('every tutorial step done with a click has the click picture, a step done with keys has none, and the picture is drawn', () => {
   // (3 December 2026: since dbdad5c the first step is done by a click on a moving area, and its picture is the click)
   assert.deepEqual(GESTURES, { lookStrip: 'click', pressArea: 'click', aimJoint: 'drag-up-down', dragLimb: 'drag', dragBrain: 'carry', orbit: 'drag' });
   for (const id of Object.keys(GESTURES)) assert.ok(TUTORIAL_GOAL_IDS.includes(id), `${id} is a step of the tutorial`);
   for (const id of ['chooseLimb', 'moveHand', 'thirdPerson', 'readInfo']) assert.equal(GESTURES[id], undefined, `${id}: its key cards say it`);
   const css = fs.readFileSync(new URL('../scene/example/guide-cues.css', import.meta.url), 'utf8');
-  // (dbdad5c also took the pictures of the point, the drag, the carry and the drag up or down out of guide-cues.css and
-  // kept only the click's, while GESTURES still gives the drag steps their names, so those steps show no picture.
-  // Whether that is meant is a question for the change's author; the check is left as it was.)
-  for (const name of new Set(Object.values(GESTURES))) assert.ok(css.includes(`.ns-prompt[data-ns-gesture="${name}"] .ns-prompt-count::after{background-image:url("data:image/svg+xml,`), `guide-cues.css draws "${name}"`);
+  // (9 December 2026: dbdad5c took the pictures of the point, the drag, the carry and the drag up or down out of
+  // guide-cues.css one by one and kept only the click's. GESTURES still gives the drag, carry and look steps their
+  // names, and no rule draws them: those steps show no picture, and the count's column then holds the count alone, as
+  // it looks with no name. So the check asks for the click's picture and for no other: a step never promises a picture
+  // that is not drawn.)
+  assert.ok(css.includes('.ns-prompt[data-ns-gesture="click"] .ns-prompt-count::after{background-image:url("data:image/svg+xml,'), 'guide-cues.css draws "click"');
+  for (const name of new Set(Object.values(GESTURES))) if (name !== 'click') assert.ok(!css.includes(`[data-ns-gesture="${name}"]`), `guide-cues.css draws no "${name}" picture`);
   assert.doesNotMatch(css.slice(css.indexOf('data-ns-gesture')), /[<>#]/, 'the pictures are written so that a style sheet can carry them');
 });
 

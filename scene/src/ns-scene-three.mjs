@@ -18004,9 +18004,17 @@ export function legendFitLevel({ maxPx, fullPx, dropPx = [], rules = LEGEND_FIT 
  * cards' measured heights (already capped ones are fine: the caps depend on the view only, and the key's on the status
  * card's height, never the other way, so they settle at once). A card taller than its greatest height is cut there and
  * fades at its foot (CSS data-ns-capped), so neither runs into the limits line or onto the other.
+ * 8 December 2026 (a play-test on a phone held sideways): keepOut ({ y0, y1 }, or null) is the rows of the touch set's
+ * left-hand group of hold buttons while it shows. The stack stands in the same corner as that group, and at the full
+ * reading level Out, In, Left and Right were drawn on the status card's words. With keepOut the stack ends half a gap
+ * above those rows: a status card cut there scrolls under a finger (quiet.css), and a colour key the stack then has
+ * no room for is not shown, as before (at 844x390 it had none before either; the 72 px strip under the buttons is too
+ * low for any of its forms).
  */
-export function cornerStackFit({ height, topPx, gapPx = 12, statusH, legendH, rules = CORNER_STACK } = {}) {
-  const floor = height - gapPx - rules.footPx;
+export function cornerStackFit({ height, topPx, gapPx = 12, statusH, legendH, keepOut = null, rules = CORNER_STACK } = {}) {
+  const foot = height - gapPx - rules.footPx;
+  const out = keepOut && Number.isFinite(keepOut.y0) && Number.isFinite(keepOut.y1) && keepOut.y1 > keepOut.y0 && keepOut.y0 < foot && keepOut.y1 > topPx ? keepOut : null;
+  const floor = out ? Math.max(topPx, out.y0 - gapPx / 2) : foot;
   const room = Math.max(0, floor - topPx);
   const first = rules.statusFirst === true; // (22 November 2026, WORDS2, hunt H11: the status card first, whole)
   const statusMax = Math.max(rules.minPx, Math.floor(first ? room : room * rules.statusShare));
@@ -18502,6 +18510,24 @@ export function createHud(hudRoot) {
     return limbsReserveV;
   }
 
+  /** 8 December 2026: the rows (CSS px in the view: { y0, y1 }) of the touch set's left-hand group of hold buttons
+   * while the touch set shows, or null. Read once per view size, once the group is laid out. */
+  let touchRowsFor = '', touchRowsV = null;
+  function touchLeftRows(W, H) {
+    try {
+      const app = hudRoot.parentNode;
+      const el = app && typeof app.querySelector === 'function' ? app.querySelector('#ns-device-touch:not([hidden]) .ns-touch-motion') : null;
+      if (!el) return null;
+      const k = `${W}x${H}`;
+      if (k === touchRowsFor) return touchRowsV;
+      const r = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+      const a = typeof app.getBoundingClientRect === 'function' ? app.getBoundingClientRect() : null;
+      if (!(r && a && r.width > 0 && r.height > 0)) return null; // (not laid out yet: asked again)
+      touchRowsFor = k; touchRowsV = { y0: r.top - a.top, y1: r.bottom - a.top };
+      return touchRowsV;
+    } catch { return null; }
+  }
+
   function setPanelPos(el, x, y) {
     const sx = Math.round(x) + 'px', sy = Math.round(y) + 'px';
     if (el.style.left !== sx) el.style.left = sx;
@@ -18536,7 +18562,7 @@ export function createHud(hudRoot) {
       // 20 November 2026 (package HUD): the two stand on the "Simulated activity" line (CORNER_STACK.footPx; it was a
       // 20 px CSS lift, which pushed a key clamped under the limits line onto it) and each has a greatest height, so the
       // stack never reaches the limits line and the key never lies on the status card (1024x600, 800x600, 640x480).
-      cornerStack = cornerStackFit({ height: H, topPx: top, gapPx: g, statusH: panelSizes[0][1], legendH: panelSizes[1][1] });
+      cornerStack = cornerStackFit({ height: H, topPx: top, gapPx: g, statusH: panelSizes[0][1], legendH: panelSizes[1][1], keepOut: touchLeftRows(W, H) });
       legendSlot = { x: g, y: cornerStack.legendY };
       // 22 November 2026 (WORDS2, hunt H11): the key drops whole parts to fit the height left to it (its whole height is
       // what it measures now plus the parts its present level leaves out). The cap below stays as a last resort.

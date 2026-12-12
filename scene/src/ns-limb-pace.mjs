@@ -679,8 +679,9 @@ export function handWayEnds(wayKey, moved, pressKey) {
  * bow, which moves the shoulders) is not at rest is pushed by a movement that returns by itself, so it returns with it:
  * its angles go back from where the push left them to where they were before the first push of that movement, in step
  * with the trunk's way back (pushBackStep below, the same rule as the right arm let go during a movement), and are
- * exactly those once the trunk is at rest. A push at rest (the chosen limb moved by you into another) stays: a
- * limb you pushed comes back only when you take hold of it and move it there yourself. A pushed limb you
+ * exactly those once the trunk is at rest. A push at rest (the chosen limb moved by you into another) stayed: a
+ * limb you pushed came back only when you took hold of it and moved it there yourself (since 9 December 2026 it goes
+ * back once the limb that pushed it is out of its way, keyBack below). A pushed limb you
  * choose before the trunk is back is yours: it stays where it is.
  * on false: every push stays, as before.
  * Second pass (a check of LIMBS2: P1, "Bend right knee" and then the trunk left the knee bent for good; P2, a knee
@@ -716,7 +717,7 @@ export function handWayEnds(wayKey, moved, pressKey) {
  *               the limb's end, PUSH_BACK_MOVERS) is recorded as a push during a trunk movement is, marked with that
  *               limb (`by`), and goes back in step with that movement's return (away: how far the movement has the
  *               limb from its place now), to exactly the places from before the first push once it is over. A push
- *               made with the keys or the look at rest still stays.
+ *               made with the keys or the look at rest still stayed (until keyBack, below).
  *   handRestMmS the left arm pushed that way (the game arm: its kept place beside the shoulder, which had no way back at
  *               all) goes back the same way, its place in millimetres; near rest and after it, at most this fast.
  * byMove false: such a push stays, as before.
@@ -744,9 +745,59 @@ export function handWayEnds(wayKey, moved, pressKey) {
  *               handNearFrameS (handNearShare; a frame of 157 ms, which a busy machine has now and then, still took a
  *               step of 14 mm): short steps, which the guess follows closely, and the least-since rule above stops the
  *               hand within a step of where it should. Away from the other limbs it goes as fast as before.
+ *               (8 December 2026: the game counts the frames the rule cut a step, and the frames a tested step near
+ *               another limb was longer than the rule allows, handNearOver: none, while the rule's step is taken.)
+ * 5 December 2026 (a slow lift of the right leg by the view, then D: the look's aim carried the right arm up with the
+ * thigh to the end of its range, its elbow folded to 145 degrees, and D, which swings the leg out against the arm,
+ * ended the arm's way back by restPushEnds: the arm stayed about 696 mm off its start until Reset body). A push by a
+ * limb the look aims (AIM_BACK pushes, the record's `aimBy`) belongs to the look, whose aim always goes back, so:
+ *   aimKept     a push made at rest no longer ends the way back of a limb pushed by a limb the look aimed. The limb that
+ *               pushed it may have been placed by the keys since, and stay where they put it; the pushed limb still
+ *               goes back to where it stood before the first push, as far as there is room (moveClear), so it waits
+ *               beside a leg the keys hold up and goes on home once that leg is out of its way. What the later push
+ *               did to it goes back with it. A way back of a push by a movement from the brain still ends as above.
+ * aimKept false: such a way back ends too, as before (restPushEndsBack).
+ * 9 December 2026 (a play-test of update 86: with the right leg chosen, S held a second drew the leg in 473 mm and
+ * pushed the right arm 92 to 94 mm aside; W brought the leg back, and the arm stayed off for good, until its own keys or
+ * Reset body). Where a limb is placed with its OWN keys, that place stays; a limb that was only pushed aside by another
+ * limb was not placed by anyone, and no movement may stay for good unless the player set it. So:
+ *   keyBack     a push made with your trunk at rest by your keys, a drag or the look on the chosen limb (no movement of
+ *               it from the brain under way and no aim of it) is recorded as the pushes above are, marked with that
+ *               limb (`by`): the pushed limb goes back to where it stood before the first push (its place from its own
+ *               keys, if it had one), at the pace of the way back at rest (restDegS, handRestMmS), as far as there is
+ *               room (moveClear): it waits beside the limb that pushed it while that limb stays, and never goes back
+ *               through it. A push at rest no longer ends a way back, so a later push goes back with the rest
+ *               (restPushEndsBack). The pushed limb chosen during its way back is yours, as above (chosenKept): what
+ *               its own keys then do is kept.
+ *   keyStillS   such a way back (`keyBy`) waits until the limb that pushed it has made no push of it for this long
+ *               (keyPushWait): while the push goes on there is nothing to go back yet. A first one is kept aside until
+ *               then (ns-app keyPend): a way back on record turns the chosen leg's keys from main's timed replay to the
+ *               hold's own steps, which lose time on long frames, and with the record made at the first push the right
+ *               leg drawn in with S came in 70 mm in the first quarter of a second and 200 to 250 mm in three
+ *               quarters, against 120 mm and 473 mm.
+ * keyBack false: such a push stays, and ends a way back as above, as before.
  */
 export const PUSH_BACK = Object.freeze({ on: true, shareMin: 0.02, restDegS: 90, chosenKept: true, byMove: true, handRestMmS: 300, moveClear: true, restPushEnds: true,
-  handNearM: 0.02, handNearMmS: 100, handNearFrameS: 0.04 });
+  handNearM: 0.02, handNearMmS: 100, handNearFrameS: 0.04, aimKept: true, keyBack: true, keyStillS: 0.25 });
+
+/** PUSH_BACK restPushEnds, aimKept: whether a push made at rest by your keys, a drag or the look (no movement of the
+ * chosen limb under way and no aim of it) ends the way back `rec` of the limb it pushes: one of a push by another limb's
+ * movement or aim (`by`), but with aimKept not one of a push by a limb the look aimed (`aimBy`). With keyBack none does:
+ * such a push has a way back of its own, and the place to go back to stays the one from before the first push. Pure. */
+export function restPushEndsBack(rec, o = PUSH_BACK) {
+  return Boolean(o && o.restPushEnds && !o.keyBack && rec && rec.by && !(o.aimKept && rec.aimBy));
+}
+
+/** PUSH_BACK keyStillS: whether the way back `rec` of a limb pushed at rest by the keys, a drag or the look (`keyBy`)
+ * waits this frame (dt s, a long frame counted as 0.1): until the limb that pushed it has made no push of it for
+ * keyStillS (rec.stillS, the time since its last push: each push makes the record anew with 0). Returns { waits,
+ * stillS (the time to keep on the record: once it has reached keyStillS it stays there, so the way back, once begun,
+ * does not wait again on a shorter frame) }. Pure. */
+export function keyPushWait(rec, dt, o = PUSH_BACK) {
+  if (!rec || !rec.keyBy || !(o && o.keyStillS > 0)) return { waits: false, stillS: rec && Number.isFinite(rec.stillS) ? rec.stillS : 0 };
+  const s = (Number.isFinite(rec.stillS) ? rec.stillS : 0) + (dt > 0 ? Math.min(dt, 0.1) : 0);
+  return s < o.keyStillS ? { waits: true, stillS: s } : { waits: false, stillS: o.keyStillS };
+}
 
 /** PUSH_BACK handNearMmS: the share (0..1) of one frame's step of the left hand's way back (lenMm long, mm) to take near
  * another limb: at most handNearMmS * dt (s; at most handNearFrameS) of it. 1 for no step, or with nothing set. Pure. */
@@ -754,6 +805,17 @@ export function handNearShare(lenMm, dt, o = PUSH_BACK) {
   if (!o || !Number.isFinite(o.handNearMmS) || !(lenMm > 0)) return 1;
   const most = o.handNearMmS * (Number.isFinite(dt) && dt > 0 ? Math.min(dt, Number.isFinite(o.handNearFrameS) ? o.handNearFrameS : dt) : 0);
   return lenMm > most ? most / lenMm : 1;
+}
+
+/** PUSH_BACK handNearMmS, for the checks (8 December 2026): whether a step of the left hand's way back taken near
+ * another limb (wentMm: how far the hand's place went on the frame, mm; dt: the frame, s) is longer than that rule
+ * allows on the frame, by more than rounding. It is worked out from the step as taken, not from the share the rule
+ * gave it, so it also shows a step the rule was not applied to. The bound is the rule's own for that frame, whatever
+ * the frame's length. false for no step, or with nothing set. Pure. */
+export function handNearOver(wentMm, dt, o = PUSH_BACK) {
+  if (!o || !Number.isFinite(o.handNearMmS) || !(wentMm > 0)) return false;
+  const most = o.handNearMmS * (Number.isFinite(dt) && dt > 0 ? Math.min(dt, Number.isFinite(o.handNearFrameS) ? o.handNearFrameS : dt) : 0);
+  return wentMm > most * (1 + 1e-6) + 1e-6;
 }
 
 /** PUSH_BACK moveClear: the overlap (m) a pushed limb's way back may reach with one other limb: touching (slackM), or
@@ -882,6 +944,11 @@ export function pushBackStep(rec, { place = {}, moving = () => false, away = 0, 
  *             limb is home.
  *   pushes    a limb pushed at rest by a limb the look aims is recorded as a push by that limb's own movement is
  *             (pushBackAfter `by`): it goes back as far as there is room (moveClear), so it follows the aimed limb home.
+ *             (5 December 2026) Its way back waits on that aim only, not on a later one: each home taken anew is
+ *             numbered (`n`) and the record keeps the number of the aim that pushed it (`aimN`, aimPushWaits). Once
+ *             the keys placed the aimed leg, a look down to lower it took a new home, the leg's place from the keys,
+ *             and the right arm it had pushed waited for the leg to go back up there: it stayed 703 mm off its
+ *             start with the leg down and clear of it.
  *   carry     the look's turn to the side carries the chosen limb's end with it (ns-app, the view's hold: a leg's or
  *             the right arm's joints are solved for it, the left hand is moved). That carry belongs to the look as the
  *             aim does, so the places from before the first carry join the limb's home (aimHomeWiden), and the limb,
@@ -963,9 +1030,11 @@ export function aimHomeAction({ chosen = false, placed = false, running = false,
 /** AIM_BACK pushes: whether the way back of a limb pushed by a limb the look aims (rec.aimBy, rec.by: that limb) waits
  * this frame: while the limb that pushed it is still chosen (chosen) and the aim holds it away from its home (home, now,
  * hand as aimAtHome). Stepped at once, that way back undid each push the frame after it, and the rising limb sank into
- * the pushed one (the left hand 19 mm deep in a leg aimed up, where the push had left 3 mm). Pure. */
+ * the pushed one (the left hand 19 mm deep in a leg aimed up, where the push had left 3 mm).
+ * 5 December 2026: only the aim that pushed it (rec.aimN, the number of that aim's home) holds it; a home taken since,
+ * with another number, does not (a record with no number waits on any home, as before). Pure. */
 export function aimPushWaits(rec, chosen, home, now, hand = false, o = AIM_BACK) {
-  return Boolean(rec && rec.aimBy && rec.by && rec.by === chosen && home && !aimAtHome(home, now, hand, o));
+  return Boolean(rec && rec.aimBy && rec.by && rec.by === chosen && home && (rec.aimN === undefined || home.n === rec.aimN) && !aimAtHome(home, now, hand, o));
 }
 
 /** AIM_BACK: the way back of a limb the look had aimed, from its places now to its home: a PUSH_BACK record (rec: one
@@ -1108,6 +1177,34 @@ export function keyShadowPoints(sh, env) {
   const sg = env.asDrawn({ ...env.base, ...sh.q });
   return { root: env.limbPoint(env.rig, sg, sh.limb, 'root').map(v => v / 1000), bend: env.limbPoint(env.rig, sg, sh.limb, 'bend').map(v => v / 1000), end: env.limbPoint(env.rig, sg, sh.limb, 'end').map(v => v / 1000) };
 }
+/** 8 December 2026 (a limb is never stuck: a straight leg stretched back and across did not answer S). A frame of
+ * the keys cuts the solve's answer back by scaling the joints' change, and takes the cut-back move only when it still
+ * goes the keys' way (keyMoveCut: a move more than LIMB_KEYS.view keyFarDeg, 85 degrees, off the way waits). On a
+ * straight limb that is drawn in toward its own root this cannot hold: the end comes nearer only as the elbow or knee
+ * bends, by the square of the bend, while what the bend swings the end aside grows in step with it. So a small share of
+ * an answer that as a whole goes the keys' way is almost all sideways (88 degrees off), was refused on every frame,
+ * and the key waited for good: the leg straight, back and across at the end of both hip ranges, where, since the legs
+ * start turned inward, the hip cannot take the knee's swing back. Such a share is now taken: after a few frames the
+ * knee is bent enough for the keys' own rule.
+ * straightDeg: how far from straight the elbow or knee may be for this (from 6 degrees of knee the cut-back move goes
+ * the keys' way by itself); inCos: the keys' way counts as drawing the limb in when it points at the root within this
+ * cosine (S alone; S with A or D does not); inShare: the least part of the move that must go toward the root (so a
+ * move that only slides aside still waits); most: the longest such move, as a share of the keys' own step (the same as
+ * the sideways part the keys' rule allows a move far off the way, LIMB_KEYS.view keyLatFar). Behaviour choices. */
+export const KEY_STRAIGHT_IN = Object.freeze({ on: true, straightDeg: 10, inCos: 0.98, inShare: 0.02, most: 0.5 });
+/** KEY_STRAIGHT_IN: the share (0 .. 1) of a cut-back move `move` (m) of a limb's end that a frame of the keys still
+ * takes although keyMoveCut refused it: more than 0 only when the limb's elbow or knee is within straightDeg of
+ * straight (`bendDeg`: its angle from straight, degrees), the keys' way `way` (m) draws the end (`end`, m) in toward
+ * the root (`root`, m), and at least inShare of the move goes toward the root; then 1, or less where the move is longer
+ * than `most` x the way. Pure. */
+export function keyStraightIn(root, end, bendDeg, move, way, K = KEY_STRAIGHT_IN) {
+  if (!K || !K.on || !root || !end || !move || !way || !(Math.abs(bendDeg) <= K.straightDeg)) return 0;
+  const wl = len(way), ml = len(move), toRoot = sub(root, end), rl = len(toRoot);
+  if (!(wl > 1e-9) || !(ml > 1e-9) || !(rl > 1e-6)) return 0;
+  if (!(shDot(way, toRoot) >= K.inCos * wl * rl)) return 0; // (the keys do not draw the limb straight in)
+  if (!(shDot(move, toRoot) >= K.inShare * ml * rl)) return 0; // (the move slides aside or takes the end away)
+  return Math.min(1, K.most * wl / ml);
+}
 /**
  * KEY_SHADOW: one frame of the keys (ax: +1 D, -1 A; az: +1 W, -1 S; dt s) on the shadow, as the view's hold plays a
  * frame of the keys on a body limb at rest (ns-app stepLimbHoldCore); a frame with no key ends the keys' line (the place
@@ -1171,7 +1268,9 @@ export function keyShadowStep(sh0, ax, az, dt, env) {
           for (let pass = 0; pass < 4; pass++) {
             const q = { ...sh.q }; for (const id of Object.keys(rs.joints)) q[id] = sh.q[id] + (rs.joints[id] - sh.q[id]) * share;
             const qp = env.project ? env.project(full(q)) : full(q), js = {}; for (const id of Object.keys(rs.joints)) js[id] = qp[id];
-            const P1 = ptsOf({ ...sh.q, ...js }), kEnd = env.keyCut(sub(P1.end, end), way);
+            const P1 = ptsOf({ ...sh.q, ...js }), mv1 = sub(P1.end, end);
+            let kEnd = env.keyCut(mv1, way);
+            if (!(kEnd > 0)) kEnd = keyStraightIn(root, end, sh.q[c.bend], mv1, way); // (KEY_STRAIGHT_IN: a straight limb drawn in starts to bend)
             if (!(kEnd > 0)) return null;
             out = { ...out, joints: js, end: P1.end, bend: P1.bend };
             const k = Math.min(kEnd, paceOf(P1.end, P1.bend));

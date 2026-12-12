@@ -256,6 +256,27 @@ export function createGuideCues(host, { prompt: givenPrompt = null } = {}) {
   const limbMark = marker(layer, 'limb');
   const jointMark = marker(layer, 'joint');
   const brainMark = marker(layer, 'brain');
+  // (8 December 2026, ns-cue-place MOTOR_CUE: the cue at the picture's edge for motor areas that lie outside it: a
+  // small sign with the way to them, shown in the first two steps while no area can be rung. It is the tutorial's own
+  // mark on the page, never an arrow of the game.)
+  const edgeMark = element(layer, 'span', 'ns-guide-edge');
+  edgeMark.hidden = true;
+  const edgeWay = element(edgeMark, 'span', 'ns-guide-edge-way');
+  const edgeName = element(edgeMark, 'span', 'ns-guide-edge-name');
+  let edgeX = '', edgeY = '', edgeTurn = '', edgeText = '', edgeHalf = 0;
+  function showEdge(edge, width, height) {
+    if (!edge) { if (!edgeMark.hidden) edgeMark.hidden = true; return; }
+    if (edgeText !== edge.label) { edgeText = edge.label; edgeName.textContent = edge.label; edgeHalf = 0; }
+    if (edgeMark.hidden) edgeMark.hidden = false;
+    // (the sign's width is read once for its words: it is kept whole inside the picture)
+    if (!(edgeHalf > 0)) edgeHalf = (edgeMark.offsetWidth || 0) / 2 || 60;
+    const lo = width > 0 ? Math.min(.5, (edgeHalf + 6) / width) : 0;
+    const x = (Math.min(1 - lo, Math.max(lo, edge.x)) * 100).toFixed(2) + '%', y = (edge.y * 100).toFixed(2) + '%';
+    const turn = (Number.isFinite(edge.angle) ? edge.angle : 0).toFixed(2) + 'rad';
+    if (x !== edgeX) { edgeX = x; edgeMark.style.left = x; }
+    if (y !== edgeY) { edgeY = y; edgeMark.style.top = y; }
+    if (turn !== edgeTurn) { edgeTurn = turn; edgeWay.style.transform = 'rotate(' + turn + ')'; }
+  }
   const description = element(host, 'span', 'ns-guide-sr');
   description.id = 'ns-guide-cue-description-' + ++nextId;
   let prompt = givenPrompt;
@@ -352,6 +373,9 @@ export function createGuideCues(host, { prompt: givenPrompt = null } = {}) {
     const motor = AREA_STEPS.has(step) && validPoint(input.motor) ? input.motor : null;
     const limb = (motor || LIMB_STEPS.has(step)) && validPoint(input.limb) ? input.limb : null;
     const brain = (step === 'dragBrain' || step === 'orbit') && validPoint(input.brain) ? input.brain : null;
+    // (MOTOR_CUE: only while no area is rung)
+    const edge = AREA_STEPS.has(step) && !motor && validPoint(input.edge) && typeof input.edge.label === 'string' ? input.edge : null;
+    showEdge(edge, input.width, input.height);
     // (24 November 2026, UI5: the host's size and what the words keep clear of, when the game hands them in)
     if (input.keepOut && Number.isFinite(input.width) && Number.isFinite(input.height)) { place.width = input.width; place.height = input.height; place.keepOut = input.keepOut; place.step = step || ''; }
     else place.keepOut = null;
@@ -373,6 +397,7 @@ export function createGuideCues(host, { prompt: givenPrompt = null } = {}) {
     if (limb) words.push(GUIDE.cue.limb + ': ' + limb.label);
     if (joint) words.push(joint + '. ' + GUIDE.cue.jointHelp);
     if (brain) words.push(brain.label);
+    if (edge && (edge.help || GUIDE.cue.edgeHelp)) words.push(edge.help || GUIDE.cue.edgeHelp); // (12 December 2026: a touch page's own words, edge.help)
     const text = words.join('. ');
     if (description.textContent !== text) description.textContent = text;
   }

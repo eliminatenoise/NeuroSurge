@@ -656,6 +656,9 @@ export const HUD = deepFreeze({
    * while a limb taken by a click is controlled. */
   // (later the same day, ns-app LIMB_KEYS.view: one limb is always chosen and goes with the view; nothing lets go of it)
   controllingLimb: limb => `W/A/S/D move your ${({ rightArm: 'right hand', rightLeg: 'right foot', leftLeg: 'left foot' })[limb] || 'limb'}. Look up or down to raise or lower it.`,
+  // (9 December 2026: the same on a page with the on-screen touch buttons, which has no keys: the movement buttons by
+  // the words on them, and a slide for the look, as the touch tutorial says them)
+  controllingLimbTouch: limb => `Hold Out, In, Left or Right to move your ${({ rightArm: 'right hand', rightLeg: 'right foot', leftLeg: 'left foot' })[limb] || 'limb'}. Slide up or down on empty space to raise or lower it.`,
   /** R558: a move stopped where two of the three would touch (what: 'brain' | 'mirror' | 'body'). */
   contactStop: what => `${({ brain: 'The brain', mirror: 'The mirror body', body: 'Your body' })[what] || 'That'} stopped: your body, the brain and the mirror body stop where they would touch`,
   rotationPrefix: 'Left forearm: ',
@@ -1783,6 +1786,8 @@ export const GUIDE = deepFreeze({
     lookStripStill: 'Nothing moved. Tap and release a different coloured area.',
     pressArea: 'Use View for another angle. Tap the same area again.',
     pressAreaStill: 'Tap a different coloured area to move its body part.',
+    // (8 December 2026: the tap landed on a muscle of a body; the first two steps ask for an area of the brain)
+    pressBody: 'That was a muscle. Tap a coloured area on the brain.',
     chooseLimb: 'Tap another limb name, such as Left leg, at the bottom of the screen.',
     aimJoint: 'Slide up or down on empty space to raise or lower the selected hand or foot.',
     aimJointOutside: 'Tap View to return to the eye view. Then slide up or down on empty space.',
@@ -1805,7 +1810,9 @@ export const GUIDE = deepFreeze({
     // (25 November 2026, ns-controls LOOK_KEY: the up and down arrow keys turn the look too. This long line has no key
     // caps, and the arrow signs alone were thin and small in it: the keys are named in words, in the three lines the
     // line took with the signs at 800x600 and 1280x720)
-    aimJoint: 'Look a little up or down (a drag, or the up or down arrow key) to raise or lower the limb. Watch its hand or foot.',
+    // (9 December 2026: since the look follows the pointer, no button is held for it: the line names the pointer, not a
+    // drag; with that setting off a drag is the pointer's way and the words still hold)
+    aimJoint: 'Look a little up or down (with the pointer or the up or down arrow key) to raise or lower the limb. Watch its hand or foot.',
     // (25 November 2026, section 209, finding 7: every limb starts reached out, at W's far end, so W moved nothing: S first)
     moveHand: "Press S to draw the chosen limb in, or W to reach it out, then A or D to swing it sideways.",
     dragBrain: "Hold Space over the brain, move your view to carry it, then release Space.",
@@ -1826,6 +1833,9 @@ export const GUIDE = deepFreeze({
     // and the look last switched on an area that moves nothing (a black in-between area, the Tongue): a click there
     // moves nothing either, and the step does not count it (ns-guide pressStill).
     pressAreaStill: 'Nothing moves there. Aim at a coloured area that moves a part, then click it.',
+    // 8 December 2026: shown in the first two steps after a press that landed on a muscle of your body or of the
+    // mirror body: it fired that muscle, and the step asks for a motor area on the brain (ns-guide pressBody).
+    pressBody: 'That was a muscle. Click a coloured area on the brain.',
     // R558: shown while the watchBody goal is current, after a number moved a part with the look still on the brain.
     watchBodyLookDown: 'It moved! Now look down at the body and press another number. The card keeps the list.',
     // R5-text: shown while the thirdPerson goal is current and the view from behind is on.
@@ -1859,6 +1869,10 @@ export const GUIDE = deepFreeze({
     chooseLimb: "Press 2, 3 or 4 to select another limb",
     // (25 November 2026: a no-break space keeps the two keys on one line; the larger arrow caps were split over two)
     aimJoint: 'Look a little up or down to move the limb',
+    // 9 December 2026: the keys of a step whose short line names none, drawn as key caps on the card under the line on
+    // a page without the touch buttons (ns-quiet quietPromptKeys). The short look line names the look alone, and a
+    // player with the keyboard alone was told no key for it at the short reading level or with the cards hidden.
+    stepKeys: { aimJoint: 'Keys: \u2191 \u2193' },
     readInfo: "Press R to change the information shown",
     nice: 'Nice!',
     finished: 'All done. Esc shows the controls.',
@@ -1875,6 +1889,7 @@ export const GUIDE = deepFreeze({
       'That movement is already there. Press another number from the card.': 'Already there: press another number',
       'Click a different motor area to move a body part.': 'Nothing moved: aim at another colour',
       'Nothing moves there. Aim at a coloured area that moves a part, then click it.': 'Nothing moves there: aim at a colour',
+      'That was a muscle. Click a coloured area on the brain.': 'That was a muscle: click an area on the brain',
       'It moved! Now look down at the body and press another number. The card keeps the list.': 'Now look down and press a number',
       'This is your back! Move the mouse to look around. Press E to go back.': 'Press E to go back',
       'The brain is in the way. Press and drag the mirror body to turn it (hold Shift as you press when a brain area is in front of it).': 'Hold Shift to reach past the brain',
@@ -1890,6 +1905,15 @@ export const GUIDE = deepFreeze({
     progress: "Follow the current instruction as you play. Enter skips that step. Resume keeps your progress, and Restart takes you to step one.",
     technical: "The shoulder or hip step checks that the wrist or ankle moves at least 2.5 cm relative to the joint. It measures from just before you look up or down, and checks for up to 0.35 seconds of game time after the look. The keyboard movement step needs input on both axes. A limb drag must reach 12 degrees. A brain carry counts on release after a turn of at least 0.12 radians or a key-driven carry of at least 0.2 game metres. The game saves completed steps on this device when local storage is available. The visual cues do not activate the areas they mark.",
     motor: "Motor area",
+    // (8 December 2026: the sign at the picture's edge while the motor areas lie outside the picture, and what a
+    // screen reader is told then)
+    edge: "Motor areas",
+    edgeHelp: "The motor areas are not in reach here. Look the way the sign points.",
+    // (12 December 2026: on a touch page the sign also names the area labels, since a tap on a coloured label moves one
+    // of its own areas wherever the strip lies. On a 320x568 phone no area of the strip can be tapped, and slides of the
+    // look the way the sign pointed brought none into reach, while a tap on a label did the step.)
+    edgeTouch: "Motor areas\nor tap a label",
+    edgeTouchHelp: "The motor areas are not in reach here. Slide on empty space the way the sign points, or tap a coloured label: it moves a part of the body it names.",
     limb: "Body part",
     shoulder: "Shoulder aim",
     hip: "Hip aim",

@@ -9,6 +9,7 @@ import { createControls, bindDom, LOOK_CODES, LOOK_KEY, lookKeyDir, areaKeyDir, 
 import { SHELL, GUIDE, TIP, HUD, otherAreaKey } from '../scene/src/ns-text.mjs';
 import { KEYBOARD_PICTURE_ROWS, lostViewTurn, arrowKeysClass, buildShellMenu } from '../scene/src/ns-app.mjs';
 import { fakeDoc, all } from './fake-doc.mjs';
+import { quietPromptKeys, createQuietUi } from '../scene/src/ns-quiet.mjs';
 
 const DEG = Math.PI / 180;
 const near = (a, b, eps = 1e-12) => Math.abs(a - b) <= eps;
@@ -132,11 +133,40 @@ test('every list of the keys names the up and down arrow keys, and the tutorial\
   // (and the start page's short words name only the two keys that step to an area)
   assert.match(SHELL.introInstructions.join(' '), /The left and right arrow keys step to the next area\./);
   assert.doesNotMatch(SHELL.introInstructions.join(' '), /The arrow keys step/);
-  // (the short card showed the two signs as key caps, kept on one line by a no-break space. Since dbdad5c its look step
-  // reads "Look a little up or down to move the limb" and names no key, so a player with the keyboard alone sees none at
-  // the short reading level. Whether that is meant is a question for the change's author; the check is left as it was,
-  // last in this case.)
-  assert.match(GUIDE.short.aimJoint, /\(↑\u00a0↓\)/);
+  // (9 December 2026: the short card showed the two signs as key caps in its line. dbdad5c took them out of that line on
+  // purpose, and only them: the short line names the look alone, which the pointer leads. The keys now stand under the
+  // line as key caps on a page without the touch buttons (GUIDE.short.stepKeys, ns-quiet quietPromptKeys), so a player
+  // with the keyboard alone is still told them at the short reading level and with the cards hidden.)
+  assert.equal(GUIDE.short.aimJoint, 'Look a little up or down to move the limb');
+  assert.doesNotMatch(GUIDE.short.aimJoint, /[\u2191\u2193]/);
+  assert.equal(GUIDE.short.stepKeys.aimJoint, 'Keys: \u2191 \u2193');
+  const lookStep = { visible: true, goalId: 'aimJoint', text: GUIDE.tutorialGoals.aimJoint, nice: false };
+  assert.equal(quietPromptKeys(lookStep, GUIDE.short), 'Keys: \u2191 \u2193', 'the look step\'s card shows its keys');
+  assert.equal(quietPromptKeys({ ...lookStep, nice: true }, GUIDE.short), 'Keys: \u2191 \u2193', 'also after "Nice!"');
+  assert.equal(quietPromptKeys({ ...lookStep, touchPrompt: GUIDE.touchGoals.aimJoint }, GUIDE.short), '', 'a touch line names the slide, not keys');
+  assert.equal(quietPromptKeys({ ...lookStep, text: GUIDE.partial.aimJointOutside }, GUIDE.short), '', 'from outside the step asks for E');
+  assert.equal(quietPromptKeys({ visible: true, goalId: 'moveHand', text: GUIDE.tutorialGoals.moveHand }, GUIDE.short), '', 'a step whose line names its keys has none under it');
+  assert.equal(quietPromptKeys({ ...lookStep, finished: true }, GUIDE.short), '');
+  assert.equal(quietPromptKeys(null, GUIDE.short), '');
+});
+
+test('the tutorial card draws a step\'s keys under its words as key caps, and takes them away with the step', () => {
+  // (9 December 2026: GUIDE.short.stepKeys, ns-quiet quietPromptKeys; the look step's short line names the look alone)
+  const doc = fakeDoc(), root = doc.createElement('div');
+  const ui = createQuietUi({ doc, root, onSkip: () => {} });
+  const prompt = all(root, e => ` ${e.className} `.includes(' ns-prompt '))[0];
+  const keys = all(root, e => e.className === 'ns-prompt-keys')[0];
+  assert.equal(keys.hidden, true, 'no keys before a step names them');
+  ui.update({ prompt: GUIDE.short.aimJoint, count: '4/10', skip: GUIDE.short.skip, keys: GUIDE.short.stepKeys.aimJoint, width: 1600, height: 900 });
+  assert.equal(keys.hidden, false);
+  assert.deepEqual(keys.children.map(c => [c.tagName, c.textContent]), [['SPAN', 'Keys: '], ['KBD', '\u2191'], ['SPAN', ' '], ['KBD', '\u2193']]);
+  for (const cap of keys.children.filter(c => c.tagName === 'KBD')) assert.equal(cap.className, 'ns-guide-key ns-guide-key-arrow', 'drawn as the card draws arrow keys');
+  assert.equal(prompt.children.indexOf(keys), 2, 'under the words, above the skip');
+  ui.update({ prompt: GUIDE.short.moveHand, count: '5/10', skip: GUIDE.short.skip, keys: '', width: 1600, height: 900 });
+  assert.equal(keys.hidden, true, 'the next step, whose line names its keys, has none under it');
+  assert.equal(keys.children.length, 0);
+  ui.update({ prompt: '', keys: GUIDE.short.stepKeys.aimJoint, width: 1600, height: 900 });
+  assert.equal(keys.hidden, true, 'no keys on a card with no words');
 });
 
 /** A small element tree for keyScrollBox: { el, styles } with el.parentElement links up to the page's body. */

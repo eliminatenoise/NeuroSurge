@@ -3,7 +3,9 @@
 // and the first A swings the leg (on update 76 each moved the foot 0.0 cm for as long as it was held); and on the right
 // arm folded by a drag of the forearm, where S has nothing left to draw in (the elbow is at its end), W reaches out the
 // whole time it is held (on update 76 it stopped beside the neck after 8 to 10 cm). And each leg lifted by the look,
-// then swung outward into the arm on its side: the held key pushes the arm aside and the leg swings.
+// then swung outward into the arm on its side: the held key pushes the arm aside and the leg swings. And the right leg
+// lifted by the view in stages: it ends at the stop, and the arm it carried goes home. And each leg held straight, back
+// and across the other leg as far as it goes: S draws the foot in, and W stretches the leg out again.
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -173,6 +175,109 @@ try {
     const after = cm((await state(limb)).end, still);
     assert.ok(after < 0.5, `${limb}: nothing moves once ${key.toUpperCase()} is let go (${after.toFixed(1)} cm in the next second)`);
     report.cases.push({ limb, key, lift: 'look', hipDeg: Math.round(lifted.drawn[hip]), liftMm, restMm: Math.round(restMm * 10) / 10, movedCm: Math.round(r.cm * 10) / 10, armCm: Math.round(armCm * 10) / 10, afterCm: Math.round(after * 10) / 10 });
+  }
+  // (5 December 2026) the right leg lifted by the view in stages, as a hand might: with the leg chosen, a drag of the view
+  // up 150 px, 10 px at a time in five quick moves, each stage followed by a pause of 250 ms. The thigh lifts at each
+  // stage and carries the right arm up with it; on the pauses the push of what lies past the stop acts (LIMB_BLOCK
+  // pastStopRestS). On the game before that push the leg ended 93 mm inside the arm. The leg must end no deeper than the
+  // stop and nothing may move once the lift has come to rest; then the arm goes home once another limb is chosen, or once
+  // the view lowers the leg. And after D, which swings the leg out against the arm and leaves the leg where the keys put
+  // it, nothing moves but the arm's way back, and the arm goes home once the view lowers the leg (it stayed about 696 mm
+  // off its start until Reset body: D ended its way back, PUSH_BACK aimKept). Last, a key still moves the arm and the leg.
+  {
+    const limb = 'rightLeg', arm = 'rightArm';
+    const ends = () => page.evaluate(() => { const s = window.__nsQA.inspect(), L = s.limbs, o = {}; for (const k of ['rightLeg', 'rightArm']) o[k] = L.ends[k] ? { root: L.ends[k].root, bend: L.ends[k].bend, end: L.ends[k].end } : null; return { e: o, hip: s.bodyDrawnJoints.hip_flex_R, elbow: s.bodyDrawnJoints.r_elbow_flex, chosen: L.limb }; });
+    const deepMm = x => Math.round(limbsOverlapM(rodsOf(limb, x.e[limb]), rodsOf(arm, x.e[arm]), rodsNearest) * 10000) / 10;
+    const offMm = (x, y, k) => Math.round(Math.hypot(...x.e[k].end.map((v, i) => v - y.e[k].end[i])) * 10000) / 10;
+    // (polls up to `ms` for the arm, and the leg too with `leg`, within 3 mm of where it started)
+    const home = async (e0, ms, leg = false) => { let x; for (let t = 0; t <= ms; t += 250) { x = await ends(); if (offMm(x, e0, arm) <= 3 && (!leg || offMm(x, e0, limb) <= 3)) break; await page.waitForTimeout(250); } return x; };
+    const viewDown = async at => { await page.mouse.move(at[0], at[1] - 150); await page.mouse.down(); for (let j = 1; j <= 30; j++) { await page.mouse.move(at[0], at[1] - 150 + 5 * j); await page.waitForTimeout(20); } await page.waitForTimeout(300); await page.mouse.up(); };
+    for (const then of ['another limb', 'the view down', 'D']) {
+      await page.close(); page = await open();
+      await page.keyboard.press('3'); await page.waitForTimeout(1500);
+      // (a place on the picture with nothing under the pointer, so the drag turns the view)
+      let at = null;
+      for (const [x, y] of [[200, 560], [160, 450], [1100, 450], [1120, 560], [80, 600], [1200, 640]]) {
+        await page.mouse.move(x, y); await page.waitForTimeout(160);
+        if (!await page.evaluate(() => String(window.__nsQA.inspect().controlTargets?.front || ''))) { at = [x, y]; break; }
+      }
+      assert.ok(at, `staged lift, then ${then}: a place on the picture with nothing under the pointer`);
+      const e0 = await ends();
+      await page.mouse.down();
+      for (let i = 1; i <= 15; i++) { for (let j = 1; j <= 5; j++) { await page.mouse.move(at[0], at[1] - 10 * (i - 1) - 2 * j); await page.waitForTimeout(16); } await page.waitForTimeout(250); }
+      await page.waitForTimeout(300); await page.mouse.up(); await page.waitForTimeout(1500);
+      const e1 = await ends();
+      const c = { case: 'staged lift', then, at, hipDeg: Math.round(e1.hip), elbowDeg: Math.round(e1.elbow), armOffMm: offMm(e1, e0, arm), liftMm: deepMm(e1) };
+      report.cases.push(c);
+      assert.equal(e1.chosen, limb, `staged lift, then ${then}: the leg stays chosen`);
+      assert.ok(e1.hip > 80, `staged lift, then ${then}: the view lifted the thigh (${Math.round(e1.hip)} degrees)`);
+      assert.ok(c.liftMm <= DEEPEST_MM, `staged lift, then ${then}: the leg lies no deeper in the arm than the stop (${c.liftMm} mm, at most ${DEEPEST_MM}; 93 mm on the game before the push after the last move)`);
+      await page.waitForTimeout(500);
+      const e2 = await ends();
+      c.restMm = Math.max(offMm(e2, e1, limb), offMm(e2, e1, arm));
+      assert.ok(c.restMm < 1, `staged lift, then ${then}: nothing moves once the lift has come to rest (${c.restMm} mm in the next 0.5 s)`);
+      if (then === 'another limb') {
+        await page.keyboard.press('1');
+        const x = await home(e0, 5000, true);
+        c.backArmMm = offMm(x, e0, arm); c.backLegMm = offMm(x, e0, limb);
+        assert.ok(c.backArmMm <= 3 && c.backLegMm <= 3, `staged lift, then another limb chosen: the leg and the arm go home (the arm ${c.backArmMm} mm, the leg ${c.backLegMm} mm off their starts)`);
+      } else if (then === 'the view down') {
+        await viewDown(at);
+        const x = await home(e0, 5000);
+        c.downHipDeg = Math.round(x.hip); c.backArmMm = offMm(x, e0, arm);
+        assert.ok(x.hip < 10, `staged lift, then the view down: the leg goes down with the view (${c.downHipDeg} degrees)`);
+        assert.ok(c.backArmMm <= 3, `staged lift, then the view down: the arm goes home (${c.backArmMm} mm off its start)`);
+      } else {
+        const r = await hold(limb, 'd', 1500), let0 = await ends();
+        c.swingCm = Math.round(r.cm * 10) / 10;
+        assert.ok(r.cm > 10, `staged lift, then D: D held 1.6 s swings the leg (${c.swingCm} cm)`);
+        await page.waitForTimeout(1000);
+        const x = await ends();
+        c.afterLegMm = offMm(x, let0, limb); c.afterArmFromStartMm = [offMm(let0, e0, arm), offMm(x, e0, arm)];
+        assert.ok(c.afterLegMm < 5, `staged lift, then D: the leg stays where D put it once D is let go (${c.afterLegMm} mm in the next second)`);
+        assert.ok(c.afterArmFromStartMm[1] <= c.afterArmFromStartMm[0] + 2, `staged lift, then D: once D is let go the arm moves only on its way home (${c.afterArmFromStartMm.join(' then ')} mm off its start)`);
+        await viewDown(at);
+        const y = await home(e0, 5000);
+        c.downHipDeg = Math.round(y.hip); c.backArmMm = offMm(y, e0, arm);
+        assert.ok(c.backArmMm <= 3, `staged lift, then D, then the view down: the arm goes home (${c.backArmMm} mm off its start; about 696 mm before, D had ended its way back)`);
+      }
+      // nothing is stuck: the arm, chosen, draws in with S (from its start W has no further to reach), and the leg,
+      // chosen again, swings with A
+      await page.waitForTimeout(500);
+      await page.keyboard.press('4'); await page.waitForTimeout(600);
+      const sArm = await hold(arm, 's', 500);
+      await page.keyboard.press('3'); await page.waitForTimeout(600);
+      const a = await hold(limb, 'a', 500);
+      c.sCm = Math.round(sArm.cm * 10) / 10; c.aCm = Math.round(a.cm * 10) / 10;
+      assert.ok(sArm.cm > 3 && a.cm > 3, `staged lift, then ${then}: S still moves the arm (${c.sCm} cm) and A the leg (${c.aCm} cm)`);
+    }
+  }
+  // (12 December 2026) each leg held straight, with the thigh as far back as it goes and as far across the other leg as
+  // it goes: the leg's number, the down arrow nine times and W to straighten the knee, then the swing key that takes the
+  // leg across (D for the left leg, A for the right) held to its end, the down arrow and W again. W and A or D have
+  // nowhere further to go there, and S, which draws the foot toward the hip, must bend the knee: before ns-limb-pace
+  // KEY_STRAIGHT_IN the hold's key step refused every frame's share of that bend and S moved the foot 0 mm (and W then
+  // had nothing to stretch). Now S held 1 s draws the foot in and W held 1 s stretches the leg out again.
+  for (const [limb, digit, across, s] of [['leftLeg', '2', 'd', 'L'], ['rightLeg', '3', 'a', 'R']]) {
+    await page.close(); page = await open();
+    await page.keyboard.press(digit); await page.waitForTimeout(1500);
+    const backDown = async () => { for (let i = 0; i < 9; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(220); } await page.waitForTimeout(400); };
+    await backDown();
+    await page.keyboard.down('w'); await page.waitForTimeout(1500); await page.keyboard.up('w'); await page.waitForTimeout(400);
+    await page.keyboard.down(across); await page.waitForTimeout(3000); await page.keyboard.up(across); await page.waitForTimeout(500);
+    await backDown();
+    await page.keyboard.down('w'); await page.waitForTimeout(1000); await page.keyboard.up('w'); await page.waitForTimeout(500);
+    const corner = await state(limb), d = corner.drawn;
+    const c = { case: 'straight leg back and across', limb, flexDeg: Math.round(d['hip_flex_' + s]), abdDeg: Math.round(d['hip_abd_' + s]), kneeDeg: Math.round(d['knee_ext_' + s]) };
+    report.cases.push(c);
+    assert.equal(corner.chosen, limb, `${c.case}: ${digit} chooses the ${limb}`);
+    assert.ok(c.flexDeg <= -20 && c.abdDeg <= -20 && c.kneeDeg >= -12, `${c.case}, ${limb}: the leg is held back (${c.flexDeg} degrees), across (${c.abdDeg}) and straight (knee ${c.kneeDeg})`);
+    const sIn = await hold(limb, 's', 1000);
+    c.sCm = Math.round(sIn.cm * 10) / 10; c.sKneeDeg = Math.round((await state(limb)).drawn['knee_ext_' + s]);
+    assert.ok(sIn.cm > 5, `${c.case}, ${limb}: S held 1 s draws the foot in (${c.sCm} cm; 0.0 before)`);
+    const wOut = await hold(limb, 'w', 1000);
+    c.wCm = Math.round(wOut.cm * 10) / 10;
+    assert.ok(wOut.cm > 2, `${c.case}, ${limb}: W held 1 s then stretches the leg out again (${c.wCm} cm)`);
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(report, null, 2));

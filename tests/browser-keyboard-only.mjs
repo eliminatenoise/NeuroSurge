@@ -52,6 +52,7 @@ const read = page => page.evaluate(() => {
     up: s.limbs?.ends?.[s.limbs.limb]?.inPicture?.up ?? null, pitch: s.controls.pitch, yaw: s.controls.yaw, front: s.controlTargets?.front ?? null,
     carry: s.state.objectCarry?.held ? s.state.objectCarry.target : null, step: document.querySelector('.ns-prompt-count')?.textContent ?? null,
     keys: [...document.querySelectorAll('.ns-prompt .ns-guide-key')].map(k => k.textContent),
+    words: document.querySelector('.ns-prompt-words')?.textContent ?? null,
     gaze: s.state.gaze.regionId, seq: s.state.trigger.seq, view: s.camera?.view ?? null, read: document.querySelector('[data-ns-read]')?.getAttribute('data-ns-read') ?? null,
     mode: s.shell.mode, tip: tip && tip.getClientRects().length ? tip.innerText : null };
 });
@@ -118,7 +119,10 @@ try {
   const chosen = await read(page);
   assert.equal(chosen.limb, 'rightArm');
   assert.equal(chosen.step, '4/10', 'the look step is next');
-  assert.deepEqual(chosen.keys.filter(k => k === '↑' || k === '↓'), ['↑', '↓'], `the look step shows the two keys (${JSON.stringify(chosen.keys)})`);
+  // (9 December 2026: since main's change the card's short line names the look alone; the two keys stand under it as key
+  // caps, GUIDE.short.stepKeys)
+  assert.deepEqual(chosen.keys.filter(k => k === '↑' || k === '↓'), ['↑', '↓'], `the look step shows the two keys under its line (${JSON.stringify(chosen.keys)})`);
+  assert.match(chosen.words || '', /^(Nice! )?Look a little up or down to move the limb$/, `the line itself is main's (${JSON.stringify(chosen.words)})`);
   // the cards hidden (R: more, then off): the step's card still draws the two keys as keys; R again: back to the start
   await page.keyboard.press('r'); await page.waitForTimeout(300); await page.keyboard.press('r'); await page.waitForTimeout(500);
   const hidden = await read(page);
@@ -157,7 +161,12 @@ try {
   const emptyAt = async p => p.evaluate(({ w, h }) => { for (const [fx, fy] of [[0.8, 0.3], [0.85, 0.2], [0.15, 0.3], [0.9, 0.45], [0.1, 0.2]]) { const x = Math.round(fx * w), y = Math.round(fy * h), e = document.elementFromPoint(x, y); if (e && e.tagName === 'CANVAS') return [x, y]; } return null; }, { w: width, h: height });
   const rest = await emptyAt(page);
   assert.ok(rest, 'a place on the picture with no card on it');
-  await page.mouse.move(rest[0], rest[1], { steps: 4 }); await page.waitForTimeout(600);
+  // (9 December 2026: since main's change the look follows the pointer's moves over the picture, so the steps of a move
+  // from the window's corner turned the view far away from the brain (111 degrees at 1280x720) and no Arrow Up reached
+  // the mirror body. The pointer now enters the picture at its resting place in one move, which turns nothing: the case
+  // is still a pointer resting on empty space while the arrows move the mark.)
+  await page.mouse.move(rest[0], rest[1]); await page.waitForTimeout(600);
+  assert.ok(Math.abs((await read(page)).yaw) < 0.02, 'the pointer entering the picture at rest turns the look by nothing');
   presses = 0; on = await read(page);
   while (!String(on.front).startsWith('mirror:') && presses < 8) { await page.keyboard.press('ArrowUp'); await page.waitForTimeout(450); presses++; on = await read(page); }
   assert.ok(String(on.front).startsWith('mirror:'), `with the mouse resting, the mark reaches the mirror body (${presses} presses, ${on.front})`);

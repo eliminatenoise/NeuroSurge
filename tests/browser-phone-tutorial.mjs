@@ -18,6 +18,12 @@
 //  - the tip at step 4 lies on none of the hint line, the information card, the touch buttons and the limb buttons; step
 //    8 shows no arrow captions (3 December 2026: the brain's arrows and their captions went with dbdad5c, and the brain
 //    is turned by a drag).
+// 9 December 2026 (a play-test of the tutorial on phones):
+//  - the list of an area's movements that the taps of steps 1 and 2 open is put away when the card goes on to step 3,
+//    and is not shown when the tutorial is complete (it stayed open to the end, over the last line and the status card);
+//  - in step 7, after the second finger's carry, Left is held for 1.2 s with Grip still held, as a first-time player may
+//    do it; the brain then still shows its ring in the picture at step 8 (the carry took it out of the picture, 4.5 m
+//    to the side, and step 8 had no brain to drag).
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
 // for another tree).
 import assert from 'node:assert/strict';
@@ -157,8 +163,14 @@ try {
   await tap(ring);
   await waitCount('2/10', 'a tap on the coloured area');
   await page.waitForTimeout(1200);
+  const listShown = () => page.evaluate(() => { const b = document.querySelector('.ns-move-chooser'); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null; });
+  report.list2 = await listShown();
+  assert.ok(report.list2, 'the tap on the area lists its movements');
   await tap(ring);
   await waitCount('3/10', 'a second tap on it');
+  try { await page.waitForFunction(() => { const b = document.querySelector('.ns-move-chooser'); return !b || b.hidden; }, null, { timeout: 3000 }); } catch { /* said below */ }
+  report.list3 = await listShown();
+  assert.equal(report.list3, null, `on to step 3, the list of the area's movements is put away (${JSON.stringify(report.list3)})`);
 
   // 3. step 3: the Left leg button; step 4's card and the tip beside the crosshair. (The taps made the pointer the aim; a
   // small drag of empty space sideways and back gives the aim back to the crosshair, where the chosen limb's tip shows.)
@@ -254,13 +266,32 @@ try {
   for (let i = 1; i <= 10; i++) { await send('touchMove', [{ x: grip[0], y: grip[1], id: 1 }, { x: 192 - 6 * i, y: 690, id: 2 }]); await page.waitForTimeout(40); }
   await page.waitForTimeout(120);
   const carried7 = await brainAt();
+  // (9 December 2026) then, Grip still held, Left is held for 1.2 s: the keys' carry to the side. (A third finger: the
+  // drag's finger stays where it stopped, so no finger is lifted before Grip is.)
+  const left = await centre('#ns-device-touch [data-hold="left"]');
+  await send('touchStart', [{ x: grip[0], y: grip[1], id: 1 }, { x: 132, y: 690, id: 2 }, { x: left[0], y: left[1], id: 3 }]);
+  await page.waitForTimeout(1200);
+  const keyed7 = await page.evaluate(() => { const c = window.__nsQA.inspect().state.objectCarry; return { held: c.held === true ? c.target : null, offset: (c.brainKeyOffset || []).map(v => Math.round(v * 100) / 100) }; });
   await send('touchEnd', [{ x: grip[0], y: grip[1], id: 1 }]);
   await send('touchEnd', []);
-  report.carry7 = { from: before7.yaw, to: carried7.yaw };
+  report.carry7 = { from: before7.yaw, to: carried7.yaw, keyed: keyed7 };
   assert.equal(carried7.held, 'brain', 'the brain stays held while the second finger drags');
   assert.ok(Math.abs(carried7.yaw - before7.yaw) >= 0.12, `the second finger's drag carries the brain (${before7.yaw} to ${carried7.yaw} rad)`);
+  assert.equal(keyed7.held, 'brain', 'and while Left is held');
+  assert.ok(Math.hypot(...keyed7.offset) >= 0.5, `Left, held with Grip, carries the brain to the side (${JSON.stringify(keyed7.offset)} m)`);
   await waitCount('8/10', 'Grip let go after the carry');
   assert.equal((await brainAt()).held, null, 'Grip lifted: nothing is held');
+  // the brain is still in the picture: the card's ring stands on it, inside the window (it waits for a place where a press
+  // takes the brain, at most 3 s)
+  report.ring8 = null;
+  for (let k = 0; k < 15 && !report.ring8; k++) { report.ring8 = await brainRing(); if (!report.ring8) await page.waitForTimeout(200); }
+  report.ring8 = report.ring8 && report.ring8.map(Math.round);
+  assert.ok(report.ring8 && report.ring8[0] >= 0 && report.ring8[0] <= 390 && report.ring8[1] >= 0 && report.ring8[1] <= 844,
+    `after Grip with Left the brain's ring is in the picture at step 8 (${JSON.stringify(report.ring8)}; the brain's offset ${JSON.stringify(keyed7.offset)} m)`);
+  // and most of the brain, not a strip of it at the edge: the share of its sample points in the picture, as the scene counts
+  // them for the lost-brain tips
+  report.seen8 = await page.evaluate(() => { const l = window.__nsQA.inspect({ labels: true }).scene?.labels; return l && l.brainSeen && Number.isFinite(l.brainSeen.share) ? Math.round(l.brainSeen.share * 100) / 100 : null; });
+  assert.ok(report.seen8 !== null && report.seen8 >= 0.5, `most of the brain is in the picture at step 8 (the share of it seen: ${report.seen8})`);
 
   // 6. step 8 with the look lowered so that the whole brain shows above the hint line, and with it raised so that the
   // brain is low in the picture. (3 December 2026: until dbdad5c, "Control and activate limbs directly in first-person
@@ -370,6 +401,9 @@ try {
   await page.waitForFunction(() => /readInfo/.test(localStorage.getItem('neurosurge.guide.v1') || ''));
   report.saved = await page.evaluate(() => JSON.parse(localStorage.getItem('neurosurge.guide.v1')).done.length);
   assert.equal(report.saved, 10, 'all ten steps are saved');
+  // (9 December 2026) the tutorial is complete: no list of movements lies over its last line or the status card
+  report.listEnd = await listShown();
+  assert.equal(report.listEnd, null, `the tutorial complete, no list of movements is shown (${JSON.stringify(report.listEnd)})`);
 
   // 9. after a reload no step card comes back
   await page.reload({ waitUntil: 'domcontentloaded' });

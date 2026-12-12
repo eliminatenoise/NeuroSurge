@@ -183,7 +183,10 @@ test('the tutorial card\'s skip is a button a finger can tap', () => {
   ui.update({ prompt: NT.GUIDE.touchGoals.lookStrip, count: '1/10', skip: NT.GUIDE.touchGoals.skip, width: 390, height: 844 });
   assert.equal(skip.textContent, 'Skip step', 'the touch words');
   assert.equal(skip.hidden, false);
-  assert.deepEqual(prompt.children.map(c => c.className), ['ns-prompt-count', 'ns-prompt-words', 'ns-prompt-skip'], 'still three chunks');
+  // (9 December 2026: and the keys under the words, ns-quiet quietPromptKeys, shown only for a step whose short line
+  // names none; hidden here)
+  assert.deepEqual(prompt.children.map(c => c.className), ['ns-prompt-count', 'ns-prompt-words', 'ns-prompt-keys', 'ns-prompt-skip'], 'still three chunks, and the keys');
+  assert.equal(prompt.children[2].hidden, true, 'no keys under a line that names its own');
   skip.listeners.click({ preventDefault() {} });
   assert.equal(skips, 1, 'a tap skips, as Enter does');
   // a card built without a skip action keeps plain words that are not read out
@@ -192,4 +195,19 @@ test('the tutorial card\'s skip is a button a finger can tap', () => {
   const words = all(plain, e => hasClass(e, 'ns-prompt-skip'))[0];
   assert.equal(words.tagName, 'SPAN');
   assert.equal(words.getAttribute('aria-hidden'), 'true');
+});
+
+// 9 December 2026: at the fuller reading level the status card said "W/A/S/D move your left foot" on a touch page too.
+test('the status card names the touch buttons for the chosen limb on a touch page, and the keys elsewhere', () => {
+  for (const [limb, part] of [['rightArm', 'right hand'], ['rightLeg', 'right foot'], ['leftLeg', 'left foot'], ['leftArm', 'limb']]) {
+    const touch = NT.HUD.controllingLimbTouch(limb), keys = NT.HUD.controllingLimb(limb);
+    assert.doesNotMatch(touch, KEY_WORDS, `${limb}: no key on a touch page (${touch})`);
+    assert.doesNotMatch(touch, /W\/A\/S\/D|\bLook\b/, touch);
+    assert.match(touch, /Out, In, Left or Right/, 'the movement buttons by the words on them');
+    assert.match(touch, new RegExp(`your ${part}\\.`));
+    assert.match(touch, /Slide up or down on empty space to raise or lower it\./, 'the look by a finger, as the touch tutorial says it');
+    assert.match(keys, /^W\/A\/S\/D move your /, 'the keyboard line is as it was');
+  }
+  const src = readFileSync(new URL('../scene/src/ns-app.mjs', import.meta.url), 'utf8');
+  assert.match(src, /\(touchTutorial && NT\.HUD\.controllingLimbTouch \? NT\.HUD\.controllingLimbTouch : NT\.HUD\.controllingLimb\)\(limbLatch\)/, 'the frame picks the line by the touch set');
 });

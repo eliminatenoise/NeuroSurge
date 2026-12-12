@@ -515,3 +515,211 @@ export function createBrainCue(rules = BRAIN_CUE) {
     state() { return { placed: Boolean(place), searching: Boolean(search), ...stats }; }
   };
 }
+
+/* ------------------------------------------------- the tutorial's ring on a motor area (8 December 2026, MOTOR_CUE) */
+
+/**
+ * MOTOR_CUE: which motor area the tutorial's ring stands on in its first two steps, and the cue at the picture's edge
+ * when no area can be rung.
+ *
+ * The ring's area used to be chosen from the camera's pose alone. While a limb is chosen the picture is shifted up or
+ * down so that the limb's wrist or ankle keeps its height on the screen, and the pose knows nothing of that shift: the
+ * chosen area then lay above the picture (no ring at all, measured at 1600x900 after 3 px of pointer travel) or under
+ * the tutorial's own card (390x844 and 320x568 after a limb was chosen: a tap on the ring landed on the card).
+ *
+ * The ring now goes on an area AS DRAWN: inside the picture, and at a place where this frame's own pick says a press
+ * presses that area (so nothing of the page, no arrow, neither body and no label lies in front there), at the centre
+ * and probePx to each side. Of the areas that pass, the one nearest to `near` (the pointer, or the middle of the picture
+ * on a touch screen) is rung, so the way to it is the shortest; the rung area keeps the ring while it passes and no
+ * other is clearly nearer (keepFactor, keepPx), so the ring does not hop between two areas at about the same distance.
+ * At most triesPerFrame areas are tried in one frame; the rest in the following frames.
+ *
+ * The ring is 30 px wide and some areas are narrower as drawn: a press inside the ring and 8 px off its middle then
+ * pressed the neighbouring area (measured at 1600x900 on the throat's area: the press fired the tongue's). An area
+ * with room for the ring, where a press roomPx to each side still presses it, is therefore rung before a narrower
+ * one, however near that is. A narrower area (pressed at its centre and probePx to each side) is rung only when a full
+ * round found none with room; while it is rung, spareTries other areas are tried in each frame, and the first with
+ * room takes the ring.
+ *
+ * When no area lies in the picture the cue stands at the picture's edge, edgeInsetPx in, on the side where the nearest
+ * area is, and names the direction (angle, radians, 0 = to the right, a quarter turn = down the screen). The same cue
+ * shows when areas lie in the picture and a full round of tries found none of them pressable (on a phone held upright
+ * with a leg chosen the brain stands at the top of the picture, behind the tutorial's card and the area names): it then
+ * stands on the line from the picture's middle to the area nearest the middle, signGapPx before that area, and points
+ * along that line to it. Where something of the page lies over the cue's place (`free` says no), the cue moves in
+ * along its line towards the middle, signStepPx at a time and at most signTries times, to the first free place: it is
+ * always on the middle's side of what it points to.
+ */
+export const MOTOR_CUE = Object.freeze({ edgePx: 20, probePx: 5, roomPx: 12, keepFactor: 1.5, keepPx: 48, triesPerFrame: 6, spareTries: 2, edgeInsetPx: 30, signStepPx: 24, signGapPx: 40, signTries: 12 });
+
+/**
+ * createMotorCue(rules).step({ spots, width, height, near, takes, prefer, free, quiet }) gives
+ *   { ring: { key, x, y } }               the area to ring, CSS px;
+ *   { edge: { key, x, y, angle } }        no area in the picture: the cue's place at the edge and the way to the area;
+ *   { edge: { key, x, y, angle } }        areas in the picture, none pressable: the same cue, toward the nearest;
+ *   null                                  nothing to show in this frame (the areas in the picture are still being tried).
+ * spots: [{ key, id, x, y, front, exact }] every motor area with a movement as drawn (x, y in CSS px, also outside the
+ * picture; front false: behind the camera; exact: the place where the area was pressed, pressable when a press at that
+ * very place presses it); near: { x, y }; takes(x, y, spot): true when a press at (x, y) presses that area;
+ * prefer: a key or an id that is tried first and kept (the area just pressed, for "press it again"; every spot of it, nearest
+ * first, the first pressable one); free(x, y): false
+ * where something of the page lies over a cue standing at (x, y) (or 2: clear of everything, 1: clear of the page's cards
+ * but on words that let a press through, the place taken only when no place is clear of everything); quiet: true while a press is held (tries that fail
+ * then are not counted towards "none pressable").
+ */
+export function createMotorCue(rules = MOTOR_CUE) {
+  let kept = null, keptRoomy = false, spare = null, spareD = Infinity, turn = 0, missed = 0;
+  const ring = { key: null, x: 0, y: 0 }, edge = { key: null, x: 0, y: 0, angle: 0 };
+  const give = { ring: null, edge: null };
+  const inPicture = (s, w, h) => s.front !== false && s.x >= rules.edgePx && s.x <= w - rules.edgePx && s.y >= rules.edgePx && s.y <= h - rules.edgePx;
+  const pressable = (s, takes, all) => {
+    try {
+      if (!takes(s.x, s.y, s)) return false;
+      if (!all || s.exact === true) return true; // (exact: a place a press was made at, which pressed it; 9 December 2026)
+      const p = rules.probePx;
+      return Boolean(takes(s.x - p, s.y, s) && takes(s.x + p, s.y, s) && takes(s.x, s.y - p, s) && takes(s.x, s.y + p, s));
+    } catch { return false; }
+  };
+  // 0: a press at the area's place does not press it; 1: it does, at the centre and probePx to each side; 2: and roomPx
+  // to each side as well (a press anywhere in the ring presses it)
+  const fit = (s, takes) => {
+    if (!pressable(s, takes, true)) return 0;
+    const r = rules.roomPx;
+    if (!(r > rules.probePx)) return 2;
+    try { return takes(s.x - r, s.y, s) && takes(s.x + r, s.y, s) && takes(s.x, s.y - r, s) && takes(s.x, s.y + r, s) ? 2 : 1; } catch { return 1; }
+  };
+  const asRing = s => { ring.key = s.key; ring.x = s.x; ring.y = s.y; give.ring = ring; give.edge = null; missed = 0; spare = null; spareD = Infinity; return give; };
+  // the cue at (x, y) pointing along `angle`; moved in towards the picture's middle while the page lies over it
+  const asEdge = (s, x, y, angle, width, height, free) => {
+    if (typeof free === 'function') {
+      const cx = width / 2, cy = height / 2, len = Math.hypot(cx - x, cy - y), n = Math.min(rules.signTries, Math.floor(len / rules.signStepPx));
+      // (12 December 2026: `free` may answer 2 for a place clear of everything and 1 for one clear of the page's cards and
+      // buttons but on words that let a press through: the first place clear of everything is taken, else the first
+      // clear of the cards; true counts as clear of everything)
+      let alt = null;
+      try {
+        for (let i = 0; i < n; i++) {
+          const t = i * rules.signStepPx / len, px = x + (cx - x) * t, py = y + (cy - y) * t, f = free(px, py);
+          if (f === true || f === 2) { alt = null; x = px; y = py; break; }
+          if (f && alt === null) alt = [px, py];
+        }
+      } catch { /* the place at the edge */ }
+      if (alt !== null) { x = alt[0]; y = alt[1]; }
+    }
+    edge.key = s.key; edge.x = x; edge.y = y; edge.angle = angle; give.ring = null; give.edge = edge;
+    return give;
+  };
+  return {
+    step({ spots, width, height, near = null, takes, prefer = null, free = null, quiet = false } = {}) {
+      if (!Array.isArray(spots) || !(width > 0 && height > 0) || typeof takes !== 'function') { kept = null; keptRoomy = false; spare = null; missed = 0; return null; }
+      const nx = near && fin(near.x) ? near.x : width / 2, ny = near && fin(near.y) ? near.y : height / 2;
+      const d = s => Math.hypot(s.x - nx, s.y - ny);
+      const inside = [];
+      for (const s of spots) if (s && fin(s.x) && fin(s.y) && inPicture(s, width, height)) inside.push(s);
+      inside.sort((a, b) => d(a) - d(b));
+      if (inside.length === 0) {
+        kept = null; keptRoomy = false; spare = null; turn = 0; missed = 0;
+        // the nearest area outside the picture; one behind the camera is drawn mirrored through the middle
+        let best = null, bestD = Infinity, bx = 0, by = 0;
+        for (const s of spots) {
+          if (!s || !fin(s.x) || !fin(s.y)) continue;
+          const x = s.front === false ? width - s.x : s.x, y = s.front === false ? height - s.y : s.y;
+          const q = Math.hypot(x - Math.min(width, Math.max(0, x)), y - Math.min(height, Math.max(0, y))) + (s.front === false ? width + height : 0);
+          if (q < bestD) { best = s; bestD = q; bx = x; by = y; }
+        }
+        if (!best) return null;
+        const m = rules.edgeInsetPx;
+        const ex = Math.min(width - m, Math.max(m, bx)), ey = Math.min(height - m, Math.max(m, by));
+        return asEdge(best, ex, ey, Math.atan2(by - ey, bx - ex), width, height, free);
+      }
+      // (9 December 2026: every place of the preferred area is tried, nearest first: the area's own middle can lie under
+      // its name or the list of its movements, where the place it was pressed at, given as a spot of its own, does not)
+      let first = null;
+      if (prefer !== null) for (const s of inside) if ((s.key === prefer || s.id === prefer) && pressable(s, takes, kept !== s.key)) { first = s; break; }
+      if (first) { kept = first.key; keptRoomy = true; return asRing(first); }
+      const now = kept !== null ? inside.find(s => s.key === kept) : null;
+      const nowOk = Boolean(now && pressable(now, takes, false));
+      if (!nowOk) { kept = null; keptRoomy = false; }
+      // while the rung area passes and has room for the ring, another is tried only when it is clearly nearer; while
+      // it is a narrower one, a few of the others are tried in each frame, whatever their distance
+      const settled = nowOk && keptRoomy;
+      const limit = settled ? (d(now) - rules.keepPx) / rules.keepFactor : Infinity;
+      const most = nowOk && !settled ? rules.spareTries : rules.triesPerFrame;
+      let tried = 0;
+      const start = settled ? 0 : turn;
+      for (let i = 0; i < inside.length && tried < most; i++) {
+        const s = inside[(start + i) % inside.length];
+        if (settled && !(d(s) < limit)) break;
+        if (s === now || s === first) continue;
+        tried++;
+        const f = fit(s, takes);
+        if (f === 2) { kept = s.key; keptRoomy = true; turn = 0; return asRing(s); }
+        if (f === 1 && !nowOk && !quiet && d(s) < spareD) { spare = s.key; spareD = d(s); }
+      }
+      if (!settled) turn = inside.length > 0 ? (start + tried) % inside.length : 0;
+      if (nowOk) return asRing(now);
+      if (!quiet) missed = Math.min(inside.length, missed + tried);
+      if (missed < inside.length) return null;
+      // a full round found no area with room for the ring: the nearest narrower one that a press does press
+      if (spare !== null) {
+        const s = inside.find(q => q.key === spare);
+        spare = null; spareD = Infinity;
+        if (s && pressable(s, takes, true)) { kept = s.key; keptRoomy = false; return asRing(s); }
+      }
+      // a full round found no area pressable: the cue towards the area nearest the picture's middle
+      const cx = width / 2, cy = height / 2, m = rules.edgeInsetPx;
+      let best = null, bestD = Infinity;
+      for (const s of inside) { const q = Math.hypot(s.x - cx, s.y - cy); if (q < bestD) { best = s; bestD = q; } }
+      if (!best || !(bestD > 1)) return null;
+      const dx = best.x - cx, dy = best.y - cy;
+      // (signGapPx before the area, and no further out than the edge's inset)
+      const t = Math.min(dx !== 0 ? (width / 2 - m) / Math.abs(dx) : Infinity, dy !== 0 ? (height / 2 - m) / Math.abs(dy) : Infinity,
+        Math.max(0, 1 - rules.signGapPx / bestD));
+      return asEdge(best, cx + dx * t, cy + dy * t, Math.atan2(dy, dx), width, height, free);
+    },
+    reset() { kept = null; keptRoomy = false; spare = null; spareD = Infinity; turn = 0; missed = 0; },
+    /** For checks: the rung area's key, or null. */
+    state() { return { key: kept }; }
+  };
+}
+
+/* ------------------------------------------ how often the motor cue is worked out again (12 December 2026, MOTOR_CUE_GATE) */
+
+/**
+ * MOTOR_CUE_GATE: each try of an area asks the page what lies at a few points of it and casts a ray into the scene
+ * there, and in the first two steps of the tutorial every frame made such tries (up to triesPerFrame areas, of up to
+ * nine points each, and the sign six more points for each place it tried). With the pointer resting on the picture of
+ * a 1600x900 desk window, a tenth of the frames took 33 ms or more against 16.7 ms before the ring went on an area as
+ * drawn, and on a 390x844 phone half of them did: the first screen every new player sees ran at half the frame rate.
+ *
+ * A ring or a sign that was found is now kept without a new try while everything it was found from stays the same:
+ * every area's place as drawn (to the pixel, and whether it lies behind the camera), the pointer's place (to the pixel),
+ * the picture's size and what the caller adds (the step, and whether a press is held). After everyFrames frames it is
+ * worked out again all the same, since what lies over the picture (a card, a label, the words of another mark) can
+ * change without any of these. While no ring and no sign is found yet, every frame tries, as before.
+ */
+export const MOTOR_CUE_GATE = Object.freeze({ everyFrames: 12 });
+
+/** motorCueKey(spots, near, width, height, extra): a key of what the motor cue is found from (see MOTOR_CUE_GATE). */
+export function motorCueKey(spots, near, width, height, extra = '') {
+  let k = `${Math.round(width)}x${Math.round(height)}|${near && fin(near.x) && fin(near.y) ? Math.round(near.x) + ',' + Math.round(near.y) : '-'}|${extra}`;
+  if (Array.isArray(spots)) for (const s of spots) k += s ? `|${s.key}:${fin(s.x) ? Math.round(s.x) : '-'},${fin(s.y) ? Math.round(s.y) : '-'}${s.front === false ? 'b' : ''}` : '|';
+  return k;
+}
+
+/**
+ * createMotorCueGate(rules): need(key, frame) is true when the motor cue is to be worked out in this frame (frame: the
+ * frame's number, counting up); keep(key, frame, result) records what was found then (null or a result with neither a
+ * ring nor a sign keeps nothing, so the next frame works it out again); last() is the result kept; reset() forgets it.
+ */
+export function createMotorCueGate(rules = MOTOR_CUE_GATE) {
+  let key = null, at = -Infinity, got = null;
+  return {
+    need(k, frame) { return !(got !== null && k === key && frame >= at && frame - at < rules.everyFrames); },
+    keep(k, frame, result) {
+      if (result && (result.ring || result.edge)) { key = k; at = frame; got = result; } else { key = null; at = -Infinity; got = null; }
+    },
+    last() { return got; },
+    reset() { key = null; at = -Infinity; got = null; }
+  };
+}

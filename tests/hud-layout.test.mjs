@@ -84,6 +84,31 @@ test('wide windows, full level: the colour key and the status card stand on the 
   assert.deepEqual(again, f);
 });
 
+// 8 December 2026 (a play-test on a phone held sideways, 844 by 390, at the full reading level): the status card stood at
+// x 12-170, y 90-358 and the touch set's Out, In, Left and Right (x 6-132, y 188-280) were drawn on its words.
+test('wide windows with the touch set: the corner stack ends above the left-hand hold buttons', async () => {
+  const { cornerStackFit, CORNER_STACK: C } = await import('../scene/src/ns-scene-three.mjs');
+  const rows = { y0: 188, y1: 280 };
+  // 844 by 390 (limits line 19 px, status card 268, key 300): the card is cut 6 px above the buttons (it scrolls there)
+  let f = cornerStackFit({ height: 390, topPx: 27, gapPx: 12, statusH: 268, legendH: 300, keepOut: rows });
+  const hs = Math.min(268, f.statusMax);
+  assert.equal(f.statusY, 27);
+  assert.equal(f.statusY + hs, rows.y0 - 6, 'the status card ends half a gap above the buttons');
+  // the key: no room above the card, so it is not shown (under minPx), and it stays with the stack above the buttons
+  assert.ok(f.legendMax < C.minPx && f.legendY >= 27 && f.legendY <= rows.y0);
+  assert.deepEqual(cornerStackFit({ height: 390, topPx: 27, gapPx: 12, statusH: hs, legendH: Math.min(300, f.legendMax), keepOut: rows }), f, 'a capped measurement gives the same fit');
+  // a roomy window (1280 by 720, buttons at y 536-628): both whole above the buttons, the key directly above the card
+  f = cornerStackFit({ height: 720, topPx: 30, gapPx: 12, statusH: 200, legendH: 202, keepOut: { y0: 536, y1: 628 } });
+  assert.equal(f.statusY + 200, 536 - 6);
+  assert.equal(f.legendY, f.statusY - 12 - 202);
+  assert.ok(f.statusMax >= 200 && f.legendMax >= 202, 'no cap where both fit');
+  // without the touch set, and with rows under the note line or above the limits line, the fit is as it was
+  const plain = cornerStackFit({ height: 600, topPx: 28, gapPx: 12, statusH: 277, legendH: 300 });
+  for (const keepOut of [null, undefined, {}, { y0: 590, y1: 640 }, { y0: 0, y1: 20 }, { y0: NaN, y1: 300 }, { y0: 300, y1: 300 }]) {
+    assert.deepEqual(cornerStackFit({ height: 600, topPx: 28, gapPx: 12, statusH: 277, legendH: 300, keepOut }), plain, JSON.stringify(keepOut));
+  }
+});
+
 test('a required brain label with no clear place is never forced onto the HUD\'s words', async () => {
   const { declutterLabels, LABEL_WORDS_WEIGHT } = await import('../scene/src/ns-scene-three.mjs');
   const item = { id: 'r:arm', x: 200, y: 200, w: 100, h: 30, priority: 9, required: true, text: 'Left arm' };

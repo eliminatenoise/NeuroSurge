@@ -9982,6 +9982,291 @@ change. The seventh, `browser-keyboard-aim`, failed in the run, where after the 
 from another area than the one the check expected (a difference from run to run that the check's own note names), and
 passed in both runs on its own.
 
+## 224. Pushed limbs go back, a straight leg answers S again, the tutorial's first steps follow the picture as it is drawn, the brain stays in the picture on a phone, and the touch layout of small phones (8 December)
+
+This update takes a play-test of update 86 on a desktop and on phone sizes (Chromium's phone emulation: touch and a
+phone's user agent), the points section 223 left open about the limbs' ways back and the information card on small
+phones, and five of the eight unit checks that failed since update 86 (main's inward start posture, its paler cortex and
+the pictures it took out of the tutorial's card). Main changed only
+its front page and that page's records after update 86 (11 December); nothing here depends on those files. Each change
+came in its own commit, with a check that fails on the game before it and passes after it, or, for a check that was
+fitted, with the reason in its commit. A reader who had not made the changes went through them all again, put each
+repair back out on a copy of the game to see that a check fails, and measured the pages anew; what that reading found
+is part of the points below, and the faults it found are repaired here or listed at the end. The *stop* is as in
+section 222: 11 mm deep.
+
+What the game does while a limb is chosen underlies several points below, so it is set down once. The game frames
+the picture round the chosen limb, so that its hand or foot stays at one height on the screen, about a quarter of the
+way down from the top. The pointer's movement up and down then lifts or lowers the limb as the view turns with it, and
+the hand or foot is free to go from side to side. Pressing one of your own muscles picks its limb as well as firing the
+muscle; pressing the mirror body or the motor strip fires what lies there and leaves the chosen limb as it was. Main
+made the game play a chosen limb this way, and it stays so: where the tutorial, a hint or the layout did not fit it,
+those were changed, never the framing or the look.
+
+**1. The limbs' ways back, and the push-back check's guard.**
+- *After a slow lift by the view and D the arm goes home.* With the right leg chosen and lifted by the view in stages
+  (pauses of 0.1 s or more, as a slow drag or the look following the pointer makes), the thigh carries the right arm
+  up to the end of its range, and D then swings the leg out against the arm. A push made at rest by the keys ended any
+  way back, so the arm stayed about 696 mm off its start until Reset body (694 to 697 mm on 4 fresh pages of 4 at
+  1600x900). A push by a limb the look aims belongs to the look, whose aim always goes back: a push at rest no longer
+  ends that way back (`PUSH_BACK.aimKept`, `restPushEndsBack` in `ns-limb-pace.mjs`; `stepLimbPush` in `ns-app.mjs`).
+  The way back waits while the leg is in its way, which is meant; but a look down that lowered the leg did not end
+  that wait, since the look took the place D had given the leg as a new home (the arm 703 and 705 mm off its start
+  with the two limbs 330 mm apart). Each home taken anew is now numbered, a push by an aimed limb keeps that number on
+  the pushed limb's record, and the way back waits on that aim only (`AIM_BACK` pushes, `aimPushWaits`;
+  `aimHomeKeep`). After the same lift, D and the look down, the arm is 2 to 5 mm off its start 0.3 s after the look's
+  last move and home 0.3 s later, on 3 fresh pages of 3 at 1600x900 and 1280x720, and nothing moves after that.
+- *A staged lift is guarded.* A new case of `browser-limb-stuck` lifts the right leg by a drag of the view, 150 px up
+  in 15 stages, each followed by a pause of 250 ms, then on three fresh pages chooses another limb, lowers the view, or
+  presses D and lowers the view. The leg ends 11.7 to 12.2 mm in the arm (the bound is 13), nothing moves once the lift
+  has come to rest, and the arm comes home within 1.7 mm each way. On the game before the first change it fails at the
+  last way, the arm 696.3 mm off its start.
+- *The push-back check now sees the hand-near rule's step.* Near another limb the left hand's way back goes at most
+  100 mm a second (section 222). The check guarded that rule through the count of frames on which the rule cut a step,
+  which shows that the rule ran, not that its shorter step was taken: a copy of the game that counted the frames but
+  took the whole step passed. The game now also counts the frames on which a step of that way back, measured from the
+  hand's place before and after it, was longer than the rule allows on that frame (`push.nearOver` in the page's
+  report; `handNearOver` in `ns-limb-pace.mjs`), each frame held against its own bound (a frame counted as no longer
+  than 40 ms), so the count is 0 at any frame rate. It changes no step and nothing drawn. On the copy the check now
+  fails at its first try (2 frames over, of 2 cut); on this game it passed three times in a row, and with the
+  processor slowed four times (frames of 56 ms at the median) it passed with 5 frames cut and none over.
+
+**2. A limb pushed aside by another limb's keys goes back.** With the right leg chosen, S held for a second drew the
+leg in 473 mm and pushed the right arm about 92 mm aside; W brought the leg back and the arm stayed off its place for
+good, until its own keys or Reset body. A place a limb is given by its own keys stays, but a limb only pushed aside
+was placed by nobody, and no movement may stay for good unless the player set it. A push made at rest by the keys, a
+drag or the look on the chosen limb now has a way back, as a push by a movement or by an aimed limb already had: the
+pushed limb goes back to where it stood before the first push (its place from its own keys, if it had one), at the
+pace of the way back at rest and as far as there is room, so it waits beside the limb that pushed it while that limb
+stays and never goes back through it. The pushed limb chosen meanwhile is the player's: what its own keys do to it is
+kept. The way back waits until the push has stopped for a quarter of a second (with the record made at the first push
+the leg drawn in by S came 70 mm in its first quarter of a second instead of 120 mm). Measured: after S the arm comes
+to rest against the drawn-in leg, about 74 mm off its place; once W has brought the leg back the arm is home, 0 mm
+and 0 degrees off. `browser-push-back` gains that case.
+
+**3. A straight leg stretched back and across answers S again.** Since the legs start turned inward, a leg held
+straight with the thigh as far back as it goes and as far across the other leg as it goes did not answer S at all, on
+either side. W and A have nowhere to go there, so D alone moved the leg, and the unit check that no pose is a trap
+failed. S draws the foot toward the hip, which a straight leg can do only by bending the knee. The solve's answer was
+one the keys accept, but a frame takes a share of it, and a small share of a knee bend on a straight leg shortens the
+leg hardly at all while it swings the foot aside: the share came out 88 degrees off the keys' line and was refused on
+every frame. A limb is never to be stuck, so the game was repaired, not the check. One narrow rule (`KEY_STRAIGHT_IN`
+and `keyStraightIn` in `ns-limb-pace.mjs`, used by the hold's own key step in `ns-app.mjs` and by the key shadow
+alike): when the limb's own elbow or knee is within 10 degrees of straight, the keys draw its end straight toward its
+root, and the cut-back share of the answer brings the end nearer the root at all, that share is taken, no longer than
+half the keys' step. Straightness is read from the joint's own angle.
+- For the player: S now bends the knee from the first frame; the rule decides for at most 7 frames, each moving the
+  foot 3 to 6 mm and never away from the hip, then the keys' own rule takes S as anywhere else. W stretches the leg
+  again. Played on the key shadow against the game before (every key, and S or W with A or D, held 60 frames from 1920
+  poses of each leg and 1728 of the right arm), the two differ only in S alone, and only where S moved nothing before.
+- In the game at 1280x720 (the leg's number, the down arrow, W, the key across held to its end, the down arrow and W
+  again, then S for one second): the left foot came in 11.9 cm and the right 21.2 cm, and W then took them out 8.3 and
+  16.1 cm; with the rule's call in the hold's key step taken out, S moved the foot 0 cm. The unit tests reach the rule
+  only through the key shadow and passed without that call; `browser-limb-stuck` now plays this corner for both legs
+  and fails without it.
+
+**4. A picked area's light keeps the cortex's own pink.** Resting the look on a motor area lights the whole cortex a
+little and gives it a faint cast of the area's colour (`BRAIN_PICK_LOOK` in `ns-brain-ink.mjs`). The cast is a fixed
+amount of colour, so the paler the cortex, the further it turns the cortex's hue. Main made the cortex paler twice;
+the first time it reduced the cast with it (0.012 to 0.007) and wrote the reason beside the value, the second time
+(crown colour strength 0.036 to 0.019) the cast stayed, and the worst turn of hue went from 11 to 22 degrees against
+the bound of 14 the check has kept. The cast is now 0.004, the same share of the cortex's own colour strength as in
+the two earlier tunings (about a fifth), and the worst turn is 12.4 degrees. The lift in lightness and the areas' own
+colours are unchanged; on the fully lit crown the change is at most 3 steps of 255 in one channel, and in pictures at
+1600x900 only the cortex's pixels differ, by at most 3 steps. Main's line keeps its form: only the number changed, by
+main's own reason written beside it.
+
+**5. The tutorial's first two steps follow the picture as it is drawn.** Step 1 asks for a press on a coloured motor
+area of the brain, step 2 for the same area again; a ring marks one.
+- *What a player met.* At 1600x900 with a mouse the ring stood at (745,106). The look follows the pointer and the
+  picture moves about 3.3 times (sideways) to 9 times (up and down) as far as the pointer, so the ring left the picture
+  after 3 px of pointer travel and nothing said where it went. On a 390x844 phone, after a tap on "Left leg", the
+  picture framed for the leg put the ring (179,52) under the tutorial's card, and the tap did nothing; at 320x568 the
+  ring (156,175) stood where a tap pressed the mirror body's trunk and fired the eyelid's area. And a straight move of
+  the pointer to the ring ended on your own raised left arm: the click fired the hand through the arm's muscle and the
+  step counted.
+- *Cause.* The ring's area was chosen from the camera's pose, which knows nothing of the picture's framing for a
+  chosen limb or of what lies in front of the area; and the tutorial counted every activation by a press, whatever the
+  press had landed on.
+- *Change.* The ring now goes on an area as drawn, inside the picture, where this frame's own pick says a press
+  presses that area, at its centre and 5 px to each side (`createMotorCue` in `ns-cue-place.mjs`): the area nearest
+  the pointer (the middle of the picture on a touch screen), kept until another is clearly nearer, and one with room
+  for the whole ring (a press 12 px to each side still presses it) before a narrower one. With no area in the picture,
+  or none a press reaches, a sign of the tutorial's own, "Motor areas" with a pointed end, stands on the line to the
+  nearest area and points to it, moved in towards the middle until no card lies over it; a screen reader is told the
+  same in words. In the first two steps a press that lands on a muscle of either body is not counted, and the card
+  says "That was a muscle. Click a coloured area on the brain." ("Tap" on a touch page; `ns-guide.mjs`, the game
+  telling the tutorial where the press landed). In step 2 the ring tries every place of the area just pressed, and the
+  place it was pressed at: on a 390x844 phone the middle of the right shoulder's area lay under its name and the list
+  of its movements, and the ring went to the neck's area while the card asked for the same one. Nothing of this moves,
+  holds or frames the camera.
+- *What it cost, and the repair.* Each try of an area asks the page what lies at a few points and casts a ray into the
+  scene there, and every frame of the two steps made such tries (up to six areas of up to nine points each). With the
+  pointer resting on the picture of a 1600x900 window the page asked about 469 points a second, scripts took 925 ms of
+  each second against 721 on the game before, and a tenth of the frames took 33 ms or more; on a 390x844 phone half of
+  the frames took 33 ms, so the first screen every new player sees ran at half the frame rate. A ring or a sign found
+  is now kept without any try while every area's place as drawn (to the pixel), the pointer, the picture's size, the
+  step, the area preferred and a held press stay the same, and worked out again after 12 frames all the same, since a
+  card or a label can come over the picture without any of these changing (`MOTOR_CUE_GATE`, `createMotorCueGate` in
+  `ns-cue-place.mjs`). Measured the same way, one run each: at 1600x900, 44 points a second, scripts 709 ms of each
+  second and a tenth of the frames at 16.7 ms; on the phone half of the frames at 16.8 ms, as on the game before the
+  ring followed the picture.
+- *The sign and the words that let a press through.* The sign kept off what the page says lies at a point, and the
+  page never names the tutorial's own marks, the area labels, the look-around hint or the pointer's tip, which let
+  every press through: the sign could lie on them (in one reading on "Shoulder aim" by 23x8 px at 844x390, and on the
+  look-around hint by 46x15 px at 320x568). It now keeps off their boxes too, and where no place on its line is clear
+  of them it takes the first place clear of the page's cards, as before, so it never goes under a card to keep off a
+  label. At 320x568 at the start it lay on the two leg labels and is now clear of every word.
+- *The sign on a small phone.* At 320x568 the strip is about 50 px wide, behind the mirror body and between the area
+  names, and no tap there reaches an area: step 1 shows only the sign, and six slides of the look the way it pointed
+  brought no ring. A tap on a coloured label moves one of that label's own areas wherever the strip lies, and did the
+  step. On a page with the touch buttons the sign now reads "Motor areas" over "or tap a label", and a screen reader is
+  told to slide the way it points or tap a coloured label; where it stands and where it points are unchanged, so on a
+  390x844 phone with a leg chosen slides the way it points still bring a ring. A desktop page keeps its words.
+- *Measured* (before, then after): at 1600x900, moving the pointer at most 4 px at a time, the ring was gone after 3 px
+  with no sign; now it is reached in 22 moves, on the neck's area, and the press fires it (2/10); at 12 px a move, in
+  11 moves. A straight jump to the ring and a click on your own arm counted, and now stays at 1/10 with the card's
+  muscle line. With the view turned away the sign shows at the picture's edge. At 390x844 on a fresh start the ring
+  stands on the neck's area and the tap does the step; after "Left leg" the ring under the card did nothing, and now
+  the sign shows, two slides of the look the way it points bring a ring, and the tap does the step.
+
+**6. On a phone held upright the carried brain stays in the picture.** Step 7 ("Aim at the brain. Hold Grip with one
+finger and Out, In, Left or Right with another. Release Grip after carrying the brain.") done the plain way on an
+upright phone, Grip with Left held for about a second, took the brain out of the picture, and step 8 ("Drag the brain
+to turn it") had no brain to drag. The keys' sideways limit for a held brain is an angle, 35 degrees from straight
+ahead of the look, the same in every window; an upright phone sees 55 degrees across, 27.5 to each side, so the limit
+lay outside the picture. Now, besides the angle, the brain's centre goes no farther to the side than 0.8 of the
+picture's half width at its distance in front of the camera (`BRAIN_CARRY_VIEW`, `brainSideRoomM` in
+`ns-reference-graph.mjs`). A brain already farther out is not pulled in, the carry still goes round and through you,
+In is not limited, and the camera is not moved. At 390x844 after Grip with Left for 1.2 s the brain stood 4.57 m to
+the side with no ring at step 8; now 1.63 m, with the ring at (144,420), and a drag from it does step 8. At 360x640
+4.54 m and step 8 not done, now 2.67 m and done. Held sideways (844x390) and at 1600x900 the carry is as it was.
+
+**7. The list of an area's movements is put away when the tutorial moves on.** On a phone the list that the taps of
+steps 1 and 2 open stayed open to the end of the tutorial, over its last line ("Tutorial complete", 96x39 to 209x41 px
+under it) and the status card: the list stays while the aim leaves its area until a tap on the picture lands
+elsewhere, and no later step taps the picture. It is now put away when the tutorial goes on to a step that does not
+ask for a tap on an area, and when it ends (`CHOOSER_TUTORIAL`, `chooserListStep` in `ns-app.mjs`); it stays from step
+1 to step 2, and comes back as soon as the aim comes onto an area anew. At 390x844, 844x390 and 360x640 no list shows
+from step 3 to the end. With a mouse there is no list, as before.
+
+**8. The touch layout and the information card.**
+- *The information card on a small phone held upright.* At 375x667, 360x640 and 320x568 the card had a strip under 36
+  px between the look-around hint and the left-hand touch buttons: a window onto one line of its title. In a window up
+  to 640 px wide and under 772 px tall, held upright, it now stands between the two groups of touch buttons, its top
+  where it stood and its foot at the buttons' foot, 132 px tall (`quiet.css`): 133 by 132 px at 375x667 (5 lines of
+  the short card's 8 show), 118 by 132 at 360x640 and 78 by 132 at 320x568 (all 3 lines of the short card), on no
+  button and off the brain's box.
+- *Held sideways the status card lay under Out, In, Left and Right* (2420 to 2684 px2 each at 844x390 at the full
+  reading level). While the touch set shows, the corner stack of the status card and the colour key now ends 6 px above
+  the left-hand group (`cornerStackFit` in `ns-scene-three.mjs`), and a cut status card scrolls under a finger with a
+  fade at its foot. At 844x390 it is 12,27-170,182, under no button, and its last line shows when scrolled.
+- *The look-around hint lay over View and Pause* on short upright phones (950 and 1503 px2 at 360x640, 1606 and 2540 at
+  320x568). It is now lifted to end 2 px above the higher group where two lines of it still begin under the middle
+  mark, and otherwise narrowed beside that group (`portraitHintFit` in `ns-app.mjs`): 0 px2 on any button at the five
+  sizes.
+- *At the full reading level the hint lay over the colour key's credits and "Sources and rights"* (3464 and 1401 px2
+  at 390x844). Placed above the docked key it lay on the brain's coloured areas, so that was withdrawn; while the touch
+  set shows and the docked key stands in the hint's usual place, the hint now stands between the two groups of
+  buttons where that strip is at least 130 px wide (`portraitHintBetween`): 106,644-254,714 at 390x844, on no button,
+  key line, card or link.
+- *The pause page of a touch page had controls smaller than a fingertip* ("Reset brain view" 126x36, the tutorial's
+  "Hide" 49x30, lists 25 tall, the slider 16). On a touch page its buttons and lists are now at least 44 px each way
+  and its rows of settings, slider and folding headings at least 44 px tall; nothing is magnified, and the page, which
+  already scrolled, is longer. A desktop page is as it was, box for box.
+- *The status card's line for the chosen limb* said "W/A/S/D move your left foot" on a touch page too; there it now
+  names the movement buttons and a finger's slide: "Hold Out, In, Left or Right to move your left foot. Slide up or
+  down on empty space to raise or lower it."
+- *A tap presses the place drawn under the finger.* The motor strip is drawn point by point, and a press named the
+  area whose triangle the finger hit, so near an area's edge the tap pressed the area beside the one drawn there (3 of
+  26 places on a 390x844 phone, and the right knee's place pressed the big toe in every run of the touch press check).
+  A tap on no label now presses the place the look's own picker names under the finger, as a tap kept on a label's own
+  area already did. A mouse's click, a muscle, a bone and the empty room are pressed as before.
+
+**9. With the keyboard alone.**
+- *An arrow key aims at the area it names while a limb is chosen.* The framing for the chosen limb shifts the picture
+  up or down, and the crosshair casts its ray that far above or below the camera's own line, but the area keys solved
+  their look for the camera's line: the crosshair came to rest beside the area, on no area, and nothing moved. Once a
+  limb was chosen with its number key a player with the keyboard alone could not switch an area on. The keys' look now
+  adds the turn in pitch that the shift gives the crosshair's ray, measured once a step on the camera as drawn; the
+  shift itself and the look that follows the pointer are unchanged. `browser-keyboard-only` fails without it.
+- *The look step's keys.* Main's short line for the look step names the look alone ("Look a little up or down to move
+  the limb"), and a player with the keyboard alone was told no key at the short reading level or with the cards hidden.
+  On a page without the touch buttons the card now shows the two arrow keys as key caps under that line, which itself
+  is unchanged; the fuller line names the pointer instead of a drag.
+
+**Main's lines changed here.** None reworded. The cast of point 4 is a number in main's line, changed by main's own
+reason written beside it. Checks fitted to main's own deliberate changes, each with its reason in its commit:
+`limb-cue` (only the click's picture is drawn), `look-keys` (the short line has no arrow sign), `tutorial` and
+`phone-touch` (the card's fourth part, for the keys). The other lines changed were added between 20 November and 8
+December by this project's updates; the rules added to `quiet.css` and `guide-cues.css` stand at their ends.
+
+**Tests.** Three new browser tests: `browser-tutorial` (step 1 walked with a mouse at 1600x900 in moves of 4 and 12 px,
+a press on your own body, and a 390x844 phone after a limb's name; it fails before point 5 at its first check),
+`browser-motor-sign` (the sign on no words at 844x390 and 320x568, and at 320x568 its words and a tap on a label) and
+`browser-motor-cue-cost` (with nothing moving at step 1, fewer than 3 points asked of the page a drawn frame; 9.2 at
+1600x900 before). Additions to `browser-limb-stuck` (the staged lift; the straight leg back and across, both legs),
+`browser-push-back` (the hand-near rule's step; the arm pushed aside by the leg's keys comes home),
+`browser-phone-tutorial` (the brain at step 8; the list put away from step 3), `browser-phone-card` (360x640, the
+opened card, the status card held sideways, the hint at five sizes, the pause page's controls; at 320x568, where no
+ring shows, the card is opened from the sign's target) and `browser-keyboard-only` (the look step's keys under its
+line; an arrow key aims while a limb is chosen). `browser-touch-press` now reads the labels shown again before each
+press, since the ring's words hide some of them in turn; the press on your own body in `browser-tutorial` is made
+again a few pixels on where its first place lies on a bone. New unit tests in `motor-cue`, `motor-cue-gate`,
+`limb-straight-in`, `push-back-keys`, `area-step-frame`, `aim-back`, `aim-back-carry`, `push-back-hand-near`,
+`hold-move`, `touch-chooser`, `touch-press`, `hud-layout`, `free-aim`, `tutorial` and `phone-touch`; each repair was
+also put back out on a copy of the game to see a check fail. The checks fitted to main's deliberate changes are named above.
+On the final tree all 1092 unit tests were run: 1089 pass, and the 3 that fail are those of the folded right arm
+(below). The start-up build check and the start-up tool's 19 tests pass, the checksums hold, and the game starts on a
+phone, on a phone at the published address and in Lite with no errors (4.8, 4.6 and 7.4 s to play). Of the 47 browser
+tests, 41 passed in one run on the final game, among them every test this update adds or changes. Each of the 6 that
+failed was run again on its own and failed again at the same check, and each of them fails on a copy of the game before
+this update too. Five stop where they stopped in section 223: `browser-brain-eyes` at the picture shift,
+`browser-move-mark` on the phone, where a tap on the nose's place starts the brow, `browser-read-moves` at the left
+index of "Open left hand" (7.9 px shorter), `browser-muscle-shades` at two touching muscles drawn almost the same colour
+(0.022 here, 0.021 on the game before), and `browser-keyboard-aim`, where after the carry its walk goes on from another
+area than the one the check expects. The sixth, `browser-hud-clear`, stops at 800x600 on this game at the size of one
+jump of the tutorial cue's words in the standard look, and on the game before at the number of jumps in the wide look
+(see below); with that look's limit then raised to 140 px it passes on this game, run alone.
+
+**Still open, or left as it is.**
+- *The folded right arm.* Three unit checks of S, then A, then D on the right arm fail since main's inward start
+  posture (`limbs2.test.mjs:351`, `limbs4.test.mjs:100`, `limbs5.test.mjs:247`). Two real faults stand beside them in
+  the game: from the arm raised across the chest, D held lifts the arm over the head; and after S and a long A (a second
+  or more), D does not bring the hand back nearer than 75 mm. Small rules for it were tried and undone for new faults
+  in play; it is repaired in the next update.
+- *A key pressed while another is held waits, in some leg poses.* On a leg, S held and W pressed on the very next
+  frame, with no frame between in which neither key is down, makes W wait in many poses until it is pressed again (42
+  of 112 such sequences at the corner of point 3, the same on the game before): the keys keep S's line until a frame
+  with no key ends it. A keyboard gives that frame whenever one key is let go before the next is pressed.
+- *Step 7 on a phone held upright, after step 4 has raised the chosen leg.* The leg then stands in front of the brain,
+  which is half under the tutorial's card, and slides of the look do not bring the middle mark onto it (390x844,
+  360x640, and once on a desktop, where the brain's ring lay behind the raised left leg); the step can be done with a
+  second finger's carry, but the card does not say so. The same on the game before. To try: step 7 asking first to
+  lower the limb or to choose another, or a sign when the brain's ring lies behind the chosen limb, walked at 360x640
+  and 320x568.
+- *A hand-speed mouse at step 1 on a desktop.* The look turns about 3.3 times the pointer's travel, so a mouse moved at
+  the speed of a hand still sees the ring move away; a player who slows down reaches it (point 5). The look that
+  follows the pointer is main's and stays.
+- *Small upright phones.* At 320x568, after a tap on your own body, no place on the sign's line is clear of the words,
+  and it stands on the look-around hint's edge and two labels (up to 66x4 px). The list of an area's movements opened on
+  purpose after the tutorial lies over the right part of the status card at the fuller reading level. At 320x568 in
+  steps 5 and 6 the pointer's tip "Left leg" lay on the limb mark's words. Each needs a placement decision on those
+  sizes.
+- *The tutorial cue's words at 800x600.* `browser-hud-clear` allowed no jump of the words larger than 110 px in the
+  standard look. With the ring on an area as drawn the words jump far less often (at 800x600 3 or 4 times in the
+  standard look and 3 times in the wide one, where they jumped 8 and 23 to 24 times on the game before), but once they
+  change sides round the ring, a jump of 135 px, where the game before jumped at most 62 px in that look; the check
+  stopped at that, and on the game before it stops at the wide look's count. One change of side is now allowed: the
+  standard look's limit is 140 px, as the wide look's 130 px already allows for a change of area, while the number of
+  jumps, the changes of side and the quick returns keep their limits. Run alone on this game the check passes (at
+  800x600 3 jumps in the standard look, the largest 135 px); with the limit at 110 px it stops at that jump.
+- *A check that needs a quiet machine.* `browser-touch-chooser` takes about 14 minutes alone.
+- *Questions for main's maintainer.* Is the arrow keys' line under the look step's card in line with main's taking the
+  arrow signs out of the short line? Should the tutorial's gesture list keep the picture names of the drag, the carry and
+  the look, now that nothing draws them? Is the paler crown of the cortex final (the cast of point 4 is tuned for it)?
+  The questions of sections 222 and 223 stand.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

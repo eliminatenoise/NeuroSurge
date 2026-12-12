@@ -128,6 +128,46 @@ test('S can bring a held brain nearer than half its start distance (the key budg
   assert.ok(CARRY_KEYS.ratePerS > 0.3 && CARRY_KEYS.easeS > 0 && CARRY_KEYS.easeS <= 0.2);
 });
 
+// 9 December 2026 (ns-reference-graph BRAIN_CARRY_VIEW): on a phone held upright the keys carried a held brain out of the
+// picture, which there is 55 degrees across; its sideways limit now also keeps the centre inside the picture.
+test('on a narrow picture the keys carry a held brain no farther to the side than the picture allows; a wide one is unchanged', () => {
+  const { BRAIN_CARRY_VIEW, brainSideRoomM, MIRROR_CARRY } = RG;
+  assert.equal(BRAIN_CARRY_VIEW.on, true);
+  assert.ok(BRAIN_CARRY_VIEW.share > 0.5 && BRAIN_CARRY_VIEW.share < 1);
+  // the picture of an upright 390x844 phone: 55 degrees across (the game widens the height of the view to keep that)
+  const aspect = 390 / 844, fovYDeg = 2 * Math.atan(Math.tan(27.5 * DEG) / aspect) / DEG;
+  const wide = { aspect: 16 / 9, fovYDeg: 70, nearM: 0.05 }, phone = { aspect, fovYDeg, nearM: 0.05 };
+  // D or A held for two seconds (16 ms frames), from a start place; the bearing of the brain's centre afterwards (deg)
+  const run = (viewport, x, look = { yaw: 0, pitch: 0 }, start = [0, 0, -6]) => {
+    let r = stepObjectCarry(initialObjectCarry(), carryInputs({ pick: { target: 'brain' }, viewport, look, brainCentre: start }));
+    r = stepObjectCarry(r.state, carryInputs({ pick: { target: 'brain' }, viewport, look, brainCentre: start, events: [{ type: 'grasp', down: true, target: 'brain', at: 0 }] }));
+    const moved = [0, 0, 0];
+    for (let i = 0; i < 125; i++) {
+      r = stepObjectCarry(r.state, carryInputs({ pick: { target: 'brain' }, viewport, look, axes: { x, z: 0 }, brainCentre: start.map((v, k) => v + moved[k]), brainTranslation: moved.slice() }));
+      r.brainMovementWorld.forEach((v, k) => { moved[k] += v; });
+    }
+    const c = start.map((v, k) => v + moved[k]);
+    return Math.atan2(c[0], -c[2]) / DEG;
+  };
+  const edge = Math.atan(BRAIN_CARRY_VIEW.share * Math.tan(27.5 * DEG)) / DEG; // about 22.6 degrees
+  const dPhone = run(phone, 1), aPhone = run(phone, -1), dWide = run(wide, 1);
+  assert.ok(dPhone > edge - 0.5 && dPhone < edge + 0.01, `on the phone D stops with the centre inside the picture (${dPhone.toFixed(1)} deg, the edge at 27.5)`);
+  assert.ok(near(aPhone, -dPhone, 1e-6), 'A alike to the left');
+  assert.ok(near(dWide, MIRROR_CARRY.maxSideDeg, 0.01), `at 16:9 the 35 degree limit holds as before (${dWide.toFixed(2)} deg)`);
+  // looked down at 40 degrees, the brain at the eye's height lies higher in the picture and nearer the camera: less room
+  const down = run(phone, 1, { yaw: 0, pitch: -40 * DEG });
+  assert.ok(down < dPhone - 3, `looked down the room is smaller (${down.toFixed(1)} against ${dPhone.toFixed(1)} deg)`);
+  // a brain already farther out than the picture allows is not pulled in, and goes no farther out
+  const out30 = [6 * Math.sin(30 * DEG), 0, -6 * Math.cos(30 * DEG)];
+  assert.ok(Math.abs(run(phone, 1, undefined, out30) - 30) < 0.01, 'D leaves a brain 30 degrees out where it is');
+  assert.ok(run(phone, -1, undefined, out30) < 30, 'A brings it back in');
+  // the rule itself
+  assert.ok(near(brainSideRoomM({ depthM: 6, aspect, fovYDeg }), BRAIN_CARRY_VIEW.share * 6 * Math.tan(27.5 * DEG), 1e-9));
+  assert.equal(brainSideRoomM({ depthM: -2, aspect, fovYDeg }), Infinity, 'behind the camera only the angle limits it');
+  assert.equal(brainSideRoomM({ depthM: 6 }), Infinity, 'without the picture\'s size nothing changes');
+  assert.equal(brainSideRoomM({ depthM: 6, aspect, fovYDeg, rules: { on: false, share: 0.8 } }), Infinity);
+});
+
 // ---- the glow of the player's own movements (ns-move-glow) -------------------------------------------------------------
 import { MOVE_GLOW, moveTargetLevel, createMoveChannels } from '../scene/src/ns-move-glow.mjs';
 

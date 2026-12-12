@@ -165,16 +165,18 @@ test('what the tutorial saves comes back; what the older guide saved starts the 
   assert.equal(NG.currentGoal(NG.guideFromStorage(old, 5, { features: NG.GUIDE_ALL_FEATURES })), null);
 });
 
-test('the prompt is three chunks: the count, the one line, how to skip', () => {
+test('the prompt is three chunks: the count, the one line, how to skip (and under the line the keys a step names there)', () => {
   const doc = fakeDoc(), root = doc.createElement('div');
   const ui = createQuietUi({ doc, root });
   ui.update({ prompt: 'Look at a coloured area on the brain', count: '1/8', skip: GUIDE.short.skip, width: 1600, height: 900 });
   const prompt = all(root, e => hasClass(e, 'ns-prompt'))[0];
   assert.equal(prompt.hidden, false);
-  assert.deepEqual(prompt.children.map(c => c.className), ['ns-prompt-count', 'ns-prompt-words', 'ns-prompt-skip']);
-  assert.deepEqual(prompt.children.map(c => c.textContent), ['1/8', 'Look at a coloured area on the brain', 'Enter: skip']);
+  // (9 December 2026: the keys under the line, ns-quiet quietPromptKeys, are a chunk of their own, hidden unless given)
+  assert.deepEqual(prompt.children.map(c => c.className), ['ns-prompt-count', 'ns-prompt-words', 'ns-prompt-keys', 'ns-prompt-skip']);
+  assert.deepEqual(prompt.children.map(c => c.textContent), ['1/8', 'Look at a coloured area on the brain', '', 'Enter: skip']);
+  assert.equal(prompt.children[2].hidden, true);
   ui.update({ prompt: GUIDE.short.finished, count: '', skip: '', width: 1600, height: 900 });
-  assert.deepEqual(prompt.children.map(c => c.hidden), [true, false, true]);
+  assert.deepEqual(prompt.children.map(c => c.hidden), [true, false, true, true]);
   ui.update({ prompt: '', count: '3/8', skip: 'Enter: skip', width: 1600, height: 900 });
   assert.equal(prompt.hidden, true, 'no line: no pill, whatever else is passed');
 });
@@ -186,4 +188,35 @@ test('audit S14, restated (H8): the left wrist\'s two side bends move the game a
   assert.equal(NG.armActionMoves('wrist_ulnar_deviation'), true);
   assert.equal(NG.armActionMoves('wrist_flexion', { armLatch: {} }), true);
   assert.deepEqual(NG.ARM_ACTIONS_MOVE_NOTHING, []);
+});
+
+test('8 December 2026: a press that landed on a body\'s muscle does not finish "click a motor area"; the card says so', () => {
+  const onBody = { type: 'activate', regionId: 'rh_hand', isLeftArm: true, kind: 'effector', moves: true, source: 'click', pressOn: 'body' };
+  const onArea = { type: 'activate', regionId: 'rh_toes', isLeftArm: false, kind: 'effector', moves: true, source: 'click' };
+  let g = fresh();
+  g = NG.guideStep(g, [onBody], 1);
+  assert.equal(NG.currentGoal(g), 'lookStrip', 'the press fired a muscle of your own arm: no motor area was pressed');
+  assert.equal(NG.goalsDone(g), 0);
+  let v = NG.guideView(g, 1.5);
+  assert.equal(v.text, GUIDE.partial.pressBody);
+  assert.equal(quietPromptText(v, GUIDE.short), 'That was a muscle: click an area on the brain');
+  assert.equal(NG.guideView(g, 1.5, { touch: true }).touchPrompt, GUIDE.touchGoals.pressBody);
+  // a press on an area finishes the step and clears the line
+  g = NG.guideStep(g, [onArea], 2);
+  assert.equal(NG.currentGoal(g), 'pressArea');
+  assert.equal(g.pressBody, false);
+  // the second step, "the same area again": a press on a body is not it either
+  g = NG.guideStep(g, [{ ...onBody, regionId: 'rh_toes', isLeftArm: false }], 3);
+  assert.equal(NG.currentGoal(g), 'pressArea');
+  assert.equal(NG.guideView(g, 9).text, GUIDE.partial.pressBody);
+  g = NG.guideStep(g, [onArea], 10);
+  assert.equal(NG.currentGoal(g), 'chooseLimb');
+  assert.equal(NG.goalsDone(g), 2);
+  // later steps are not touched by it: a press on a body's muscle there is an ordinary event
+  const before = g;
+  g = NG.guideStep(g, [onBody], 11);
+  assert.equal(NG.currentGoal(g), 'chooseLimb');
+  assert.equal(g.pressBody, before.pressBody);
+  // the two lines say the same in the mouse's and the finger's words
+  assert.equal(GUIDE.partial.pressBody.replace('Click', 'Tap'), GUIDE.touchGoals.pressBody);
 });

@@ -196,7 +196,8 @@ test('the view\'s hold keeps the home of the limb the look\'s turn carries, from
   // during a trunk movement: the places of the last frame the trunk was at rest (the hand's in mm), unless the player
   // placed the limb since (aimHomeKeep, which the joint aim uses too)
   assert.match(keep, /NsPace\.aimCarryPlaces\(\{ trunkAtRest: holdTrunkAtRest\(\), before, placed: aimRest\.placed\.has\(limb\),\s*rest: hand \? \(h \? \{ x: h\[0\] \* 1000, y: h\[1\] \* 1000, z: h\[2\] \* 1000 \} : null\) : aimRest\.goal \}\);/);
-  assert.match(keep, /if \(!places\) return;\s*const home = NsPace\.aimHomeWiden\(aimHome\.get\(limb\) \|\| null, places\);/);
+  // (5 December 2026: the home as kept, `was`, numbered when taken anew; aim-back.test.mjs)
+  assert.match(keep, /if \(!places\) return;\s*const was = aimHome\.get\(limb\) \|\| null, home = NsPace\.aimHomeWiden\(was, places\);/);
   assert.match(take, /if \(limb !== 'leftArm' && limbPush\.back\.get\(limb\)\?\.aim\) limbPush\.back\.delete\(limb\);/, 'the carry ends an earlier way back of the limb');
   const hold = fnBody('stepLimbHoldCore(');
   // the left hand: its place beside the shoulder before this frame's step, only when the look carries it and no key does

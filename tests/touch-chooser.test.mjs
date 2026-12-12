@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TOUCH_CHOOSER, CHOOSER_LITTLE, CHOOSER_NO_END, CHOOSER_FIT, touchChooserModel, chooserWords, chooserRoom, chooserCost, chooserPick, infoMoves } from '../scene/src/ns-app.mjs';
+import { TOUCH_CHOOSER, CHOOSER_LITTLE, CHOOSER_NO_END, CHOOSER_FIT, CHOOSER_TUTORIAL, chooserListStep, touchChooserModel, chooserWords, chooserRoom, chooserCost, chooserPick, infoMoves } from '../scene/src/ns-app.mjs';
 import { plainTitle } from '../scene/src/ns-text.mjs';
 import { TIP_KEEP_OFF } from '../scene/src/ns-quiet.mjs';
 import { BODY_MOTOR_MAP } from '../scene/src/ns-bodymap.mjs';
@@ -173,4 +173,36 @@ test('a chosen name is the area\'s ordinary press, and the tip keeps off the lis
   assert.match(css, /max-width: min\(38%, 210px, var\(--ns-chooser-room, 210px\)\);/);
   assert.match(css, /\.ns-move-chooser-move \{ min-height: 30px;/);
   assert.match(css, /\.ns-move-chooser\[data-rows="tall"\] \.ns-move-chooser-move \{ min-height: 44px; \}/, 'finger-high where the window allows');
+});
+
+// 9 December 2026 (ns-app CHOOSER_TUTORIAL): the list that the taps of the tutorial's first two steps opened stayed open
+// to its end and covered the tutorial's last line and the status card on phones.
+test('the tutorial puts the list away when it goes on past the steps that ask for an area, and at its end; the aim brings it back', () => {
+  assert.equal(CHOOSER_TUTORIAL.on, true);
+  assert.deepEqual([...CHOOSER_TUTORIAL.steps], ['lookStrip', 'pressArea']);
+  const run = (frames, s = null) => frames.map(f => (s = chooserListStep(s, { touch: true, ...f })));
+  // step 1's tap lists the area; step 2 asks for it again, so the change to step 2 leaves it; the change to step 3 puts it
+  // away although the aim is still on it (the tap's place), and it stays away while the aim stays there
+  let r = run([{ goal: 'lookStrip' }, { goal: 'lookStrip', gazeId: 'neck', tap: true }, { goal: 'pressArea', gazeId: 'neck' },
+    { goal: 'pressArea', gazeId: 'neck', tap: true }, { goal: 'chooseLimb', gazeId: 'neck', tap: true }, { goal: 'chooseLimb', gazeId: 'neck' }, { goal: 'chooseLimb', gazeId: 'neck' }]);
+  assert.deepEqual(r.map(x => x.list), ['keep', 'set', 'set', 'set', 'clear', 'keep', 'keep']);
+  assert.equal(r[6].shut, 'neck');
+  // a new tap on the same area lists it again, and then it stays while the step lasts, wherever the aim goes
+  r = run([{ goal: 'chooseLimb', gazeId: 'neck', tap: true }, { goal: 'chooseLimb' }, { goal: 'chooseLimb' }], r[6]);
+  assert.deepEqual(r.map(x => x.list), ['set', 'keep', 'keep']);
+  assert.equal(r[2].shut, null);
+  // the aim that leaves the area put away and comes back, or goes to another area, lists it as before
+  const shutAgain = run([{ goal: 'aimJoint', gazeId: 'neck' }], r[2])[0];
+  assert.equal(shutAgain.list, 'clear', 'the next step puts it away again');
+  r = run([{ goal: 'aimJoint' }, { goal: 'aimJoint', gazeId: 'neck' }], shutAgain);
+  assert.deepEqual(r.map(x => x.list), ['keep', 'set']);
+  assert.deepEqual(run([{ goal: 'aimJoint', gazeId: 'jaw' }], shutAgain).map(x => x.list), ['set']);
+  // the end of the tutorial (no step) puts it away; after it nothing more is put away
+  r = run([{ goal: null, gazeId: 'jaw' }, { goal: null, gazeId: 'jaw' }, { goal: null, gazeId: 'jaw', tap: true }, { goal: null }, { goal: null }], { goal: 'readInfo', shut: null });
+  assert.deepEqual(r.map(x => x.list), ['clear', 'keep', 'set', 'keep', 'keep']);
+  // without a tutorial step change it is the list's own rule: the area the aim is on; a tap on nothing, or a mouse, clears it
+  assert.deepEqual(run([{ gazeId: 'jaw' }, {}, { tap: true }]).map(x => x.list), ['set', 'keep', 'clear']);
+  assert.equal(chooserListStep({ goal: null, shut: null }, { touch: false }).list, 'clear');
+  // the rule off: never put away by the tutorial
+  assert.equal(chooserListStep({ goal: 'pressArea', shut: null }, { touch: true, gazeId: 'neck', goal: 'chooseLimb', on: false }).list, 'set');
 });

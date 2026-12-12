@@ -688,7 +688,7 @@ export const BRAIN_FLESH_LOOK = RAW_LOOK.on ? BRAIN_FLESH_RAW : BRAIN_FLESH;
  * not grey it). The change of the crown colour is about 0.02 in OKLab (lift and cast together): seen side by side,
  * never a different colour. Display choices. */
 // A low-chroma specimen needs a smaller colour cast to keep its hue legible on selection.
-export const BRAIN_PICK_LOOK = Object.freeze({ lift: 0.014, chroma: 0.007, keepChroma: 0.85 });
+export const BRAIN_PICK_LOOK = Object.freeze({ lift: 0.014, chroma: 0.004, keepChroma: 0.85 });
 const okOfLinear = (c, o) => {
   const l = Math.cbrt(Math.max(0, 0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2]));
   const m = Math.cbrt(Math.max(0, 0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2]));

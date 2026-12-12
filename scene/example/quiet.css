@@ -322,6 +322,12 @@ button.ns-prompt-skip { justify-self: start; min-width: 60px; min-height: 28px; 
 button.ns-prompt-skip:focus-visible { outline: 2px solid currentColor; border-radius: 4px; }
 .ns-prompt:has(.ns-prompt-skip[hidden]) .ns-prompt-words { padding-bottom: 10px; }
 .ns-prompt:has(.ns-prompt-count[hidden]) .ns-prompt-words { grid-column: 1 / -1; }
+/* 9 December 2026: under the words, the step's keys as key caps (ns-quiet quietPromptKeys: the look step names the
+   look alone, so a player with the keyboard alone is told its keys here); the count then spans the three rows. */
+.ns-prompt-keys { grid-column: 2; padding: 0 15px 6px; color: #c9d6e2; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.ns-prompt-keys[hidden] { display: none; }
+.ns-prompt:has(.ns-prompt-keys:not([hidden])) .ns-prompt-count { grid-row: 1 / span 3; }
+.ns-prompt:has(.ns-prompt-keys:not([hidden])) .ns-prompt-words { padding-bottom: 4px; }
 @media (max-width: 1400px) { .ns-prompt { max-width: min(290px, 62vw); font-size: 16px; } }
 @media (max-width: 700px) { .ns-prompt { font-size: 14px; left: 8px; top: 8px; } }
 
@@ -611,3 +617,53 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
     bottom: var(--ns-gap, 12px); max-height: max(var(--ns-touch-card-least), calc(var(--ns-touch-foot) - 4px - var(--ns-gap, 12px))) !important;
   }
 }
+
+/* ==== 6 December 2026 (small phones held upright): at 375x667, 360x640 and 320x568 the strip the card had between the
+   look-around hint and the left-hand touch buttons was under 36 px, so the card, short or opened, was 36 px tall: a
+   window onto one line of its title, the rest by scrolling. The hint stands 6 px above the card's top (ns-app
+   PORTRAIT_HINT) and the brain's box lies just above the hint, so the card cannot grow up; the free space is between
+   the two groups of touch buttons, down to their foot. Where the strip would be under three lines of text (a window up
+   to 640 px wide and under 772 px tall, upright), the card now stands there: from 6 px right of the left-hand group
+   (two buttons of 45 px and a gap of 4, 6 px in) to 6 px left of the right-hand group, its top where it stood (so the
+   hint stands where it did, clear of the right-hand group and the brain's box), its foot at the buttons' foot. It
+   still scrolls what it cannot show. */
+.ns-app:has(#ns-device-touch:not([hidden])) { --ns-touch-left: 106px; }
+@media (max-aspect-ratio: 999/1000) and (max-width: 640px) and (max-height: 771px) {
+  .ns-app:has(#ns-device-touch:not([hidden])):is([data-ns-read="read"], [data-ns-read="more"]) .ns-infopanel {
+    left: calc(var(--ns-touch-left) + env(safe-area-inset-left)); bottom: var(--ns-touch-foot);
+    min-height: max(calc(96px + var(--ns-touch-card-least)), calc(var(--ns-info-portrait-vh, 36vh) + var(--ns-gap, 12px) - var(--ns-touch-foot))) !important;
+    max-height: max(calc(96px + var(--ns-touch-card-least)), calc(var(--ns-info-portrait-vh, 36vh) + var(--ns-gap, 12px) - var(--ns-touch-foot))) !important;
+    padding-left: 10px; padding-right: 8px;
+  }
+  /* (the column is 78 to 172 px wide: the short card's key cap takes a line of its own under the title, which has the
+     card's whole width) */
+  .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="read"] .ns-infopanel .ns-infopanel-keyhint { position: static; margin: 2px 0 4px; }
+  .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="read"] .ns-infopanel .ns-infopanel-title { margin-right: 0; }
+}
+
+/* ==== 8 December 2026 (a play-test on phones): the status card under the hold buttons. In a wide window the status
+   card and the colour key stand in the bottom left corner, where the touch set's Out, In, Left and Right stand too:
+   at the full reading level on a phone held sideways (844x390) the card was x 12-170, y 90-358 and the four buttons,
+   x 6-132, y 188-280, were drawn on its words. While the touch set shows, the stack now ends 6 px above those buttons
+   (ns-scene-three cornerStackFit, keepOut). Where that cuts the card (844x390: 155 of its 268 px) it scrolls under a
+   finger, with a fade at its foot while there is more, as the information card does; its last line, the model-name
+   line, scrolls with the rest there instead of standing over the lines above it (the limits line at the top of the
+   picture always shows). A colour key the stack has no room for is not shown, as before. */
+.ns-app:has(#ns-device-touch:not([hidden])) .ns-hud .ns-panel-info[data-ns-capped="true"] { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; pointer-events: auto; }
+/* (no fade while the card holds the floating "Try this" chip: a mask would be painted over the chip too) */
+.ns-app:has(#ns-device-touch:not([hidden])) .ns-hud .ns-panel-info[data-ns-capped="true"]:not(:has(.ns-guide-float)) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 9px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 9px), transparent);
+}
+.ns-app:has(#ns-device-touch:not([hidden])) .ns-hud .ns-panel-info[data-ns-capped="true"] .ns-slot-title { position: static; background: none; }
+
+/* ==== 8 December 2026 (the same play-test): the pause page of a touch page, a finger's size. "Reset brain view" was
+   126 by 36 px where it stands on a row of its own, the tutorial's "Hide" 49 by 30, "Show the full instructions" 36
+   tall, the two lists to choose from 25 tall, the two tick boxes 18 by 18 and the slider 16 tall. On the pause page of
+   a touch page every button and list is now at least 44 px each way, each row of a setting is at least 44 px tall (a
+   tick box's row is its target: a tap anywhere on the row ticks it) and the slider takes a strip 44 px tall. The rows
+   grow downward inside the page's card, which scrolls as before; no control moves sideways. A desktop page with a
+   mouse keeps its sizes. */
+#ns-app[data-ns-touch="true"] .ns-shell[data-mode="paused"] :is(.ns-shell-play, .ns-shell-secondary, .ns-guide-action, .ns-shell-select) { min-height: 44px; min-width: 44px; }
+#ns-app[data-ns-touch="true"] .ns-shell[data-mode="paused"] .ns-shell-setting { min-height: 44px; }
+#ns-app[data-ns-touch="true"] .ns-shell[data-mode="paused"] .ns-shell-range { min-height: 44px; }
+#ns-app[data-ns-touch="true"] .ns-shell[data-mode="paused"] .ns-guide-summary { padding: 13px 0; }

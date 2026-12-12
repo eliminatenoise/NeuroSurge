@@ -16,6 +16,7 @@
 //
 // Events (plain objects; unknown types are ignored; `t` (s) is optional, else the step's `now`):
 //   { type: 'activate', regionId, isLeftArm, kind: 'effector' | 'integration', moves: true | false, source }
+//        (8 December 2026: pressOn: 'body' when the press landed on a muscle of your body or of the mirror body)
 //        a motor area was switched on (look or click). isLeftArm true -> leftArmArea (if it moves something);
 //        isLeftArm false and kind !== 'integration' -> otherPart. touch: true marks a press made by a tap on a touch
 //        screen (ns-app): in the tutorial a tap does the first step and the next tap the second.
@@ -183,7 +184,8 @@ export function createGuide({ now = 0, hidden = false, done = [], features = nul
     finishedAt: all ? nowOf(now) - GUIDE_OPTIONS.finishS : null, startedAt: nowOf(now),
     view: 'first', thirdAt: null, glowPending: null, mirrorBlocked: false, mirrorMoved: false, numberStill: false, watchOnBrain: false,
     lookStill: false, // (21 November 2026, hunt H18: the area the first step last switched on moved nothing)
-    pressStill: false // (22 November 2026, WORDS2, hunt H26: the area the look last switched on while "click it" shows moves nothing)
+    pressStill: false, // (22 November 2026, WORDS2, hunt H26: the area the look last switched on while "click it" shows moves nothing)
+    pressBody: false // (8 December 2026: the last press of the first two steps landed on a body's muscle, not on a motor area)
   };
 }
 
@@ -225,6 +227,16 @@ export function guideStep(state, events = [], now = 0, opts = GUIDE_OPTIONS) {
     switch (ev.type) {
       case 'activate': {
         const goal = cur();
+        // 8 December 2026: the first two steps ask for a press on a motor area of the brain, and the ring stands on
+        // one. A press that landed on a muscle of your body or of the mirror body fires that muscle too, and it was
+        // counted: a pointer on its way to the ring that ended on your own raised arm finished the step, and the card
+        // went on to "the same area" with no area pressed. Such a press (pressOn 'body', told by the game) is not
+        // counted here; the card says what was pressed and asks for an area. The next press on an area clears that.
+        if (state.tutorial && (goal === 'lookStrip' || goal === 'pressArea')) {
+          const body = ev.pressOn === 'body';
+          if (((s || state).pressBody === true) !== body) w().pressBody = body;
+          if (body) break;
+        }
         if (state.tutorial && (o.touch === true || ev.touch === true) && (goal === 'lookStrip' || goal === 'pressArea')) {
           // A drag can move the gaze onto a working area. Only a released brain tap answers these touch prompts.
           if (ev.source !== 'click' || ev.touch !== true || typeof ev.isLeftArm !== 'boolean') break;
@@ -409,6 +421,8 @@ export function guideView(state, now = 0, opts = GUIDE_OPTIONS) {
   if (id === 'lookStrip' && s.lookStill === true) text = GUIDE.partial.lookStripStill;
   // 22 November 2026 (WORDS2, hunt H26): the area the look rests on moves nothing: ask for one that moves.
   if (id === 'pressArea' && s.pressStill === true && GUIDE.partial.pressAreaStill) text = GUIDE.partial.pressAreaStill;
+  // 8 December 2026: the last press landed on a body's muscle: the step asks for a motor area on the brain.
+  if ((id === 'lookStrip' || id === 'pressArea') && s.pressBody === true && GUIDE.partial.pressBody) text = GUIDE.partial.pressBody;
   // R558: a number moved the part while the look was still on the brain: ask for a look down at the body.
   if (id === 'watchBody' && s.watchOnBrain === true) text = GUIDE.partial.watchBodyLookDown;
   // R558: the number just pressed moved nothing (that movement was already at its end): ask for another number.
@@ -424,6 +438,7 @@ export function guideView(state, now = 0, opts = GUIDE_OPTIONS) {
     touchPrompt = GUIDE.touchGoals[id] || '';
     if (id === 'lookStrip' && s.lookStill) touchPrompt = GUIDE.touchGoals.lookStripStill;
     if (id === 'pressArea' && s.pressStill) touchPrompt = GUIDE.touchGoals.pressAreaStill;
+    if ((id === 'lookStrip' || id === 'pressArea') && s.pressBody === true && GUIDE.touchGoals.pressBody) touchPrompt = GUIDE.touchGoals.pressBody;
     if (id === 'aimJoint' && s.view === 'third') touchPrompt = GUIDE.touchGoals.aimJointOutside;
     if (id === 'thirdPerson' && s.view === 'third') touchPrompt = GUIDE.touchGoals.thirdPersonBack;
     if (id === 'moveHand' && s.axes.x !== s.axes.z) {

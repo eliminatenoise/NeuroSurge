@@ -85,6 +85,47 @@ test('AIM_BACK pushes: the way back of a limb pushed by an aimed limb waits whil
   assert.equal(P.aimPushWaits({ ...rec, aimBy: undefined }, 'rightLeg', home, { hip_flex_R: 110 }), false, 'a push by a movement from the brain goes with that movement');
 });
 
+test('AIM_BACK pushes: such a way back waits on the aim that pushed it only, not on a home taken since', () => {
+  // (5 December 2026: once the keys had placed the aimed leg (D), a look down to lower it took a new home, the leg's
+  // place from the keys, and the right arm the first aim had pushed waited for the leg to go back up there: it stayed
+  // 703 mm off its start with the leg down and clear of it)
+  const rec = { ...P.pushBackAfter(null, { r_shoulder_flex: 33 }, { r_shoulder_flex: 27 }, 0, 'rightLeg'), aimBy: true, aimN: 1 };
+  const first = { places: { hip_flex_R: 0 }, n: 1 }, later = { places: { hip_flex_R: 110 }, n: 2 };
+  assert.equal(P.aimPushWaits(rec, 'rightLeg', first, { hip_flex_R: 110 }), true, 'the aim that pushed it holds the leg up: wait');
+  assert.equal(P.aimPushWaits(rec, 'rightLeg', later, { hip_flex_R: 0 }), false, 'a later aim has lowered the leg from where the keys put it: go');
+  assert.equal(P.aimPushWaits({ ...rec, aimN: 2 }, 'rightLeg', later, { hip_flex_R: 0 }), true, 'pushed again by the later aim: wait on that one');
+  const { aimN, ...old } = rec;
+  assert.equal(aimN, 1);
+  assert.equal(P.aimPushWaits(old, 'rightLeg', later, { hip_flex_R: 0 }), true, 'a record with no number waits on any home, as before');
+  // a home keeps its number when a carry adds places to it
+  assert.equal(P.aimHomeWiden(first, { hip_abd_R: 4 }).n, 1);
+  // the game numbers a home taken anew, and a push by an aimed limb keeps the number of its aim
+  assert.match(fnBody('aimHomeKeep('), /const was = aimHome\.get\(limb\) \|\| null, home = NsPace\.aimHomeWiden\(was, places\);\s*if \(home\) aimHome\.set\(limb, was \? home : \{ \.\.\.home, n: \+\+aimHomeN \}\);/);
+  assert.equal((fnBody('stepLimbPush(').match(/\.\.\.\(aimBy \? \{ aimBy: true, aimN: aimHome\.get\(mover\)\.n \} : \{\}\)/g) || []).length, 2, 'the arm\'s and the hand\'s records');
+});
+
+test('PUSH_BACK aimKept, restPushEndsBack: a push at rest ends the way back of a push by a movement, not of one by an aimed limb', () => {
+  // (5 December 2026: a slow lift of the right leg by the view carried the right arm up with the thigh; D, which swings
+  // the leg out against the arm, ended the arm's way back, and the arm stayed about 696 mm off its start until Reset body)
+  // (9 December 2026, PUSH_BACK keyBack: a push at rest has a way back of its own, and ends none; what follows is the
+  // rule with keyBack off, and tests/push-back-keys.test.mjs the rule with it)
+  assert.equal(P.PUSH_BACK.aimKept, true);
+  assert.equal(P.PUSH_BACK.restPushEnds, true);
+  const byMove = P.pushBackAfter(null, { r_shoulder_flex: 33 }, { r_shoulder_flex: 27 }, 5, 'rightLeg');
+  const byAim = { ...byMove, aimBy: true };
+  const O = { ...P.PUSH_BACK, keyBack: false };
+  assert.equal(P.restPushEndsBack(byMove), false, 'keyBack: a push at rest ends no way back');
+  assert.equal(P.restPushEndsBack(byMove, O), true, 'pushed by "Lift right thigh": a push at rest ends its way back, as before');
+  assert.equal(P.restPushEndsBack(byAim, O), false, 'pushed by the leg the look aimed: its way back goes on');
+  assert.equal(P.restPushEndsBack(byAim, { ...O, aimKept: false }), true, 'aimKept off: it ends too, as before');
+  for (const r of [byMove, byAim]) assert.equal(P.restPushEndsBack(r, { ...O, restPushEnds: false }), false, 'restPushEnds off: none ends');
+  assert.equal(P.restPushEndsBack(P.pushBackAfter(null, { r_shoulder_flex: 33 }, { r_shoulder_flex: 27 }, 5)), false, 'pushed by the trunk: no way back of that kind');
+  assert.equal(P.restPushEndsBack(P.aimBackRecord(null, { places: { hip_flex_R: 0 } }, { hip_flex_R: 110 })), false, 'the look\'s own aim going home');
+  assert.equal(P.restPushEndsBack(null), false);
+  // the hand's record is made the same way, its places in mm
+  assert.equal(P.restPushEndsBack({ ...P.pushBackAfter(null, { x: 1, y: 2, z: 3 }, { x: 1, y: 2, z: 3 }, 0, 'leftLeg'), aimBy: true }), false);
+});
+
 test('AIM_BACK on the activity: the left hip aimed to 110 degrees glides home unlit in about 1.2 s, to exactly its place', () => {
   const A = createActivity({ bodyRest: REST, bodyJointLimits: LIM });
   let s = A.step(A.state, [], 2.5); s = A.step(s, [{ type: 'gaze', kind: 'empty', at: 0 }], H);
@@ -142,8 +183,11 @@ test('the joint aim keeps the home of the limb it aims, and the frame sends a li
 test('pushes by an aimed limb are recorded and wait; a hand pushed this frame keeps its record until the push lands', () => {
   const push = fnBody('stepLimbPush(');
   assert.match(push, /const aimBy = trunkRest && !moverMove && NsPace\.AIM_BACK\.on && NsPace\.AIM_BACK\.pushes && aimHome\.has\(mover\);/);
-  assert.match(push, /\(!trunkRest \|\| moverMove \|\| aimBy\) && !aimBack/);
-  assert.match(push, /!moverMove && !aimBy && NsPace\.PUSH_BACK\.restPushEnds/, 'an aimed limb\'s push does not end a way back');
+  assert.match(push, /\(!trunkRest \|\| moverMove \|\| aimBy \|\| keyBack\) && !aimBack/); // (keyBack: tests/push-back-keys.test.mjs)
+  // (5 December 2026, PUSH_BACK aimKept: nor does a push at rest end the way back of a push by an aimed limb)
+  assert.match(push, /if \(gave && trunkRest && !moverMove && !aimBy && P\.back\.has\(other\) && NsPace\.restPushEndsBack\(P\.back\.get\(other\)\)\) P\.back\.delete\(other\);/, 'an aimed limb\'s push does not end a way back');
+  assert.match(push, /else if \(P\.handBack && !aimBack && trunkRest && !moverMove && !aimBy && NsPace\.restPushEndsBack\(P\.handBack\)\) P\.handBack = null;/, 'the hand\'s neither');
+  assert.doesNotMatch(push, /NsPace\.PUSH_BACK\.restPushEnds\b/, 'a push at rest ends a way back only through restPushEndsBack');
   assert.match(fnBody('stepPushBack('), /if \(aimPushWaits\(rec\)\) continue;/);
   const hand = fnBody('stepHandBack(');
   assert.match(hand, /if \(aimPushWaits\(rec\)\) return;/);

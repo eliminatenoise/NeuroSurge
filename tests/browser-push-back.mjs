@@ -15,6 +15,13 @@
 // back near another limb, PUSH_BACK handNearMmS. The hand is now first placed with D, held 0.25 s with the left arm
 // chosen, about 14 cm in toward the body: the lifted thigh then pushes it, its way back runs beside the leg, and the
 // page's count of the frames that rule cut a step of that way back, push.nearCuts, must have grown.)
+// (8 December 2026: that count shows the rule ran, not that its shorter step was the step taken: a copy of the game that
+// counted the cut frames but took the whole step passed this check. The page also counts the frames on which a tested
+// step of the hand's way back, with another limb near, was longer than PUSH_BACK handNearMmS allows on that frame,
+// measured from the hand's place before and after the step, push.nearOver (ns-limb-pace handNearOver); it must not grow.
+// Each frame is held against the rule's own bound for that frame, so the count is 0 at any frame rate.)
+// (9 December 2026: a push made with the keys at rest goes back too, ns-limb-pace PUSH_BACK keyBack: the right leg drawn
+// in with S pushes the right arm aside, the arm waits beside the leg, and is home once W has brought the leg back.)
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -156,6 +163,12 @@ try {
     if (hand) { await page.keyboard.press('1'); await page.waitForTimeout(1500); await page.keyboard.down(hand[0]); await page.waitForTimeout(hand[1]); await page.keyboard.up(hand[0]); await page.waitForTimeout(600); }
     await page.keyboard.press(key); await page.waitForTimeout(1500); await quiet();
   };
+  // (every step of the hand's way back that was tested near another limb kept to the rule's bound, from state a to b)
+  const nearKept = (c, name, a, b, when) => {
+    assert.ok(Number.isFinite(a.push.nearOver) && Number.isFinite(b.push.nearOver), `${name}: the page counts the frames the hand's way back went too far near another limb (push.nearOver ${JSON.stringify(b.push.nearOver)})`);
+    c.nearOver = b.push.nearOver - a.push.nearOver;
+    assert.equal(c.nearOver, 0, `${name}: on ${c.nearOver} frames ${when} the hand's way back went further near another limb than PUSH_BACK handNearMmS allows`);
+  };
   for (const [key, area, action, at0, other, mover, hand] of LOOK_CASES) {
     const at = spotOf(area, action, at0);
     const name = `${area}/${action} and the look (${mover} chosen)`;
@@ -187,6 +200,7 @@ try {
       report.cases.push(c);
       assert.ok(c.hipDeg > 90, `${name}: the look holds the leg up (hip ${c.hipDeg} degrees)`);
       assert.ok(c.pushes > 0 && s1.push.last && s1.push.last.mover === mover && s1.push.last.other === other, `${name}: the leg pushed the ${other} (${c.pushes} pushes, the last ${JSON.stringify(s1.push.last)}), else there is nothing to check`);
+      nearKept(c, name, sm, s1, 'while the look holds the leg up');
       // (or than touching, LIMB_PUSH slackM, as the way back's own rule has it: where the look alone leaves the two
       // apart, the hand placed in toward the body comes back to rest beside the leg)
       assert.ok(c.withMoveMm <= Math.max(c.aloneMm, LIMB_PUSH.slackM * 1000) + 4, `${name}: the ${other} comes back no deeper into the leg than the look alone leaves it, or than touching (${c.withMoveMm} mm; alone ${c.aloneMm} mm)`);
@@ -196,6 +210,7 @@ try {
       // (home is where the limbs stood just before the movement: a hand placed with a key lies a step of the key's pace
       // further or nearer from one placement to the next, up to 9 mm, so the places before the look alone do not count)
       const s2 = await state();
+      nearKept(c, name, sm, s2, 'by the time the leg is down');
       c.otherEndMm = +mm(s2.ends[other], sm.ends[other]).toFixed(2);
       if (other === 'leftArm') c.handMm = +mm(s2.hand, sm.hand).toFixed(2); else c.otherDeg = +off(s2.goal, sm.goal, CHAIN[other]).toFixed(3);
       if (other === 'leftArm') assert.ok(c.handMm < 1, `${name}: the left hand's place is back (${c.handMm} mm off)`);
@@ -204,6 +219,35 @@ try {
       if (other !== 'leftArm' || c.nearCuts > 0) break;
       assert.ok(tries < 3, `${name}: in ${tries} tries the hand's way back never ran beside the leg, where PUSH_BACK handNearMmS cuts its steps (the page reports ${JSON.stringify(s1.push.nearCuts)} frames cut)`);
     }
+  }
+  // (9 December 2026, ns-limb-pace PUSH_BACK keyBack; a play-test of update 86: with the right leg chosen, S held a second
+  // drew the leg in and pushed the right arm 92 to 94 mm aside, and once W had brought the leg back the arm stayed off its
+  // place for good, until its own keys or Reset body) a push made with the keys goes back too: while the leg stays drawn
+  // in, the arm waits beside it, no deeper in it than the push left it or than touching; once W has brought the leg back,
+  // the arm is home.
+  {
+    const name = 'S held on the right leg, then W (rightLeg chosen)';
+    await resetBody('3');
+    const s0 = await state();
+    assert.equal(s0.chosen, 'rightLeg', `${name}: the chosen limb`);
+    await page.keyboard.down('s'); await page.waitForTimeout(1000); await page.keyboard.up('s'); await page.waitForTimeout(400);
+    const s1 = await state();
+    let r = await rods();
+    const c = { name, pushes: s1.push.pushes - s0.push.pushes, pushedMm: +mm(s1.ends.rightArm, s0.ends.rightArm).toFixed(1), afterPushMm: +overlapMm('rightLeg', r.rightLeg, 'rightArm', r.rightArm).toFixed(1) };
+    report.cases.push(c);
+    assert.ok(c.pushes > 0 && s1.push.last && s1.push.last.mover === 'rightLeg' && s1.push.last.other === 'rightArm', `${name}: the leg pushed the right arm (${c.pushes} pushes, the last ${JSON.stringify(s1.push.last)}), else there is nothing to check`);
+    assert.ok(c.pushedMm > 20, `${name}: the right arm was pushed aside (${c.pushedMm} mm)`);
+    await page.waitForTimeout(1500);
+    r = await rods();
+    const s2 = await state();
+    c.waitMm = +mm(s2.ends.rightArm, s0.ends.rightArm).toFixed(1); c.waitInLegMm = +overlapMm('rightLeg', r.rightLeg, 'rightArm', r.rightArm).toFixed(1);
+    assert.ok(c.waitInLegMm <= Math.max(c.afterPushMm, LIMB_PUSH.slackM * 1000) + 4, `${name}: while the leg stays drawn in, the arm waits beside it, never going back through it (${c.waitInLegMm} mm in the leg; ${c.afterPushMm} mm after the push)`);
+    await page.keyboard.down('w'); await page.waitForTimeout(1000); await page.keyboard.up('w');
+    await quiet(); await page.waitForTimeout(1200); // (the arm as drawn catches up with its places)
+    const s3 = await state();
+    c.otherEndMm = +mm(s3.ends.rightArm, s0.ends.rightArm).toFixed(2); c.otherDeg = +off(s3.goal, s0.goal, CHAIN.rightArm).toFixed(3);
+    assert.ok(c.otherDeg < 0.1, `${name}: the right arm's places are back once the leg is back (${c.otherDeg} degrees off)`);
+    assert.ok(c.otherEndMm < 1, `${name}: the right arm is home once the leg is back (its end ${c.otherEndMm} mm off)`);
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(report, null, 2));

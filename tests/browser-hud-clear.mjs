@@ -237,7 +237,12 @@ try {
     // everywhere: at 800x600 the standard look jumps 8 times, and in the wide look one jump is larger (the ring going
     // to another area; in this test 102 to 121 px at 1600x900, 1280x720 and 1920x1080), and at 1920x1080 one jump in
     // the standard look is 98 px. Pass 2 allowed 30 moves and 10 side changes, and its looks jumped up to 199 px.
-    for (const [name, L, most, mostPx, mostMoves] of [['look', look, 10, 110, 25], ['wide look', wide, 18, 130, 40]]) {
+    // Update 87 (12 December 2026, section 224): the standard look allows 140 px, not 110. The cue's ring now stands on
+    // an area as it is drawn, and at 800x600 the words then cross once to the ring's other side, one jump of 135 px. That
+    // one change of side is allowed here as the wide look's 130 px allows the ring going to another area; the words jump
+    // far less often than before (at 800x600 3 or 4 times in this look against 8, and 3 times in the wide look against
+    // 23 or 24), and the count, the side changes and the quick returns keep their limits.
+    for (const [name, L, most, mostPx, mostMoves] of [['look', look, 10, 140, 25], ['wide look', wide, 18, 130, 40]]) {
       assert.ok(L.cueFrames >= L.frames / 2, `${tag}: the cue shows through the ${name} (${L.cueFrames} of ${L.frames} frames)`);
       assert.ok(L.moves <= mostMoves, `${tag}: during the ${name} the words' offset from the ring changes at most ${mostMoves} times (${L.moves})`);
       assert.ok(L.jumps <= most, `${tag}: during the ${name} the cue's words jump (against the ring and on the screen) at most ${most} times (${L.jumps}; update 70: 6 in the look, 14 to 18 in the wide look)`);

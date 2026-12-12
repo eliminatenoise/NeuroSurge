@@ -92,10 +92,13 @@ import * as NsActions from './ns-actions.mjs';
 import * as NsBrain from './ns-brain.mjs';
 import { createGuideCues, mountGuideActions } from './ns-guide-cues.mjs';
 import { createBrainCue } from './ns-cue-place.mjs'; // 24 November 2026 (HUD74): where the tutorial's "Brain" ring goes
+import { createMotorCue } from './ns-cue-place.mjs'; // 8 December 2026 (MOTOR_CUE): which motor area the tutorial rings, and the sign at the picture's edge
+import { createMotorCueGate, motorCueKey } from './ns-cue-place.mjs'; // 12 December 2026 (MOTOR_CUE_GATE): the ring or the sign kept while nothing moves
 // Round 3 (R3-integrator): every visible string comes from ns-text (R3-text, the single source of plain UI text; R17/D3).
 import * as NT from './ns-text.mjs';
 import * as NG from './ns-guide.mjs';
 import { createQuietUi, quietTipModel, quietPromptText, quietPromptCount, tipTeachNow, tipKeepOffBoxes } from './ns-quiet.mjs';
+import { quietPromptKeys } from './ns-quiet.mjs'; // 9 December 2026: the keys under the card's words (a step whose short line names none)
 // 18 November (MAP): the links between an area and its body part (looked at; named from a muscle).
 import { hoverLink, reverseLink } from './ns-links.mjs';
 import * as NM from './ns-mirror.mjs';
@@ -210,12 +213,62 @@ export function limbCuePoint(path, r) {
 
 /** 25 November 2026 (section 215): the hint in a window taller than wide stands gapPx above the highest card of the
  * picture's lower part (from lowerFrom of the height down); the cards are read at most every everyMs. */
-export const PORTRAIT_HINT = Object.freeze({ on: true, gapPx: 6, lowerFrom: 0.4, everyMs: 200, sidePx: 12, lostTipAt: 0.3 });
+export const PORTRAIT_HINT = Object.freeze({ on: true, gapPx: 6, lowerFrom: 0.4, everyMs: 200, sidePx: 12, lostTipAt: 0.3,
+  touchGapPx: 2, wordsPx: 30, markPx: 11, sideGapPx: 6, sideLeastPx: 150, betweenLeastPx: 130 }); // (8 December 2026: the last six, portraitHintFit and portraitHintBetween)
 /** The hint's spot for the shell's placeToast (pure): `top` = the top edge, in px, of the highest card of the lower
  * part, or not finite when there is none (null: the style sheet's own place). */
 export function portraitHintPlace(top, width, height, o = PORTRAIT_HINT) {
   if (!Number.isFinite(top) || !(width > 0) || !(height > 0) || !(top > 0) || !(top < height)) return null;
   return { left: o.sidePx, bottom: Math.round(height - top + o.gapPx), maxWidth: Math.max(120, width - 2 * o.sidePx), align: 'left' };
+}
+/** 8 December 2026 (a play-test on phones): the hint's place while the touch set shows (pure). `cardTop`: the highest
+ * card of the lower part (not finite: none); `bandTop`: the top of the information band, which the hint's usual place
+ * stands gapPx above; `groups`: the boxes ({ x0, x1, y0 }, px) of the touch set's groups of buttons (none: the touch
+ * set does not show). At 360x640 the hint's usual place reached 22 px down into View and Pause (950 and 1503 px2 of
+ * the two buttons), at 375x667 12 px and at 320x568 47 px: the band is 36 % of the height and the buttons stand 270 px
+ * up, whatever the height. Returns { top, left, maxWidth }: `top` is the edge the hint stands gapPx above
+ * (portraitHintPlace); `left` and `maxWidth` are finite only where the hint is made narrower.
+ *  - Where its usual place ends above every button (390x844), nothing changes.
+ *  - Otherwise it is lifted to end touchGapPx above the highest group, across the window as before, where two lines
+ *    of its words (wordsPx) then still begin under the middle mark (markPx under the middle of the height): 360x640
+ *    and 375x667.
+ *  - Where they would not (320x568: the lifted hint would cover the middle mark whole), it keeps its height and is
+ *    made narrower instead: it stands beside the highest group, sideGapPx from it, and above any other group in that
+ *    strip. A strip under sideLeastPx wide is no place for words: lifted then. */
+export function portraitHintFit(cardTop, bandTop, width, height, groups, o = PORTRAIT_HINT) {
+  const same = { top: cardTop, left: NaN, maxWidth: NaN };
+  const gs = (Array.isArray(groups) ? groups : []).filter(g => g && Number.isFinite(g.y0) && Number.isFinite(g.x0) && Number.isFinite(g.x1) && g.x1 > g.x0);
+  if (!gs.length) return same;
+  const usual = Number.isFinite(cardTop) ? cardTop : bandTop;
+  const high = gs.reduce((a, g) => (g.y0 < a.y0 ? g : a));
+  if (Number.isFinite(usual) && usual - o.gapPx <= high.y0) return same;
+  const lifted = { top: high.y0 - o.touchGapPx + o.gapPx, left: NaN, maxWidth: NaN };
+  if (!Number.isFinite(usual) || high.y0 - o.touchGapPx - o.wordsPx >= height / 2 + o.markPx) return lifted;
+  const onRight = high.x0 >= width - high.x1; // (the group stands at the right: the strip is at its left)
+  const x0 = onRight ? o.sidePx : high.x1 + o.sideGapPx, x1 = onRight ? high.x0 - o.sideGapPx : width - o.sidePx;
+  if (!(x1 - x0 >= o.sideLeastPx)) return lifted;
+  let top = usual;
+  for (const g of gs) if (g !== high && g.x1 > x0 && g.x0 < x1) top = Math.min(top, g.y0 - o.touchGapPx + o.gapPx);
+  return { top, left: Math.round(x0), maxWidth: Math.floor(x1 - x0) };
+}
+/** 8 December 2026 (the same play-test): the hint's place while the colour key, docked at the information band and
+ * lifted by the limb buttons, stands where the hint usually does (pure). `key`: { y0, y1 } of that key (px), or null;
+ * `foot`: where the hint's usual place ends; `groups`: the touch set's groups of buttons ({ x0, x1, y0, y1 }). At
+ * 390x844 at the full level the key was y 312-520 and the hint, y 482-522, lay on its credits and its "Sources and
+ * rights". Above the key the hint would lie on the brain's areas (y 266-306 there), and the height between is the
+ * key's and the card's: the hint goes between the two groups of buttons, on the rows both have, sideGapPx from each,
+ * where that strip is at least betweenLeastPx wide (its words then fit the rows' height). Returns { left, bottom,
+ * maxWidth } (bottom: px from the window's foot), or null: no such key, the hint is clear of it, no touch set, or no
+ * such strip (the hint keeps its place then, as before). */
+export function portraitHintBetween(key, foot, height, groups, o = PORTRAIT_HINT) {
+  if (!key || !Number.isFinite(key.y0) || !Number.isFinite(key.y1) || !Number.isFinite(foot)) return null;
+  if (!(key.y0 < foot && key.y1 > foot - o.wordsPx)) return null;
+  const gs = (Array.isArray(groups) ? groups : []).filter(g => g && [g.x0, g.x1, g.y0, g.y1].every(Number.isFinite) && g.x1 > g.x0 && g.y1 > g.y0);
+  if (gs.length < 2) return null;
+  const l = gs.reduce((a, g) => (g.x0 < a.x0 ? g : a)), r = gs.reduce((a, g) => (g.x1 > a.x1 ? g : a));
+  const x0 = l.x1 + o.sideGapPx, x1 = r.x0 - o.sideGapPx, y1 = Math.min(l.y1, r.y1);
+  if (l === r || !(x1 - x0 >= o.betweenLeastPx) || !(y1 - Math.max(l.y0, r.y0) >= 2 * o.wordsPx)) return null;
+  return { left: Math.round(x0), bottom: Math.round(height - y1), maxWidth: Math.floor(x1 - x0) };
 }
 
 /** 2 December 2026 (PILL_PRESS): a press on an area label. The labels sit over the strip and let the pointer through, so
@@ -283,6 +336,29 @@ export function touchChooserModel({ touch = false, area = null, title = '', move
   const list = (Array.isArray(moves) ? moves : []).filter(m => m && typeof m.id === 'string' && typeof m.label === 'string' && m.label);
   if (list.length < minMoves) return null;
   return { regionId: area.id, title: typeof title === 'string' ? title : '', moves: list.map(m => ({ id: m.id, label: m.label, current: m.id === currentId })) };
+}
+/** 9 December 2026 (a play-test of the tutorial on phones). The list stays while the aim leaves its area (until a tap
+ * on the picture lands elsewhere), and no tutorial step after the second taps the picture: the list that the taps of
+ * steps 1 and 2 opened stayed open through all ten steps (about 50 s), at the top right, where at 844x390 it covered
+ * the tutorial's own "Tutorial complete" line and on an upright phone, at the fuller reading level, the lines of the
+ * status card. Now the list is put away when the tutorial goes on to a step that does not ask for a tap on an area
+ * (`steps`: the first two do) and when the tutorial ends. Nothing else changes: the list comes back as soon as the aim
+ * comes onto an area anew (a tap on an area, the same one too, or the look brought onto another area or back onto
+ * it), and stays as long as the player likes within a step and after the tutorial. Display choice. */
+export const CHOOSER_TUTORIAL = Object.freeze({ on: true, steps: Object.freeze(['lookStrip', 'pressArea']) });
+/** CHOOSER_TUTORIAL's step (pure): which area the list shows. prev: the last answer ({ goal, shut }; null at first);
+ * touch: the list is for a finger; gazeId: the motor area the aim is on (string) or null; tap: a finger's tap reached
+ * the picture; goal: the tutorial's step now (null: no tutorial step, or it is over). Returns { list: 'set' (list the
+ * area the aim is on), 'clear' (list nothing) or 'keep' (no change), goal, shut (the area put away while the aim has
+ * stayed on it since: not listed again until the aim leaves it or a tap lands) }. */
+export function chooserListStep(prev, { touch = false, gazeId = null, tap = false, goal = null, on = CHOOSER_TUTORIAL.on, steps = CHOOSER_TUTORIAL.steps } = {}) {
+  const was = prev && typeof prev === 'object' ? prev : null;
+  const g = typeof goal === 'string' && goal ? goal : null, at = typeof gazeId === 'string' && gazeId ? gazeId : null;
+  if (on === true && was && g !== was.goal && !(g && steps.includes(g))) return { list: 'clear', goal: g, shut: at };
+  let shut = was && typeof was.shut === 'string' ? was.shut : null;
+  if (shut !== null && (at !== shut || tap === true)) shut = null;
+  if (at !== null && at !== shut) return { list: 'set', goal: g, shut };
+  return { list: at === null && (touch !== true || tap === true) ? 'clear' : 'keep', goal: g, shut };
 }
 
 /** How the chooser is laid out (the check of the list). What was wrong: the list was one column of 30 px names at the
@@ -5199,6 +5275,23 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     return null;
   }
 
+  /** 8 December 2026 (ns-cue-place MOTOR_CUE): every motor area whose press moves a part, at each hemisphere's place in
+   * the world: what the tutorial's ring is chosen from, by the areas as drawn. An area with no movement, and one whose
+   * plain movement row says "Nothing", is left out: a press there does not finish the step (ns-guide activationEvent). */
+  function guideMotorSpots(transform) {
+    if (!regionMode || !transform) return null;
+    const spots = [];
+    for (const region of segmentation.regions || []) {
+      const area = regionById(bodyMap, region.id);
+      if (!area || area.kind === 'integration' || !Array.isArray(area.actions) || area.actions.length === 0) continue;
+      if (typeof area.plainMoves === 'string' && /^Nothing\b/.test(area.plainMoves)) continue;
+      for (const [side, part] of Object.entries(region.byHemisphere || {})) {
+        if (part?.anchor) spots.push({ key: `${region.id}|${side}`, id: region.id, area, world: NsBrain.viewSourceToWorld(part.anchor, transform) });
+      }
+    }
+    return spots;
+  }
+
   /** R558 (easier to use; a learning tool): the look an AREA KEY steps to. The motor areas are small
    * and lie side by side, so the mouse alone needs a steady hand; an area key puts the crosshair on the NEXT area of the
    * walk (areaChain) in the key's direction on the screen, at a point of that area which the classifier really returns
@@ -5481,7 +5574,7 @@ export function createSimulation({ rig, boxes, strip, binding, armOptions = {}, 
     const r = NC.brainSourceRay({ origin: ray.origin, dir: ray.dir }, transform);
     return normalizeGaze(NsBrain.classifyRegionGaze(r.origin, r.dir, segmentation, { markers: strip.markers }), map);
   }
-  return Object.freeze({ activity, initialState, stepFrame, resetBody, resetBrainView, rollBrain, brainRoll: () => brainRollDeg, setPaused, regionTargets, placesAudit, placeNear, motorAreaOnRay, guideMotorTarget, retreatReach, setReachStartX, blendBrainStep, ...(referenceGraph ? { referenceFrameForLook, initialBrainOrigin } : {}), ...(wholeArmOption ? { planWholeArmDisplay, bindHandRayCamera } : {}), fovYDeg, fovFor, frame, handYNdc,
+  return Object.freeze({ activity, initialState, stepFrame, resetBody, resetBrainView, rollBrain, brainRoll: () => brainRollDeg, setPaused, regionTargets, placesAudit, placeNear, motorAreaOnRay, guideMotorTarget, guideMotorSpots, retreatReach, setReachStartX, blendBrainStep, ...(referenceGraph ? { referenceFrameForLook, initialBrainOrigin } : {}), ...(wholeArmOption ? { planWholeArmDisplay, bindHandRayCamera } : {}), fovYDeg, fovFor, frame, handYNdc,
     bodyMap: map, regionMode, anatomy, armEnvelope, areaStep, areaIds, classifyAt });
 }
 
@@ -7405,6 +7498,32 @@ export function start(params = {}) {
   try { quietUi = createQuietUi({ doc, root: hudRoot, onSkip: queueGuideSkip }); } catch { quietUi = null; }
   const guideCues = viewGraph && typeof hudRoot?.closest === 'function' ? createGuideCues(hudRoot) : null;
   const brainCue = guideCues ? createBrainCue() : null; // (HUD74: the "Brain" ring's place, ns-cue-place)
+  const motorCue = guideCues ? createMotorCue() : null; // (8 December 2026, MOTOR_CUE: the motor area the tutorial rings)
+  const motorCueGate = motorCue ? createMotorCueGate() : null; // (12 December 2026, MOTOR_CUE_GATE: worked out again only when something moved)
+  let motorCueShown = null; // (MOTOR_CUE: what is shown, for inspect().motorCue)
+  // (12 December 2026: what the motor areas' sign keeps off besides what the page says lies at a point. The tutorial's
+  // own marks, the area labels, the look-around hint and the pointer's tip let every press through, so a test that asks
+  // the page what lies at a point never finds them: after a tap on your own arm the sign lay on the words "Shoulder aim"
+  // at 844x390 and "Hip aim" at 390x844, and on the look-around hint at 320x568. Their boxes, read at most once a frame
+  // and only while the sign looks for its place.)
+  const signKeep = [], signHalf = [50, 12];
+  let signKeepFrame = -1;
+  const signKeepOut = () => {
+    if (signKeepFrame === frames) return signKeep;
+    signKeepFrame = frames; signKeep.length = 0;
+    try {
+      // (the sign's own half sizes as drawn, its way and its words, once it has been drawn; 50 by 12 px before that)
+      const sign = doc.querySelector('.ns-guide-cues .ns-guide-edge');
+      if (sign && !sign.hidden && sign.offsetWidth > 0) { signHalf[0] = Math.max(50, sign.offsetWidth / 2 + 1); signHalf[1] = Math.max(12, sign.offsetHeight / 2 + 1); }
+      for (const e of doc.querySelectorAll('.ns-region-label, .ns-guide-cues .ns-guide-mark, .ns-shell-toast, .ns-quiet > .ns-tip')) {
+        if (e.hidden || (typeof e.closest === 'function' && e.closest('[hidden]'))) continue;
+        const r = e.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) signKeep.push(r);
+      }
+    } catch { /* none read: what the page says lies at a point, alone */ }
+    return signKeep;
+  };
+  let guidePressOnBody = false; // (8 December 2026: this frame's press landed on a body, not on a motor area)
   let quietRoot = null, quietLast = null;
   let quietRest = null; // 18 Nov (S2): infoSettleStep state for the number keys' area (quietLast)
   const isPlaceholder = placeholder === true;
@@ -7809,6 +7928,9 @@ export function start(params = {}) {
   // { places } in degrees by joint, or the left hand's place beside the shoulder in mm. A limb no longer chosen goes back
   // there; see aimHomeStep.)
   const aimHome = new Map();
+  // (5 December 2026, AIM_BACK pushes: the number of the last home taken anew, `n` on each home, so a way back of a push
+  // by an aimed limb waits on the aim that pushed it only, ns-limb-pace aimPushWaits)
+  let aimHomeN = 0;
   // (AIM_BACK carry: the places at the last frame the trunk was at rest, before that frame's step: goal, every joint's
   // place in degrees; hand, the left hand's place beside the shoulder in m; placed, the limbs the player has placed
   // with the keys or a drag since the trunk left rest. See aimRestStep.)
@@ -7824,12 +7946,12 @@ export function start(params = {}) {
   // the next step, where the chosen limb's end was last frame, the pushed limbs' solve notes and the counters.
   // (22 November 2026, LIMBS2: back, the limbs pushed during a trunk movement and their way back, ns-limb-pace PUSH_BACK;
   // first, each pair's overlap when they first touched, and block, the pair that stops the chosen limb, LIMB_BLOCK)
-  const limbPush = { pen: new Map(), handMove: null, endPrev: null, rodsPrev: null, endOf: null, memo: {}, pushes: 0, last: null, offPush: 0, back: new Map(), first: new Map(), block: null, blocked: 0, handBack: null, cuts: 0, press: null, presses: 0, pastPushes: 0, handWay: null, noWay: 0, nearCuts: 0, pastStill: Infinity, afterPushes: 0 }; // (handBack: PUSH_BACK byMove, the left hand's way back; cuts: frames moveClear cut one; press, presses, pastPushes, handWay, noWay: LIMB_BLOCK press, pastStop, handNoWay; nearCuts: frames PUSH_BACK handNearMmS cut a step of the hand's way back; pastStill, afterPushes: LIMB_BLOCK pastStopRestS and pastStopAfterS, how long the chosen limb has stood still and the pushes made then)
+  const limbPush = { pen: new Map(), handMove: null, endPrev: null, rodsPrev: null, endOf: null, memo: {}, pushes: 0, last: null, offPush: 0, back: new Map(), first: new Map(), block: null, blocked: 0, handBack: null, cuts: 0, press: null, presses: 0, pastPushes: 0, handWay: null, noWay: 0, nearCuts: 0, pastStill: Infinity, afterPushes: 0, nearOver: 0, keyWait: new Map(), handKeyWait: null }; // (keyWait, handKeyWait: PUSH_BACK keyStillS, ways back of pushes made with the keys while their push goes on, keyPend; handBack: PUSH_BACK byMove, the left hand's way back; cuts: frames moveClear cut one; press, presses, pastPushes, handWay, noWay: LIMB_BLOCK press, pastStop, handNoWay; nearCuts: frames PUSH_BACK handNearMmS cut a step of the hand's way back; pastStill, afterPushes: LIMB_BLOCK pastStopRestS and pastStopAfterS, how long the chosen limb has stood still and the pushes made then; nearOver: frames a tested step of that way back near another limb was longer than handNearMmS allows, handNearOver)
   /** Every limb is at its start place again (Reset body, and the rescue after a long run of skipped frames): no contact,
    * no push under way and no way back is kept from before. 2 December 2026: the rescue kept the ways back, so a limb
    * just put at its start place could be stepped on toward a place from before the rescue. */
   const limbPushForget = () => {
-    limbPush.pen.clear(); limbPush.handMove = null; limbPush.endPrev = null; limbPush.rodsPrev = null; limbPush.back.clear(); limbPush.first.clear(); limbPush.block = null; limbPush.handBack = null; limbPush.press = null; limbPush.handWay = null;
+    limbPush.pen.clear(); limbPush.handMove = null; limbPush.endPrev = null; limbPush.rodsPrev = null; limbPush.back.clear(); limbPush.first.clear(); limbPush.block = null; limbPush.handBack = null; limbPush.keyWait.clear(); limbPush.handKeyWait = null; limbPush.press = null; limbPush.handWay = null;
   };
   // TURN_SIDES: the side the limb turn last brought up ('under' | 'over'), whether the turn is still under way, when it
   // ended, and the two muscle lists (made once from the body map).
@@ -7939,7 +8061,7 @@ export function start(params = {}) {
   // 2 December 2026 (TOUCH_CHOOSER): movements chosen by name on a touch screen ({ regionId, actionId }), waiting for
   // the frame loop; and the chooser's buttons as drawn
   const chooseRequests = [];
-  const chooser = { box: null, key: '', touched: false, area: null, fitKey: '', fit: null, card: null, cardKey: null };
+  const chooser = { box: null, key: '', touched: false, area: null, fitKey: '', fit: null, card: null, cardKey: null, step: null };
   // The movement the last number key chose (infoChosenStep keeps or drops it): the card goes on explaining it.
   let infoChosen = null;
   // When the look takes over the card (infoSettleStep): the area under the look, since when, and the areas only crossed.
@@ -9970,7 +10092,7 @@ export function start(params = {}) {
         if (!PORTRAIT_HINT.on || !(W < H)) { hintPortSpot = null; hintPortFor = ''; return null; }
         if (forKey === hintPortFor && nowMs - hintPortAt < PORTRAIT_HINT.everyMs) return hintPortSpot;
         hintPortFor = forKey; hintPortAt = nowMs;
-        let top = Infinity, upperFoot = 0;
+        let top = Infinity, upperFoot = 0, fit = null, dockedKey = null, between = null;
         try {
           const o = canvas.getBoundingClientRect();
           for (const e of doc.querySelectorAll('.ns-infopanel, .ns-hud .ns-panel')) {
@@ -9979,12 +10101,28 @@ export function start(params = {}) {
             if (!(r.width > 0 && r.height > 0)) continue;
             if (y0 > H * PORTRAIT_HINT.lowerFrom) { if (y0 < top) top = y0; }
             else if (r.bottom - o.top > upperFoot) upperFoot = r.bottom - o.top; // (the status panel at the top)
+            // (8 December 2026: the colour key docked at the information band and lifted past the line by the limb
+            // buttons, at 390x844 to 0.37 of the height, is noted for portraitHintBetween. The foot measured for the
+            // map's card is as it was.)
+            if (y0 <= H * PORTRAIT_HINT.lowerFrom && typeof e.getAttribute === 'function' && e.getAttribute('data-ns-docked') === 'band') dockedKey = { y0, y1: r.bottom - o.top };
           }
+          // (8 December 2026: and the hint keeps clear of the touch set's buttons, portraitHintFit)
+          const groups = [];
+          for (const e of doc.querySelectorAll('#ns-device-touch:not([hidden]) :is(.ns-touch-motion, .ns-touch-actions)')) {
+            const r = e && typeof e.getBoundingClientRect === 'function' ? e.getBoundingClientRect() : null;
+            if (r && r.width > 0 && r.height > 0) groups.push({ x0: r.left - o.left, x1: r.right - o.left, y0: r.top - o.top, y1: r.bottom - o.top });
+          }
+          const band = infoPanelRect({ width: W, height: H });
+          fit = portraitHintFit(top, band ? band.y0 : NaN, W, H, groups);
+          top = fit.top;
+          between = portraitHintBetween(dockedKey, (Number.isFinite(top) ? top : band ? band.y0 : NaN) - PORTRAIT_HINT.gapPx, H, groups);
           // (the map's card starts under the panel at the top: quiet.css reads --ns-top-panel-foot in a tall window)
           const rootEl = doc.querySelector('.ns-app'), foot = Math.round(upperFoot);
           if (rootEl && rootEl.style && foot !== hintPortFoot) { hintPortFoot = foot; if (foot > 0) rootEl.style.setProperty('--ns-top-panel-foot', `${foot}px`); else rootEl.style.removeProperty('--ns-top-panel-foot'); }
-        } catch { top = Infinity; }
+        } catch { top = Infinity; fit = null; between = null; }
         hintPortSpot = portraitHintPlace(top, W, H);
+        if (hintPortSpot && fit && Number.isFinite(fit.left) && Number.isFinite(fit.maxWidth)) hintPortSpot = { ...hintPortSpot, left: fit.left, maxWidth: fit.maxWidth }; // (beside the buttons)
+        if (between) hintPortSpot = { left: between.left, bottom: between.bottom, maxWidth: between.maxWidth, align: 'left' }; // (between the buttons)
         return hintPortSpot;
       }
       /** 25 November 2026 (FIX76; a hunt of update 74, finding 9; ns-rows-place ROWS_OUTSIDE): the strip beside your head
@@ -10051,7 +10189,7 @@ export function start(params = {}) {
       // place of the label's own areas ({ pointer (the controls' pointer record it was made for), x, y }); the aim stays
       // there while that pointer record stands (a move of the pointer ends it). pillPressNow: the redirect made for this
       // frame's click, which the click's press is sent to (main's press acts on its pressHit)
-      let pillAim = null, pillPressNow = null;
+      let pillAim = null, pillPressNow = null, tapPlaceNow = null;
       // (2 December 2026: this frame's click came from a finger; the list of an area's movements reads it)
       let frameTouchClick = false;
       // (touch: the press is a finger's tap. Returns the redirect, or for a tap on a place of one of the label's own
@@ -10078,6 +10216,16 @@ export function start(params = {}) {
           if (q && q.near) return { pointer, x: q.near.x, y: q.near.y, regionId: q.near.regionId, actionId: q.near.actionId, group: pill.group, regionIds: pill.regionIds.slice(), kept: false };
         }
         return null;
+      }
+      /** 9 December 2026 (PILL_PRESS): the movement place at CSS (x, y) as the look's own picker names it ({ regionId,
+       * actionId }), or null. A tap on no label presses it (below): main's press names the area whose triangle the finger
+       * hits, but the areas are drawn point by point along the strip, so near the edge of an area a triangle can be one
+       * area's and the point on it drawn as the next one's. On a 390x844 phone a tap on the middle of a place pressed the
+       * area beside it at 3 of 26 places tried (on the place of the right knee's bending: the big toe). */
+      function tapPlaceFor(x, y) {
+        let here = null;
+        try { here = sim.placeNear(simState, (px, py) => callScene('rayAt', px, py), { x, y }); } catch { here = null; }
+        return here && here.at && typeof here.at.regionId === 'string' ? { regionId: here.at.regionId, actionId: here.at.actionId || null } : null;
       }
       // 18 November (MAP): that muscle's own record and the area that moves it (the reverse link: "what controls this?")
       let crossSeen = null, crossRoute = null, crossRouteKey = '';
@@ -10577,8 +10725,11 @@ export function start(params = {}) {
         // name leaves the picture, and the aim goes back to the mark in the middle), until a tap on the picture lands
         // on another area (listed then) or on no area (nothing listed)
         const gArea = touch && g && g.target === 'region' && typeof g.regionId === 'string' ? regionById(bodyMap, g.regionId) : null;
-        if (gArea) chooser.area = { id: gArea.id, leftArm: g.isLeftArm === true };
-        else if (!touch || frameTouchClick) chooser.area = null;
+        // (9 December 2026, CHOOSER_TUTORIAL: and put away when the tutorial goes on past the steps that ask for an area)
+        const listStep = chooserListStep(chooser.step, { touch, gazeId: gArea ? gArea.id : null, tap: frameTouchClick === true, goal: guide && guide.tutorial === true ? NG.currentGoal(guide) : null });
+        chooser.step = listStep;
+        if (listStep.list === 'set') chooser.area = { id: gArea.id, leftArm: g.isLeftArm === true };
+        else if (listStep.list === 'clear') chooser.area = null;
         const area = chooser.area ? regionById(bodyMap, chooser.area.id) : null;
         const title = area ? NT.plainTitle(area) : '';
         const moves = area ? infoMoves(area, { leftArm: chooser.area.leftArm }).map(m => ({ id: m.id, label: chooserWords(m.label, title) })) : [];
@@ -11080,8 +11231,8 @@ export function start(params = {}) {
         const places = NsPace.aimCarryPlaces({ trunkAtRest: holdTrunkAtRest(), before, placed: aimRest.placed.has(limb),
           rest: hand ? (h ? { x: h[0] * 1000, y: h[1] * 1000, z: h[2] * 1000 } : null) : aimRest.goal });
         if (!places) return;
-        const home = NsPace.aimHomeWiden(aimHome.get(limb) || null, places);
-        if (home) aimHome.set(limb, home);
+        const was = aimHome.get(limb) || null, home = NsPace.aimHomeWiden(was, places);
+        if (home) aimHome.set(limb, was ? home : { ...home, n: ++aimHomeN }); // (a home taken anew gets its number, aimHomeN)
       }
       /** AIM_BACK carry: once each frame, before the frame's step. With the trunk at rest, the places every limb has
        * now are kept (aimRest). During a trunk movement they stay as kept, and a limb the player places then, with the
@@ -11851,7 +12002,10 @@ export function start(params = {}) {
                     joints = {}; for (const id of ids) joints[id] = qp[id];
                     const sg = asDrawn({ ...start, ...joints });
                     endMm = NsGrasp.limbPoint(bodyRig, sg, limb, 'end');
-                    const ew = worldOf(camBodyToWorld, endMm), kEnd = keyMoveCut([ew[0] - pts.end[0], ew[1] - pts.end[1], ew[2] - pts.end[2]], way);
+                    const ew = worldOf(camBodyToWorld, endMm), mv1 = [ew[0] - pts.end[0], ew[1] - pts.end[1], ew[2] - pts.end[2]];
+                    let kEnd = keyMoveCut(mv1, way);
+                    // (8 December 2026, ns-limb-pace KEY_STRAIGHT_IN: a straight limb drawn in starts to bend all the same)
+                    if (!(kEnd > 0)) kEnd = NsPace.keyStraightIn(pts.root, pts.end, start[c.bend], mv1, way);
                     if (!(kEnd > 0)) { off = true; break; } // (cut back, the move left the keys' way altogether)
                     const k = Math.min(kEnd, paceOf(endMm, NsGrasp.limbPoint(bodyRig, sg, limb, 'bend')));
                     if (!(k < 0.999)) break;
@@ -12472,9 +12626,13 @@ export function start(params = {}) {
         const moverMove = byMove && byMove.moving ? byMove : null;
         // (2 December 2026, ns-limb-pace AIM_BACK pushes: with the trunk at rest, the chosen limb is one the look aims, and
         // that aim lasts only while the limb is chosen; what it pushes then goes back as far as there is room, marked with
-        // that limb, as a push by its own movement does. The keys or a drag on it forget its home: those pushes stay.)
+        // that limb, as a push by its own movement does. The keys or a drag on it forget its home: those pushes stay.
+        // 5 December 2026, PUSH_BACK aimKept: the pushes the aim made before then still go back, restPushEndsBack)
         const aimBy = trunkRest && !moverMove && NsPace.AIM_BACK.on && NsPace.AIM_BACK.pushes && aimHome.has(mover);
         const after = lingers && aimBy; // (LIMB_BLOCK pastStopAfterS: only while the look aims the chosen limb)
+        // (9 December 2026, ns-limb-pace PUSH_BACK keyBack: with the trunk at rest, neither: your keys, a drag or the look
+        // move the chosen limb. What it pushes then goes back too, once the chosen limb is out of its way, marked with it)
+        const keyBack = trunkRest && !moverMove && !aimBy && NsPace.PUSH_BACK.on && NsPace.PUSH_BACK.keyBack && HOLD_BODY.on;
         const rodsA = [[A.root, A.bend, A.r[0], 0], [A.bend, A.tip, A.r[1], 1]];
         for (const other of LIMB_KEYS.order) {
           if (other === mover) continue;
@@ -12514,7 +12672,7 @@ export function start(params = {}) {
           // pushes. Not of a limb on its way back from such a push once the movement is over, with no aim: a push at rest
           // would end that way back, restPushEnds; nor of the right arm while its own way back from a trunk movement runs,
           // rightBack)
-          const restEndsBack = !moverMove && !aimBy && (P.back.has(other) || (other === 'leftArm' && P.handBack));
+          const restEndsBack = !moverMove && !aimBy && !keyBack && (P.back.has(other) || (other === 'leftArm' && P.handBack)); // (keyBack: no push ends a way back now)
           const pastM = (moved || after) && P.first.has(key) && !restEndsBack && !(other === 'rightArm' && rightBack) ? NsPace.pastStopStepM(best.pen, P.first.get(key), LIMB_PUSH.maxStepM) : 0, behind = pastM > 0;
           if (!pressed && !behind && P.handWay && P.handWay.key === key) P.handWay = null; // (LIMB_BLOCK handNoWay: neither asked now)
           if (!grew && !pressed && !behind) { P.pen.set(key, Math.max(best.pen, 0)); continue; }
@@ -12553,10 +12711,14 @@ export function start(params = {}) {
               // holds the hand, leftKept: the push does not move it then)
               // (AIM_BACK: a hand on its way back from the look's aim of it goes on home from where the push puts it)
               const aimBack = Boolean(P.handBack && P.handBack.aim);
-              const rel = (moverMove || aimBy) && !aimBack && !leftKept && simState && simState.hand && Array.isArray(simState.hand.rel) ? simState.hand.rel : null;
-              if (rel) { const mm = { x: rel[0] * 1000, y: rel[1] * 1000, z: rel[2] * 1000 }; P.handBack = { ...NsPace.pushBackAfter(P.handBack, mm, mm, moverMove ? moverMove.away : 0, mover), ...(aimBy ? { aimBy: true } : {}) }; }
-              // (PUSH_BACK restPushEnds: pushed at rest by your keys, a drag or the look, it stays where that push puts it)
-              else if (P.handBack && !aimBack && trunkRest && !moverMove && !aimBy && NsPace.PUSH_BACK.restPushEnds) P.handBack = null;
+              const rel = (moverMove || aimBy || keyBack) && !aimBack && !leftKept && simState && simState.hand && Array.isArray(simState.hand.rel) ? simState.hand.rel : null;
+              // (9 December 2026, PUSH_BACK keyStillS: a first push made with the keys waits aside until that push stops, keyPend)
+              if (rel && keyBack && !P.handBack) { const mm = { x: rel[0] * 1000, y: rel[1] * 1000, z: rel[2] * 1000 }; P.handKeyWait = { ...NsPace.pushBackAfter(P.handKeyWait, mm, mm, 0, mover), keyBy: true, stillS: 0 }; }
+              else if (rel) { const mm = { x: rel[0] * 1000, y: rel[1] * 1000, z: rel[2] * 1000 }; P.handBack = { ...NsPace.pushBackAfter(P.handBack || P.handKeyWait, mm, mm, moverMove ? moverMove.away : 0, mover), ...(aimBy ? { aimBy: true, aimN: aimHome.get(mover).n } : {}), ...(keyBack ? { keyBy: true, stillS: 0 } : {}) }; P.handKeyWait = null; }
+              // (PUSH_BACK restPushEnds: pushed at rest by your keys, a drag or the look, it stays where that push puts it;
+              // 5 December 2026, aimKept: not when it was pushed by a limb the look aimed, restPushEndsBack; 9 December 2026,
+              // keyBack: such a push has a way back above, and none ends)
+              else if (P.handBack && !aimBack && trunkRest && !moverMove && !aimBy && NsPace.restPushEndsBack(P.handBack)) P.handBack = null;
             }
           } else {
             const c = NsGrasp.LIMB_CHAIN[other], Jx = out && out.bodyJointTargets, Bi = NsCollide.affineInverse(camBodyToWorld);
@@ -12595,16 +12757,28 @@ export function start(params = {}) {
               // (2 December 2026, AIM_BACK: and pushed at rest by a limb the look aims, `aimBy`; a limb on its way back from
               // the look's aim of it, an `aim` record, goes on home from where the push puts it)
               const aimBack = Boolean(P.back.get(other) && P.back.get(other).aim);
-              if (gave && NsPace.PUSH_BACK.on && HOLD_BODY.on && (!trunkRest || moverMove || aimBy) && !aimBack && !(other === 'rightArm' && rightBack)) {
+              // (9 December 2026, PUSH_BACK keyBack: and pushed at rest by your keys, a drag or the look, marked with the chosen
+              // limb: it goes back once that limb is out of its way, as far as there is room; it stayed off for good)
+              if (gave && NsPace.PUSH_BACK.on && HOLD_BODY.on && (!trunkRest || moverMove || aimBy || keyBack) && !aimBack && !(other === 'rightArm' && rightBack)) {
                 const goalA = simState && simState.activity && simState.activity.bodyGoal, after = {};
                 for (const id of c.joints) after[id] = goalA && Number.isFinite(goalA[id]) ? goalA[id] : before[id];
-                P.back.set(other, trunkRest ? { ...NsPace.pushBackAfter(P.back.get(other) || null, before, after, moverMove ? moverMove.away : 0, mover), ...(aimBy ? { aimBy: true } : {}) }
-                  : NsPace.pushBackAfter(P.back.get(other) || null, before, after, holdTrunkAway(holdHeadNow)));
+                // (9 December 2026, PUSH_BACK keyStillS: a first push made with the keys waits aside until that push stops, keyPend)
+                const prior = P.back.get(other) || P.keyWait.get(other) || null;
+                if (keyBack && !P.back.has(other)) P.keyWait.set(other, { ...NsPace.pushBackAfter(prior, before, after, 0, mover), keyBy: true, stillS: 0 });
+                else {
+                  P.back.set(other, trunkRest ? { ...NsPace.pushBackAfter(prior, before, after, moverMove ? moverMove.away : 0, mover), ...(aimBy ? { aimBy: true, aimN: aimHome.get(mover).n } : {}), ...(keyBack ? { keyBy: true, stillS: 0 } : {}) }
+                    : NsPace.pushBackAfter(prior, before, after, holdTrunkAway(holdHeadNow)));
+                  P.keyWait.delete(other);
+                }
               }
               // (25 November 2026, PUSH_BACK restPushEnds: pushed at rest by your keys, a drag or the look, a limb on its way
               // back from a movement's push stays where this push puts it, as a push made at rest does; its way back
-              // would take it back against the chosen limb)
-              if (gave && trunkRest && !moverMove && !aimBy && NsPace.PUSH_BACK.restPushEnds && P.back.has(other) && P.back.get(other).by) P.back.delete(other);
+              // would take it back against the chosen limb. 9 December 2026, keyBack: none ends, restPushEndsBack; the
+              // way back goes on from where this push puts it, as far as there is room, moveClear)
+              // (5 December 2026, PUSH_BACK aimKept: not a way back from a push by a limb the look aimed, restPushEndsBack: it
+              // goes home as far as there is room, with this push. Ended, a slow lift by the view and then D left the right
+              // arm about 696 mm off its start until Reset body)
+              if (gave && trunkRest && !moverMove && !aimBy && P.back.has(other) && NsPace.restPushEndsBack(P.back.get(other))) P.back.delete(other);
             } catch { gave = false; }
           }
           // (what could not be pushed away is remembered as overlap that is there: it is not asked for again every frame)
@@ -12622,6 +12796,7 @@ export function start(params = {}) {
        * the leg stayed 86 mm off its place.) */
       function stepPushBack(out, dt) {
         const P = limbPush, act = simState && simState.activity;
+        keyPend(dt);
         if (P.handBack) stepHandBack(dt, out);
         if (!P.back.size) return;
         const trunkAtRest = holdTrunkAtRest(), trunkAway = trunkAtRest ? 0 : holdTrunkAway(holdHeadNow), chosen = chosenLimb();
@@ -12632,6 +12807,11 @@ export function start(params = {}) {
           const atRest = mv ? !mv.moving : trunkAtRest, away = mv ? (mv.moving ? mv.away : 0) : trunkAway;
           if (!NsPace.PUSH_BACK.on || !HOLD_BODY.on || (limb === chosen && !NsPace.PUSH_BACK.chosenKept) || !act || !act.bodyGoal) { P.back.delete(limb); continue; }
           if (aimPushWaits(rec)) continue; // (AIM_BACK pushes: the limb that pushed it is still held up by the look's aim)
+          // (9 December 2026, PUSH_BACK keyBack, keyStillS: a way back from a push made with the keys waits until that push
+          // has stopped for a moment, keyPushWait)
+          const keyWait = NsPace.keyPushWait(rec, dt);
+          if (rec.keyBy) rec.stillS = keyWait.stillS;
+          if (keyWait.waits) continue;
           // (second pass: this module's own step, ns-limb-pace pushBackStep, on the joints' places; kept until every joint
           // is home. Merged with SEEMOVE round 8: the places are set as places only, the activity's 'limbPlace', so a
           // movement of the joint under way goes on and returns to the new place, as the right arm's way back does; no
@@ -12678,6 +12858,25 @@ export function start(params = {}) {
           if (b.done) P.back.delete(limb);
         }
       }
+      /** 9 December 2026 (ns-limb-pace PUSH_BACK keyBack, keyStillS): a limb pushed with the keys, a drag or the look, with no
+       * way back yet, has its record kept aside (limbPush.keyWait, the hand's handKeyWait) until the push has stopped for
+       * keyStillS, and only then joins the ways back. A way back on record makes the frame move the chosen leg by the
+       * hold's own steps instead of the timed replay of its keys (main's keyed-limb rule, which replays a leg only in a
+       * body where nothing else moves), and the hold's steps lose time on long frames: with the record made at the first
+       * push, the right leg drawn in with S came in 70 mm in the first quarter of a second and 120 mm without. A record
+       * whose limb is placed otherwise meanwhile (the left arm chosen, the room or a grip holding the hand) is dropped. */
+      function keyPend(dt) {
+        const P = limbPush, wait = NsPace.PUSH_BACK.keyStillS;
+        for (const [limb, rec] of [...P.keyWait]) {
+          rec.stillS = NsPace.keyPushWait(rec, dt).stillS;
+          if (rec.stillS >= wait) { if (!P.back.has(limb)) P.back.set(limb, rec); P.keyWait.delete(limb); }
+        }
+        const h = P.handKeyWait;
+        if (!h) return;
+        if (chosenLimb() === 'leftArm' || leftKept || holdBusy()) { P.handKeyWait = null; return; }
+        h.stillS = NsPace.keyPushWait(h, dt).stillS;
+        if (h.stillS >= wait) { if (!P.handBack) P.handBack = h; P.handKeyWait = null; }
+      }
       /** 25 November 2026 (ns-limb-pace PUSH_BACK byMove, handRestMmS): one frame of the way back of your left hand pushed
        * by the chosen limb's own movement from the brain: its kept place beside the shoulder (state.hand.rel, in mm here)
        * goes back to where it was before the first push in step with that movement's return (pushBackStep), set as the
@@ -12687,14 +12886,19 @@ export function start(params = {}) {
         const P = limbPush, rec = P.handBack, act = simState && simState.activity, hd = simState && simState.hand && Array.isArray(simState.hand.rel) ? simState.hand : null;
         if (!NsPace.PUSH_BACK.on || !HOLD_BODY.on || !hd || !act || chosenLimb() === 'leftArm' || leftKept || holdBusy()) { P.handBack = null; return; }
         if (aimPushWaits(rec)) return; // (AIM_BACK pushes: the limb that pushed it is still held up by the look's aim)
+        const keyWait = NsPace.keyPushWait(rec, dt); // (PUSH_BACK keyStillS, as in stepPushBack)
+        if (rec.keyBy) rec.stillS = keyWait.stillS;
+        if (keyWait.waits) return;
         const mv = NsPace.pushMoverMove(act, rec.by), place = { x: hd.rel[0] * 1000, y: hd.rel[1] * 1000, z: hd.rel[2] * 1000 };
         let b = NsPace.pushBackStep(rec, { place, away: mv.moving ? mv.away : 0, atRest: !mv.moving, dt }, { ...NsPace.PUSH_BACK, restDegS: NsPace.PUSH_BACK.handRestMmS });
         // (PUSH_BACK moveClear: the hand comes back no deeper into another limb than touching, or than the least since)
         // (PUSH_BACK handNearMmS: near another limb, at most that far a second: the test is made on a guess at where the
         // arm goes with its hand, which a long step can miss by much)
+        let nearNow = false; // (8 December 2026: the test found another limb near the arm on this frame, handNearM; for the count below)
         if (NsPace.PUSH_BACK.moveClear && !rec.pass && Object.keys(b.joints).length) b = backRoomStep(rec, b, place, dt, (joints, prev) => {
           const cl = handBackClearShare(out, place, joints, prev);
           if (!cl.near) return cl;
+          nearNow = true;
           const len = Math.hypot(...['x', 'y', 'z'].map(k => (Number.isFinite(joints[k]) && Number.isFinite(place[k]) ? joints[k] - place[k] : 0)));
           const near = NsPace.handNearShare(len, dt);
           if (near < cl.share) limbPush.nearCuts++; // (5 December 2026: the frames this rule cut the step, for the checks)
@@ -12705,6 +12909,11 @@ export function start(params = {}) {
         P.handBack = b.done && !P.handMove ? null : b.rec;
         if (Object.keys(b.joints).length) {
           const rel = ['x', 'y', 'z'].map(k => (Number.isFinite(b.joints[k]) ? b.joints[k] : place[k]) / 1000);
+          // (8 December 2026, for the checks: nearCuts shows that the rule ran, not that its shorter step was the step
+          // taken. On a frame the test found another limb near, how far the hand's place went, from before the step to
+          // after it, is held against what handNearMmS allows on that frame, and a frame it went further is counted;
+          // not the frame a way back from the look's aim goes on untested, AIM_BACK waitS, whose whole step is meant)
+          if (nearNow && !b.rec.pass && NsPace.handNearOver(Math.hypot(rel[0] * 1000 - place.x, rel[1] * 1000 - place.y, rel[2] * 1000 - place.z), dt)) limbPush.nearOver++;
           simState = { ...simState, hand: { ...hd, rel } };
         }
       }
@@ -13826,7 +14035,7 @@ export function start(params = {}) {
           // (FIX76, ROWS_OUTSIDE, for checks: your head's and trunk's box in the outside view and the strip the two rows took)
           rows: { body: rowsOutBody ? [rowsOutBody.x0, rowsOutBody.y0, rowsOutBody.x1, rowsOutBody.y1].map(Math.round) : null, strip: rowsOutNow ? { side: rowsOutNow.side, x0: Math.round(rowsOutNow.x0), x1: Math.round(rowsOutNow.x1), tight: rowsOutNow.tight } : null },
           push: { pushes: limbPush.pushes, last: limbPush.last, offPush: limbPush.offPush, pairs: [...limbPush.pen].map(([k, v]) => [k, Math.round(v * 1000)]),
-            block: limbPush.block ? { mover: limbPush.block.mover, other: limbPush.block.other, penMm: Math.round(limbPush.block.pen * 1000) } : null, blocked: limbPush.blocked, presses: limbPush.presses, pastPushes: limbPush.pastPushes, afterPushes: limbPush.afterPushes, noWay: limbPush.noWay, touch: limbTouchReport(), cuts: limbPush.cuts, nearCuts: limbPush.nearCuts, back: [...limbPush.back.keys(), ...(limbPush.handBack ? ['leftArm'] : [])], aimHome: [...aimHome.keys()], aimHomePlaces: Object.fromEntries([...aimHome].map(([k, h]) => [k, h && h.places ? { ...h.places } : null])), by: Object.fromEntries([...limbPush.back].filter(([, r]) => r && r.by).map(([k, r]) => [k, r.by]).concat(limbPush.handBack ? [['leftArm', limbPush.handBack.by]] : [])) }, // (LIMBS2: LIMB_BLOCK, PUSH_BACK; byMove: by)
+            block: limbPush.block ? { mover: limbPush.block.mover, other: limbPush.block.other, penMm: Math.round(limbPush.block.pen * 1000) } : null, blocked: limbPush.blocked, presses: limbPush.presses, pastPushes: limbPush.pastPushes, afterPushes: limbPush.afterPushes, noWay: limbPush.noWay, touch: limbTouchReport(), cuts: limbPush.cuts, nearCuts: limbPush.nearCuts, nearOver: limbPush.nearOver, back: [...limbPush.back.keys(), ...(limbPush.handBack ? ['leftArm'] : []), ...limbPush.keyWait.keys(), ...(limbPush.handKeyWait && !limbPush.handBack ? ['leftArm'] : [])], aimHome: [...aimHome.keys()], aimHomePlaces: Object.fromEntries([...aimHome].map(([k, h]) => [k, h && h.places ? { ...h.places } : null])), by: Object.fromEntries([...limbPush.back].filter(([, r]) => r && r.by).map(([k, r]) => [k, r.by]).concat(limbPush.handBack ? [['leftArm', limbPush.handBack.by]] : [])) }, // (LIMBS2: LIMB_BLOCK, PUSH_BACK; byMove: by)
           leftHand: hd ? { besideShoulderM: r3(hd.rel), elbowDeg: fit && fit.solution ? Math.round(fit.solution.elbowFlexRad / DEG * 10) / 10 : null,
             shoulder: fit && fit.shoulder ? { elevationDeg: Math.round(fit.shoulder.elevationDeg * 10) / 10, planeDeg: Math.round(fit.shoulder.planeDeg * 10) / 10 } : null,
             free: Boolean(fit && fit.free), clamped: fit ? fit.clamped : null,
@@ -14019,12 +14228,15 @@ export function start(params = {}) {
           aimNow = touchClick ? { ...a, silent: true, arrivedFrom: undefined } : a;
           // 2 December 2026 (PILL_PRESS): a press on an area label where no movement place lies under it presses the
           // nearest place of that label's own areas
-          pillPressNow = null;
+          pillPressNow = null; tapPlaceNow = null;
           if (PILL_PRESS.on && live && aimNow.pointer && cs.pointer && sim && typeof sim.placeNear === 'function' && sceneFn('labelAt') && sceneFn('rayAt')) {
             if (timing.events.some(e => e && e.type === 'click') && (!pillAim || pillAim.pointer !== cs.pointer)) {
               const pill = pillPressFor(aimNow.x, aimNow.y, cs.pointer, touchClick);
               pillAim = pill && !pill.kept ? pill : null;
               pillPressNow = pill;
+              // (9 December 2026: a tap on no label presses the place under the finger as the look's picker names it,
+              // tapPlaceFor; a mouse's click presses what its pointer had lit, as before)
+              if (!pill && touchClick) tapPlaceNow = tapPlaceFor(aimNow.x, aimNow.y);
               if (pill) pillPressLast = { from: [aimNow.x, aimNow.y], to: [pill.x, pill.y], group: pill.group, regionIds: pill.regionIds, regionId: pill.regionId, actionId: pill.actionId, kept: pill.kept, t: simState ? simState.t : null };
             }
             if (pillAim && pillAim.pointer === cs.pointer) aimNow = { ...aimNow, x: pillAim.x, y: pillAim.y };
@@ -14053,14 +14265,21 @@ export function start(params = {}) {
         }
         let holdingLook = Boolean(live && carriedHold && !carriedHold.off);
         let reachPick = null, dropClicks = false;
+        // 8 December 2026: whether this frame's press landed on your body or on the mirror body, for the tutorial: its
+        // first two steps ask for a motor area on the brain (ns-guide pressBody). A press on a label is a press on its area.
+        guidePressOnBody = Boolean(live && !pillPressNow && timing.events.some(e => e && e.type === 'click' && e.pressHit && (e.pressHit.item === 'own' || e.pressHit.item === 'mirror')));
         if (live && timing.events.some(event => event.type === 'click' && event.pressHit)) {
           const events = [];
           for (const event of timing.events) {
             if (event.type !== 'click' || !event.pressHit) { events.push(event); continue; }
             // (3 December 2026, PILL_PRESS: a press on a label sent to its own areas presses the place it was sent to,
             // and a tap kept on one of them the place the look's picker names there)
-            const hit = pillPressNow ? { item: 'brain', kind: 'area', regionId: pillPressNow.regionId, actionId: pillPressNow.actionId } : event.pressHit;
-            pillPressNow = null;
+            // (9 December 2026: a tap on no label that main's press found on an area presses the place the look's picker
+            // names under the finger, tapPlaceFor: what is drawn there)
+            const tapHit = tapPlaceNow && (event.touch || event.touchControl) && event.pressHit.item === 'brain' && event.pressHit.kind === 'area'
+              ? { ...event.pressHit, regionId: tapPlaceNow.regionId, actionId: tapPlaceNow.actionId } : null;
+            const hit = pillPressNow ? { item: 'brain', kind: 'area', regionId: pillPressNow.regionId, actionId: pillPressNow.actionId } : tapHit || event.pressHit;
+            pillPressNow = null; tapPlaceNow = null;
             if (hit.item === 'empty' && Number.isFinite(event.pressAtMs)) {
               if (event.pressAtMs - lastClickMs <= LIMB_KEYS.doubleClickMs) {
                 if (!pressStepped) stepLimbChoice();
@@ -14298,10 +14517,33 @@ export function start(params = {}) {
           else {
             const stepT0 = perf ? perf.now() : NaN;
             let keepOutRead = false, keepOut = null;
+            // (9 December 2026: with a limb chosen, the picture is shifted up or down so that the limb's hand or foot keeps
+            // its height on the screen, limbFraming, and the crosshair then casts its ray that much above or below the
+            // camera's own line, which is how the frame aims, aimRay. The step aimed the camera's line, so the crosshair
+            // came to rest beside the area it named, on no area, and nothing moved: a keyboard-only player could not aim
+            // at an area once a limb was chosen with its number key. The step now aims the crosshair's ray: the shift's
+            // turn in pitch, measured on the camera as drawn, added to the look's own line. The shift is not changed.)
+            let crossPitch = null;
+            const crossTurn = () => {
+              if (crossPitch !== null) return crossPitch;
+              crossPitch = 0;
+              if (!(limbFraming && limbFraming.offset && firstPersonNow()) || !sceneFn('rayAt') || !sceneFn('cameraState')) return crossPitch;
+              try {
+                const r = callScene('rayAt', size.width / 2, size.height / 2), c = callScene('cameraState');
+                const d = r && Array.isArray(r.dir) && r.dir.every(Number.isFinite) && c && Number.isFinite(c.pitch) ? NC.lookOfDirection(r.dir).pitch - c.pitch : 0;
+                crossPitch = Number.isFinite(d) && Math.abs(d) < Math.PI / 2 ? d : 0;
+              } catch { crossPitch = 0; }
+              return crossPitch;
+            };
             // The crosshair ray this frame's camera would cast for a controls look (as attemptFrame builds it).
             const rayForCtl = c => {
               try {
-                if (playerCamera) return NC.playerCameraPose(cam, playerCamera, c).gazeRay;
+                if (playerCamera) {
+                  const g = NC.playerCameraPose(cam, playerCamera, c).gazeRay, turn = g ? crossTurn() : 0;
+                  if (!turn) return g;
+                  const l = NC.lookOfDirection(g.dir);
+                  return { origin: g.origin, dir: NC.gazeDirection(l.yaw, l.pitch + turn) };
+                }
                 const head = headLookOn ? headPoseForLook(c, headOffs ? headOffs.now : null, headLimits) : null;
                 if (!keepOutRead) {
                   keepOutRead = true;
@@ -15069,6 +15311,8 @@ export function start(params = {}) {
         // R4-text (D7): the "Try this" guide follows real events of this frame (one pure call; never blocks play).
         // R5-integrate-core (R5-text W2): the E goal hears the view changes (third when the switch starts, first when it ends).
         const guideEvs = NG.guideEventsFromFrame({ prev: prevSim, next: simState, out, inputs: stepInputs, bodyMap });
+        // (8 December 2026: a press that landed on a body is told as such, ns-guide pressBody)
+        if (guidePressOnBody) for (const e of guideEvs) if (e && e.type === 'activate' && e.source === 'click') e.pressOn = 'body';
         // (25 November 2026, section 211, GUIDE_KEY_MOVE: the left arm's W A S D count for the tutorial like the other
         // limbs': once the hand is minM from where it was when the key of that axis went down. Its own report,
         // out.reachMoved, adds up the path, so 1.5 s of W with the arm already reached out, a few millimetres, counted.)
@@ -15830,7 +16074,8 @@ export function start(params = {}) {
         // R558: what Space holds (and how to let go), and a plain word when a move stopped at contact.
         const spaceLimb = limbGrasp && limbGrasp.latched !== true ? limbGrasp.limb : null; // the limb Space holds
         if (spaceLimb && NT.HUD.holdingLimb) model.space = [NT.HUD.holdingLimb(spaceLimb, spaceGrasp === 'kept'), model.space].filter(Boolean).join(' \u00b7 ');
-        else if (limbLatch && NT.HUD.controllingLimb) model.space = [NT.HUD.controllingLimb(limbLatch), model.space].filter(Boolean).join(' \u00b7 ');
+        // (9 December 2026: on a page with the touch buttons, their words: a touch page has no keys)
+        else if (limbLatch && NT.HUD.controllingLimb) model.space = [(touchTutorial && NT.HUD.controllingLimbTouch ? NT.HUD.controllingLimbTouch : NT.HUD.controllingLimb)(limbLatch), model.space].filter(Boolean).join(' \u00b7 ');
         // (19 November: the ring round the crosshair also shows for as long as a click controls a limb)
         if ((spaceLimb && model.crosshairHold === 'empty') || (limbLatch && model.crosshairHold !== 'item')) model.crosshairHold = 'item';
         // 24 November 2026 (FREE_AIM, section 206): while the pointer is the aim the mark at the middle of the picture is not:
@@ -15946,7 +16191,7 @@ export function start(params = {}) {
             // 22 November 2026 (WORDS2, second pass; a check of section 197): there the card carries the step's short words
             // with its count ("1/9 Look at a colour on the brain: a part moves", the prompt's), not the long line: at 800 by
             // 600 the long line made the card about 100 px taller and the colour key above it had no room left.
-            if (!guideFloat && cornerPx) { guideFloat = null; if (GUIDE_CARD_SHORT.on) { const w = quietPromptText(guideNow, NT.GUIDE.short); const n = quietPromptCount(guideNow); if (w) guideText = n ? `${n} ${w}` : w; } }
+            if (!guideFloat && cornerPx) { guideFloat = null; if (GUIDE_CARD_SHORT.on) { const w = quietPromptText(guideNow, NT.GUIDE.short); const n = quietPromptCount(guideNow); const k = !touchTutorial && guide.tutorial === true ? quietPromptKeys(guideNow, NT.GUIDE.short) : ''; if (w) guideText = (n ? `${n} ${w}` : w) + (k ? ` \u00b7 ${k}` : ''); } } // (9 December 2026: with the keys of the card, quietPromptKeys)
             else if (!guideFloat) { guideText = ''; guideBlankUntil = frames + GUIDE_COVER.reshowFrames; }
             else if (frames < guideBlankUntil) { guideText = ''; guideFloat = null; }
           }
@@ -16103,6 +16348,8 @@ export function start(params = {}) {
           const tipMoving = movementRuns(out && out.motion);
           quietUi.update(quietArgs = { avoid: handBox, cards: tipModel ? tipCards(now, tipModel.key, typeof quietUi.tipCovers === 'function' && quietUi.tipCovers(), guideNow && guideNow.visible && !guideNow.finished ? guideNow.goalId : null) : null, moving: tipMoving, show: quietOn || lostOnly, tip: tipModel, side: tipArea && tipArea.hemisphere === (BRAIN_FRONT_DOWN ? 'right' : 'left') ? 'left' : null, prompt: quietOn ? quietPromptText(guideNow, NT.GUIDE.short) : '',
             count: quietOn ? quietPromptCount(guideNow) : '', skip: quietOn && guideNow && guideNow.visible && !guideNow.finished && guide.tutorial === true ? (touchTutorial ? NT.GUIDE.touchGoals.skip : NT.GUIDE.short.skip) : '',
+            // (9 December 2026: on a page without the touch buttons, the keys of a step whose short line names none)
+            keys: quietOn && !touchTutorial && guide.tutorial === true ? quietPromptKeys(guideNow, NT.GUIDE.short) : '',
             // (24 November 2026, FREE_AIM: beside the aim; a free pointer that is not the aim has only the Space line there)
             // (25 November 2026, section 217: in a window taller than wide the words of a lost view stand a third of the
             // way down: in the middle they lay on the hint and on the colour key, which fill the lower half there)
@@ -16116,10 +16363,78 @@ export function start(params = {}) {
           else {
             const step = guideNow?.visible && !guideNow.finished ? guideNow.goalId : null;
             const selectedLimb = chosenLimb();
-            const targeted = step === 'lookStrip' || step === 'pressArea'
-              ? sim.guideMotorTarget(camPose, out.brainTransform, camPose.viewFovYDeg || holdFov(), aspect, out.gaze?.regionId) : null;
-            const motor = targeted ? guidePoint(targeted.world, targeted.area.label || targeted.area.id,
-              mods.colors?.areaColorCss?.(targeted.area.id)) : null;
+            // 8 December 2026 (ns-cue-place MOTOR_CUE): the ring of the first two steps goes on a motor area as drawn,
+            // where this frame's own pick says a press presses it and nothing of the page lies over the picture; the
+            // area nearest the pointer (the middle on a touch screen), in step 2 the area last pressed. The area used
+            // to be chosen from the camera's pose, which does not know the picture's shift for the chosen limb: the
+            // ring was then outside the picture or under the tutorial's card. With no area in the picture, or none
+            // that a press reaches, a sign at the edge shows the way to them. (A scene without the pick: the choice by
+            // the pose, as before.)
+            let motor = null, motorEdge = null;
+            const motorStep = step === 'lookStrip' || step === 'pressArea';
+            if (!motorStep || !motorCue) { motorCue?.reset(); motorCueGate?.reset(); motorCueShown = null; }
+            else if (!sceneFn('projectWorld') || !sceneFn('controlLayersAt') || !appliedSize) {
+              const targeted = sim.guideMotorTarget(camPose, out.brainTransform, camPose.viewFovYDeg || holdFov(), aspect, out.gaze?.regionId);
+              motor = targeted ? guidePoint(targeted.world, targeted.area.label || targeted.area.id, mods.colors?.areaColorCss?.(targeted.area.id)) : null;
+            } else {
+              const spots = sim.guideMotorSpots(out.brainTransform) || [];
+              const worlds = {};
+              for (const sp of spots) worlds[sp.key] = sp.world;
+              const drawn = callScene('projectWorld', worlds) || {};
+              for (const sp of spots) { const q = drawn[sp.key]; sp.x = q ? q.x * size.width : NaN; sp.y = q ? q.y * size.height : NaN; sp.front = Boolean(q && q.front); }
+              // (9 December 2026: in step 2, "the same area again", also the place where that area was last pressed, which a
+              // press there presses (exact): the area's middle can lie under its name or the list of its movements, and the
+              // ring then went to another area while the card asked for the same one: at 390x844 after a tap on the right
+              // shoulder's area the ring stood on the neck's)
+              const pressedId = step === 'pressArea' && simState.trigger && typeof simState.trigger.regionId === 'string' ? simState.trigger.regionId : null;
+              const pressedAt = pressedId ? [...lastClickContacts].reverse().find(c => c && c.hit && c.hit.item === 'brain' && c.hit.kind === 'area' && Array.isArray(c.point)) : null;
+              const pressedArea = pressedAt ? spots.find(q => q.id === pressedId) : null;
+              if (pressedArea && pressedAt.point.every(Number.isFinite)) spots.push({ key: `${pressedId}|press`, id: pressedId, area: pressedArea.area, x: pressedAt.point[0], y: pressedAt.point[1], front: true, exact: true });
+              // (held: the brain or a body carried, or a mouse button down: the rung area keeps the ring, nothing is picked)
+              const held = Boolean((simState.objectCarry && simState.objectCarry.held) || (simState.activity && simState.activity.brainGrab && simState.activity.brainGrab.active) || (cs.button && cs.button.down));
+              const near = !touchTutorial && cs.pointer && !lockedNow() ? cs.pointer : null;
+              const prefer = step === 'pressArea' && simState.trigger && typeof simState.trigger.regionId === 'string' ? simState.trigger.regionId : null;
+              // (12 December 2026, ns-cue-place MOTOR_CUE_GATE: a ring or a sign found is kept, with no try of any area, while
+              // every area as drawn, the pointer, the picture's size, the step, the area preferred and a held press stay the
+              // same, for a few frames at most; it was worked out anew in every frame, and the tries halved a phone's frame rate)
+              const gateKey = motorCueKey(spots, near, size.width, size.height, `${step}|${held ? 1 : 0}|${prefer}`);
+              let got = motorCueGate && !motorCueGate.need(gateKey, frames) ? motorCueGate.last() : null;
+              if (!got) {
+                const box = canvas.getBoundingClientRect();
+                const rung = motorCue.state().key;
+                got = motorCue.step({ spots, width: size.width, height: size.height,
+                  near,
+                  prefer,
+                  quiet: held,
+                  // (the sign keeps off the page's cards and buttons: six places of its outline; and off the words that let a
+                  // press through, signKeepOut)
+                  // (0: the page lies over it; 1: clear of the page but on such words; 2: clear of both)
+                  free: (x, y) => {
+                    const kx = box.width / size.width, ky = box.height / size.height, cx = box.left + x * kx, cy = box.top + y * ky;
+                    if (![-50, 0, 50].every(dx => [-12, 12].every(dy => doc.elementFromPoint(box.left + Math.min(size.width - 1, Math.max(0, x + dx)) * kx, box.top + Math.min(size.height - 1, Math.max(0, y + dy)) * ky) === canvas))) return 0;
+                    for (const r of signKeepOut()) if (cx - signHalf[0] * kx < r.right && cx + signHalf[0] * kx > r.left && cy - signHalf[1] * ky < r.bottom && cy + signHalf[1] * ky > r.top) return 1;
+                    return 2;
+                  },
+                  takes: (x, y, sp) => {
+                    if (held) return sp.key === rung;
+                    if (doc.elementFromPoint(box.left + x * box.width / size.width, box.top + y * box.height / size.height) !== canvas) return false;
+                    const T = targetsAt(x, y), f = T && !T.arrow ? T.front : null;
+                    return Boolean(f && f.item === 'brain' && f.kind === 'area' && f.regionId === sp.id);
+                  } });
+                motorCueGate?.keep(gateKey, frames, got);
+              }
+              if (got && got.ring) {
+                const sp = spots.find(q => q.key === got.ring.key);
+                motor = { x: got.ring.x / size.width, y: got.ring.y / size.height, visible: true, label: sp.area.label || sp.id, color: mods.colors?.areaColorCss?.(sp.id) };
+              } else if (got && got.edge) {
+                // (12 December 2026: on a touch page the sign also names the area labels, which a tap presses wherever the
+                // strip lies, NT.GUIDE.cue.edgeTouch)
+                motorEdge = { x: got.edge.x / size.width, y: got.edge.y / size.height, angle: got.edge.angle, visible: true, label: touchTutorial ? NT.GUIDE.cue.edgeTouch : NT.GUIDE.cue.edge };
+                if (touchTutorial) motorEdge.help = NT.GUIDE.cue.edgeTouchHelp;
+              }
+              motorCueShown = motor ? { ring: [Math.round(got.ring.x), Math.round(got.ring.y)], key: got.ring.key }
+                : motorEdge ? { edge: [Math.round(got.edge.x), Math.round(got.edge.y)], angle: Math.round(got.edge.angle * 100) / 100, key: got.edge.key, to: (q => q ? [Math.round(q.x), Math.round(q.y)] : null)(spots.find(q => q.key === got.edge.key)) } : { none: true };
+            }
             const limbKeysStep = step === 'chooseLimb' || step === 'aimJoint' || step === 'moveHand' || step === 'dragLimb';
             // (section 213, LIMB_CUE: on the limb where a press takes it; the wrist or ankle as projected until such a
             // place is found, and when none is)
@@ -16136,7 +16451,7 @@ export function start(params = {}) {
             const showJointAim = Boolean(playerCamera && firstPersonNow() && limbHold && !holdBusy() &&
                 (limbControlPicked || step === 'chooseLimb' || step === 'aimJoint' || step === 'moveHand'));
             const brainStep = step === 'dragBrain' || step === 'orbit';
-            const cueKeep = (motor || limb || brainStep || showJointAim) && sceneFn('guideCueKeepOut') ? callScene('guideCueKeepOut') : null;
+            const cueKeep = (motor || motorEdge || limb || brainStep || showJointAim) && sceneFn('guideCueKeepOut') ? callScene('guideCueKeepOut') : null;
             // 24 November 2026 (HUD74; the hunt of update 73, finding 3): the "Brain" ring stood at the brain's turning point
             // as drawn, which at 800x600 is the mirror body's pelvis (Space there took the mirror body and the step stayed
             // 6/9). It goes where this frame's own pick (targetsAt) says a press takes the brain: its bare glass or the
@@ -16169,7 +16484,7 @@ export function start(params = {}) {
               if (at) brain = { x: at.x / size.width, y: at.y / size.height, visible: true, label: 'Brain' };
             }
             brainCueShown = brainStep && brainCue ? { ...brainCue.state(), at: brain ? [Math.round(brain.x * size.width), Math.round(brain.y * size.height)] : null } : null;
-            guideCues.update({ guide: guideNow, tutorial: guide.tutorial, motor, limb, brain, selectedLimb, touch: touchWords,
+            guideCues.update({ guide: guideNow, tutorial: guide.tutorial, motor, edge: motorEdge, limb, brain, selectedLimb, touch: touchWords,
               keepOut: cueKeep, width: size.width, height: size.height,
               showJointAim,
               jointAimY: (1 - LIMB_AIM_Y_NDC) / 2 });
@@ -16541,6 +16856,7 @@ export function start(params = {}) {
       controlTargets: controlTargetsShown,
       lastClickContacts: lastClickContacts.slice(-4),
       guideCue: brainCueShown, // (HUD74: the tutorial's "Brain" ring: { placed, searching, at, counts })
+      motorCue: motorCueShown, // (MOTOR_CUE: the tutorial's motor ring { ring, key }, its sign { edge, angle, key, to: the area as drawn }, or { none })
       collision: options && options.collision === true ? (() => { try { return collisionReportFn ? collisionReportFn() : null; } catch (err) { return { error: errorText(err) }; } })() : undefined,
       // 18 November 2026 (package CONTACT): your own limbs against each other (counts, the last push or stop, the balls)
       contact: options && options.contact === true ? (() => { try { return selfContactReportFn ? selfContactReportFn() : null; } catch (err) { return { error: errorText(err) }; } })() : undefined,

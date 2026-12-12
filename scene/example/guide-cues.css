@@ -13,6 +13,11 @@
 .ns-guide-mark[data-anchor="left"] .ns-guide-mark-name{left:auto;right:50%;transform:none}
 /* 24 November 2026 (UI5): the words at the place the game worked out round the ring (ns-cue-place), clear of the mirror body's head and neck, the labels, the arrows and the cards */
 .ns-guide-mark[data-place] .ns-guide-mark-name{left:var(--ns-cue-x,50%);top:var(--ns-cue-y,auto);right:auto;bottom:auto;transform:none}
+/* 8 December 2026: the tutorial's sign at the picture's edge for motor areas outside the picture: an arrowhead turned the way to them, and two words */
+.ns-guide-edge{position:absolute;display:flex;align-items:center;gap:6px;transform:translate(-50%,-50%);padding:3px 8px 3px 6px;border:2px solid #fff0a1;border-radius:14px;background:#141a20;color:#fff;font:600 12px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 1px #111}
+.ns-guide-edge[hidden]{display:none!important}
+.ns-guide-edge-way{display:block;width:0;height:0;border-style:solid;border-width:5px 0 5px 15px;border-color:transparent transparent transparent #fff0a1}
+@media(forced-colors:active){.ns-guide-edge{border-color:Highlight;color:CanvasText;background:Canvas}.ns-guide-edge-way{border-left-color:Highlight}}
 .ns-guide-key{display:inline;color:inherit;background:#26323f;border:1px solid #a5bac9;border-radius:3px;padding:0 .15em;font:inherit;font-size:.94em;white-space:nowrap}
 /* 25 November 2026: an arrow key's sign is thinner than a letter; its cap draws it larger and a little wider */
 .ns-guide-key.ns-guide-key-arrow{font-size:1.1em;line-height:1;padding:0 .25em}
@@ -37,3 +42,5 @@
 .ns-prompt[data-ns-gesture="click"] .ns-prompt-count::after{content:"";flex:none;width:26px;height:24px;background:no-repeat center/26px 24px}
 .ns-prompt[data-ns-gesture="click"] .ns-prompt-count::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24' fill='none' stroke='%23ffe9a8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='4' width='10' height='17' rx='5'/%3E%3Cpath d='M8 11h10M13 4v7'/%3E%3Cpath d='M13 4.4V11H8.4V9A4.6 4.6 0 0 1 13 4.4z' fill='%23ffe9a8' stroke='none'/%3E%3Cpath d='M5.2 5.2 3.4 3.4M4.2 9H1.8M9 2.4V.8'/%3E%3C/svg%3E")}
 @media(forced-colors:active){.ns-prompt[data-ns-gesture="click"] .ns-prompt-count::after{forced-color-adjust:none}}
+/* 12 December 2026: on a touch page the sign's words take two lines ("Motor areas", "or tap a label") */
+.ns-guide-edge-name{white-space:pre-line;text-align:center}

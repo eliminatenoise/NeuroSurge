@@ -399,3 +399,43 @@ test('in a tall window the hint stands a gap above the highest card of the lower
   assert.equal(portraitHintPlace(584, 0, 900), null);
   assert.ok(portraitHintPlace(551.4, 720, 800).bottom === Math.round(800 - 551.4 + PORTRAIT_HINT.gapPx));
 });
+
+// 8 December 2026 (a play-test on phones): the hint keeps clear of the touch set's buttons
+test('in a tall window with the touch set the hint keeps clear of the buttons: lifted over them, or beside them where that would cover the middle mark', async () => {
+  const { portraitHintFit, portraitHintPlace, PORTRAIT_HINT } = await import('../scene/src/ns-app.mjs');
+  const groups = (W, H) => [{ x0: 6, x1: 100, y0: H - 222 }, { x0: W - 129.6, x1: W - 6, y0: H - 270 }]; // (the two groups as laid out)
+  const lifted = y => ({ top: y - PORTRAIT_HINT.touchGapPx + PORTRAIT_HINT.gapPx, left: NaN, maxWidth: NaN });
+  // 360x640: the band begins at 640 - 12 - 0.36 * 640 = 397.6 and View and Pause at 370
+  assert.deepEqual(portraitHintFit(Infinity, 397.6, 360, 640, groups(360, 640)), lifted(370), 'no card: over the buttons, not at the band');
+  assert.equal(portraitHintPlace(lifted(370).top, 360, 640).bottom, 640 - 370 + PORTRAIT_HINT.touchGapPx, 'the hint ends 2 px above the buttons');
+  assert.deepEqual(portraitHintFit(378, 397.6, 360, 640, groups(360, 640)), lifted(370), 'a card whose top is under the buttons\' top: the same place');
+  assert.deepEqual(portraitHintFit(300, 397.6, 360, 640, groups(360, 640)), { top: 300, left: NaN, maxWidth: NaN }, 'a card that begins well above the buttons: the card, as before');
+  assert.deepEqual(portraitHintFit(Infinity, 428.9, 375, 667, groups(375, 667)), lifted(397));
+  // 320x568: lifted, the hint (y 256-296) would cover the middle mark (y 273-295): beside View and Pause instead
+  assert.deepEqual(portraitHintFit(Infinity, 351.5, 320, 568, groups(320, 568)), { top: 350, left: 12, maxWidth: 172 }, 'above Out and In (y 346), left of View (x 190)');
+  assert.deepEqual(portraitHintFit(306, 351.5, 320, 568, groups(320, 568)), { top: 306, left: 12, maxWidth: 172 }, 'with a card: above the card, left of View');
+  assert.deepEqual(portraitHintFit(Infinity, 351.5, 320, 568, [{ x0: 6, x1: 100, y0: 346 }, { x0: 150, x1: 314, y0: 298 }]), lifted(298), 'no strip wide enough for words: lifted');
+  // 390x844: the band begins at 528.2 and the buttons at 574: nothing changes
+  assert.deepEqual(portraitHintFit(Infinity, 528.16, 390, 844, groups(390, 844)), { top: Infinity, left: NaN, maxWidth: NaN }, 'the usual place is clear of the buttons: the style sheet\'s place');
+  assert.deepEqual(portraitHintFit(528, 528.16, 390, 844, groups(390, 844)), { top: 528, left: NaN, maxWidth: NaN });
+  // no touch set: as before
+  assert.deepEqual(portraitHintFit(Infinity, 397.6, 360, 640, []), { top: Infinity, left: NaN, maxWidth: NaN });
+  assert.deepEqual(portraitHintFit(584, 397.6, 360, 640, null), { top: 584, left: NaN, maxWidth: NaN });
+  assert.deepEqual(portraitHintFit(Infinity, NaN, 360, 640, groups(360, 640)), lifted(370), 'no band known: over the buttons');
+});
+
+// 8 December 2026 (the same play-test): the docked colour key in the hint's place
+test('where the docked colour key stands in the hint\'s place, the hint goes between the two groups of touch buttons', async () => {
+  const { portraitHintBetween, PORTRAIT_HINT } = await import('../scene/src/ns-app.mjs');
+  const groups = (W, H) => [{ x0: 6, x1: 100, y0: H - 222, y1: H - 130 }, { x0: W - 129.6, x1: W - 6, y0: H - 270, y1: H - 130 }]; // (the two groups as laid out)
+  // 390x844 at the full level: the key y 312-520, the hint's usual place ends at 524
+  assert.deepEqual(portraitHintBetween({ y0: 312, y1: 520 }, 524, 844, groups(390, 844)), { left: 106, bottom: 130, maxWidth: 148 }, 'between In and Grip, on the lower rows');
+  assert.equal(portraitHintBetween(null, 524, 844, groups(390, 844)), null, 'no docked key above the line: as before');
+  assert.equal(portraitHintBetween({ y0: 312, y1: 480 }, 524, 844, groups(390, 844)), null, 'a key that ends above the hint\'s words: as before');
+  assert.equal(portraitHintBetween({ y0: 312, y1: 520 }, 524, 844, []), null, 'no touch set: as before');
+  assert.equal(portraitHintBetween({ y0: 312, y1: 520 }, 524, 844, [groups(390, 844)[1]]), null, 'one group only: no strip between');
+  // 360x640: the strip between the groups is 118 px wide, too narrow for the words on the rows' height
+  assert.equal(portraitHintBetween({ y0: 200, y1: 390 }, 392, 640, groups(360, 640)), null, 'a strip under betweenLeastPx: as before');
+  assert.ok(PORTRAIT_HINT.betweenLeastPx > 118 && PORTRAIT_HINT.betweenLeastPx <= 133, 'wide enough from 375 px on');
+  assert.deepEqual(portraitHintBetween({ y0: 220, y1: 405 }, 409, 667, groups(375, 667)), { left: 106, bottom: 130, maxWidth: 133 });
+});

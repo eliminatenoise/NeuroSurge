@@ -66,13 +66,23 @@ async function check({ width, height, phone }) {
   const cam0 = s0.cam;
 
   // 1. a press on the middle of each label shown
-  const groups = await page.evaluate(() => [...document.querySelectorAll('.ns-region-label')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0).map(e => e.dataset.nsRegionGroup));
+  const shownGroups = () => page.evaluate(() => [...document.querySelectorAll('.ns-region-label')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0).map(e => e.dataset.nsRegionGroup));
+  const groups = await shownGroups();
   assert.ok(groups.includes('right:leftArm'), 'the "Left arm" label is shown');
-  const order = ['right:leftArm', ...groups.filter(g => g !== 'right:leftArm')];
+  // (12 December 2026: the labels give way to the tutorial's ring and its words, and the ring now stands on a motor area
+  // as drawn, in the second step on the area just pressed. On the phone the first step's ring lay on the neck's area, with
+  // both "Face and neck" labels hidden, and after the tap on "Left arm" the two leg labels were no longer shown when their
+  // turn came: a list read once at the start ran out after two labels. The labels shown are read again before each press,
+  // and each label shown is pressed once, "Left arm" first.)
+  const pressed = new Set();
+  const nextGroup = async () => { if (!pressed.size) return 'right:leftArm'; return (await shownGroups()).find(g => !pressed.has(g)) || null; };
   let sent = 0, kept = 0;
   const moves = Object.keys(await placeSpots(page)).map(k => k.split('/')[0]); // (the areas that have a movement place)
-  for (const g of order) {
+  for (let n = 0; n < 12; n++) {
     await settle();
+    const g = await nextGroup();
+    if (!g) break;
+    pressed.add(g);
     const at = await page.evaluate(g => { const e = document.querySelector(`.ns-region-label[data-ns-region-group="${g}"]`); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return [Math.round((r.left + r.right) / 2), Math.round((r.top + r.bottom) / 2)]; }, g);
     if (!at) continue;
     const before = await state();

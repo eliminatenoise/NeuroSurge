@@ -129,6 +129,29 @@ export function offsetBrainState(state, view, actualTransform, movementWorld) {
  * brought up to your body, where the stop-at-contact rule holds it. */
 export const MIRROR_CARRY = Object.freeze({ maxSideDeg: 35 });
 /**
+ * 9 December 2026 (a play-test of the tutorial on a phone held upright): the keys' sideways limit of a held brain was
+ * the angle above alone, the same in every window. A phone held upright sees only 55 degrees across (27.5 to each
+ * side), so Grip with Left or Right, held for a second, took the brain's centre 35 degrees out, past the picture's
+ * edge, and the whole brain left the picture: the next step of the tutorial ("Drag the brain to turn it") had no
+ * brain to drag, and nothing showed where it had gone. The mirror body's keys were already kept inside the view.
+ * Now the brain's are too: besides the angle, its centre goes no farther out than `share` of the picture's half
+ * width at the brain's distance in front of the camera (the look's up and down counted), so most of the brain stays
+ * in the picture and can be pressed. In a window wider than tall the angle is the nearer limit and nothing changes
+ * (at 16:9 the picture's edge lies about 51 degrees out). A brain already farther out is not pulled in, as before;
+ * the camera is not moved. Display choice. */
+export const BRAIN_CARRY_VIEW = Object.freeze({ on: true, share: 0.8 });
+/** PURE (BRAIN_CARRY_VIEW): how far to the side (m, along the look's level sideways direction) a held brain's centre
+ * may be carried by the keys and stay inside the picture: share x the picture's half width at the brain's depth in
+ * front of the camera. depthM: the centre's level distance ahead of the eye; heightM: its height over the eye; pitch:
+ * the look's up (+) or down (rad); aspect, fovYDeg: the picture's. Infinity when the rule is off, the input is not
+ * usable, or the centre is not in front of the camera (then only the angle limits it). */
+export function brainSideRoomM({ depthM, heightM = 0, pitch = 0, aspect, fovYDeg, rules = BRAIN_CARRY_VIEW } = {}) {
+  if (!rules || rules.on !== true || ![depthM, heightM, pitch, aspect, fovYDeg, rules.share].every(Number.isFinite) || !(aspect > 0 && fovYDeg > 0 && fovYDeg < 180)) return Infinity;
+  const ahead = Math.cos(pitch) * depthM + Math.sin(pitch) * heightM; // the camera's depth of the centre
+  if (!(ahead > 0.5)) return Infinity;
+  return rules.share * ahead * Math.tan(fovYDeg * DEG / 2) * aspect;
+}
+/**
  * 19 November 2026 (a held mirror body and a held brain answer W / A / S / D alike over the level ground, and the
  * brain moves much faster than before). How W / A / S / D move a held thing, the brain and the mirror body alike:
  *  ratePerS  the speed is this share of the thing's own level distance from you per second, so both cross the
@@ -310,7 +333,10 @@ export function stepObjectCarry(previous, { pick = null, events = [], gazeAt = 0
         const gi = rigidInverse(groundRotation), now = Array.from(brainCentre).map((v, i) => v + brainMovementWorld[i] - o[i]);
         const lb = transformDirection(gi, now), ln = transformDirection(gi, now.map((v, i) => v + delta[i]));
         const depthB = Math.max(0.5, -lb[2]), depthN = Math.max(0.5, -ln[2]);
-        const maxX = depthN * Math.max(Math.tan(MIRROR_CARRY.maxSideDeg * DEG), Math.abs(lb[0]) / depthB);
+        // (9 December 2026, BRAIN_CARRY_VIEW: and no farther out than the picture allows, on a narrow screen the nearer limit)
+        const side = Math.min(depthN * Math.tan(MIRROR_CARRY.maxSideDeg * DEG),
+          brainSideRoomM({ depthM: -ln[2], heightM: ln[1], pitch: look.pitch, aspect: viewport && viewport.aspect, fovYDeg: viewport && viewport.fovYDeg }));
+        const maxX = Math.max(side, depthN * Math.abs(lb[0]) / depthB);
         const cx = Math.max(-maxX, Math.min(maxX, ln[0]));
         if (cx !== ln[0]) { ln[0] = cx; clamped = true; const w = transformDirection(groundRotation, ln); delta = w.map((v, i) => v - now[i]); }
       }

@@ -131,6 +131,16 @@ export function quietPromptText(guide, short) {
   return guide.nice ? `${str(short.nice)} ${words}`.trim() : words;
 }
 
+/** 9 December 2026: the keys shown under the prompt's words for a guide view, from the short lines' stepKeys (ns-text
+ * GUIDE.short), or '' (pure). Only while the step's own short line shows: a touch line, an alternative sentence (the
+ * look step in the view from outside asks for E) and the end have their own words. */
+export function quietPromptKeys(guide, short) {
+  if (!guide || guide.visible !== true || guide.finished || str(guide.touchPrompt) || !short || typeof short !== 'object') return '';
+  if (guide.text && short.byText && typeof short.byText === 'object' && str(short.byText[guide.text])) return '';
+  const keys = short.stepKeys && typeof short.stepKeys === 'object' ? str(short.stepKeys[guide.goalId]) : '';
+  return keys && str(short[guide.goalId]) ? keys : '';
+}
+
 /** The step count beside the prompt, "2/8", for a guide view; '' when nothing shows or all is done (pure). */
 export function quietPromptCount(guide) {
   if (!guide || guide.visible !== true || guide.finished || !Number.isFinite(guide.step) || !Number.isFinite(guide.total) || guide.total < 1) return '';
@@ -396,6 +406,9 @@ export function createQuietUi({ doc, root, onSkip }) {
   promptCount.hidden = true;
   const promptWords = el('span', 'ns-prompt-words', prompt);
   promptWords.setAttribute('role', 'status');
+  // (9 December 2026: under the words, the step's keys as key caps, quietPromptKeys)
+  const promptKeys = el('span', 'ns-prompt-keys', prompt);
+  promptKeys.hidden = true;
   const promptSkip = el(onSkip ? 'button' : 'span', 'ns-prompt-skip', prompt);
   if (onSkip) {
     promptSkip.type = 'button';
@@ -404,6 +417,7 @@ export function createQuietUi({ doc, root, onSkip }) {
   } else promptSkip.setAttribute('aria-hidden', 'true');
   promptSkip.hidden = true;
   let tipKey = null, promptText = '', countText = '', skipText = '', placeKey = '', shown = true;
+  let keysText = ''; // (9 December 2026: the keys under the words as last drawn)
   let kept = null, covering = false; // (hunt of update 78, finding 9: the tip's place and what it was chosen for, tipStays; and whether it lies on a box)
   // 22 November 2026 (LOOK2 second pass; a check's profile: reading the tip's offsetWidth / offsetHeight on every frame
   // while it avoids your hand forced a style and layout pass each frame, about 0.8 ms): the tip's size is measured once
@@ -413,7 +427,7 @@ export function createQuietUi({ doc, root, onSkip }) {
   let promptRect = null, promptRectKey = '';
   function promptBox(width, height) {
     // (25 November 2026, section 213: and the step's hand picture, ns-guide-cues GESTURES, which the card grows for)
-    const k = prompt.hidden ? '' : `${promptText}|${countText}|${skipText}|${Math.round(width)}x${Math.round(height)}|${(prompt.dataset && prompt.dataset.nsGesture) || ''}`;
+    const k = prompt.hidden ? '' : `${promptText}|${countText}|${skipText}|${keysText}|${Math.round(width)}x${Math.round(height)}|${(prompt.dataset && prompt.dataset.nsGesture) || ''}`;
     if (k === promptRectKey) return promptRect;
     promptRectKey = k; promptRect = null;
     if (k === '' || typeof prompt.getBoundingClientRect !== 'function' || typeof layer.getBoundingClientRect !== 'function') return null;
@@ -423,7 +437,7 @@ export function createQuietUi({ doc, root, onSkip }) {
     } catch { promptRect = null; }
     return promptRect;
   }
-  function update({ tip: model = null, prompt: words = '', count = '', skip = '', x = 0, y = 0, width = 0, height = 0, show = true, side = null, avoid = null, cards = null, moving = false } = {}) {
+  function update({ tip: model = null, prompt: words = '', count = '', skip = '', keys = '', x = 0, y = 0, width = 0, height = 0, show = true, side = null, avoid = null, cards = null, moving = false } = {}) {
     if (show !== shown) { shown = show; layer.hidden = !show; }
     if (!show) return;
     const key = model ? model.key : null;
@@ -546,6 +560,23 @@ export function createQuietUi({ doc, root, onSkip }) {
     const c = w === '' ? '' : str(count), k = w === '' ? '' : str(skip);
     if (c !== countText) { countText = c; promptCount.textContent = c; promptCount.hidden = c === ''; }
     if (k !== skipText) { skipText = k; promptSkip.textContent = k; promptSkip.hidden = k === ''; }
+    const ks = w === '' ? '' : str(keys);
+    if (ks !== keysText) {
+      keysText = ks;
+      // (the arrow signs as caps, as the tutorial's card draws a step's keys: ns-guide-cues decorateKeys; the words
+      // between them as spans)
+      if (typeof promptKeys.replaceChildren === 'function') promptKeys.replaceChildren();
+      else promptKeys.children = [];
+      let end = 0;
+      const words = text => { if (text) el('span', '', promptKeys).textContent = text; };
+      for (const m of ks.matchAll(/[\u2190-\u2193]/g)) {
+        words(ks.slice(end, m.index));
+        el('kbd', 'ns-guide-key ns-guide-key-arrow', promptKeys).textContent = m[0];
+        end = m.index + m[0].length;
+      }
+      words(ks.slice(end));
+      promptKeys.hidden = ks === '';
+    }
   }
   /** The tip goes away until the next update (the game was left for the Esc page: no frame, so no update, comes while
    * it shows, and the tip of the moment stayed drawn under the page). */
