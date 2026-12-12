@@ -95,3 +95,20 @@ for exactly these meshes, the rig is estimated from the meshes loaded, as before
 
 If a pack is missing, damaged, stalls or cannot be read by the browser, the game fetches that packet's OBJ files as
 before (slower, full detail). Nothing else changes.
+
+## The stack of the lightweight packs (`COMPACT-LIFT.bin`)
+
+The lightweight packs (`lite/mobile-packs`, read by phones, by the Lite edition and by software or lightweight
+drawing) have one more file here, of this project: the Body Worlds stack of the body prepared from them (the full-lift
+position of every vertex of the 292 lifted or filled muscles, with the stack's lists and records), made once by
+`node tools/build-compact-lift.mjs` instead of at every start (on a phone it was the longest single step of the start
+and left about half a gigabyte of short-lived arrays behind). 1.5 MB gzipped (4.3 MB unpacked). The file is pinned by
+its SHA-256 in `scene/src/ns-lift-file.mjs` and names the pack index it was made for; the game takes it only for
+exactly what it has prepared (the same pack index and rig, the same meshes and triangles, the same layer classes and
+rule, and the same prepared arrays within float noise: `ns-body` `bodyWorldsLayersFromFile`), and otherwise computes
+the stack as before. The standard packs here have no such file; with them the stack is computed as before.
+**Whoever changes how the body is prepared or lifted** (`ns-body`: the build and shape steps, the start posture, the
+stack) **or the lightweight packs must run `node tools/build-compact-lift.mjs` again**; `tests/compact-lift.test.mjs`
+fails until they do. The game also refuses an outdated file when the prepared meshes differ from those it was made
+from in a sum or in one of the sampled values, which costs only the time it saved; a change of a few vertices between
+the sampled ones can pass that check (in a large muscle, one vertex moved by 2 cm did), so the test is the guard.

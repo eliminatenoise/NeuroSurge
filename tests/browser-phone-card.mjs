@@ -177,6 +177,10 @@ try {
     await page.evaluate(() => { try { localStorage.removeItem('neurosurge.guide.v1'); } catch { /* none */ } });
     await page.waitForFunction(() => window.__nsQA?.inspect?.().shell.mode === 'playing', null, { timeout: 240_000 });
     await page.waitForTimeout(2500);
+    // (12 December 2026) the startup card of the controls keeps the look-around hint unseen while it is there (quiet.css)
+    // and stays its time from the page's start; a game that comes to play sooner keeps it longer after play begins (2.8 s
+    // on a phone that plays 1.5 s sooner), so the start is measured once that card has gone
+    await page.waitForFunction(() => !document.querySelector('.ns-keys.ns-ctl'), null, { timeout: 15_000 });
     const start = await measure(page);
     // the ways in, at the start: the touch set's Command button and Skip step
     const command = start.buttons.find(b => b.t === 'Command');

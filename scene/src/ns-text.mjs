@@ -501,6 +501,24 @@ export const SHELL = deepFreeze({
   // (the touch page: Resume has no key to name, and the note about capturing the mouse does not apply)
   resumeTouch: 'Resume',
   pausedNoteTouch: '',
+  // (9 December 2026) The same groups for a player using a standard controller (ns-app createShell shows them in place
+  // of `menu` once a controller button or stick has been used, until a key or a pointer is used again): each row names
+  // the controller's buttons for what the keys do (ns-gamepad). The pictures are the buttons' short names (a stick's
+  // name does not fit a key cap; the rows name the sticks).
+  padMenu: [
+    { id: 'look', title: 'Look and press', picture: 'keys', keys: ['A'], rows: [['Right stick', 'look around'],
+      ['D-pad left / right', 'next area'], ['A', 'press the area you look at: its part moves'], ['D-pad up / down', 'look up or down']] },
+    { id: 'move', title: 'Move', picture: 'keys', keys: ['LB', 'RB'], rows: [['LB / RB', 'choose the limb to move'],
+      ['Left stick', 'reach it out, draw it in, swing it']],
+      note: 'In the eye view the chosen limb goes with your view: look up with the right stick to raise it, down to lower it.' },
+    { id: 'hold', title: 'Hold and carry', picture: 'keys', keys: ['RT', 'R3'], rows: [['Hold RT', 'hands and feet grip; let go to release'],
+      ['Left stick', 'carry the held item'], ['R3 (press right stick)', 'all four limbs turn once; hold to keep turning']] },
+    { id: 'view', title: 'Views and reading', picture: 'keys', keys: ['Y', 'X', 'Menu'], rows: [['Y', 'switch eye and outside views'],
+      ['X', 'information: short, more, off'], ['Menu or B', 'pause, and play on'],
+      ['D-pad, A', 'on this page: go from control to control, press one']] }
+  ],
+  resumePad: 'Resume (Menu or B)',
+  pausedNotePad: '',
   sensitivity: 'Look speed',
   invertY: 'Flip up and down (invert Y)',
   // R558: off by default; the "Looking at" card (bottom left) always names what is under the crosshair.
@@ -2026,6 +2044,34 @@ export const TIP_TOUCH = deepFreeze({
   viewLostUp: { title: 'You have turned away from the brain', hint: 'Drag back, or tap Pause, then Reset brain view.' },
   viewLostDown: { title: 'You have turned away from the brain', hint: 'Drag back, or tap Pause, then Reset brain view.' }
 });
+
+/** 9 December 2026: the status card's lines on a touch page (ns-app applies touchHudLine to them while the touch set
+ * shows). At the full reading level a phone's card named Space for what it holds and for letting go, Shift for the
+ * reach behind, E for the way back after View, a double Space while Turn was held, and W, S, A and D while Grip held
+ * the brain. Each [pattern, words] turns the HUD's key words into the touch set's (Grip does what Space
+ * does, Turn what a double Space does, Out, In, Left and Right what W, S, A and D do, View what E does); a part of a line
+ * about Shift, the reach behind, is left out: the touch set has no way to it. Parts are joined by " · " as in the HUD. */
+export const TOUCH_HUD_WORDS = Object.freeze([
+  [/Let go of what Space holds first \(or tap Space if you tapped to take hold\), then press E/, 'Let go of Grip first, then tap View'],
+  [/^Double tap held:/, 'Turn held:'], [/^Double tap:/, 'Turn:'], [/Let go of Space and they stay/, 'Let go of Turn and they stay'],
+  [/^Space let go:/, 'Turn let go:'], [/tap Space twice:/, 'tap Turn:'],
+  [/\bSpace (holds|chooses)\b/, 'Grip $1'], [/^Space: nothing/, 'Grip: nothing'],
+  [/W moves it farther, S nearer, and A\/D sideways/, 'Out moves it farther, In nearer, and Left and Right sideways'],
+  // the chosen limb's line: word for word what HUD.controllingLimbTouch says, which the frame shows after a finger's
+  // press, so that the card reads the same whichever of the two ways a touch page takes
+  [/W\/A\/S\/D move your ([^.]+)\. Look up or down to raise or lower it\./, 'Hold Out, In, Left or Right to move your $1. Slide up or down on empty space to raise or lower it.'],
+  [/: move the pointer sideways, up or down\./, ': drag empty space sideways, up or down.'],
+  [/\(W\/A\/S\/D and your look move it/, '(Out, In, Left, Right and your look move it'],
+  [/Let go of Space\b/, 'Let go of Grip'], [/Tap Space to let go/, 'Let go of Grip'],
+  [/Press E to go back/, 'Tap View to go back'], [/Press E to see your back again/, 'Tap View to see your back again'],
+  [/on the Esc page/, 'on the pause page'], [/then press E again/, 'then tap View again'],
+  [/Press Esc, then Reset brain view/, 'Tap Pause, then Reset brain view']
+].map(pair => Object.freeze(pair)));
+export function touchHudLine(line) {
+  if (typeof line !== 'string' || !line) return line;
+  return line.split(' \u00b7 ').filter(part => !/^Shift\b/.test(part.trim()))
+    .map(part => TOUCH_HUD_WORDS.reduce((words, [pattern, touch]) => words.replace(pattern, touch), part)).join(' \u00b7 ');
+}
 
 /** The guide line shown in the status card: GUIDE.label, then the step as "(n of m): " and the goal's text;
  * nice = true puts "Nice! " in front (a goal was just done). */

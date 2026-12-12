@@ -21,6 +21,7 @@ import { installLoadGuard, ADDRESS_REFUSED } from '../src/ns-load-guard.mjs';
 import { startPackLoader, readAll } from '../src/ns-pack-loader.mjs';
 import { editionPacks, editionOf, graphicsProfile } from './edition.mjs';
 import { packKeyOfUrl, packedMesh } from '../src/ns-pack.mjs';
+import { startLiftFile } from '../src/ns-lift-file.mjs';
 
 // 17 November 2026 (a wider field of view, so that the eyes take in the whole body below the neck): 108 degrees up
 // and down (about 136 across at 16:9), between the 90 of 11 November and the 120 whose edge stretching looked absurd.
@@ -207,6 +208,10 @@ const early = mode === 'boot' && window.__nsEarly && window.__nsEarly.loader ? w
 if (early) early.listen(onPackProgress);
 const packs = mode !== 'boot' ? null : early ? early.loader : startPackLoader({ ...packProfile, onProgress: onPackProgress });
 if (assembly) assembly.feedFrom(packs); // (once per picture: early-load.mjs has usually done it already)
+// (12 December 2026) the Body Worlds stack of the lightweight packs, made when they were built (ns-lift-file): fetched
+// beside the packs, handed to the game once (it keeps no copy); none for other packs, which compute it as before
+let liftFile = mode === 'boot' && packProfile.expectedIndexSha256 ? startLiftFile({ win: window, packIndexSha256: packProfile.expectedIndexSha256 }) : null;
+const prebuiltLift = () => { const p = liftFile; liftFile = null; return p || Promise.resolve(null); };
 if (mode !== 'boot') { try { document.querySelector('.ns-load.ns-load-early')?.remove(); } catch { /* none */ } }
 /** One more mesh file has been handed to the game (from a pack or fetched): the bar's "checking" step. */
 function noteServed() {
@@ -457,7 +462,7 @@ try {
     packetBases: { 'pov-demo-assets': app.dataset.packetPovDemoAssets, 'pov-demo-assets-r2': app.dataset.packetPovDemoAssetsR2 },
     movementMapUrl: app.dataset.movementMapUrl, fetchText, sha256Hex, fetchBytes, sha256HexBytes,
     placeholder: false, qa: false, storage, streamBody, streamFace, viewGraph,
-    ...(mode === 'boot' ? { fetchPacked, prebuiltRig: () => (packs ? packs.rig() : Promise.resolve(null)), onLoadStep: (id, what) => { if (!loadBar) return; if (what === 'done') { if (id === 'check') loadBar.done('files'); loadBar.done(id); } else loadBar.begin(id); } } : {}) });
+    ...(mode === 'boot' ? { fetchPacked, prebuiltRig: () => (packs ? packs.rig() : Promise.resolve(null)), prebuiltLift, onLoadStep: (id, what) => { if (!loadBar) return; if (what === 'done') { if (id === 'check') loadBar.done('files'); loadBar.done(id); } else loadBar.begin(id); } } : {}) });
   ready = scene.ready.then(r => {
     const status = scene.status();
     const phase = status.stopped && !status.failed ? 'stopped' : r.ok === true && status.phase === 'running' ? 'playing' : 'error';

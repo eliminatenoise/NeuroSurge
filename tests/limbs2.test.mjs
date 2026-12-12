@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gameKeyShadow } from './game-key-shadow.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = await import(path.join(repo, 'scene/src/ns-limb-pace.mjs'));
@@ -207,6 +208,7 @@ const asDrawn = q => body.poseBodySegments(rig, body.softExtensionAngles(body.pa
 const limits = body.bodyPostureLimits(baked);
 const project = t => body.clampBodyJointTargets(t).applied;
 const start = project(body.bodyPostureAngles(baked));
+const { apply: collideApply } = await import(path.join(repo, 'scene/src/ns-collide.mjs'));
 const sub = (a, b) => a.map((v, k) => v - b[k]), nrm = a => Math.hypot(...a), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const M = v => v.map(x => x / 1000), MM = v => v.map(x => x * 1000);
 /** The view's hold of a limb on frames of the keys and the frames after them (no look), as stepLimbHold: the place on
@@ -345,20 +347,32 @@ test('H1 on the game\'s body: after S, D swings the folded right arm out to the 
 });
 
 // 3 December 2026: the same keys from the start posture of dbdad5c, the right arm turned inward (r_shoulder_rot -15,
-// r_pronation 140). S, D and S, A, D must still end out at the side and not over the head; from this start S, A, D ends
-// with the arm raised over the head (raise 131 degrees), the fault H1 fixed. Reported, not fixed here: the keys' solve
-// would need a rule for the inward turn.
-test('H1 from the start posture turned inward: after S, D swings the folded right arm out to the side, and S, A, D ends out at the side, not over the head', () => {
+// r_pronation 140). S, D and S, A, D must still end out at the side and not over the head.
+// (9 December 2026: played as the game plays them, on the key shadow (the hold's own frame of the keys, sharing its rules)
+// set up as the game sets up its own, with the trunk keep-out; this case played holdSim, a copy of the hold written before
+// the upper arm's turn (LIMB_ACROSS) and the keep-out, on which S, A, D ended at raise 131. Since the inward start, D from
+// the folded arm raised forward and across the chest lifted it over the head (raise 161) until the swing's end of
+// ns-limb-pace KEY_SWING_END; that pose is played here too.)
+test('H1 from the start posture turned inward: after S, D swings the folded right arm out to the side, and S, A, D ends out at the side, not over the head; D from the arm raised across the chest too', () => {
+  const K = gameKeyShadow({ app, G, P, collideApply, body, rig, baked });
   const way = app.LIMB_KEYS.view.speedMps * 1000 / 60;
-  const s = holdSim('rightArm', start); run(s, 0, -1, 150); s.step(0, 0);
+  const elbowStep = (env) => { let prev = null, most = 0; return [x => { const b = K.points(x, env).bend; if (prev) most = Math.max(most, Math.hypot(b[0] - prev[0], b[1] - prev[1], b[2] - prev[2]) * 1000); prev = b; }, () => most]; };
+  const { sh: s0, env } = K.shadowAt('rightArm');
+  const s = K.play(s0, env, [[0, -1, 150]]);
   assert.ok(s.q.r_elbow_flex > 135, `S folds the arm (elbow ${s.q.r_elbow_flex.toFixed(0)})`);
-  const d = run(s, 1, 0, 150), u = upperDir(s.q, 'rightArm');
-  assert.ok(d.most <= P.LIMB_PACE.bendMost * way + 0.05, `D: the elbow at most ${d.most.toFixed(1)} mm a frame`);
+  const [onD, mostD] = elbowStep(env);
+  const d = K.play(s, env, [[1, 0, 150]], onD), u = K.upper(d, env);
+  assert.ok(mostD() <= P.LIMB_PACE.bendMost * way + 0.05, `D: the elbow at most ${mostD().toFixed(1)} mm a frame`);
   assert.ok(u.left < -0.8 && u.back < 0.3 && Math.abs(u.up) < 0.4, `D 2.5 s: the upper arm out to the right (left ${u.left.toFixed(2)}, back ${u.back.toFixed(2)}, up ${u.up.toFixed(2)})`);
-  const t = holdSim('rightArm', start); run(t, 0, -1, 150); t.step(0, 0); run(t, -1, 0, 150); t.step(0, 0);
-  assert.ok(t.q.r_shoulder_abd < -30, `A brought the folded arm across the chest (${t.q.r_shoulder_abd.toFixed(0)})`);
-  run(t, 1, 0, 150); const ut = upperDir(t.q, 'rightArm');
-  assert.ok(t.q.r_shoulder_flex < 120 && ut.up < 0.5, `S, A, D: not over the head (raise ${t.q.r_shoulder_flex.toFixed(0)}, up ${ut.up.toFixed(2)})`);
+  // S, A, D: A brings the hand across the chest (the upper arm's turn, then the elbow's opening), D out to the side
+  const shoulder = K.points(s, env).root, t = K.play(s, env, [[-1, 0, 150]]), across = (K.points(t, env).end[0] - shoulder[0]) * 1000;
+  assert.ok(across > 150, `A brought the folded hand across the chest (${across.toFixed(0)} mm past the right shoulder)`);
+  const td = K.play(t, env, [[1, 0, 150]]), ut = K.upper(td, env);
+  assert.ok(td.q.r_shoulder_flex < 120 && ut.up < 0.5, `S, A, D: not over the head (raise ${td.q.r_shoulder_flex.toFixed(0)}, up ${ut.up.toFixed(2)})`);
+  // D 3 s from the folded arm raised forward and across the chest: out to the side, about as high as it began
+  const q = K.project({ ...K.start, r_shoulder_flex: 75, r_shoulder_abd: -43.5, r_elbow_flex: 145, r_shoulder_rot: -15 });
+  const x = K.shadowAt('rightArm', q), ux0 = K.upper(x.sh, x.env), xd = K.play(x.sh, x.env, [[1, 0, 180]]), ux = K.upper(xd, x.env);
+  assert.ok(xd.q.r_shoulder_flex <= 100.5 && -ux.left > 0.85 && ux.up < ux0.up + 0.15, `from the arm raised across the chest: raise ${xd.q.r_shoulder_flex.toFixed(0)} (before: 161), the upper arm ${(-ux.left).toFixed(2)} along the right and ${ux.up.toFixed(2)} up (${ux0.up.toFixed(2)} at the start)`);
 });
 
 test('a folded leg\'s A and D keep their pace: after S, each moves the ankle at least 0.8 of what it did before LIMBS2', () => {

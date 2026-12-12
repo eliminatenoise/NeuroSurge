@@ -16,6 +16,8 @@ Press Space to close both hands and both sets of toes. A short tap keeps your gr
 
 Connect a standard gamepad. Press and release a button so the browser can see it, then leave both sticks centred and the buttons and trigger released. Move with the left stick and look with the right. Use the bumpers to choose a limb. Press left or right on the D-pad to find a brain area, then press A to activate it. D-pad up and down tilt the view. Hold the right trigger to grip. If you also hold Space, you can release the trigger and keep holding the object until you lift Space. A quick tap of Space by itself keeps its usual tap-to-hold action. Y changes the view, X changes the information display. Menu or B pauses and resumes.
 
+Press the right stick (R3) to turn all four limbs once, as a double tap of Space does. Hold it pressed to keep them turning, then let go to stop where they are. On the pause page, the D-pad moves from control to control and A presses the one you are on; left and right on the D-pad change a list or a slider. A on Resume, Menu or B plays on. Once you use the gamepad, the pause page lists its buttons.
+
 ## Move the selected limb
 
 The game opens in first person with the left arm selected. Move the mouse over the picture to look and steer that arm. You can leave the mouse buttons up. Move up or down to raise or lower the limb at the shoulder or hip. Move left or right to swing it sideways. During limb control the wrist or ankle sits a quarter of the way down the picture. You can still move it across the picture. Press E to inspect the body from outside and E again to return.

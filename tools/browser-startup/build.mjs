@@ -18,6 +18,13 @@ const input=await readFile(htmlPath,'utf8');
 const match=input.match(/data-game-router="(\.\/[a-z0-9-]+\.js)"/) || input.match(/<script type="module" src="(\.\/(?:device-entry|graphics-route)\.js)"><\/script>/);
 if(!match)throw Error('The game page is missing its graphics router');
 const router=path.resolve(page,match[1]);
+// The page's classic script, written in the oldest JavaScript so that every browser runs it, comes before anything
+// else (a plain sentence when the browser cannot parse the game's modules); it is inlined from its source file here.
+const classicTag=/<script data-ns-classic="(\.\/[a-z0-9-]+\.js)">[\s\S]*?<\/script>/;
+const classicMatch=input.match(classicTag);
+if(!classicMatch)throw Error('The game page is missing its classic script');
+const classicPath=path.resolve(page,classicMatch[1]);
+const classic=(await readFile(classicPath,'utf8')).replace(/<\/script/ig,'<\\/script');
 const aliases={
   'neurosurge:graphics':router,'neurosurge:guard':path.join(root,'scene/src/ns-load-guard.mjs'),
   'neurosurge:early':path.join(page,'early-load.mjs')
@@ -61,6 +68,9 @@ const core=await compile(path.join(page,'eye-view-r558.mjs'),sharedDefines);
 const code=Buffer.from(core.code);
 const file='./play-'+hex(code)+'.mjs';
 const boot=await compile(path.join(here,'boot.mjs'),{...sharedDefines,__NEUROSURGE_PROGRAM__:JSON.stringify({file,bytes:code.length,sha256:hex(code)}),__NS_PACKED_BOOT__:'true'});
+// The page module's first statement: the flag the classic script reads (a browser that cannot parse the module never
+// sets it), ahead even of the bundler's own helpers.
+boot.code='window.__nsModuleStarted=true;\n'+boot.code;
 // HTML raw-text script endings must never terminate the inlined routing code.
 const inline=boot.code.replace(/<\/script/ig,'<\\/script');
 const tag='<script type="module" data-game-router="'+match[1]+'">'+inline+'</script>';
@@ -69,14 +79,19 @@ const built=/<script type="module" data-game-router="[^"]+">[\s\S]*?<\/script>/;
 const old=original.test(input)?original:built;
 if(!old.test(input))throw Error('Expected one startup entry');
 let html=input.replace(old,()=>tag);
+html=html.replace(classicTag,()=>'<script data-ns-classic="'+classicMatch[1]+'">'+classic+'</script>');
 const scriptSources=/\bscript-src 'self'(?: 'sha256-[A-Za-z0-9+/=]+')*/;
 if(!scriptSources.test(html))throw Error('Page script policy is missing');
 const policy="script-src 'self' 'sha256-"+sha(Buffer.from(inline)).toString('base64')+"' 'sha256-"+sha(code).toString('base64')+"'";
 html=html.replace(scriptSources,()=>policy);
+// The classic script's hash follows the two above in the policy.
+html=html.replace(scriptSources,sources=>sources+" 'sha256-"+sha(Buffer.from(classic)).toString('base64')+"'");
 const sourceFiles={};
 for(const source of [...new Set([...boot.files,...core.files,...worker.files,path.join(here,'build.mjs'),path.join(here,'package.json'),path.join(here,'package-lock.json')])].sort()){
   sourceFiles[path.relative(root,source).split(path.sep).join('/')]=hex(await bytes(source));
 }
+// The classic script's source file is pinned with the others.
+sourceFiles[path.relative(root,classicPath).split(path.sep).join('/')]=hex(await bytes(classicPath));
 const manifest=JSON.stringify({router:match[1],core:file,meshReader:workerFile,bytes:code.length,coreSha256:hex(code),inlineSha256:hex(Buffer.from(inline)),sources:sourceFiles},null,2)+'\n';
 const outputs=[[path.resolve(page,workerFile),Buffer.from(worker.code)],[path.resolve(page,file),code],[htmlPath,Buffer.from(html)],[path.join(here,'sources.json'),Buffer.from(manifest)]];
 if(process.argv.includes('--check')){

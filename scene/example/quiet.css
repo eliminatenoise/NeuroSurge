@@ -667,3 +667,24 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
 #ns-app[data-ns-touch="true"] .ns-shell[data-mode="paused"] .ns-shell-setting { min-height: 44px; }
 #ns-app[data-ns-touch="true"] .ns-shell[data-mode="paused"] .ns-shell-range { min-height: 44px; }
 #ns-app[data-ns-touch="true"] .ns-shell[data-mode="paused"] .ns-guide-summary { padding: 13px 0; }
+
+/* ==== Two fingers on the game's controls never zoom the page. touch-action: manipulation lets a finger tap at once
+   but also lets two fingers pinch-zoom the page; the touch set's buttons, Skip step, the list of movements and the
+   limb names carried it, and the bottom line's links none. A second finger lands by chance on a control next to the one
+   in use, and two fingers on View and Pause, on two limb names or on two links of the bottom line zoomed a phone's page
+   2 to 5 times; once the picture filled the window no pinch could undo it (it takes no zoom). On these controls a pinch
+   now does nothing, while a tap acts at once as before and a finger can still scroll the page. A text that is read
+   (the tutorial's card, the pause page, the guides) can still be pinch-zoomed with both fingers on it. The hold
+   buttons, Turn and the picture already take no pinch and are unchanged. */
+#ns-device-touch :is(.ns-touch-motion, .ns-touch-actions), #ns-device-touch button,
+button.ns-prompt-skip, .ns-move-chooser, .ns-move-chooser-move, .ns-limbs-chip, .preview-note, .preview-note > * { touch-action: pan-x pan-y; }
+
+/* ==== On a phone held sideways in a low window, Skip step keeps clear of the movement buttons. At 740x360 the
+   tutorial's card at steps 6 and 7 (four lines of words) reached down to y 160 and the touch set's Out and In stood from
+   y 158: Skip step's finger-sized box, which reaches 10 px past the card's last row, lay 553 px2 on In, and a tap on its
+   lower left drew the limb in instead of skipping the step. In a window wider than tall, more than 640 px wide (a
+   narrower one has its own placement) and at most 380 px tall, the movement buttons now stand 16 px lower, in the free
+   room left of the limb buttons; the action buttons, the limb buttons, the hint and the card stay where they were. */
+@media (orientation: landscape) and (min-width: 641px) and (max-height: 380px) {
+  .ns-app:has(#ns-device-touch:not([hidden])) .ns-touch-motion { bottom: calc(var(--ns-limbs-reserve, 84px) + env(safe-area-inset-bottom) - 8px); }
+}

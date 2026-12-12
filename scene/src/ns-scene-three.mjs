@@ -11427,8 +11427,10 @@ export function createScene({
     let skipped = 0;
     depthPreferences(id => meshOf(meshesById, id)); // 18 November: which bits of the belly's sheets go behind rectus abdominis
     // 18 November 2026 (package DETAIL): cartilage caps and bone ends, per bone vertex (ns-detail boneEndWeights)
+    // Only the WebGL renderer's bone shader reads them: a page that made no WebGL renderer (the software drawing path;
+    // gpuRenderer is never made later) skips the search over every bone vertex, the largest part of this set-up there.
     let boneEnds = null;
-    try { boneEnds = boneEndWeights(list.filter(e => e && bodyKindOf(e) === 'bone').map(e => { const id = e.element_id || e.id, m = meshOf(meshesById, id); return m && m.positions && m.indices ? { id, name: String(e.embedded_source_name || (Array.isArray(e.matched_concept_names) && e.matched_concept_names[0]) || e.label || ''), positions: m.positions, indices: m.indices } : null; }).filter(Boolean)); } catch { boneEnds = null; }
+    if (gpuRenderer) try { boneEnds = boneEndWeights(list.filter(e => e && bodyKindOf(e) === 'bone').map(e => { const id = e.element_id || e.id, m = meshOf(meshesById, id); return m && m.positions && m.indices ? { id, name: String(e.embedded_source_name || (Array.isArray(e.matched_concept_names) && e.matched_concept_names[0]) || e.label || ''), positions: m.positions, indices: m.indices } : null; }).filter(Boolean)); } catch { boneEnds = null; }
     for (const entry of list) {
       const id = entry && (entry.element_id || entry.id);
       const m = id ? meshOf(meshesById, id) : null;

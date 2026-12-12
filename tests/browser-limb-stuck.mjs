@@ -6,6 +6,8 @@
 // then swung outward into the arm on its side: the held key pushes the arm aside and the leg swings. And the right leg
 // lifted by the view in stages: it ends at the stop, and the arm it carried goes home. And each leg held straight, back
 // and across the other leg as far as it goes: S draws the foot in, and W stretches the leg out again.
+// (9 December 2026) And the right arm folded by S from the start: D from the arm raised by the look takes it out to
+// the side, not over the head, and after A, D brings the hand back to where S left it.
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -139,6 +141,50 @@ try {
     // (half a second into W: about 80 degrees here; on update 76 it stayed at 128, where the hand had stopped)
     assert.ok(w.held.drawn.r_elbow_flex < 115, `rightArm: the elbow opens (${w.held.drawn.r_elbow_flex} degrees while W is held)`);
     report.cases.push({ limb, at, elbowDeg: Math.round(folded.drawn.r_elbow_flex), sCm: Math.round(s.cm * 10) / 10, wCm: Math.round(w.cm * 10) / 10 });
+  }
+  // (9 December 2026, ns-limb-pace KEY_SWING_END and KEY_WAY_BACK) the right arm chosen with its number and folded by S,
+  // from the start posture, whose upper arm is turned 15 degrees inward. (1) Raised by the look (the up arrow, four
+  // presses) and then D held 3 s: D takes the folded arm out to the side and ends there; it lifted it on over the head
+  // (raise 180, the upper arm 0.8 up, on fresh pages at 1280x720). (2) A held 1 s, then D: D brings the hand back to
+  // where S left it (78 mm off before). A fresh page each.
+  {
+    const armNow = () => page.evaluate(() => { const s = window.__nsQA.inspect(), L = s.limbs.ends; return { root: L.rightArm.root, bend: L.rightArm.bend, end: L.rightArm.end, other: L.leftArm.root, q: s.bodyJointTargets }; });
+    // the upper arm's share along the body's right (the line from the left shoulder to the right one) and up
+    const upper = a => { const v = a.bend.map((x, i) => x - a.root[i]), n = Math.hypot(...v), r = a.root.map((x, i) => x - a.other[i]), rn = Math.hypot(...r); return { right: (v[0] * r[0] + v[1] * r[1] + v[2] * r[2]) / (n * rn), up: v[1] / n }; };
+    const holdKey = async (key, ms, track = null) => { await page.keyboard.down(key); const t0 = Date.now(); while (Date.now() - t0 < ms) { await page.waitForTimeout(50); if (track) track(await armNow()); } await page.keyboard.up(key); await page.waitForTimeout(400); return armNow(); };
+    await page.close(); page = await open();
+    await page.keyboard.press('4'); await page.waitForTimeout(800);
+    assert.equal((await state('rightArm')).chosen, 'rightArm', 'rightArm: 4 chooses the right arm');
+    const folded = await holdKey('s', 2500);
+    assert.ok(folded.q.r_elbow_flex > 135, `rightArm: S folds the arm (elbow ${folded.q.r_elbow_flex.toFixed(0)})`);
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowUp'); await page.waitForTimeout(500); }
+    const raised = await armNow(), u0 = upper(raised);
+    assert.ok(raised.q.r_shoulder_flex > 50 && raised.q.r_elbow_flex > 135, `rightArm: the look raised the folded arm (raise ${raised.q.r_shoulder_flex.toFixed(0)})`);
+    let upMost = u0.up;
+    const out = await holdKey('d', 3000, a => { upMost = Math.max(upMost, upper(a).up); }), u1 = upper(out);
+    assert.ok(u1.right > 0.8 && u1.up <= Math.max(u0.up, 0) + 0.15 && upMost <= u0.up + 0.15, `rightArm: D held 3 s takes the raised folded arm out to the side, not over the head (the upper arm ${u1.right.toFixed(2)} along the right, ${u1.up.toFixed(2)} up at the end and at most ${upMost.toFixed(2)} on the way, ${u0.up.toFixed(2)} before; raise ${out.q.r_shoulder_flex.toFixed(0)}; before: 180)`);
+    await page.close(); page = await open();
+    await page.keyboard.press('4'); await page.waitForTimeout(800);
+    const afterS = await holdKey('s', 2500);
+    const afterA = await holdKey('a', 1000);
+    const acrossMm = Math.hypot(...afterA.end.map((v, i) => v - afterS.end[i])) * 1000;
+    assert.ok(acrossMm > 100, `rightArm: A held 1 s brings the folded hand across (${acrossMm.toFixed(0)} mm)`);
+    // (D goes back along A's way one game frame for each frame of A of the same length. A key held through the page counts
+    // from the first game frame after it goes down to the frame it comes up, so at 20 to 30 frames a second D held exactly
+    // as long as A can count 50 to 80 ms less, the last 30 to 50 mm of A's way: D is held 0.2 s longer. Past the way
+    // back's beginning D swings the folded arm out at under 1 mm a frame.)
+    const afterD = await holdKey('d', 1200), backMm = Math.hypot(...afterD.end.map((v, i) => v - afterS.end[i])) * 1000;
+    assert.ok(backMm < 40, `rightArm: after S and A held 1 s, D held 1.2 s brings the hand back to where S left it (${backMm.toFixed(0)} mm; 78 before)`);
+    // (3) A held on past its end (it stops after about 1.3 s), then D: D sets off at once. Where A had crept at its end, a
+    // frame of the way back was a share of a crept frame, too small for the hold to take as a move, and D waited there
+    // (0 mm in 0.6 s on a fresh page at 1600x900).
+    await page.close(); page = await open();
+    await page.keyboard.press('4'); await page.waitForTimeout(800);
+    await holdKey('s', 2500);
+    const heldA = await holdKey('a', 2500);
+    const offD = await holdKey('d', 600), offMm = Math.hypot(...offD.end.map((v, i) => v - heldA.end[i])) * 1000;
+    assert.ok(offMm > 30, `rightArm: after S and A held on past its end, D held 0.6 s moves the hand (${offMm.toFixed(0)} mm)`);
+    report.cases.push({ limb: 'rightArm', keys: 'S, up x4, D 3 s; S, A 1 s, D 1.2 s; S, A 2.5 s, D 0.6 s', heldAOffMm: Math.round(offMm), raise: Math.round(raised.q.r_shoulder_flex), dRight: +u1.right.toFixed(2), dUp: +u1.up.toFixed(2), dUpMost: +upMost.toFixed(2), acrossMm: Math.round(acrossMm), backMm: Math.round(backMm) });
   }
   // both legs lifted by the look (the leg's number, then the look raised with the up arrow), then the swing key that
   // takes the leg outward, into the arm on its own side. The lifted thigh leans on that arm; the arm can give way. The

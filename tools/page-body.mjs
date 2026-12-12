@@ -20,14 +20,16 @@ const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** meshFor(id, mesh): optional; lets a caller swap a mesh's geometry in before any step runs (returns a mesh or
  * nothing); rigFile: optional, the content of packs/BODY-RIG.json (the rig is then built with that rig's pivots and muscle rows, as
- * the game does). Returns { entries, meshesById (as handed to buildBodyRig), rig, notes }. */
-export async function loadPageBody(repo = here, { meshFor = null, rigFile = null } = {}) {
+ * the game does); fetchPacked: optional, url => a packed mesh (ns-pack packedMesh) or null, read in place of a mesh file as
+ * the page reads its packs (tools/build-compact-lift.mjs). Returns { entries, meshesById (as handed to buildBodyRig), rig,
+ * notes, inputs (the arm and brain inputs) }. */
+export async function loadPageBody(repo = here, { meshFor = null, rigFile = null, fetchPacked = null } = {}) {
   const app = await import(path.join(repo, 'scene/src/ns-app.mjs'));
   const body = await import(path.join(repo, 'scene/src/ns-body.mjs'));
   const assets = await import(path.join(repo, 'scene/src/ns-assets.mjs'));
   const ex = path.join(repo, 'scene/example/');
   const fetchText = async url => fs.readFile(path.resolve(ex, url), 'utf8');
-  const fetchBytes = async url => new Uint8Array(await fs.readFile(path.resolve(ex, url)));
+  const fetchBytes = async url => (typeof fetchPacked === 'function' && /\.obj(?:[?#].*)?$/i.test(url) && await fetchPacked(url)) || new Uint8Array(await fs.readFile(path.resolve(ex, url)));
   const sha256Hex = async text => createHash('sha256').update(text, 'utf8').digest('hex');
   const sha256HexBytes = async bytes => createHash('sha256').update(bytes).digest('hex');
   const notes = [];
@@ -88,5 +90,5 @@ export async function loadPageBody(repo = here, { meshFor = null, rigFile = null
   // 8. the rig
   const rig = body.buildBodyRig(inputsB.entries, inputsB.meshesById, rigFile ? { prebuilt: body.bodyRigFromFile(rigFile, inputsB.entries) } : {});
   notes.push(`${inputsB.entries.length} entries, ${Object.keys(rig.meshSegment).length} meshes in the rig`);
-  return { app, body, assets, entries: inputsB.entries, meshesById: inputsB.meshesById, rig, notes };
+  return { app, body, assets, inputs, entries: inputsB.entries, meshesById: inputsB.meshesById, rig, notes };
 }

@@ -3614,7 +3614,37 @@ export function elbowCrossing(i0, i1) {
 
 function elbowSkinWeights(rig, p, avail) {
   if (!avail.includes('r_upperarm') || !avail.includes('r_forearm') || !avail.includes('r_radius')) return null;
+  const baked = bakedElbowWeights(rig, p, avail);
+  if (baked) return baked;
   return continuousSkinWeights(rig, p, avail, null, true);
+}
+
+/**
+ * The continuous weights the posture bake already made for this mesh ('neck' or 'elbow', bakeSkinWeights), when it made
+ * them for the same rig, the same positions array and the same candidate bones; else null. They are a pure function of
+ * those three, so the scene's skin records take them instead of searching every vertex a second time at the start. The
+ * bone indices are copies: the records keep their own; the weights are only read.
+ */
+export function bakedSkinWeights(rig, id, p, avail, kind) {
+  const hit = bakeWeightCache.get(rig)?.get(id);
+  if (!hit || hit.kind !== kind || hit.p !== p || hit.avail !== avail.join(',')) return null;
+  return { ia: hit.ia.slice(), ib: hit.ib.slice(), wa: hit.wa };
+}
+/**
+ * The elbow weights the bake made for this positions array (bakedSkinWeights, found by the array instead of the mesh
+ * id), else null. elbowSkinWeights asks for them before it searches, so the scene's skin records of the elbow's muscles
+ * take them. What the bake itself finds this way is equal to a new search as well: the weights depend on the rig, the
+ * positions and the candidate bones only, and the forearm's twist pass, which changed the kept bone indices, gives the
+ * same indices when it runs on them again.
+ */
+function bakedElbowWeights(rig, p, avail) {
+  const byId = bakeWeightCache.get(rig);
+  if (byId) for (const [id, hit] of byId) {
+    if (hit.p !== p) continue;
+    const w = bakedSkinWeights(rig, id, p, avail, 'elbow');
+    if (w) return w;
+  }
+  return null;
 }
 
 export function bodySkinWeights(rig, meshId, restPositions, options = {}) {
@@ -3627,7 +3657,7 @@ export function bodySkinWeights(rig, meshId, restPositions, options = {}) {
   if (avail.length < 2) return null;
   if (neckSkinnedMuscle(info, meshId)) {
     // R558: the neck muscles' continuous weights (the bake uses the same: bakeSkinWeights).
-    const c = continuousSkinWeights(rig, p, avail, info.skin || null);
+    const c = bakedSkinWeights(rig, meshId, p, avail, 'neck') || continuousSkinWeights(rig, p, avail, info.skin || null);
     if (!c) return null;
     const n = p.length / 3, w0 = new Float32Array(n), w1 = new Float32Array(n);
     for (let v = 0; v < n; v++) { w0[v] = c.wa[v]; w1[v] = 1 - c.wa[v]; }
@@ -4611,6 +4641,7 @@ function bakeSkinWeights(rig, id, p, avail, near, useCache, indices = null) {
     const c = continuousSkinWeights(rig, p, avail, rig.meshSegment[id].skin || null);
     if (c) {
       const out = { p, avail: avail.join(','), ...c, tf: null, indices, ...anconeusSkinDeltas(rig, id, p, indices, avail, c) };
+      out.kind = 'neck';
       if (byId) byId.set(id, out);
       return out;
     }
@@ -4619,6 +4650,7 @@ function bakeSkinWeights(rig, id, p, avail, near, useCache, indices = null) {
   if (elbow) {
     const tf = rForearmTwistPass(rig, p, elbow.ia, elbow.ib);
     const out = { p, avail: avail.join(','), ...elbow, tf };
+    out.kind = 'elbow';
     if (byId) byId.set(id, out);
     return out;
   }
@@ -7960,6 +7992,226 @@ export function bodyWorldsLayers(rig, baked = null, { meshesById = null, extraBo
 export function bodyStackLiftedPositions(layers) {
   if (!layers || layers.kind !== 'ns-body-layers' || !layers._internal) throw new Error('ns:body_layers: expected a bodyWorldsLayers() result');
   return layers._internal.positions;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The stack made beforehand (12 December 2026)
+//
+// On a phone the stack above is the longest single step of the start (about 2.5 of 14 s at a quarter of a laptop's
+// speed) and the one that leaves the most short-lived arrays behind (about half a gigabyte, which a collector that does
+// not move objects, as Safari's, keeps mapped). It depends only on the prepared meshes, the rig and the baked start
+// posture, so for the lightweight packs it is made once, when they are built (tools/build-compact-lift.mjs), and kept
+// in a file beside the packs (packs/COMPACT-LIFT.bin, pinned by its SHA-256 in ns-lift-file.mjs).
+// bodyWorldsLayersFromFile gives the stack of that file only when it was made from what the page has prepared:
+//   - the same exactly: the file's format, the pack index, the rig (its file, datum for datum), every mesh id with its
+//     triangles and vertex count, the muscles' layer classes and the stack's rule (data that is the same in every
+//     browser);
+//   - the same within float noise: every prepared array the stack reads (the meshes after the build and shape steps,
+//     the baked start posture and its matrices, the rig's bone clouds, the arm's bones): its sum, sum of squares and
+//     every LIFT_SAMPLE_STEP-th value. A browser whose sine or power differs in the last bit (Safari's) still takes the
+//     file; a preparation that was changed after the file was made does not, when the change reaches a sum or a
+//     sampled value. A change of a few vertices between the sampled ones can pass (in a large muscle, one vertex moved
+//     by 2 cm did): the guard against an outdated file is tests/compact-lift.test.mjs, which fails until it is made again.
+// Anything else, and the page computes the stack as before. The full-lift positions are kept as their difference to
+// the baked positions, so where a browser's baked positions differ in the last bit, a vertex the stack leaves in place
+// stays exactly on that browser's own baked place, and a moved one is off by no more than that last bit.
+
+/** The format of a stack file (bodyLiftFileBytes, bodyWorldsLayersFromFile). */
+export const BODY_LIFT_FILE_FORMAT = 'ns-body-lift-1';
+const LIFT_MAGIC = 'NSLIFT1\n';
+const LIFT_SAMPLE_STEP = 257;
+const LIFT_LISTS = Object.freeze(['superficial', 'deep', 'unclassified', 'outer', 'intermediate', 'supplement', 'filled', 'displaySelected', 'unavailable']);
+const liftJson = v => JSON.stringify(v, (k, x) => (x instanceof RegExp ? String(x) : typeof x === 'number' && !Number.isFinite(x) ? `#${x}` : x));
+
+/** Two 32-bit lanes over a stream of 32-bit words (a change detector for data that is the same in every browser, not a
+ * cryptographic hash: the file itself is pinned by its SHA-256). */
+function liftHasher() {
+  let h1 = 0x811c9dc5 | 0, h2 = 0x9747b28c | 0, count = 0;
+  const words = u => {
+    for (let i = 0; i < u.length; i++) { const w = u[i]; h1 = Math.imul(h1 ^ w, 0x01000193); h2 = Math.imul((h2 + w) | 0, 0x5bd1e995); h2 ^= h2 >>> 13; }
+    count += u.length;
+  };
+  const one = new Uint32Array(1);
+  return {
+    int(n) { one[0] = n; words(one); },
+    text(s) { const t = String(s), u = new Uint32Array(t.length + 1); u[0] = t.length; for (let i = 0; i < t.length; i++) u[i + 1] = t.charCodeAt(i); words(u); },
+    ints(a) {
+      if (!a || !ArrayBuffer.isView(a)) { one[0] = 0xffffffff; words(one); return; }
+      one[0] = a.length; words(one);
+      words(a instanceof Uint32Array ? a : Uint32Array.from(a));
+    },
+    hex: () => [h1, h2, count].map(x => (x >>> 0).toString(16).padStart(8, '0')).join('')
+  };
+}
+
+/** What bodyWorldsLayers reads for this rig, baked posture, source meshes and extra bones: the digest of its exact part
+ * and its float arrays in a fixed order (see the block comment above). */
+function liftInputs(rig, baked, meshesById, extraBones) {
+  checkRig(rig);
+  checkBaked(rig, baked);
+  const getMesh = meshGetter(meshesById), B = baked._internal, h = liftHasher(), floats = [];
+  const f = a => (a && typeof a.length === 'number' ? (ArrayBuffer.isView(a) ? a : Float64Array.from(a, Number)) : null);
+  h.text(BODY_LIFT_FILE_FORMAT); h.text(liftJson(BODY_STACK_RULE)); h.text(String(REGIONAL_LAYER_PROVENANCE.classificationDataSha256));
+  h.text(liftJson(rig));
+  for (const [id, info] of Object.entries(rig.meshSegment)) {
+    const m = getMesh(id), d = baked.meshesById.get(id) || null;
+    h.text(id);
+    if (info.kind === 'muscle') { h.text(liftJson(regionalLayerQualification(id))); h.text(liftJson(bodyStackClass(id))); }
+    h.ints(m && m.indices); h.ints(d && d.indices);
+    floats.push(f(positionsOf(m)), f(d && d.positions), f(B.rigidRest && B.rigidRest[id]), f(B.bakeFix && B.bakeFix[id]));
+  }
+  h.text(liftJson({ skinned: baked.skinned, rigid: baked.rigid, missing: baked.missing, angles: Object.keys(baked.angles), world: Object.keys(B.world) }));
+  floats.push(Float64Array.from(Object.values(baked.angles), Number));
+  for (const k of Object.keys(B.world)) floats.push(f(B.world[k]));
+  for (const m of B.mats || []) floats.push(f(m));
+  const clouds = rig._clouds || {};
+  for (const k of Object.keys(clouds).sort()) { h.text(k); floats.push(f(clouds[k])); }
+  for (const b of extraBones || []) { h.text(String(b && b.id)); h.ints(b && b.indices); floats.push(f(positionsOf(b))); }
+  for (const a of floats) h.int(a ? a.length : 0xffffffff);
+  return { digest: h.hex(), floats };
+}
+
+/** Sum, sum of squares and sum of magnitudes of each array (float64), and every LIFT_SAMPLE_STEP-th value. */
+function liftChecks(floats) {
+  const sums = [];
+  let samples = 0;
+  for (const a of floats) if (a) samples += Math.ceil(a.length / LIFT_SAMPLE_STEP);
+  const s = new Float64Array(samples);
+  let k = 0;
+  for (const a of floats) {
+    if (!a) { sums.push(null); continue; }
+    let s1 = 0, s2 = 0, sa = 0;
+    for (let i = 0; i < a.length; i++) { const v = a[i]; s1 += v; s2 += v * v; sa += Math.abs(v); }
+    for (let i = 0; i < a.length; i += LIFT_SAMPLE_STEP) s[k++] = a[i];
+    sums.push([s1, s2, sa]);
+  }
+  return { sums, samples: s };
+}
+
+/** The file of a bodyWorldsLayers() result made with a baked posture and the source meshes: uncompressed bytes (the
+ * tool stores them gzipped). packIndexSha256: the index of the packs the meshes came from. */
+export function bodyLiftFileBytes(layers, { meshesById, extraBones = null, packIndexSha256 }) {
+  if (!layers || layers.kind !== 'ns-body-layers' || !layers._internal || !layers._internal.baked) throw new Error('ns:body_lift: expected a bodyWorldsLayers() result made with a baked posture');
+  if (typeof packIndexSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(packIndexSha256)) throw new Error('ns:body_lift: packIndexSha256 must be a SHA-256');
+  const { rig, baked, positions } = layers._internal;
+  const { digest, floats } = liftInputs(rig, baked, meshesById, extraBones);
+  const checks = liftChecks(floats);
+  let total = 0;
+  const order = [];
+  for (const [id, p] of positions) {
+    const base = baked.meshesById.get(id);
+    if (!base || !base.positions || base.positions.length !== p.length) throw new Error(`ns:body_lift: ${id} has no baked positions of its length`);
+    order.push([id, p.length]); total += p.length;
+  }
+  // the difference to the baked position, where adding it back gives the value exactly; elsewhere the value itself
+  const diff = new Float32Array(total), exceptions = [];
+  let at = 0;
+  for (const [id, p] of positions) {
+    const base = baked.meshesById.get(id).positions, bits = new Uint32Array(p.buffer, p.byteOffset, p.length);
+    for (let i = 0; i < p.length; i++, at++) {
+      const d = Math.fround(p[i] - base[i]);
+      if (Object.is(Math.fround(base[i] + d), p[i])) diff[at] = d; else exceptions.push(at, bits[i]);
+    }
+  }
+  const exc = Uint32Array.from(exceptions);
+  const meta = { boneSamples: layers.boneSamples, byId: layers.byId, units: layers.units, ends: layers.ends };
+  for (const k of LIFT_LISTS) meta[k] = layers[k];
+  const header = { format: BODY_LIFT_FILE_FORMAT, packIndexSha256, inputs: digest, regionalCatalogueSha256: layers.regionalCatalogueSha256,
+    sampleStep: LIFT_SAMPLE_STEP, checks: checks.sums, samples: checks.samples.length, positions: order, floats: total, exceptions: exc.length / 2, meta };
+  const text = new TextEncoder().encode(liftJson(header));
+  const head = 8 + 4 + text.length, pad = (8 - head % 8) % 8;
+  const out = new Uint8Array(head + pad + checks.samples.byteLength + total * 4 + exc.byteLength);
+  for (let i = 0; i < 8; i++) out[i] = LIFT_MAGIC.charCodeAt(i);
+  new DataView(out.buffer).setUint32(8, text.length, true);
+  out.set(text, 12);
+  let o = head + pad;
+  out.set(new Uint8Array(checks.samples.buffer), o); o += checks.samples.byteLength;
+  // the differences byte plane by byte plane (sign and exponent together, then the mantissa bytes), which packs smaller
+  const db = new Uint8Array(diff.buffer);
+  for (let c = 0; c < 4; c++) { for (let i = 0; i < total; i++) out[o + i] = db[4 * i + c]; o += total; }
+  out.set(new Uint8Array(exc.buffer), o);
+  return out;
+}
+
+/**
+ * The bodyWorldsLayers() result kept in a stack file (bodyLiftFileBytes; uncompressed bytes), for this rig, baked
+ * posture, source meshes and extra bones, the same as bodyWorldsLayers(rig, baked, { meshesById, extraBones }) gives
+ * (value for value where the browser computes the prepared arrays as the tool did; see the block comment above).
+ * Throws ns:body_lift when the file was made from anything else; the caller then computes the stack.
+ * @param options.packIndexSha256 the SHA-256 of the pack index the meshes came from
+ */
+export function bodyWorldsLayersFromFile(bytes, rig, baked, { meshesById = null, extraBones = null, packIndexSha256 = null } = {}) {
+  const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+  const refuse = why => { throw new Error(`ns:body_lift: ${why}`); };
+  const u8 = bytes instanceof Uint8Array ? bytes : null;
+  if (!u8 || u8.length < 16) refuse('not a stack file');
+  for (let i = 0; i < 8; i++) if (u8[i] !== LIFT_MAGIC.charCodeAt(i)) refuse('not a stack file');
+  if (new Uint8Array(new Uint32Array([1]).buffer)[0] !== 1) refuse('this device stores numbers big-endian');
+  if (!baked) refuse('no baked posture');
+  const hl = new DataView(u8.buffer, u8.byteOffset, u8.byteLength).getUint32(8, true);
+  if (12 + hl > u8.length) refuse('the header runs past the end');
+  let header;
+  try { header = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u8.subarray(12, 12 + hl))); } catch { refuse('the header is not readable'); }
+  if (!header || header.format !== BODY_LIFT_FILE_FORMAT) refuse('a stack file of another format');
+  if (header.packIndexSha256 !== packIndexSha256) refuse('the file was made for other packs');
+  if (header.regionalCatalogueSha256 !== REGIONAL_LAYER_PROVENANCE.classificationDataSha256) refuse('the file was made with another layer catalogue');
+  if (header.sampleStep !== LIFT_SAMPLE_STEP) refuse('the file was made with another check');
+  const { digest, floats } = liftInputs(rig, baked, meshesById, extraBones);
+  if (header.inputs !== digest) refuse('the file was made for other meshes, another rig or another rule');
+  const head = 12 + hl, pad = (8 - head % 8) % 8, total = header.floats, nExc = header.exceptions, nSmp = header.samples;
+  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(nExc) || !Number.isSafeInteger(nSmp) || !Array.isArray(header.positions) || !Array.isArray(header.checks)
+    || head + pad + nSmp * 8 + total * 4 + nExc * 8 !== u8.length) refuse('the file is not whole');
+  // the prepared arrays, within float noise
+  if (header.checks.length !== floats.length) refuse('the file was made for other prepared arrays');
+  const smp = new Float64Array(u8.slice(head + pad, head + pad + nSmp * 8).buffer);
+  let k = 0;
+  for (let j = 0; j < floats.length; j++) {
+    const a = floats[j], c = header.checks[j];
+    if (!a || !c) { if (a || c) refuse('the file was made for other prepared arrays'); continue; }
+    let s1 = 0, s2 = 0;
+    for (let i = 0; i < a.length; i++) { const v = a[i]; s1 += v; s2 += v * v; }
+    if (!(Math.abs(s1 - c[0]) <= 1e-6 * (c[2] + 1)) || !(Math.abs(s2 - c[1]) <= 1e-6 * (c[1] + 1))) refuse(`prepared array ${j} differs from the one the file was made from`);
+    for (let i = 0; i < a.length; i += LIFT_SAMPLE_STEP, k++) if (!(Math.abs(a[i] - smp[k]) <= 1e-3 + 1e-6 * Math.abs(smp[k]))) refuse(`prepared array ${j} differs at value ${i}`);
+  }
+  if (k !== nSmp) refuse('the file was made for other prepared arrays');
+  // the full-lift positions
+  let o = head + pad + nSmp * 8, sum = 0;
+  const diff = new Float32Array(total), db = new Uint8Array(diff.buffer);
+  for (let c = 0; c < 4; c++) { for (let i = 0; i < total; i++) db[4 * i + c] = u8[o + i]; o += total; }
+  const exc = new Uint32Array(u8.slice(o, o + nExc * 8).buffer);
+  const positions = new Map();
+  let at = 0, e = 0;
+  for (const row of header.positions) {
+    const [id, n] = Array.isArray(row) ? row : [];
+    const base = typeof id === 'string' ? baked.meshesById.get(id) : null;
+    if (!base || !base.positions || base.positions.length !== n || positions.has(id)) refuse(`${id}: not a baked mesh of that length`);
+    const b = base.positions, p = new Float32Array(n), bits = new Uint32Array(p.buffer);
+    for (let i = 0; i < n; i++) p[i] = b[i] + diff[at + i];
+    for (; e < nExc && exc[2 * e] < at + n; e++) { if (exc[2 * e] < at) refuse('the exceptions are out of order'); bits[exc[2 * e] - at] = exc[2 * e + 1]; }
+    positions.set(id, p); at += n; sum += n;
+  }
+  if (sum !== total || e !== nExc) refuse('the file is not whole');
+  // the lists and records
+  const m = header.meta || {}, list = v => { if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) refuse('a list of the file is not a list of ids'); return Object.freeze(v); };
+  const byId = Object.create(null);
+  if (!m.byId || typeof m.byId !== 'object') refuse('the file has no records');
+  for (const [id, r] of Object.entries(m.byId)) byId[id] = Object.freeze(r);
+  if (!m.ends || !m.units || typeof m.units !== 'object') refuse('the file has no units');
+  const units = Object.create(null);
+  for (const [name, u] of Object.entries(m.units)) units[name] = u;
+  const t1 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+  const out = {
+    kind: 'ns-body-layers', relativeTo: 'baked', amount: 1, rule: BODY_STACK_RULE,
+    regionalCatalogueSha256: REGIONAL_LAYER_PROVENANCE.classificationDataSha256,
+    superficial: list(m.superficial), deep: list(m.deep), unclassified: list(m.unclassified),
+    outer: list(m.outer), intermediate: list(m.intermediate), supplement: list(m.supplement), filled: list(m.filled),
+    displaySelected: list(m.displaySelected), unavailable: list(m.unavailable),
+    byId: Object.freeze(byId), units: deepFreezeRig(units),
+    ends: Object.freeze({ two: list(m.ends.two), one: list(m.ends.one), none: list(m.ends.none) }),
+    boneSamples: m.boneSamples, ms: Math.round((t1 - t0) * 10) / 10, fillMs: 0
+  };
+  Object.defineProperty(out, '_internal', { value: Object.freeze({ rig, baked, positions }), enumerable: false });
+  return Object.freeze(out);
 }
 
 /**

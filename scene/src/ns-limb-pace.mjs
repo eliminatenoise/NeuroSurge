@@ -1170,7 +1170,7 @@ const shDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** KEY_SHADOW: a new shadow of `limb` standing at the joint places `q` (degrees by joint: the limb's own; the rest of the
  * body is env.base at each step). Pure. */
 export function keyShadowNew(limb, q) {
-  return { limb, q: { ...q }, keyU: null, keyLen: 0, lastErr: 0, memo: {}, stuck: null, keyed: false, spinA: null, openA: null, moved: false, place: null, keysPlayed: false };
+  return { limb, q: { ...q }, keyU: null, keyLen: 0, keyKeys: null, lastErr: 0, memo: {}, stuck: null, keyed: false, spinA: null, openA: null, moved: false, place: null, keysPlayed: false };
 }
 /** KEY_SHADOW: the shadow's points (m, body frame): { root, bend, end }. env: as keyShadowStep. Pure. */
 export function keyShadowPoints(sh, env) {
@@ -1205,6 +1205,154 @@ export function keyStraightIn(root, end, bendDeg, move, way, K = KEY_STRAIGHT_IN
   if (!(shDot(move, toRoot) >= K.inShare * ml * rl)) return 0; // (the move slides aside or takes the end away)
   return Math.min(1, K.most * wl / ml);
 }
+/** 9 December 2026 (the keys on the folded right arm, whose upper arm starts turned inward). KEY_SWING_END: D held on
+ * the folded arm raised forward and across the chest lifted it over the head: from raise 75 (sideways -43.5, elbow 145,
+ * turn -15) 3 s of D ended at raise 161, the upper arm pointing almost straight up. D swings a folded limb as one piece
+ * about its root (LIMB_PACE swing), until the upper segment points along the body's side. The solve has the
+ * shoulder's raise and sideways lift for that swing and not the upper arm's own turn, so with the upper arm turned
+ * inward it cannot bring it all the way to the side: the upper arm came to 0.89 along the body's right, the swing went
+ * on asking, and the solve answered by raising the upper arm instead, on up over the head. (From other poses the same
+ * frames swung the arm on round to the back, or wobbled it at the side by up to 64 mm.) Now a swing frame of D (the key
+ * that takes the limb away from the body's middle) on a folded limb is D's end when its answer lifts the upper
+ * segment above the level while less than `share` of the segment's move goes out toward the side (keySwingRises):
+ * nothing moves, and the frame does not fall back to the turn of the shoulder-to-hand line, which lifts the arm the
+ * same way. A swing that raises a hanging arm toward the level, or one that goes out to the side, is taken as before.
+ * share: the least part of the upper segment's move that must go along the arc toward the side; upMin: the up share
+ * above which a rise counts (0: the level). Behaviour choices. on false: the keys as before. */
+export const KEY_SWING_END = Object.freeze({ on: true, share: 0.5, upMin: 0 });
+/** KEY_SWING_END: whether a swing frame of the outward key (ax: +1 D, -1 A; the key that takes the limb away from
+ * the body's middle) is the swing's end: from `root` (m) the bend point went from `bend0` to `bend1` (m), the upper
+ * segment's share along `bodyUp` (unit) rose and ends above K.upMin, and less than K.share of the change of its
+ * direction goes along the arc toward the body's side (bodyRight: unit, the body's right; D's side, A's the other).
+ * False when the rule is off or there is nothing to judge. Pure. */
+export function keySwingRises(root, bend0, bend1, bodyRight, bodyUp, ax, K = KEY_SWING_END) {
+  if (!K || !K.on || !root || !bend0 || !bend1 || !bodyRight || !bodyUp || !ax) return false;
+  const a = sub(bend0, root), b = sub(bend1, root), al = len(a), bl = len(b);
+  if (!(al > 1e-6) || !(bl > 1e-6)) return false;
+  const sg = ax > 0 ? 1 : -1, u0 = [a[0] / al, a[1] / al, a[2] / al], u1 = [b[0] / bl, b[1] / bl, b[2] / bl];
+  const z0 = shDot(u0, bodyUp), z1 = shDot(u1, bodyUp);
+  if (!(z1 > z0 + 1e-6) || !(z1 > K.upMin)) return false; // (not lifted above the level: the swing as before)
+  const d0 = sg * shDot(u0, bodyRight), tl = Math.sqrt(Math.max(0, 1 - d0 * d0)), du = len(sub(u1, u0));
+  if (!(du > 1e-7) || !(tl > 1e-3)) return false;
+  return sg * shDot(u1, bodyRight) - d0 < K.share * tl * du;
+}
+/** 9 December 2026 (the keys on the folded right arm, whose upper arm starts turned inward). KEY_WAY_BACK: after S and
+ * A, D did not bring the hand back: after 1 s of A, 76 mm from where S had left it. At the trunk A turns the upper arm
+ * about its length (LIMB_ACROSS) only on frames that keep the hand out of the trunk; on the others the swing and the
+ * turn of the line lift the upper arm forward and in, so the hand climbs over the chest. D turned the upper arm back
+ * and closed the elbow (LIMB_ACROSS back) but left that lift, and then swung the arm out from the higher place. Now the
+ * frames A alone takes on a limb that was folded when they began and that has the upper arm's turn (the right arm, not
+ * a leg) are kept (keyTrailAdd: the joints before each frame and the time it took), and D alone goes back through
+ * them, one kept frame for each frame of the same length, while the limb still stands where they left it (keyTrailBack; anything else that moves the limb ends the record, as it ends
+ * LIMB_ACROSS's records). The way back is A's way, so it passes nowhere A's frames, each tested against the trunk, did
+ * not; at its beginning D goes on as before. Every frame of A keeps its own time, also one that moved the hand very
+ * little: the hand of the folded arm lies near the shoulder, and A can turn the whole upper arm about the shoulder while
+ * the hand creeps. Such frames were first joined into the frame before them and gone back through in one frame: the
+ * elbow jumped (89 mm in one frame of D after S and half a second of A, where A had moved it 5 mm a frame; up to 239 mm
+ * from other places), and with their time left out D was back early and swung on past where S had left the hand.
+ * Frames of A that move nothing (refused, or at a stop) are counted (keyTrailStill), and the next frame of A that
+ * moves is kept with their time as well as its own, up to `stillS` of it: where A stopped and went on frame by frame,
+ * D held as long was back that much early and swung on (95 mm past where S had left the hand after 1 s of A, from the
+ * arm raised 75 and turned in 40); D now goes back through those frames more slowly instead. Still frames after A's
+ * last move (A held on at its end) are not kept: D sets off from there at once, at A's own pace. (Added to the last
+ * kept frame instead, they made D's first tenth of a second creep: the hand 2 mm in six frames.)
+ * sameDeg: how near the joints must be to where the record left them (degrees, as LIMB_ACROSS tests its records);
+ * most: the most frames kept (a longer way starts again from where it stands); stillS: the most time of still frames
+ * kept with one frame (s); settleMm: the most the hand or the elbow may settle on the frame the key is let go with the
+ * record kept (mm, keyTrailSettle). Behaviour choices. on false: the keys as before. */
+export const KEY_WAY_BACK = Object.freeze({ on: true, sameDeg: 0.05, most: 4000, stillS: 0.15, settleMm: 15 });
+const trailSame = (at, q, K) => Boolean(at && q) && Object.keys(at).every(id => Number.isFinite(q[id]) && Math.abs(at[id] - q[id]) < K.sameDeg);
+/** KEY_WAY_BACK: the record of A's way with one more frame. The limb's joints went from `before` to `after` (degrees
+ * by joint: the chain's own and its turn) on a frame of A alone; stepM: the keys' step of that frame (m: its time);
+ * folded: whether the limb was folded when the frame began; recs: { spinA, openA }, LIMB_ACROSS's records as they
+ * stood before the frame. A record `trail` (null, or what this
+ * returned) goes on only while the limb still stands where it left it and has fewer than K.most frames; otherwise a
+ * new one starts with this frame, and only on a folded limb (else null). Returns { at, top, n, part } (the frames a
+ * list, newest first: { q, step, spinA, openA, prev }; part: how much of the newest frame's step is still to go back
+ * through; the still frames counted since, `still`, are taken into the next frame), or null when the rule is off. Pure. */
+export function keyTrailAdd(trail, before, after, { stepM = 0, folded = false, recs = null } = {}, K = KEY_WAY_BACK) {
+  if (!K || !K.on || !before || !after || !(stepM > 0)) return null;
+  const on = Boolean(trail && trail.top && trail.n < K.most && trailSame(trail.at, before, K));
+  if (!on && !folded) return null;
+  // (a frame partly gone back through stays as far as it was gone back: its own start is where the limb stands now)
+  const prev = on ? (trail.part < trail.top.step - 1e-12 ? { ...trail.top, step: trail.part } : trail.top) : null;
+  const step = stepM + (on && trail.still > 0 ? trail.still : 0); // (with the still frames of A just before it)
+  const top = { q: { ...before }, step, spinA: (recs && recs.spinA) || null, openA: (recs && recs.openA) || null, prev };
+  return { at: { ...after }, top, n: (on ? trail.n : 0) + 1, part: step };
+}
+/** KEY_WAY_BACK: a frame of A alone that moved nothing: its time (the keys' step stepM, m) is counted in the record
+ * `trail` (trail.still), while the limb still stands where the record left it (joints `q`, degrees by joint), up to
+ * K.stillS seconds at the keys' pace speedMps (m/s); keyTrailAdd takes it into the next frame of A that moves, and the
+ * way back (keyTrailBack) leaves it out. Returns the record (the same one when nothing is counted; null stays null).
+ * Pure. */
+export function keyTrailStill(trail, q, stepM, speedMps, K = KEY_WAY_BACK) {
+  if (!K || !K.on || !trail || !trail.top || !q || !(stepM > 0) || !(speedMps > 0) || !trailSame(trail.at, q, K)) return trail || null;
+  const still = Math.min((trail.still || 0) + stepM, K.stillS * speedMps);
+  return still > (trail.still || 0) + 1e-12 ? { ...trail, still } : trail;
+}
+/** KEY_WAY_BACK settle (12 December 2026): on the frame the key is let go, the hold takes for its place the point where
+ * the hand stands, put out of the trunk's keep-out (LIMB_PACE releaseStops). At the trunk A's last frames can leave the
+ * hand a little within the keep-out, and that frame then settled the arm (the place 1.6 mm out; the hand or the elbow
+ * up to 5.5 mm), a move the record took for one made by something else: it was ended, and D swung the arm out from
+ * where A had left it instead of going back (in the game, after S and A held 1 s, D held as long ended 75 to 77 mm from
+ * where S had left the hand on 4 runs of 15: the settle passes the hold's own least gap of 1.5 mm only on some frames
+ * of release). A settle of both the hand and the elbow under K.settleMm on that frame is now kept as one more frame of
+ * the record, its step the larger of the two moves, so that D goes back through it at the keys' pace before A's own
+ * frames; a larger move ends the record, as any other move does. trail: the record; before, after: the joints
+ * (degrees by joint) before and after the frame; moveMm: the larger of the hand's and the elbow's move on it (mm);
+ * recs: { spinA, openA }, LIMB_ACROSS's records as they stood before it. Returns the record, or null when it ends.
+ * Pure. */
+export function keyTrailSettle(trail, before, after, moveMm, recs = null, K = KEY_WAY_BACK) {
+  if (!K || !K.on || !trail || !trail.top || !before || !after || !(moveMm >= 0 && moveMm <= K.settleMm) || !trailSame(trail.at, before, K)) return null;
+  const prev = trail.part < trail.top.step - 1e-12 ? { ...trail.top, step: trail.part } : trail.top;
+  const step = Math.max(moveMm / 1000, 1e-6);
+  const top = { q: { ...before }, step, spinA: (recs && recs.spinA) || null, openA: (recs && recs.openA) || null, prev };
+  return { ...trail, at: { ...after }, top, n: trail.n + 1, part: step };
+}
+/** KEY_WAY_BACK: a frame of the way back: from the joints `q` (degrees by joint) through the record `trail` by the
+ * keys' step `stepM` (m): whole kept frames while their steps fit, and a share of the next one. null when the rule is
+ * off, there is no record, or the limb no longer stands where the record left it; else { q (the joints to take),
+ * trail (what is left of the record with these joints taken; null at its beginning), spinA, openA (LIMB_ACROSS's
+ * records to keep with them; undefined: as they are) }. Pure. */
+export function keyTrailBack(trail, q, stepM, K = KEY_WAY_BACK) {
+  if (!K || !K.on || !trail || !trail.top || !q || !(stepM > 0) || !trailSame(trail.at, q, K)) return null;
+  let top = trail.top, n = trail.n, part = Math.min(trail.part, top.step), left = stepM, recs = {};
+  const at = {}; for (const id of Object.keys(trail.at)) at[id] = q[id];
+  while (top && left > 1e-12) {
+    if (part <= left + 1e-12) {
+      for (const id of Object.keys(at)) at[id] = top.q[id];
+      recs = { spinA: top.spinA, openA: top.openA };
+      left -= part; top = top.prev; n -= 1; part = top ? top.step : 0;
+    } else {
+      const f = left / part;
+      for (const id of Object.keys(at)) at[id] += (top.q[id] - at[id]) * f;
+      part -= left; left = 0;
+    }
+  }
+  return { q: at, trail: top ? { at: { ...at }, top, n, part } : null, ...recs };
+}
+/** 9 December 2026 (a limb is never stuck: W waited for as long as it was held after S). While keys are held the place
+ * asked of the limb's end is kept as a line from the root, a direction and a length (the hold's keyU and keyLen, and
+ * the shadow's): with W or S alone the direction is the one the keys began with, so that the place stays on one line
+ * however far the end lags the solve. The line ended only on a frame with no key. S let go and W pressed between two
+ * frames kept S's line for W. Where S had drawn the end in along an arc that left its line (a leg lifted high or
+ * stretched back, the right arm out at the side: 21 to 56 degrees off it after S held 1 s), W's step out along that
+ * line, asked from where the end stood, was more than 85 degrees off W's own way and refused on every frame, and the
+ * place never left the line: W moved nothing for as long as it was held. In the game this happens when the keys change
+ * on a frame that takes its keys from the frame's end (while something else in the body moves, such as a movement
+ * started from the brain); a frame that replays the keys' timing has a moment with no key, or both, in between.
+ * Now the line belongs to the keys it was made with: on a frame on which one of them is no longer held, let go or
+ * changed for its opposite, the line ends as on a frame with no key, and the keys held start their own from where the
+ * end is. A key held on keeps its line, so W or S held alone still keeps to one line, and so does a key added to a held
+ * one (S, then S with A). keys: [ax, az] of the frame the line was last made on (null or undefined: none); ax, az: this
+ * frame's; each axis counts by its sign. Returns true when the line ends. Pure. on false: the line goes on through a
+ * change of keys, as before. */
+export const KEY_LINE_KEYS = Object.freeze({ on: true });
+export function keyLineEnds(keys, ax, az, K = KEY_LINE_KEYS) {
+  if (!K || !K.on || !Array.isArray(keys)) return false;
+  // (by the key, not its strength: a gamepad's stick gives the keys' axes in between -1 and 1, changing every frame)
+  return (keys[0] !== 0 && Math.sign(ax) !== Math.sign(keys[0])) || (keys[1] !== 0 && Math.sign(az) !== Math.sign(keys[1]));
+}
 /**
  * KEY_SHADOW: one frame of the keys (ax: +1 D, -1 A; az: +1 W, -1 S; dt s) on the shadow, as the view's hold plays a
  * frame of the keys on a body limb at rest (ns-app stepLimbHoldCore); a frame with no key ends the keys' line (the place
@@ -1217,6 +1365,7 @@ export function keyStraightIn(root, end, bendDeg, move, way, K = KEY_STRAIGHT_IN
 export function keyShadowStep(sh0, ax, az, dt, env) {
   const sh = { ...sh0, q: { ...sh0.q }, moved: false };
   if (!ax && !az) { if (sh.keyed) { sh.keyU = null; sh.keyLen = 0; sh.keyed = false; } return sh; }
+  if (sh.keyU && keyLineEnds(sh.keyKeys, ax, az)) { sh.keyU = null; sh.keyLen = 0; } // (KEY_LINE_KEYS: a key the line was made with is no longer held)
   sh.keysPlayed = true; // (LIMBS5 pass 4, KEY_SHADOW homeOnLook false: placeHome is due from now on)
   const limb = sh.limb, c = env.chain, pace = paceFor(limb), right = [-1, 0, 0];
   const full = q => ({ ...env.base, ...q });
@@ -1226,10 +1375,16 @@ export function keyShadowStep(sh0, ax, az, dt, env) {
   const keepOut = typeof env.keepOut === 'function' ? p => env.keepOut(full(sh.q), p) : null;
   const folded = LIMB_PACE.on && ax !== 0 && az === 0 && limbFolded(pts, pace);
   let joints = null, acrossEnd = false;
+  // (9 December 2026, KEY_WAY_BACK: D alone after A goes back through A's kept frames first)
+  const across = c.side === 'right' ? ax < 0 : ax > 0, ids = [...c.joints, ...(c.spin ? [c.spin.joint] : [])], qBefore = { ...sh.q }, recsBefore = { spinA: sh.spinA, openA: sh.openA };
+  let back = null;
+  if (sh.trail && ax !== 0 && az === 0 && !across) {
+    back = keyTrailBack(sh.trail, sh.q, sp);
+    if (back) { joints = back.q; if (back.spinA !== undefined) sh.spinA = back.spinA; if (back.openA !== undefined) sh.openA = back.openA; }
+  }
   // (LIMB_ACROSS: A on a folded limb with a `spin` joint turns it first, then opens the elbow (open); D undoes the opening,
   // then the turn: acrossStep)
-  if (folded && c.spin && LIMB_ACROSS.on) {
-    const across = c.side === 'right' ? ax < 0 : ax > 0;
+  if (!joints && folded && c.spin && LIMB_ACROSS.on) {
     const way0 = sub(env.keyMove(end, root, right, ax, 0, sp), end);
     const st = acrossStep({ q: sh.q, chain: c, across, way: way0, wayLevel: [right[0] * ax * sp, right[1] * ax * sp, right[2] * ax * sp], endAt: q => ptsOf(q).end, limits: env.limits, spinRec: sh.spinA, openRec: sh.openA });
     if (st && st.phase === 'end') acrossEnd = true;
@@ -1283,7 +1438,11 @@ export function keyShadowStep(sh0, ax, az, dt, env) {
       };
       const swEnd = swingOf(end), way = sub(swEnd || classic(end), end);
       let t = take(solve(T, sh.memo, !(sh.lastErr < 12 && gap < 0.06)), way);
-      if (!t && swEnd) { // (the swing waits: the turn of the line for this frame)
+      // (9 December 2026, KEY_SWING_END: a swing of D that lifts the upper segment instead of taking it out is D's end;
+      // no turn of the line then either)
+      const swingEnd = Boolean(t && swEnd && !across && keySwingRises(root, P0.bend, t.bend || ptsOf({ ...sh.q, ...t.joints }).bend, right, [0, 0, 1], ax));
+      if (swingEnd) t = null;
+      if (!t && swEnd && !swingEnd) { // (the swing waits: the turn of the line for this frame)
         const w1 = sub(classic(end), end), wl = len(w1);
         if (wl > 1e-6) t = take(solve([end[0] + w1[0] * lead / wl, end[1] + w1[1] * lead / wl, end[2] + w1[2] * lead / wl], null, true), w1);
       }
@@ -1299,9 +1458,14 @@ export function keyShadowStep(sh0, ax, az, dt, env) {
   }
   if (joints) {
     Object.assign(sh.q, joints); sh.moved = true;
+    // (KEY_WAY_BACK: A alone keeps its frames, on a limb with an upper arm's turn (the right arm; not a leg); a frame of
+    // the way back leaves what is left of the record; any other move ends it)
+    if (back) sh.trail = back.trail;
+    else if (across && az === 0 && c.spin) sh.trail = keyTrailAdd(sh.trail || null, Object.fromEntries(ids.map(id => [id, qBefore[id]])), Object.fromEntries(ids.map(id => [id, sh.q[id]])), { stepM: sp, folded, recs: recsBefore });
+    else sh.trail = null;
     if (sh.spinA && c.spin && Number.isFinite(sh.q[c.spin.joint])) sh.spinA = { ...sh.spinA, last: sh.q[c.spin.joint] };
     if (sh.openA && Number.isFinite(sh.q[c.bend])) sh.openA = { ...sh.openA, last: sh.q[c.bend] };
-  }
+  } else if (sh.trail && across && az === 0 && c.spin) sh.trail = keyTrailStill(sh.trail, sh.q, sp, env.speedMps); // (KEY_WAY_BACK: a frame of A that moved nothing)
   // (the keys' place: a direction from the root and a length, neither wound up beyond the end's own: as the hold keeps it)
   const end2 = sh.moved ? ptsOf(sh.q).end : end;
   const tp = T || end2, v = sub(tp, root), len0 = len(v);
@@ -1313,7 +1477,7 @@ export function keyShadowStep(sh0, ax, az, dt, env) {
       if (ax !== 0 && th > most) { const k = most / th, sn = Math.sin(th) || 1, a = Math.sin((1 - k) * th) / sn, b = Math.sin(k * th) / sn; u = [eh[0] * a + u[0] * b, eh[1] * a + u[1] * b, eh[2] * a + u[2] * b]; const un = len(u) || 1; u = [u[0] / un, u[1] / un, u[2] / un]; }
       const o = shDot(e, u); L = Math.max(o - lead, Math.min(o + lead, L));
     }
-    sh.keyU = u; sh.keyLen = L;
+    sh.keyU = u; sh.keyLen = L; sh.keyKeys = [ax, az];
   }
   sh.keyed = true;
   return sh;
@@ -1369,7 +1533,7 @@ export function keyShadowCarryKeys(sh0, target, ax, az, dt, env) {
       if (ax !== 0 && th > most) { const k = most / th, sn = Math.sin(th) || 1, a = Math.sin((1 - k) * th) / sn, b = Math.sin(k * th) / sn; u = [eh[0] * a + u[0] * b, eh[1] * a + u[1] * b, eh[2] * a + u[2] * b]; const un = len(u) || 1; u = [u[0] / un, u[1] / un, u[2] / un]; }
       const out = shDot(e, u); L = Math.max(out - lead, Math.min(out + lead, L));
     }
-    sh.keyU = u; sh.keyLen = L;
+    sh.keyU = u; sh.keyLen = L; sh.keyKeys = [ax, az]; // (KEY_LINE_KEYS: the keys this line is made with, as the hold records them)
   }
   return sh;
 }

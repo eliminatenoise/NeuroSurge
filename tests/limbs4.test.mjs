@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gameKeyShadow } from './game-key-shadow.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = await import(path.join(repo, 'scene/src/ns-limb-pace.mjs'));
@@ -66,6 +67,7 @@ const asDrawn = q => body.poseBodySegments(rig, body.softExtensionAngles(body.pa
 const limits = body.bodyPostureLimits(baked);
 const project = t => body.clampBodyJointTargets(t).applied;
 const start = project(body.bodyPostureAngles(baked));
+const { apply: collideApply } = await import(path.join(repo, 'scene/src/ns-collide.mjs'));
 const env = (limb, base = start) => ({ rig, chain: G.LIMB_CHAIN[limb], base, asDrawn, limbPoint: G.limbPoint, solveLimb: G.solveLimb, limits, project,
   opts: { follow: G.LIMB_HOLD_FOLLOW, track: G.LIMB_HOLD_TRACK, reach: G.LIMB_HOLD_REACH }, keyMove: app.limbKeyMove, keyFollow: app.limbKeyFollow, keyCut: app.keyMoveCut,
   speedMps: app.LIMB_KEYS.view.speedMps, leadM: app.LIMB_KEYS.view.leadM, maxDt: 0.1 });
@@ -97,20 +99,35 @@ test('LIMB_ACROSS on the game\'s body: after S, A brings the folded right arm\'s
   // (update 68's slow curl, the hand 0.4 to 0.5 mm a frame, is shown in the browser before and after: section 201)
 });
 
-test('LIMB_ACROSS from the start posture turned inward: after S, A brings the folded right arm\'s hand further across at the keys\' step with the elbow still, and D brings it back', () => {
+// (9 December 2026: played on the key shadow as the game sets it up, with the trunk keep-out (the case before played it
+// without, a setup the game never plays: A turned the upper arm to its end in 0.25 s with the hand passing through the
+// trunk, and D swung the arm out instead of back, 95 mm off). At the trunk A turns the upper arm only on frames that
+// keep the hand out of the trunk and on the others lifts it over the chest, more slowly than the keys' step; D goes back
+// along A's way (ns-limb-pace KEY_WAY_BACK; before it, after 1 s of A the hand came back to 76 mm at the nearest).)
+test('LIMB_ACROSS from the start posture turned inward: after S, A brings the folded right arm\'s hand further across, turning the upper arm with the elbow still, never into the trunk, and D brings it back', () => {
   // (from this start the folded hand already lies a little inside the shoulder after S; A takes it on across)
-  const e = env('rightArm'), way = app.LIMB_KEYS.view.speedMps / 60;
-  let s = play(P.keyShadowNew('rightArm', chainQ('rightArm', start)), [[0, -1, 150]], e);
-  const afterS = P.keyShadowPoints(s, e), shoulder = afterS.root;
+  const K = gameKeyShadow({ app, G, P, collideApply, body, rig, baked });
+  const { sh: s0, env: e } = K.shadowAt('rightArm'), way = app.LIMB_KEYS.view.speedMps / 60;
+  let s = play(s0, [[0, -1, 150]], e);
+  const afterS = P.keyShadowPoints(s, e), shoulder = afterS.root, d0 = K.depth(s, e);
   assert.ok(P.limbFolded(afterS), 'S folds the arm');
-  let hand = 0, elbowMost = 0, prev = afterS;
-  for (let i = 0; i < 15; i++) { s = P.keyShadowStep(s, -1, 0, 1 / 60, e); const p = P.keyShadowPoints(s, e); hand += nrm(sub(p.end, prev.end)); elbowMost = Math.max(elbowMost, nrm(sub(p.bend, prev.bend))); prev = p; }
-  assert.ok(hand / 15 > 0.9 * way, `the hand ${(hand / 15 * 1000).toFixed(1)} mm a frame (the keys' ${(way * 1000).toFixed(0)})`);
-  assert.ok(elbowMost < 1e-3, `the elbow still (${(elbowMost * 1000).toFixed(2)} mm a frame at most)`);
+  let turns = 0, elbowOnTurns = 0, deepest = d0, prev = afterS;
+  const afterSh = s;
+  for (let i = 0; i < 15; i++) {
+    s = P.keyShadowStep(s, -1, 0, 1 / 60, e); const p = P.keyShadowPoints(s, e);
+    if (nrm(sub(p.end, prev.end)) > 0.9 * way) { turns++; elbowOnTurns = Math.max(elbowOnTurns, nrm(sub(p.bend, prev.bend))); }
+    deepest = Math.max(deepest, K.depth(s, e)); prev = p;
+  }
+  assert.ok(turns >= 5, `${turns} frames of the 15 move the hand the keys' step (${(way * 1000).toFixed(0)} mm): the upper arm's turn`);
+  assert.ok(elbowOnTurns < 1e-3, `the elbow still on those frames (${(elbowOnTurns * 1000).toFixed(2)} mm a frame at most)`);
+  assert.ok(deepest <= d0 + 1e-3, `never into the trunk (${((deepest - d0) * 1000).toFixed(1)} mm deeper than after S)`);
   assert.ok(prev.end[0] > afterS.end[0] + 0.06 && prev.end[0] > shoulder[0] + 0.03, `the hand from ${((afterS.end[0] - shoulder[0]) * 1000).toFixed(0)} to ${((prev.end[0] - shoulder[0]) * 1000).toFixed(0)} mm across the shoulder`);
   s = P.keyShadowStep(s, 0, 0, 1 / 60, e);
   s = play(s, [[1, 0, 15]], e);
   assert.ok(nrm(sub(endOf(s, e), afterS.end)) < 0.04, `D brings it back: ${(nrm(sub(endOf(s, e), afterS.end)) * 1000).toFixed(0)} mm from where S left it`);
+  // and after 1 s of A (before KEY_WAY_BACK: 76 mm)
+  const long = play(afterSh, [[-1, 0, 60], [1, 0, 60]], e);
+  assert.ok(nrm(sub(endOf(long, e), afterS.end)) < 0.04, `after 1 s of A, D for 1 s brings it back: ${(nrm(sub(endOf(long, e), afterS.end)) * 1000).toFixed(0)} mm`);
 });
 
 // ---- items 3 and 4: the shadow plays the keys as the hold does at rest -------------------------------------------

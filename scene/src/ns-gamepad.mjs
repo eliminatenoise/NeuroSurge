@@ -1,3 +1,5 @@
+import {SPACE_GESTURE} from './ns-controls.mjs';
+
 const DEAD_ZONE = 0.2;
 const LOOK_PIXELS_PER_SECOND = 480;
 const CLAMP = value => Math.max(-1, Math.min(1, value));
@@ -6,6 +8,10 @@ const BUTTON = Object.freeze({
   activate: 0, back: 1, info: 2, view: 3, previousLimb: 4, nextLimb: 5,
   grip: 7, pause: 9, up: 12, down: 13, previous: 14, next: 15,
 });
+// A press of the right stick (R3) turns all four limbs, as the second press of a double Space and the touch Turn button
+// do: a press gives one turn ('step'); held tapMaxMs it keeps them turning ('hold') until it is let go ('stop'). Without
+// it a controller had no way to the turn. (The left trigger and View stay free, as tests/gamepad.test.mjs has them.)
+const TURN_BUTTON = 11;
 
 // Standard mapping and radial dead zone shared with the Movement Mirror controls.
 export function stick(horizontal, vertical) {
@@ -21,6 +27,7 @@ export function stick(horizontal, vertical) {
 export function bindGamepad({view, scope, perform, onMovement}) {
   let active = null, mode = null, ready = false, priorButtons = [], lastMs = null;
   let movement = REST, gripping = false, accessible = true;
+  let turnDownMs = null, turnHeld = false;
 
   function setMovement(value, observedMs) {
     const changed = movement.x !== value.x || movement.z !== value.z;
@@ -33,11 +40,21 @@ export function bindGamepad({view, scope, perform, onMovement}) {
     ready = false;
     lastMs = null;
     priorButtons = [];
+    endTurn(false);
   }
   function release(observedMs) {
     const wasGripping = gripping;
+    endTurn(true);
     clear(observedMs);
     if (wasGripping) perform('grip', false);
+  }
+  // A turn held with the right stick pressed stops where it is when the stick is let go, or when the game stops reading
+  // the pad.
+  function endTurn(stop) {
+    const held = turnHeld;
+    turnDownMs = null;
+    turnHeld = false;
+    if (held && stop) perform('turn', 'stop');
   }
   function matches(pad) {
     return Boolean(pad && active && pad.index === active.index && pad.id === active.id);
@@ -82,6 +99,15 @@ export function bindGamepad({view, scope, perform, onMovement}) {
     if (!ready) {
       ready = !(x || y || lookX || lookY || buttons.some(Boolean));
     } else if (mode === 'menu') {
+      // On the pause page the d-pad walks its controls ('menuStep': -1 back, 1 on; left and right also step a list or a
+      // slider, 'menuSide') and A presses the control it is on ('menuChoose', true when it pressed one). A on Resume or
+      // Start, B and Menu play on, as before.
+      const step = began('up') ? -1 : began('down') ? 1 : 0, side = began('previous') ? -1 : began('next') ? 1 : 0;
+      if (step) perform('menuStep', step);
+      if (side) perform('menuSide', side);
+      if (began('activate') && perform('menuChoose') === true) {
+        // A pressed a control of the page: the page stays.
+      } else
       if (began('activate') || began('pause') || began('back')) perform('pause');
     } else if (mode === 'game') {
       if (began('pause') || began('back')) {
@@ -98,6 +124,14 @@ export function bindGamepad({view, scope, perform, onMovement}) {
           gripping = held;
           perform('grip', held);
         }
+        const turning = Boolean(buttons[TURN_BUTTON]);
+        if (turning && turnDownMs === null) {
+          turnDownMs = now;
+          perform('turn', 'step');
+        } else if (turning && !turnHeld && now - turnDownMs >= SPACE_GESTURE.tapMaxMs) {
+          turnHeld = true;
+          perform('turn', 'hold');
+        } else if (!turning && turnDownMs !== null) endTurn(true);
       }
     }
     priorButtons = buttons;

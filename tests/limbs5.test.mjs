@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { gameKeyShadow } from './game-key-shadow.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = await import(path.join(repo, 'scene/src/ns-limb-pace.mjs'));
@@ -99,6 +100,7 @@ const segmentsFor = q => body.poseBodySegments(rig, body.softExtensionAngles(bod
 const limits = body.bodyPostureLimits(baked);
 const project = t => body.clampBodyJointTargets(t).applied;
 const start = project(body.bodyPostureAngles(baked));
+const { apply: collideApply } = await import(path.join(repo, 'scene/src/ns-collide.mjs'));
 const ARM = ['r_shoulder_flex', 'r_shoulder_abd', 'r_shoulder_rot', 'r_elbow_flex', 'r_pronation', 'r_wrist_flex', 'r_wrist_ext', 'r_wrist_dev'];
 // "Bend trunk forward" as drawn on update 69 at 60 frames a second (degrees from the start posture, frame by frame)
 const BEND = [0, 2, 7.3, 14.8, 23.3, 31.7, 35, 31.8, 29.4, 28.1, 27.7, 28.2, 29.4, 31, 32.8, 34.5, 35, 34.3, 33.9, 33.6, 33.6];
@@ -244,34 +246,40 @@ test('LIMB_ACROSS open on the game\'s body: after S, held A turns the upper arm,
   assert.equal(P.acrossStep({ q, chain: c, across: true, way: [0.005, 0, 0], endAt: () => [0, 0, 0], limits, spinRec: null, openRec: null }, { ...P.LIMB_ACROSS, on: false }), null);
 });
 
-test('LIMB_ACROSS open from the start posture turned inward: after S, held A takes the folded hand across at the keys\' step, not above the shoulder, the elbow point still; D brings it back', () => {
-  // (from this start the upper arm is already turned 15 degrees inward, so A's turn has less of its range left: after 1 s
-  // the hand is about 125 mm across, where the earlier turn gave at least 150)
+// (9 December 2026: played on the key shadow as the game sets it up, with the trunk keep-out; the case before played it
+// without, a setup the game never plays, where the hand passed through the trunk and D swung the arm out, 90 mm off. At
+// the trunk A turns the upper arm, or opens the elbow, only on frames that keep the hand out of the trunk, and on the
+// others lifts the upper arm over the chest: the elbow point moves on those. D goes back along A's way, ns-limb-pace
+// KEY_WAY_BACK.)
+test('LIMB_ACROSS open from the start posture turned inward: after S, held A takes the folded hand across, never faster than the keys, not above the shoulder, never into the trunk; D brings it back', () => {
+  // (from this start the upper arm is already turned 15 degrees inward, so A's turn has less of its range left)
   const way = app.LIMB_KEYS.view.speedMps / 60;
-  const env = { rig, chain: G.LIMB_CHAIN.rightArm, base: start, asDrawn: segmentsFor, limbPoint: G.limbPoint, solveLimb: G.solveLimb, limits, project,
-    opts: { follow: G.LIMB_HOLD_FOLLOW, track: G.LIMB_HOLD_TRACK, reach: G.LIMB_HOLD_REACH }, keyMove: app.limbKeyMove, keyFollow: app.limbKeyFollow, keyCut: app.keyMoveCut,
-    speedMps: app.LIMB_KEYS.view.speedMps, leadM: app.LIMB_KEYS.view.leadM, maxDt: 0.1 };
-  const c = G.LIMB_CHAIN.rightArm, q0 = {}; for (const id of [...c.joints, c.spin.joint]) q0[id] = start[id];
-  let s = P.keyShadowNew('rightArm', q0);
+  const K = gameKeyShadow({ app, G, P, collideApply, body, rig, baked });
+  const { sh: s0, env } = K.shadowAt('rightArm');
+  let s = s0;
   for (let i = 0; i < 150; i++) s = P.keyShadowStep(s, 0, -1, 1 / 60, env);
   s = P.keyShadowStep(s, 0, 0, 1 / 60, env);
-  const afterS = P.keyShadowPoints(s, env), sh = afterS.root;
+  const afterS = P.keyShadowPoints(s, env), sh = afterS.root, d0 = K.depth(s, env);
   const across = p => (p.end[0] - sh[0]) * 1000, rise = p => (p.end[2] - sh[2]) * 1000;
-  let prev = afterS, handMost = 0, elbowMost = 0, riseMost = -Infinity, at60 = null;
+  let prev = afterS, handMost = 0, elbowOnSteps = 0, steps = 0, riseMost = -Infinity, at60 = null, deepest = d0;
   for (let i = 1; i <= 150; i++) {
     s = P.keyShadowStep(s, -1, 0, 1 / 60, env);
-    const p = P.keyShadowPoints(s, env);
-    handMost = Math.max(handMost, nrm(sub(p.end, prev.end))); elbowMost = Math.max(elbowMost, nrm(sub(p.bend, prev.bend))); riseMost = Math.max(riseMost, rise(p));
+    const p = P.keyShadowPoints(s, env), hm = nrm(sub(p.end, prev.end));
+    handMost = Math.max(handMost, hm); riseMost = Math.max(riseMost, rise(p)); deepest = Math.max(deepest, K.depth(s, env));
+    if (hm > 0.9 * way) { steps++; elbowOnSteps = Math.max(elbowOnSteps, nrm(sub(p.bend, prev.bend))); } // (the turn's and the opening's frames)
     if (i === 60) at60 = { across: across(p), rise: rise(p) };
     prev = p;
   }
   assert.ok(handMost <= way * 1.05, `the hand at most ${(handMost * 1000).toFixed(1)} mm a frame (the keys' ${(way * 1000).toFixed(1)})`);
-  assert.ok(elbowMost < 1e-3, `the elbow point still (${(elbowMost * 1000).toFixed(2)} mm a frame at most)`);
+  assert.ok(steps >= 10 && elbowOnSteps < 1e-3, `the elbow point still on the ${steps} frames that turn the upper arm or open the elbow (${(elbowOnSteps * 1000).toFixed(2)} mm a frame at most)`);
+  assert.ok(deepest <= d0 + 1.5e-3, `never into the trunk (${((deepest - d0) * 1000).toFixed(1)} mm deeper than after S)`);
   assert.ok(at60.across >= 100 && at60.rise <= 30, `after 1 s of A: ${at60.across.toFixed(0)} mm across, ${at60.rise.toFixed(0)} mm above the shoulder`);
   assert.ok(across(prev) >= at60.across - 1 && riseMost <= 30, `after 2.5 s: ${across(prev).toFixed(0)} mm across; at most ${riseMost.toFixed(0)} mm above the shoulder on the way`);
+  // D held as long as A was: back along A's way, at A's own pace, past where S left the hand (A's way ended before the 2.5 s
+  // were up), and on out to the side as D goes
   s = P.keyShadowStep(s, 0, 0, 1 / 60, env);
   let nearest = Infinity;
-  for (let i = 1; i <= 50; i++) { s = P.keyShadowStep(s, 1, 0, 1 / 60, env); nearest = Math.min(nearest, nrm(sub(P.keyShadowPoints(s, env).end, afterS.end))); }
+  for (let i = 1; i <= 150; i++) { s = P.keyShadowStep(s, 1, 0, 1 / 60, env); nearest = Math.min(nearest, nrm(sub(P.keyShadowPoints(s, env).end, afterS.end))); }
   assert.ok(nearest < 0.04, `D brings it back: ${(nearest * 1000).toFixed(0)} mm from where S left it at the nearest`);
 });
 

@@ -37,6 +37,40 @@ const errors = [];
 const report = { errors, windows: [] };
 let browser;
 
+/** (12 December 2026) Where a finger presses an area on the phone: the middle of the largest square of the area's own
+ *  pixels (any of its movements' places, as the look's picker names them) within `radius` px of `near`, at least
+ *  marginPx from the shown labels of other areas; { spot: [x, y], square } or null. On the phone the right knee's part
+ *  that no label covers is a strip about two pixels wide. The places inside an area are cut again as the labels settle
+ *  after the presses on them (a run makes one to three such fits by the time the knee is pressed, depending on how fast
+ *  its frames come), and in some of those cuts the knee's bending place there is one pixel wide; the press itself names
+ *  the area from its meshes, which on such a one-pixel edge named the neighbouring toes. The area's own outline does
+ *  not change with those cuts, so its middle is pressed. */
+async function kneeAreaSpot(page, near, regionId, { radius = 8, marginPx = 6 } = {}) {
+  return page.evaluate(({ near, regionId, radius, marginPx }) => {
+    const others = [...document.querySelectorAll('.ns-region-label')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0
+      && !String(e.dataset.nsRegions || '').split(' ').includes(regionId)).map(e => e.getBoundingClientRect());
+    const x0 = Math.floor(near[0]) - radius, y0 = Math.floor(near[1]) - radius, n = 2 * radius + 2;
+    const on = new Uint8Array(n * n), dp = new Int32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = x0 + i, y = y0 + j;
+      if (others.some(r => x >= r.left - marginPx && x <= r.right + marginPx && y >= r.top - marginPx && y <= r.bottom + marginPx)) continue;
+      const a = window.__nsQA.inspect({ placesAudit: { box: [x, y, x, y], step: 1 } }).placesAudit;
+      const key = a && Array.isArray(a.rows) && a.rows[0] ? String(a.rows[0].key) : '';
+      if (key.split('/')[0] === regionId) on[j * n + i] = 1;
+    }
+    let best = null;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const o = j * n + i;
+      if (!on[o]) continue;
+      const v = i > 0 && j > 0 ? 1 + Math.min(dp[o - 1], dp[o - n], dp[o - n - 1]) : 1;
+      dp[o] = v;
+      const x = x0 + i - (v - 1) / 2, y = y0 + j - (v - 1) / 2, d = Math.hypot(x - near[0], y - near[1]);
+      if (!best || v > best.square || (v === best.square && d < best.d)) best = { spot: [x, y], square: v, d };
+    }
+    return best ? { spot: best.spot, square: best.square } : null;
+  }, { near, regionId, radius, marginPx });
+}
+
 /** One window: `phone` true is a 390x844 phone pressed by touch; false is a 1600x900 desk window pressed by the mouse
  *  (software drawing, as the phone has, so the check does not need a graphics card). */
 async function check({ width, height, phone }) {
@@ -129,13 +163,21 @@ async function check({ width, height, phone }) {
   // 2. a press on a place that lies under no label presses that place, as before
   await settle();
   const spots = phone ? await placeSpotsClear(page) : await placeSpots(page); // (a finger: the part of the place that no label covers)
-  const knee = spots['lh_knee/lh_knee_flex'];
+  let knee = spots['lh_knee/lh_knee_flex'];
   assert.ok(knee, 'the right knee has a place');
+  let kneeSquare = null;
+  if (phone) {
+    // (12 December 2026) a finger presses the middle of the knee's whole area there, not of the one movement's place:
+    // see kneeAreaSpot
+    const k = await kneeAreaSpot(page, knee, 'lh_knee');
+    assert.ok(k, 'the right knee\'s area shows beside its place');
+    knee = k.spot; kneeSquare = k.square;
+  }
   {
     const before = await state();
     await press(...knee); await page.waitForTimeout(700);
     const after = await state();
-    rep.knee = { at: knee, started: after.act };
+    rep.knee = { at: knee, started: after.act, ...(kneeSquare ? { square: kneeSquare } : {}) };
     assert.ok(after.seq > before.seq && after.region === 'lh_knee', `${rep.by}: a press on the right knee's place presses it (${after.act})`);
     assert.ok(!after.pill || after.pill.t === before.pill?.t, `${rep.by}: no label redirected it`);
   }

@@ -61,6 +61,8 @@ test('a refused download says what to do in plain words and keeps the status for
     assert.equal(error.retryable, false);
     assert.equal(error.message, 'Loading did not finish. Reload the page to try again.');
     assert.equal(error.detail, 'HTTP 404');
+    // the launcher reloads a page whose program file is gone (a page kept from before a new version) by this status
+    assert.equal(error.status, 404);
     return true;
   });
 });
@@ -98,7 +100,14 @@ test('the committed game agrees with its authored modules and both script hashes
   assert.equal(manifest.core, './play-' + hash(core) + '.mjs');
   const worker = readFileSync(new URL(manifest.meshReader, page));
   assert.equal(manifest.meshReader, './mesh-reader-' + hash(worker) + '.mjs');
+  // The classic script that comes first (a sentence for a browser too old for the modules) is its source file, inlined.
+  const classic = html.match(/<script data-ns-classic="([^"]+)">([\s\S]*?)<\/script>/);
+  assert.equal(classic[2], readFileSync(new URL(classic[1], page), 'utf8'));
+  assert.equal(manifest.sources['scene/example/' + classic[1].slice(2)], hash(classic[2]), 'its source file is pinned');
+  assert.ok(html.indexOf(classic[0]) < html.indexOf(match[0]), 'the classic script comes before the module');
+  assert.ok(match[2].startsWith('window.__nsModuleStarted=true;'), 'the module\'s first statement sets the flag the classic script reads');
   const expected = [match[2], core].map(s => "'sha256-" + createHash('sha256').update(s).digest('base64') + "'");
+  expected.push("'sha256-" + createHash('sha256').update(classic[2]).digest('base64') + "'"); // (the classic script's, third)
   const scriptPolicy = html.match(/\bscript-src ([^;"]+)/)[1];
   assert.deepEqual(scriptPolicy.trim().split(/\s+/), ["'self'", ...expected]);
 });

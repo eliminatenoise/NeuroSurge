@@ -58,6 +58,41 @@ export function installGraphicsRoute(startModules) {
     try { sessionStorage.removeItem(marker); } catch { /* Private browsing may disable storage. */ }
   }
 
+  // The program file's name carries its hash, and publishing a new version removes the old file. A page the browser
+  // kept from before then names a file that is gone (HTTP 404). Such a page loads itself once more from the network.
+  // A note in sessionStorage makes a second 404 say what to do instead of reloading again, and a page that cannot keep
+  // the note does not reload by itself at all. A page that is itself a reload never reloads by itself either: a browser
+  // that empties the storage between loads would otherwise reload it again and again.
+  const outdatedNote = 'neurosurge.outdated-page.v1';
+  const reloadButton = document.getElementById('ns-reload-page');
+  const choiceButtons = ['ns-start-compact', 'ns-start-software', 'ns-start-detailed'].map(id => document.getElementById(id));
+  // "Keep playing" closes the box that tells a phone's lost WebGL context (watchLostGraphics, below).
+  const keepButton = document.getElementById('ns-keep-playing');
+  let lostShown = false;
+  function reloadFromNetwork() {
+    clearMarker();
+    // Asking for the page with cache 'reload' replaces the copy the browser keeps, so the reload gets the new page. The
+    // reload waits for that answer at most a few seconds.
+    let asked = null;
+    try { asked = fetch(location.href, {cache:'reload', credentials:'same-origin'}); } catch { asked = null; }
+    const late = new Promise(resolve => setTimeout(resolve, 5000));
+    Promise.race([Promise.resolve(asked).catch(() => null), late]).then(() => location.reload());
+  }
+  function reloadOnce() {
+    if (cameBack()) return false;
+    try {
+      if (sessionStorage.getItem(outdatedNote) !== null) return false;
+      sessionStorage.setItem(outdatedNote, String(Date.now()));
+      if (sessionStorage.getItem(outdatedNote) === null) return false;
+    } catch { return false; }
+    reloadFromNetwork();
+    return true;
+  }
+  function forgetOutdated() {
+    try { sessionStorage.removeItem(outdatedNote); } catch { /* Private browsing may disable storage. */ }
+  }
+  if (reloadButton) reloadButton.onclick = reloadFromNetwork;
+
   function urlFor(profile) {
     if (liteDownload && profile === 'standard') return new URL(onlineFull);
     const url = new URL(location.href);
@@ -72,6 +107,10 @@ export function installGraphicsRoute(startModules) {
   // "detail" is the technical reason (for example "HTTP 503"), shown in small print under the plain sentence.
   // "focus" is the setting whose button takes the keyboard focus.
   function showOptions(message, detail = '', focus = 'compact') {
+    if (reloadButton) reloadButton.hidden = true;
+    if (keepButton) keepButton.hidden = true;
+    lostShown = false;
+    for (const button of choiceButtons) if (button) button.hidden = false;
     options.hidden = false;
     document.getElementById('ns-start-message').textContent = message;
     const small = document.getElementById('ns-start-detail');
@@ -83,6 +122,74 @@ export function installGraphicsRoute(startModules) {
     document.getElementById(focus === 'software' ? 'ns-start-software' : 'ns-start-compact').focus();
   }
 
+  // The second 404 in a row: only a reload can help. The buttons that start with other graphics would ask for the
+  // same missing file again, so they are not offered.
+  function showOutdated(detail) {
+    showOptions('This page is out of date. Reload it.', detail);
+    for (const button of choiceButtons) if (button) button.hidden = true;
+    document.body.dataset.nsRecovery = 'true';
+    if (reloadButton) {
+      reloadButton.hidden = false;
+      reloadButton.focus();
+    }
+  }
+
+  // A phone or tablet whose WebGL context is lost during play (the system takes the graphics back, often to free
+  // memory): the game goes on drawing in software for the time being, and often the browser brings WebGL back within a
+  // moment, for example when the player returns to the tab. Only when it stays lost for a few seconds does the page say
+  // so, in one sentence, and offer a new start with software drawing (one tap), which needs no WebGL and uses less
+  // memory; "Keep playing" closes the box. A context back within the time shows no box. The small link to the graphics
+  // choice still comes at once, as on every device.
+  const LOST_WAIT_MS = 4000;
+  function hideLost() {
+    if (!lostShown) return;
+    lostShown = false;
+    options.hidden = true;
+    if (keepButton) keepButton.hidden = true;
+  }
+  function showLost() {
+    // The box comes during play without being asked for, so the keyboard focus stays where the player had it: on a
+    // tablet with a keyboard, Space or Enter pressed for the game must not press a button of the box and start anew.
+    const had = document.activeElement;
+    showOptions('WebGL stopped working on this device.', '', 'software');
+    // The two WebGL starts are left out of this box; the link to the graphics choice still offers them.
+    document.getElementById('ns-start-compact').hidden = true;
+    detailedButton.hidden = true;
+    if (keepButton) keepButton.hidden = false;
+    lostShown = true;
+    const now = document.activeElement;
+    if (now && now !== had) {
+      if (had && had !== document.body && had.isConnected !== false && typeof had.focus === 'function') had.focus({preventScroll: true});
+      if (document.activeElement === now && typeof now.blur === 'function') now.blur();
+    }
+  }
+  if (keepButton) keepButton.onclick = hideLost;
+  function watchLostGraphics(canvas) {
+    if (!canvas) return;
+    let lost = false, timer = 0;
+    const tell = () => {
+      timer = 0;
+      if (!lost || lostShown) return;
+      // A tab in the background gets its graphics back when it is seen again: wait until then, and the time again.
+      if (document.hidden) {
+        document.addEventListener('visibilitychange', () => { if (lost && !timer) timer = setTimeout(tell, LOST_WAIT_MS); }, {once:true});
+        return;
+      }
+      recovery.hidden = false;
+      showLost();
+    };
+    canvas.addEventListener('webglcontextlost', () => {
+      lost = true;
+      if (!timer && !lostShown) timer = setTimeout(tell, LOST_WAIT_MS);
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      lost = false;
+      if (timer) clearTimeout(timer);
+      timer = 0;
+      hideLost();
+    });
+  }
+
   const retryButton = document.getElementById('ns-retry-download');
   async function loadForPlay() {
     retryButton.hidden = true;
@@ -90,7 +197,12 @@ export function installGraphicsRoute(startModules) {
     delete document.body.dataset.nsRecovery;
     try {
       await startModules();
+      forgetOutdated();
     } catch (error) {
+      if (error?.status === 404) {
+        if (!reloadOnce()) showOutdated(typeof error.detail === 'string' ? error.detail : '');
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Loading did not finish.';
       // After a failed download the keyboard focus stays with the graphics this start used when they are the
       // lightest ones, so that Enter does not move a player from software drawing to WebGL.
@@ -157,6 +269,8 @@ export function installGraphicsRoute(startModules) {
     });
     switcher.addEventListener('click', clearMarker);
     document.getElementById('ns-canvas')?.addEventListener('webglcontextlost', () => { recovery.hidden = false; });
+    // On a phone or tablet a context that stays lost is also told in words (watchLostGraphics).
+    if (handheld) watchLostGraphics(document.getElementById('ns-canvas'));
     void loadForPlay();
   }
 
@@ -165,7 +279,15 @@ export function installGraphicsRoute(startModules) {
   detailedButton.onclick = () => start('standard', true);
   document.getElementById('ns-start-software').onclick = () => start('software', true);
   const interrupted = interruptedStart();
-  if (interrupted) {
+  if (interrupted && handheld) {
+    // On a phone or tablet a start that did not finish was most likely closed by the system to free memory, and every
+    // setting but detailed graphics loads the same data there. What differs is the drawing, so the lightest start,
+    // software drawing, comes first and takes the focus, and the words say which one uses less memory.
+    const softwareButton = document.getElementById('ns-start-software');
+    options.insertBefore(softwareButton, document.getElementById('ns-start-compact'));
+    showOptions('The last start did not finish, perhaps because this device ran short of memory. '
+      + 'Software drawing uses less memory than WebGL.', '', 'software');
+  } else if (interrupted) {
     // Say which setting the failed start used, and never put the focus on a heavier one than it.
     const name = profiles.includes(interrupted.profile) ? names[interrupted.profile] : '';
     showOptions('The previous game start did not finish.' + (name ? ' It used ' + name + '.' : '') + ' Choose a setting to try again.',

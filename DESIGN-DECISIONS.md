@@ -10267,6 +10267,322 @@ jump of the tutorial cue's words in the standard look, and on the game before at
   the look, now that nothing draws them? Is the paler crown of the cortex final (the cast of point 4 is tuned for it)?
   The questions of sections 222 and 223 stand.
 
+## 225. A phone starts sooner and holds less, the start page helps when a start goes wrong, two fingers no longer zoom the controls, a controller turns the limbs and walks the pause page, and D on the folded right arm goes out to the side and back (8 to 12 December)
+
+This update brings together three pieces of work, each finished and read again by someone who had not made it before
+they were joined: a phone's memory and start-up time, with four repairs to the page that starts the game (points 1 to
+3); the faults that a check of the game on emulated phones, a tablet and a controller listed about touch and the
+controller (points 4 to 6); and the keys on the folded right arm, which section 224 left open (points 7 and 8). Main
+changed only its front page and that page's records after update 87 (11 December); nothing here depends on those files.
+Each change came in its own commit, with a check that fails on the game before it and passes after it, or, for a check
+that was fitted, with the reason in its commit. A reader who had not made the changes went through the joined game
+again; what that reading found is repaired here (point 9) or listed at the end. The framing of the picture round a
+chosen limb and the look that follows the pointer stay as section 224 describes them, and nothing here moves, holds or
+frames the camera.
+
+**1. What a phone paid to start the game, and why.** Players on a phone had trouble loading the game, the Lite edition
+included. Before anything was changed, the Lite page was measured as a phone gets it, from a local server with no
+network model: Chromium with an iPhone's user agent at 390x844 and a pixel ratio of 3, which draws with the game's own
+software renderer at 1170x2532; Chromium with an Android user agent at 360x640 on a real graphics card, which draws with
+WebGL; and WebKitGTK with the iPhone's user agent, which stands for Safari. Each figure is the median of three runs;
+"CPU 4x" is Chromium's four-fold slowing of the processor, which stands for a mid-range phone. No run was made on a real
+phone. The rule for this work was that nothing a player can see or do may change, on a phone or on a desktop.
+- *What it cost.* From opening the page to playing, Lite took 4.0 s at full speed and 14.1 s at CPU 4x on the software
+  path, and 4.2 and 15.9 s on the WebGL path. The page's process held 486 MB at playing and 547 MB at its peak in
+  Chromium, and 1009 and 1055 MB in WebKitGTK: about twice.
+- *Why WebKit needs about twice as much.* Its collector allows new allocation in proportion to the live heap, counting
+  the typed arrays in it, and it does not move objects, so the blocks that garbage filled stay mapped: its heap held 559
+  to 593 MB where Chromium, whose collector moves objects, kept 110 to 154 MB. The script heap that stays alive is small
+  (38 MB); up to playing the page allocates about 3,000 MB of short-lived objects and 436 MB of typed arrays, nearly all
+  of it in the preparation of the body. In WebKit the garbage of that preparation, not what stays alive, sets the size
+  of the page.
+- *Where the time goes.* At CPU 4x the page is busy for 13.8 s of the 14.2 s, and 8.5 s of that is the chain that
+  prepares the body after the brain and the arm first show (`finishBodyOnce` in `ns-app.mjs`): the Body Worlds stack
+  2.6 s (`bodyWorldsLayers`), the scene's set-up of the body 1.4 s (0.8 s of it for the bones' end values of the
+  cartilage shading), the posture bake 1.1 s and the skin records 0.9 s among them. The whole chain depends only on the
+  packs and the rig.
+- *The vertices that are never drawn.* The lightweight packs keep every vertex of the standard packs and simplify only
+  the triangles: of the body's 439,364 vertices in the scene, 93,442 (21 %) belong to a triangle, so every per-vertex
+  array of the body is four fifths for vertices that are never drawn. They cannot simply be left out at load, since the
+  preparation reads them as point clouds and in sums over whole meshes: a trial that dropped them started in 3.1 s
+  instead of 4.2 s and held 152 MB less in WebKitGTK, but moved the rest points of 99.7 % of the drawn vertices (median
+  0.18 mm, at most 42 mm). It is an upper bound, not a repair.
+
+**2. Three changes to the start that change nothing drawn or done.** They act only while the body is prepared, and the
+scene receives every value as before. A dump of the prepared body (rest and source points, normals, skin weights and
+bones, the stack's arrays, for all 475 body meshes) is the same before and after: byte for byte for the first two
+changes, on the software path and on the WebGL path in Chromium, and value for value for the third (every drawn vertex),
+on both paths in Chromium and in WebKitGTK.
+- *The skin records take the weights the posture bake has already found* (`bakedSkinWeights` in `ns-body.mjs`). The bake
+  keeps the two-bone weights of each muscle it skins; the scene's skin records asked the same question a moment later
+  and searched every vertex again. They now take the bake's result when it was made for the same rig, the same positions
+  array and the same candidate bones, with their own copies of the bone indices, and search only where the bake made
+  none (225 of the 252 skinned muscles take it on a phone). This acts on every page and changes no value.
+- *A page that made no WebGL renderer no longer computes the bones' end values.* Only the WebGL bone shader reads them.
+  The condition is that no WebGL renderer was made at the start, so a page that made one keeps them while a lost context
+  has it drawing in software.
+- *On the lightweight packs the Body Worlds stack comes from a file made when the packs are built.* The stack (the
+  full-lift place of every vertex of the 292 lifted or filled muscles, with its lists and records) depends only on the
+  prepared meshes, the rig and the baked start posture, so `node tools/build-compact-lift.mjs` makes it once and keeps
+  it in `packs/COMPACT-LIFT.bin` (1.5 MB gzipped, 4.3 MB unpacked), pinned by its SHA-256 in
+  `scene/src/ns-lift-file.mjs`; the tool refuses to write a file that does not give back the computed stack bit for bit.
+  The page asks for the file at low priority, only on the compact profile (phones, tablets, Lite, software or
+  lightweight drawing), takes it only if it has arrived when the stack is needed, and only for exactly what the page has
+  prepared: the same pack index and rig, meshes, triangles, layer classes and stack rule, and the same prepared arrays
+  within float noise (their sums and every 257th value), so a browser whose maths differs in the last bit still takes it
+  and a changed preparation does not. A file that gives no answer, or stops arriving, is given up without a second
+  request, and one that fails otherwise is asked for once more past the browser's cache; whatever is not taken, the page
+  computes the stack as before. The positions are kept as differences to the baked positions, so a vertex the stack
+  leaves in place stays exactly on that browser's own baked place. The standard packs of a desktop have no such file and
+  compute the stack as before.
+- *Measured.* With the first two changes, on a quiet machine, three runs each back to back: on the software path the
+  time to playing went from 14.37 to 12.80 s at CPU 4x and from 3.96 to 3.45 s at full speed, and on the WebGL path from
+  14.43 to 13.26 s at CPU 4x; the ranges do not overlap. With the stack file, against the game just before it: in
+  Chromium with a phone's user agent the time to playing went from 4.23 to 3.46 s at full speed and from 15.85 to
+  12.68 s at CPU 4x, the size at playing 41 and 74 MB smaller and the peak at CPU 4x 94 MB lower; in WebKitGTK play came
+  0.6 s sooner, the size at playing went from 994 to 834 MB and the peak from 1,047 to 932 MB. The live arrays after a
+  collection do not change: what goes is garbage. On the joined game the second reading measured WebKitGTK again (two
+  runs each, update 87 against this update): 996 and 1000 MB at playing against 836 and 826, a peak of 1050 and 1042 MB
+  against 935 and 936, and play at 6.0 s against 4.8 s.
+- *What a player meets.* Pictures at playing, after a tap on the ringed motor area and after a leg lifted with a finger,
+  at 390x844, 320x568 and 360x640, differ between the builds no more than two runs of one build differ, and the
+  triangles and draw calls are the same; on a desktop at 1600x900 Full and Lite ask for the same files before playing
+  and draw the same. Tapping every one of the 142 movements of the 46 areas on a phone page, choosing, lifting, swinging
+  and letting go every limb, switching the view and opening the panels gave the same answers before and after. Two
+  things a player can notice: a phone downloads 1.5 MB more on its first start, and since a phone now reaches play about
+  1.2 to 1.5 s sooner, the card of the controls that shows at the start, which is timed from the opening of the page,
+  stays about 2.8 s into play instead of about 2.4 s, and the look-around hint, which waits while that card shows, comes
+  correspondingly later.
+
+**3. The page that starts the game: four repairs a player meets only when something goes wrong.** The launcher inlined
+into `preview.html` from `device-entry.js`, and the download in `read-program.mjs`, had four ways of leaving a player on
+a phone with nothing to do. Each repair has a browser test that fails on the page before it. An ordinary start asks for
+the same files as before, on a phone or on a desktop.
+- *A page kept from before a new version.* The program's file name carries its hash, and publishing a new version
+  removes the old file. A page the browser still held asked for a file that was gone and said "Loading did not finish.
+  Reload the page to try again." above start buttons that asked for the same missing file again. Now a missing program
+  file makes the page reload itself once, past the browser's cache. A note in the tab's session storage, every use of it
+  guarded, makes a second miss show "This page is out of date. Reload it." with a Reload button, and a page that is
+  itself a reload (the browser's navigation timing says so) or that cannot keep the note never reloads by itself: in a
+  browser that keeps no session storage the first form reloaded 771 times in 20 seconds in a test, and now reloads once.
+  The repair helps from the next published version on; an older page does not have it.
+- *The page after an unfinished start, on a phone.* A start that did not finish without the page being left in the
+  ordinary way means a crash or the system closing the tab, on a phone most likely to free memory. The next load offered
+  lightweight WebGL first, although on a handheld it loads the same data as software drawing. On a phone or tablet it
+  now says "The last start did not finish, perhaps because this device ran short of memory. Software drawing uses less
+  memory than WebGL.", and software drawing comes first and takes the focus; lightweight WebGL and detailed graphics
+  follow, since a phone may have failed for another reason. Measured with a phone's user agent at 360x640 on a graphics
+  card, three starts each: a software start held 361 MB in the page's process after a collection against 375 MB for
+  WebGL, and 115 MB in the graphics process against 141 MB. At 320x568, 360x640 and 390x844 every button is 44 px high
+  or more and nothing is cut off. A desktop's page is as it was.
+- *A browser too old for the game.* A browser that could not parse the page's module showed the loading bar for ever.
+  The page now begins with a small script in the oldest JavaScript (`old-browser.js`, inlined and pinned in the page's
+  script policy by the build, whose existing lines stand as they were), and the module's first statement sets a flag.
+  Three seconds after the page began, once the page has been parsed and the flag is still missing, it shows "This
+  browser is too old for the game. Update it, or open the page in a current browser." and nothing else. Neither the time
+  alone nor a script error alone shows it: a first version that counted any error showed the sentence over a game that
+  then started, when another script raised an error on a slow link.
+- *WebGL lost on a phone.* The game goes on at once with its software drawing, and only the small link "Choose game
+  graphics" came, with no word of what had happened. The link still comes at once on every device. On a phone or tablet,
+  a context still lost after four seconds now also brings "WebGL stopped working on this device." with "Start with
+  software drawing" (one tap) and "Keep playing"; the box goes when WebGL comes back. It leaves the keyboard focus where
+  it was: a first version put the focus on its first button, and on a tablet with a keyboard the next Space pressed for
+  the game started the game anew. A new start is worth offering: a page that goes on after the loss also keeps the WebGL
+  renderer's data (411 MB after a collection against 361 MB for a new software start, on a phone's user agent).
+
+**4. Two fingers on a control no longer zoom the page.** The touch set's tap buttons, Skip step, the list of movements
+and the limb names allowed a pinch-zoom, and the bottom line's links set no rule at all, so a second finger landing next
+to the one in use zoomed the page: two fingers on View and Pause 2.4 to 5 times (5 at 320x568, 3.6 at 390x844), on two
+limb names 3.4 to 5 times, on two links of the bottom line 1.8 to 5 times. Held sideways and on a tablet, a pinch inward
+then landed on the picture, which takes no zoom, and could not undo it. A rule at the end of `quiet.css` lets these
+controls pan but not zoom: a tap still acts at once, a finger can still scroll, and a pinch that starts on a control
+leaves the page at scale 1 (every pair of controls, at 390x844, 844x390 and 320x568, in Lite). The tutorial's card and
+the pause page still zoom under two fingers, so a reader can still enlarge a text. Checks: `touch-zoom`,
+`browser-phone-zoom`.
+
+**5. A controller can do what the keys do.** X already stepped the information level. But no controller button turned
+all four limbs (a double tap of Space, the touch Turn button); on the pause page the d-pad did nothing and A, B and Menu
+all played on whatever had the focus; and the pause page named only keys.
+- A press of the right stick (R3) now drives the turn as the touch Turn button does: one turn on the press, the slow
+  turn once it is held 250 ms, and a stop on letting go or when play stops (`ns-gamepad.mjs`). The view does not move.
+  The left trigger and View stay free, as main's controller test has them.
+- On the pause page the d-pad moves the focus through the controls that Tab walks, left and right step a focused list or
+  slider, and A presses the control it is on; A on Resume or Start, B and Menu play on as before. Main's line that plays
+  on stands as main wrote it, with the press of a control on lines added before it (point 9).
+- Once a controller is used, the pause page shows the controller's buttons (`SHELL.padMenu`) and Resume reads "Resume
+  (Menu or B)"; a key or a pointer press brings back the keyboard's or the touch groups. The player guides say the same.
+  Checks: `gamepad-turn`, `browser-pad`.
+
+**6. Skip step and the status card on a touch page.**
+- *Skip step held sideways in a low window.* At 740x360 the tutorial's card at steps 6 and 7 reached down to the
+  movement buttons: Skip step lay 553 px2 on In, and a tap 5 px in from its lower left corner drew the limb in. In a
+  window wider than tall, more than 640 px wide and at most 380 px tall, the movement buttons now stand 16 px lower, in
+  the free room left of the limb buttons (`quiet.css`); at 740x360, 812x375 and 844x390 Skip step and the card lie on no
+  touch button at any step, and a tap at Skip step's centre and near each corner lands on it. Checks: `phone-skip-low`,
+  `browser-phone-skip`.
+- *The status card speaks touch.* At the full reading level the card said "Space holds the brain", "Press E to go back",
+  "Let go of Space and they stay" and "W moves it farther, S nearer, and A/D sideways" on a phone. While the touch set
+  shows, its lines now name the touch set (`touchHudLine` in `ns-text.mjs`): Grip for Space, Turn for its double tap,
+  Out, In, Left and Right for W, S, A and D, View for E, the pause page for the Esc page; the part about Shift, the
+  reach behind, is left out, since the touch set has no way to it. The chosen limb's line reads, for every limb, the
+  sentence a finger's press already gave it, word for word (point 9). Checks: `touch-hud-words`,
+  `browser-touch-hud-words`.
+- *Two faults the check listed do not hold here as found.* Skip step is 88 by 44 px at every step and size, and the
+  pause page's controls are at least 44 px each way since update 87; in play the bottom line's links stay 12 to 21 px
+  tall, as section 223 decided. At the short reading level the information card lies on no touch button at any size, the
+  tablet included (the full reading level is under Still open).
+
+**7. D on the folded right arm goes out to the side, and back along A's way after A.** Since main's start posture turns
+the upper arm 15 degrees inward with the elbow at 140, three unit checks of the right arm's keys had failed (section
+224), and section 222 recorded three small changes of the solve that were tried and taken out for new faults in play.
+None of them is repeated: no leg's solve changes, A is not cut short, and the start posture is kept exactly. The
+measurements are on the key shadow set up as the game sets it up (the hold's ranges and the trunk's keep-out, 60 frames
+a second) unless the game is named (Chromium, real key events).
+- *D stops at the side.* From the folded arm raised forward and across the chest, D held 3 s lifted it on over the head
+  (raise 161; in the game, S, four presses of the up arrow and D for 3 s ended at raise 180). D swings a folded limb as
+  one piece until the upper arm points along the body's side, but the solve has no turn of the upper arm about its
+  length for that swing, so with the inward turn it could not bring the arm to the side and answered by raising it. A
+  swing frame of D on a folded limb whose answer lifts the upper arm above the level while less than half of its move
+  goes out toward the side is now D's end, and nothing moves on it (`KEY_SWING_END`, `keySwingRises` in
+  `ns-limb-pace.mjs`, used by the hold's key step and the key shadow alike). From that pose D now ends with the upper
+  arm along the body's right and a little up (raise 100; level in the game). Over 2234 poses of the right arm, D alone
+  from a folded pose lifted the upper arm in 480 and does so in 21 now; W, S, A, the pairs and every pose that is not
+  folded play as before.
+- *D after A goes back along A's way.* After S, A takes the folded hand across the chest, and at the trunk it lifts the
+  arm forward and in on the frames where turning the upper arm would put the hand into the trunk. D turned the arm back
+  and closed the elbow but kept that lift: after S, A held 1 s and D held as long, the hand ended 76 mm from where S had
+  left it (84 mm after A's whole way, 78 mm in the game). The frames A alone takes on a folded right arm are now kept,
+  each with the joints before it and its time, and D alone goes back through them, one kept frame for each frame of the
+  same length, while the arm still stands where they left it (`KEY_WAY_BACK`, `keyTrailAdd`, `keyTrailBack`); anything
+  else that moves the arm ends the record. The way back is A's own way, so it passes nowhere A's frames, each tested
+  against the trunk, did not. Frames of A that moved nothing are counted into the next frame that moves (up to 0.15 s),
+  so D held as long is not back early; still frames after A's last move are not kept, so after A held on at its end D
+  sets off at once; the hold takes every frame of the way back as a move however small; and the settle the hold makes on
+  the frame A is let go, up to 15 mm, is kept as one more frame of the record, which in the game had ended the record on
+  about one run in four. Measured: from the start posture, S, then A for 0.1 s up to its end, then D as long, the hand
+  ends where S left it (before: 6 to 84 mm off); over 2021 runs from folded places D ended more than 40 mm from S's
+  place in 593 runs and now in none, no frame of D moves the elbow more than 13 mm, D never goes deeper into the trunk
+  than A went, and the hand and elbow never stand still for more than 0.2 s on the way back. In the game, S 2.5 s, A 1 s
+  and D 1 s end 0 mm from where S left the hand (76 mm before), and on 12 runs of S, A 1 s and D 1.2 s the hand ended
+  5.8 to 8.7 mm from it.
+
+**8. A key let go and another pressed between two frames.** While keys are held, the place asked of the limb is kept on
+a line from its root (section 145), and the line ended only on a frame with no key. S let go and W pressed between two
+frames kept S's line for W, and where S had drawn the limb in along an arc off that line (a leg lifted high or stretched
+back, the right arm out at the side), W moved nothing for as long as it was held. In the game that happens whenever the
+keys change on a frame that takes its keys as they stand at its end, which it does while anything else in the body
+moves; at 20 to 30 frames a second that is ordinary typing. The line now belongs to the keys it was made with
+(`KEY_LINE_KEYS`, `keyLineEnds`): on a frame on which one of them is no longer held, or is changed for its opposite, it
+ends as on a frame with no key, and a key held on or added keeps it. Over 9468 changes of keys on the legs and the right
+arm, each now plays exactly as the same keys with one key-free frame between; before, 171 left the second key moving
+nothing. In the game W after S with no frame between moves the right leg about 395 mm and the right arm about 450 mm in
+1.5 s, where they moved 0 mm. Checks: `key-line-keys`, `browser-key-change`.
+
+**9. Where the pieces meet, and main's lines.**
+- *The chosen limb's line on a touch page.* After a finger's press the card said "Hold Out, In, Left or Right to move
+  your right hand. Slide up or down on empty space to raise or lower it."; with the touch set showing after a mouse, key
+  or controller press, the touch words of point 6 made "Out, In, Left and Right move your right hand. Drag empty space
+  up or down to raise or lower it." of the key line, and before this update the card said "W/A/S/D move your right hand"
+  there. The touch words now give the first sentence, word for word, for all four limbs; a case of
+  `browser-touch-hud-words` at 390x844 chooses the right arm by a tap and the right leg by a mouse click and fails
+  without the repair.
+- *Two checks fitted to update 87.* `browser-phone-zoom` opened an area's list of movements with two taps; since update
+  87 the tutorial's first steps follow the picture, so the second tap went on to the next step and put the list away,
+  and at 320x568 no area is ringed at all. It now taps once, or taps a motor area's label where none is ringed, and
+  checks that the list shows; its pinches are unchanged. `browser-phone-card` measured the look-around hint from the
+  start of play, while the card of the controls still hid it (point 2); it now waits for that card to go.
+- *Main's lines.* Two pieces of this work had changed lines main wrote: the controller's line that plays on from the
+  pause page (its condition had taken in the press of a control) and three lines of main's skinning of the elbow and
+  neck muscles (a look-up in front of the scene's call for the elbow's weights, and the kind of each of the bake's two
+  records inside its braces). All four now stand as main wrote them. The press of a control comes on lines added before
+  the controller's line, and the elbow's own weights ask for the bake's weights on lines added at their head; each
+  record gets its kind on a line added after it. What a player meets is the same; a unit case presses A with Menu or B
+  in one frame, and another changes one of the bake's own weights and sees it in the scene's record, which fails without
+  the look-up.
+
+**Main's lines changed here.** None reworded or restructured; main's controller test is unchanged. The other lines
+changed were written between 11 November and 5 December by this project's updates; the inward start cases of `limbs2`,
+`limbs4` and `limbs5`, which played the keys on a set-up the game never plays (no keep-out, or an older copy of the
+hold), are this project's and were rewritten on the game's set-up, each with what it claimed before and claims now in
+its commit.
+
+**Tests.** New unit tests: `skin-reuse`, `bone-ends-webgl-only`, `compact-lift`, `old-browser`, `touch-zoom`,
+`gamepad-turn`, `phone-skip-low`, `touch-hud-words`, `arm-swing-end`, `arm-way-back` and `key-line-keys`, with
+`game-key-shadow.mjs`, which sets up the key shadow as the game does; `device-entry` and the start-up tool's own test
+gain cases. New browser tests: `browser-outdated-page`, `browser-interrupted-start`, `browser-old-browser`,
+`browser-lost-graphics`, `browser-compact-lift`, `browser-phone-zoom`, `browser-pad`, `browser-phone-skip`,
+`browser-touch-hud-words` and `browser-key-change`; `browser-limb-stuck` plays the folded arm's D and the way back,
+`browser-touch-press` taps the middle of the knee's area (the places inside an area are cut again as the labels settle;
+with the faster start it had tapped a place one pixel wide), and `browser-phone-zoom` and `browser-phone-card` are
+fitted as in point 9. Each repair was also put back out on a copy of the game to see a check fail. On the final tree all
+1153 unit tests pass (on update 87 there were 1092, and the 3 that failed, those of the folded right arm, now pass), and
+so do the start-up tool's 19 tests; the start-up build check, the stack file's check and the checksums hold. Of the 57
+browser tests, 51 passed in one run on the final game, among them every test this update adds or changes. Four of the 6
+that failed stop at the same check as on a copy of update 87 run alongside, as in section 224: `browser-brain-eyes` at
+the picture shift, `browser-move-mark` on the phone, where a tap on the nose's place starts the brow,
+`browser-muscle-shades` at two touching muscles drawn almost the same colour (0.023 on both) and `browser-read-moves` at
+the left index of "Open left hand" (7.9 px shorter on both). `browser-keyboard-aim` failed three times of three run
+alone on this game and on update 87 alike, at the same check: after the carry the crosshair is on no area.
+`browser-phone-leg-lift` failed once in the full run, the right leg ending its swing 12.7 mm deep in the right arm where
+the check allows 12.5 mm; run alone seven times on each, it failed once on this game (8.8 to 12.7 mm) and once on update
+87 (8.1 to 12.6 mm): the swing's end lies close to the bound on both, by the frames a loaded machine gives. The game
+starts on a phone, on a phone at the published address and in Lite with no errors (3.4, 3.5 and 6.1 s to play).
+
+**Still open, or left as it is.**
+- *Not tried on a real phone.* The page still peaks at about 0.55 to 0.6 GB in Chromium and about 0.9 to 1.4 GB in
+  WebKitGTK, and whether a phone's tab survives the start, the one reload after a real publication, a real system taking
+  WebGL back and whether four seconds is right for its box, and the page after a real out-of-memory close, are still to
+  be seen on real phones and in Safari. A real controller's buttons were not tried either.
+- *What would lower the memory further.* Keeping the per-vertex arrays only for vertices a triangle uses (about 30 MB
+  fewer arrays in Chromium); making the whole prepared body when the packs are built, in packs without the undrawn
+  vertices (the upper bound of point 1); painting the room's backdrop into the frame instead of keeping a copy (11.3 MB
+  in a trial). A handheld pixel ratio of 2 instead of 3 drew a software frame in 27 ms instead of 50 ms and held 58 MB
+  less, but makes the picture coarser, which a player can see; it is left for whoever decides what a phone should draw.
+  Keeping the previous one or two program files at each publication would spare even the one reload of point 3.
+- *Browsers between the two editions.* A browser that knows the 2021 edition of JavaScript but not the 2022 one (Safari
+  14, for example) runs the page's module, sets the flag and only then fails to parse the program file: its loading bar
+  says "Stopped" and nothing more, as before this update. Telling it would need a second flag in the program file. A
+  browser that knows only the first level of page policies (Safari 9 and older) blocks the inline script and is not told
+  either.
+- *The stack file and the lightweight packs.* Whoever changes how the body is prepared or lifted, or main's lightweight
+  packs, must run `node tools/build-compact-lift.mjs` again: until then the game computes the stack as before (the file
+  names the pack index it was made for), but `compact-lift` fails. A copy of the game served without
+  `packs/COMPACT-LIFT.bin` asks for it twice at each start on a phone and then computes the stack as before.
+- *The folded right arm.* A at the trunk goes back and forth by more than 3 mm in some places (86 of the 2021 runs), and
+  D, going back along A's way, does the same, never more than A did; the cause to repair is A's own back and forth.
+  Where A crept, the hand creeps back the same way. From the folded arm raised 90 to 105 degrees across the chest, which
+  a drag reaches but not the keys from the start, D still lifts the upper arm part way (21 poses), and a hand passes
+  over the head on D in the same 34 poses as before. In 3 of 3856 runs from places only a drag reaches, after A held
+  2.5 s, D passes where S left the hand and goes on 45 to 100 mm. The settle limit of 15 mm was set from settles seen at
+  about 100 frames a second; a larger one ends the record and D then swings out as before. A single held W or S can stop
+  part way and stay stopped while held, though the same key pressed again moves at once (65 of 12576 runs on the legs
+  and the right arm), as before this update; a change of keys between two frames now meets these stops as a change with
+  a key-free frame always did. A key that has to be pressed again is not what "a limb is never stuck" asks for, and
+  these poses are still to be repaired.
+- *Touch and the controller.* The limb buttons' number caps 1 to 4 on a touch page, the tablet's pause page setting
+  "Turn the view by moving the cursor", the line "Your looks and keys are just game controls" and the arrow-key area
+  lines still name keys or the cursor. At the full reading level on upright phones and the tablet the status card's
+  credit line lies under View, Pause, Out, In and Grip; held sideways at 740x360 the status card is cut short above the
+  movement buttons and the chosen limb's line is not seen while the tutorial's card and the "Looking at" line fill it;
+  at 320x568 and 360x640 at the full reading level the colour key's panel is drawn over the tutorial and status cards
+  and the "Motor areas" sign over the key's heading; after a lost WebGL context on a phone the "Choose game graphics"
+  link lies over the bottom line's links at 390x844 and 740x360. These were so on update 87. At 740x360 the box of a
+  lost WebGL context covers the tutorial card's lower lines until "Keep playing" is tapped. With a controller, the
+  tutorial's steps 6 to 8 cannot be done and Skip step cannot be reached; while R3 is held Menu waits until it is let
+  go; the status card names keys for a controller player during play (only the pause page names the controller's
+  buttons). A second finger on Pause while Turn is held does not pause.
+- *Work each frame on a touch page.* While the touch set shows, every line of the status card goes through the touch
+  words on every frame, about 11 microseconds a frame on a desktop and a few new strings; not of note for the frame
+  time, and left as it is.
+- *Browser tests that fail as on update 87.* `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades`,
+  `browser-read-moves` and `browser-keyboard-aim` fail at the same checks on update 87 (Tests); `browser-phone-leg-lift`
+  fails now and then on both, its right leg's swing ending close to the bound. `browser-touch-chooser` takes about 13
+  minutes alone.
+- *Questions for main's maintainer.* Should the controller's turn be on the left trigger rather than R3? It pairs better
+  with the grip trigger, and changing it is one constant, one line of main's controller test, the pause page's words and
+  the guides. Should the status card's credit line stay at the full reading level on a phone, where the colour key
+  already shows the credits in short form? The questions of sections 222 to 224 stand.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

@@ -6826,13 +6826,17 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   // of the keyboard's, and back again when it goes off; the page holds one set of groups at a time. Capture mouse is not
   // offered then, and Resume names no key.
   let touch = false;
+  // (9 December 2026) While the player uses a controller (setPad) the groups name its buttons (ns-text SHELL.padMenu),
+  // in place of the keys' or the touch buttons', and Resume names the buttons that play on.
+  let pad = false;
   function swapMenu() {
-    const groups = touch && Array.isArray(text.touchMenu) ? text.touchMenu : text.menu;
+    const groups = pad && Array.isArray(text.padMenu) ? text.padMenu : touch && Array.isArray(text.touchMenu) ? text.touchMenu : text.menu;
     if (!menu || typeof card.insertBefore !== 'function') return;
     const next = buildShellMenu(doc, card, groups);
     if (!next) return;
     next.hidden = menu.hidden;
-    if (touch) next.setAttribute('data-ns-touch-menu', '');
+    if (pad && Array.isArray(text.padMenu)) next.setAttribute('data-ns-pad-menu', '');
+    else if (touch) next.setAttribute('data-ns-touch-menu', '');
     card.insertBefore(next, menu);
     menu.remove();
     menu = next;
@@ -7074,6 +7078,36 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     call(onSettings, current, true);
   });
 
+  function padMenu(action, dir) {
+    if (overlay.hidden) return false;
+    const list = [...card.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter(x => !x.hidden && !x.disabled && typeof x.getClientRects === 'function' && x.getClientRects().length > 0);
+    const at = doc.activeElement, inCard = list.includes(at);
+    if (action === 'menuChoose') {
+      if (!inCard || at === play || at === reload) return false;
+      if (at.tagName === 'SELECT') return padMenu('menuSide', 1);
+      at.click();
+      return true;
+    }
+    if (action === 'menuSide' && inCard && (at.tagName === 'SELECT' || at.type === 'range')) {
+      if (at.tagName === 'SELECT') { const n = at.options.length; if (n) at.selectedIndex = (at.selectedIndex + (dir < 0 ? n - 1 : 1)) % n; }
+      else if (dir < 0) at.stepDown(); else at.stepUp();
+      const Ev = (doc.defaultView || globalThis).Event;
+      at.dispatchEvent(new Ev('input', { bubbles: true }));
+      at.dispatchEvent(new Ev('change', { bubbles: true }));
+      return true;
+    }
+    if (!list.length) return false;
+    // The controls of a closed details (the tutorial's buttons under View tutorial) have boxes but take no focus: the walk
+    // goes on to the next control that does, so it neither stops at View tutorial nor at the last control going back.
+    const i = list.indexOf(at), n = list.length;
+    for (let k = 0; k < n; k++) {
+      const next = list[i < 0 ? (dir < 0 ? n - 1 - k : k) : ((i + (dir < 0 ? -1 - k : 1 + k)) % n + n) % n];
+      try { next.focus({ preventScroll: false, focusVisible: true }); } catch { /* focus is a convenience */ }
+      if (doc.activeElement === next) break;
+    }
+    return true;
+  }
   const setText = (e, v) => {
     const s = v === null || v === undefined ? '' : String(v);
     if (e.textContent !== s) e.textContent = s;
@@ -7101,7 +7135,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     const visible = mode !== 'playing';
     show(overlay, visible);
     heading.textContent = text.headings[mode] || '';
-    play.textContent = mode === 'paused' ? (touch && text.resumeTouch ? text.resumeTouch : text.resume) : text.play;
+    play.textContent = mode === 'paused' ? (pad && text.resumePad ? text.resumePad : touch && text.resumeTouch ? text.resumeTouch : text.resume) : text.play;
     play.hidden = mode === 'error';
     play.disabled = !(mode === 'intro' || mode === 'paused');
     show(resetBody, mode === 'paused');
@@ -7118,7 +7152,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     // the mode note says so and the timer bar waits (CSS animates it only with data-intro-timer="running").
     const introWaiting = mode === 'intro' && !Number.isFinite(s.introHideAtMs);
     overlay.setAttribute('data-intro-timer', mode === 'intro' ? (introWaiting ? 'waiting' : 'running') : 'off');
-    setText(modeNote, mode === 'intro' ? (introWaiting && typeof text.introNoteLoading === 'string' ? text.introNoteLoading : text.introNote) : mode === 'paused' ? (touch && typeof text.pausedNoteTouch === 'string' ? text.pausedNoteTouch : text.pausedNote) : '');
+    setText(modeNote, mode === 'intro' ? (introWaiting && typeof text.introNoteLoading === 'string' ? text.introNoteLoading : text.introNote) : mode === 'paused' ? (pad && typeof text.pausedNotePad === 'string' ? text.pausedNotePad : touch && typeof text.pausedNoteTouch === 'string' ? text.pausedNoteTouch : text.pausedNote) : '');
     setText(notice, mode === 'error' ? NT.appErrorLine(s.error, s.errorHint) : shellNoticeText(s, { cursorLook: current.cursorLook }));
     if (mode === 'error') setText(status, '');
     renderToast(s);
@@ -7190,6 +7224,15 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     /** 2 December 2026: the on-screen touch buttons are on (true) or off: the hint, the pause page's groups, Resume and
      * Capture mouse follow (see swapMenu). */
     setTouch: v => { const next = v === true; if (next === touch) return; touch = next; swapMenu(); if (lastShell) render(lastShell); },
+    /** 9 December 2026: the player uses a controller (true) or a key or a pointer again (false): the groups, Resume and
+     * the note under the buttons follow (see swapMenu). */
+    setPad: v => { const next = v === true; if (next === pad) return; pad = next; swapMenu(); if (lastShell) render(lastShell); },
+    /** 9 December 2026: a controller on this page (ns-gamepad, menu mode). 'menuStep' (dir -1 or 1) moves the focus to
+     * the card's control before or after the one it is on, the same controls Tab walks; 'menuSide' steps a list or a
+     * slider that has the focus by one choice, else moves the focus as 'menuStep' does; 'menuChoose' presses the control
+     * with the focus and returns true, or returns false on Resume or Start, or with the focus outside the card (the
+     * controller then plays on, as before). */
+    padMenu: (action, dir) => padMenu(action, dir),
     announce: t => { if (typeof t === 'string' && live.textContent !== t) live.textContent = t; },
     setSettings: s => { current = sanitizeSettings(s); showSettings(); },
     /** R4-fix (M1): the Picture quality reload note ('' hides it). */
@@ -7408,7 +7451,10 @@ export function start(params = {}) {
     shellRoot = null, storage = null, qa = false, resizeDebounce = RESIZE_DEBOUNCE, optionalModules = null, loadBody = null, streamBody = null,
     fetchBytes = null, sha256HexBytes = null, streamFace = null, viewGraph = null, wholeArmDisplay = null,
     fetchPacked = null, onLoadStep = null, // 19 November 2026 (package LOAD): meshes from a verified pack (ns-pack); the loading bar's steps
-    prebuiltRig = null // () => Promise<rig file | null>: the body rig made beforehand from the SOURCE meshes (packs/BODY-RIG.json; ns-body bodyRigFromFile)
+    prebuiltRig = null, // () => Promise<rig file | null>: the body rig made beforehand from the SOURCE meshes (packs/BODY-RIG.json; ns-body bodyRigFromFile)
+    // (12 December 2026) () => Promise<{ bytes, packIndexSha256 } | { bytes: null, error } | null>: the Body Worlds stack
+    // made when the lightweight packs were built (packs/COMPACT-LIFT.bin; ns-lift-file, ns-body bodyWorldsLayersFromFile)
+    prebuiltLift = null
   } = params || {};
   const wholeArmOption = WholeArmDisplay.wholeArmDisplayOptions(wholeArmDisplay);
   let wholeArmLastRefusal = null, wholeArmLastCommitted = null, wholeArmAttempt = null, wholeArmAttemptSerial = 0;
@@ -8316,6 +8362,24 @@ export function start(params = {}) {
     if (!rig || !mods.body || typeof mods.body.bodyWorldsLayers !== 'function') return null;
     try { return mods.body.bodyWorldsLayers(rig, baked || null, { meshesById, extraBones: armBonesForLift }); } catch (err) { bodyLiftNote = errorText(err); return null; }
   };
+  /** (12 December 2026) The stack made when the lightweight packs were built (ns-body bodyWorldsLayersFromFile), for exactly
+   * this rig, baked posture and source meshes, or null: the stack is then computed (layersFor). bodyLiftFrom says which
+   * it was ('file', or 'computed' and why not the file). The file is handed over once and not kept. It is taken only
+   * if it has already arrived: on a slow line the stack is computed as before rather than waited for. */
+  let bodyLiftFrom = null;
+  const LIFT_NOT_YET = Object.freeze({});
+  const layersFromFile = async (rig, baked, meshesById) => {
+    if (typeof prebuiltLift !== 'function' || !mods.body || typeof mods.body.bodyWorldsLayersFromFile !== 'function') return null;
+    try {
+      const file = await Promise.race([prebuiltLift(), LIFT_NOT_YET]); // (an answer already there comes first)
+      if (file === LIFT_NOT_YET) { bodyLiftFrom = 'computed (the stack file had not arrived)'; return null; }
+      if (!file) return null; // no such file for these packs (the standard packs)
+      if (!file.bytes) { bodyLiftFrom = `computed (${file.error || 'no stack file'})`; return null; }
+      const layers = mods.body.bodyWorldsLayersFromFile(file.bytes, rig, baked, { meshesById, extraBones: armBonesForLift, packIndexSha256: file.packIndexSha256 });
+      bodyLiftFrom = 'file';
+      return layers;
+    } catch (err) { bodyLiftFrom = `computed (${errorText(err)})`; return null; }
+  };
   /** R558: after the body is in the scene, hand over the stack: the labels (setBodyLayers) and the lifted geometry
    * (setBodyLift) at the current eased amount. On any error the body stays unlifted and bodyLiftNote says why. */
   function installBodyLift() {
@@ -8951,6 +9015,8 @@ export function start(params = {}) {
   listen(view, 'pointerdown', tutorialPointer, { capture: true, passive: true });
   listen(view, 'pointermove', tutorialPointer, { capture: true, passive: true });
   listen(view, 'keydown', () => setGuideTouch(false), { capture: true, passive: true });
+  // (9 December 2026) the pause page names the controller's buttons only until a key or a pointer is used again
+  for (const type of ['keydown', 'pointerdown']) listen(view, type, () => shell?.setPad?.(false), { capture: true, passive: true });
   // 19 November 2026 (found with random input). THE WHEEL NEVER LEAVES THE GAME. The game has no use for the wheel, and
   // a wheel turn the page does not use goes to the browser: in Chromium on Linux a turn with Shift held goes BACK in
   // the browser's history (measured: Shift, a pointer move, one wheel turn, and the game was gone to the page before
@@ -9638,6 +9704,9 @@ export function start(params = {}) {
           scope() {
             if (!simState || shellState.contextLost || doc.hidden || (doc.hasFocus && !doc.hasFocus())) return 'inactive';
             const focused = doc.activeElement;
+            // (9 December 2026) a tick box, a slider or a list of the pause page that the d-pad has walked to keeps the
+            // controller read there; a text field still does not
+            if ((shellState.mode === 'intro' || shellState.mode === 'paused') && focused?.matches?.('#ns-shell-root :is(input[type="checkbox"], input[type="range"], select)')) return 'menu';
             if (focused?.isContentEditable || focused?.matches?.('input,textarea,select,[role="textbox"]')) return 'inactive';
             return shellIsPlaying(shellState) ? 'game' : shellState.mode === 'intro' || shellState.mode === 'paused' ? 'menu' : 'inactive';
           },
@@ -9647,6 +9716,11 @@ export function start(params = {}) {
               cs = gated.keyUp(cs, 'Space', at, {releaseGrip:true, gripSource:'gamepad'});
               return;
             }
+            // (9 December 2026) the right stick's turn ends where it is, also once play has stopped (as the touch Turn
+            // button's does); the pause page's controls are walked and pressed with the d-pad and A (ns-gamepad)
+            if (action === 'turn' && value === 'stop') { if (cs) cs = {...cs, events: [...cs.events, {type: 'turn', phase: 'stop', timeMs: at}]}; return; }
+            shell?.setPad?.(true);
+            if (action === 'menuStep' || action === 'menuSide' || action === 'menuChoose') return shell?.padMenu ? shell.padMenu(action, value) : false;
             setGuideTouch(false);
             if (action === 'pause') {
               if (shellIsPlaying(shellState)) { dispatch({type:'pause'}); exitLock(); }
@@ -9667,6 +9741,7 @@ export function start(params = {}) {
               cs = gated.moveKey(cs, next, at);
             } else if (action === 'view') cs = gated.toggleView(cs, at);
             else if (action === 'info') toggleInfoDetail();
+            else if (action === 'turn' && !enforceInputCapacity()) cs = {...cs, events: [...cs.events, {type: 'turn', phase: value, timeMs: at}]};
           }
         });
       }
@@ -9897,7 +9972,10 @@ export function start(params = {}) {
           await yieldToPaint();
           await barFrame();
           if (stopped || failed) return;
-          const layers = layersFor(rig, baked, inputsB.meshesById);
+          // (12 December 2026) on the lightweight packs, the stack made when they were built (layersFromFile)
+          let layers = bodyRigFrom === 'file' ? await layersFromFile(rig, baked, inputsB.meshesById) : null;
+          if (stopped || failed) return;
+          if (!layers) { layers = layersFor(rig, baked, inputsB.meshesById); if (bodyLiftFrom === null) bodyLiftFrom = 'computed'; }
           const bodyToWorld = anatomy ? armAttachment(anatomy, { yaw: 0, pitch: 0 }).bodyToWorld : null;
           const drawMeshes = baked ? baked.meshesById : inputsB.meshesById;
           // (package LOAD) one picture for the loading bar between the parts of the hand-over; barFrame() waits only
@@ -10986,6 +11064,12 @@ export function start(params = {}) {
         const o0 = worldOf(camBodyToWorld, [0, 0, 0]), o1 = worldOf(camBodyToWorld, [-1000, 0, 0]), rt = [o1[0] - o0[0], o1[1] - o0[1], o1[2] - o0[2]], rn = Math.hypot(rt[0], rt[1], rt[2]);
         return rn > 1e-6 ? [rt[0] / rn, rt[1] / rn, rt[2] / rn] : null;
       };
+      /** The body's up (unit, world; its +z), as bodyRightWorld; null before the body is placed. */
+      const bodyUpWorld = () => {
+        if (!camBodyToWorld) return null;
+        const o0 = worldOf(camBodyToWorld, [0, 0, 0]), o1 = worldOf(camBodyToWorld, [0, 0, 1000]), u = [o1[0] - o0[0], o1[1] - o0[1], o1[2] - o0[2]], un = Math.hypot(u[0], u[1], u[2]);
+        return un > 1e-6 ? [u[0] / un, u[1] / un, u[2] / un] : null;
+      };
       /** Nothing is carried or moved by the hold while Space holds the brain or the mirror body or a press-and-drag is
        * under way (the keys then move the held thing; the drag turns what was pressed). */
       const holdBusy = () => Boolean((simState.objectCarry && simState.objectCarry.held) || (simState.activity && simState.activity.brainGrab && simState.activity.brainGrab.active)
@@ -11907,6 +11991,9 @@ export function start(params = {}) {
           const pace = NsPace.paceFor(limb);
           const bendW = keyed && NsPace.LIMB_PACE.on ? worldOf(camBodyToWorld, NsGrasp.limbPoint(bodyRig, segsTrunk || segsNow(), limb, 'bend')) : null;
           const swingPts = bendW && ax !== 0 && az === 0 && !carried && HOLD.keys === 'limb' && NsPace.limbFolded({ root: pts.root, bend: bendW, end: pts.end }, pace) ? { root: pts.root, bend: bendW, end: pts.end } : null;
+          // (9 December 2026, ns-limb-pace KEY_LINE_KEYS: a key the keys' line was made with is no longer held, let go or changed
+          // for its opposite since the frame before: the line ends as on a frame with no key, and the keys held start their own)
+          if (keyed && h.keyU && NsPace.keyLineEnds(h.keyKeys, ax, az)) { h.keyU = null; h.keyLen = 0; }
           T = holdTarget(holdCamPose(), dt, { x: ax, z: az, swing: swingPts, pace, pts: comp ? pts : null }) || h.world.slice(); // (LIMBS5 pass 3: keyCarry's points)
           // While the drawn pose is held back at contact (guardBodyPose), the place asked stays near the drawn end.
           if (contact.bodyBlocked || contact.selfBlocked) {
@@ -11955,7 +12042,12 @@ export function start(params = {}) {
             const project = typeof mods.body.clampBodyJointTargets === 'function' ? t => mods.body.clampBodyJointTargets(t).applied : null;
             // (22 November 2026, round r31, LIMBS4, ns-limb-pace LIMB_ACROSS: A on the folded right arm turns the upper arm
             // about its length first, the hand at the keys' step and the elbow still; D turns it back first; no solve then)
-            const spun = swingPts ? spinAcross(limb, c, pts, start, ax, HOLD.speedMps * (dt > 0 ? Math.min(dt, MAX_FRAME_DT) : 0), asDrawn, project, h) : null;
+            // (9 December 2026, ns-limb-pace KEY_WAY_BACK: D alone after A goes back through A's kept frames first; the joints and
+            // records before this frame are kept for A's record)
+            const trailIds = [...c.joints, ...(c.spin ? [c.spin.joint] : [])], trailFrom = {}, trailRecs = { spinA: h.spinA || null, openA: h.openA || null };
+            for (const id of trailIds) trailFrom[id] = start[id];
+            const wayBack = keyed && !carried && HOLD.keys === 'limb' && h.trail && ax !== 0 && az === 0 ? trailBackStep(limb, c, start, ax, HOLD.speedMps * (dt > 0 ? Math.min(dt, MAX_FRAME_DT) : 0), asDrawn, h) : null;
+            const spun = wayBack || (swingPts ? spinAcross(limb, c, pts, start, ax, HOLD.speedMps * (dt > 0 ? Math.min(dt, MAX_FRAME_DT) : 0), asDrawn, project, h) : null);
             // (LIMBS5 pass 4, HOLD_BODY memoTrunk: no columns found with the trunk of another frame)
             if (!spun && trunkCarries) holdMemoForget(holdMemo, { trunkCarries });
             let r = spun ? spun.r : NsGrasp.solveLimb({ rig: bodyRig, segmentsFor: asDrawn, targets: start, limb, targetMm: wantMm, limits: NsGrasp.holdLimits(limbLimits(), limb, bodyPosed), opts: trunkCarries && trunkStale && !(wasPinned && HOLD_BODY.pinFollow) ? NsGrasp.LIMB_HOLD_TRACK : close || (trunkCarries && wasPinned && HOLD_BODY.pinFollow) ? NsGrasp.LIMB_HOLD_FOLLOW : !keyed && !h.chase && ((h.waitFrames || 0) > 2 || h.lastErrMm > 40) ? NsGrasp.LIMB_HOLD_WAIT : NsGrasp.LIMB_HOLD_TRACK, // (LIMBS5 pass 2: two steps while the trunk moves the root)
@@ -12028,6 +12120,13 @@ export function start(params = {}) {
                 for (let i = 0; i < 3; i++) way[i] -= pts.end[i];
                 const atBody0 = holdDbg.atBody || 0;
                 ({ r, offWay } = keyTake(r, way, wantMm));
+                // (9 December 2026, ns-limb-pace KEY_SWING_END: a swing of D that lifts the upper segment instead of taking it out
+                // to the side is D's end: nothing moves, and no turn of the line below either)
+                let swingEnd = false;
+                if (swEnd && !offWay && !(c.side === 'right' ? ax < 0 : ax > 0)) {
+                  const bendEnd = worldOf(camBodyToWorld, NsGrasp.limbPoint(bodyRig, asDrawn({ ...start, ...r.joints }), limb, 'bend'));
+                  if (NsPace.keySwingRises(swingPts.root, swingPts.bend, bendEnd, rt, bodyUpWorld(), ax)) { offWay = true; swingEnd = true; }
+                }
                 // (25 November 2026, FIX76, ns-limb-pace keyBodySlide: an answer refused because it takes the hand deeper into
                 // your trunk or the head's column is asked again for the place it reached, taken out to the surface: the hand
                 // slides over it while what is left still goes the keys' way. Finding 7 of the hunt of update 74: the first
@@ -12047,7 +12146,7 @@ export function start(params = {}) {
                 // brings the folded arm across the chest)
                 if (swEnd) {
                   if (!offWay) holdDbg.swing = (holdDbg.swing || 0) + 1;
-                  else {
+                  else if (!swingEnd) {
                     const w1 = limbKeyMove(pts.end, pts.root, rt, ax, az, sp);
                     for (let i = 0; i < 3; i++) w1[i] -= pts.end[i];
                     const wl = Math.hypot(w1[0], w1[1], w1[2]);
@@ -12166,6 +12265,10 @@ export function start(params = {}) {
               // (AIM_BACK carry: the look carries the limb by these joints; their places before the carry join its home)
               if (lt.move && carried && !keyed) { const g = simState && simState.activity && simState.activity.bodyGoal, before = {}; if (g) { for (const id of Object.keys(r.joints)) before[id] = g[id]; aimCarryHome(limb, before); } }
               changed = lt.move ? applyLimbJoints(r.joints, out, lt.light || false) : false;
+              // (9 December 2026, ns-limb-pace KEY_WAY_BACK: a frame of the way back is taken however small. Where A crept at
+              // its end, a frame of D shorter than A's took a share of A's frame under HOLD_LIGHT.minDeg; taken for no move,
+              // it left the arm and the record where they were, and D waited there for as long as it was held)
+              if (!lt.move && spun && spun.phase === 'back') changed = applyLimbJoints(r.joints, out, false);
               if (changed) holdOwn = { limb, d: dj }; // (r30: the player's move, from where the joints were, not from their places)
               // (r31, LIMB_ACROSS: the record of A's turn, so that D turns the upper arm back to where it began)
               // (and kept through the other frames of the keys, which may turn it too: only a turn made by something else ends it)
@@ -12175,6 +12278,33 @@ export function start(params = {}) {
                 if (h.spinA && c.spin) { const v = out.bodyJointTargets && out.bodyJointTargets[c.spin.joint]; if (Number.isFinite(v)) h.spinA = { ...h.spinA, last: v }; }
                 if (h.openA && c.bend) { const v = out.bodyJointTargets && out.bodyJointTargets[c.bend]; if (Number.isFinite(v)) h.openA = { ...h.openA, last: v }; }
               }
+              // (9 December 2026, ns-limb-pace KEY_WAY_BACK: a frame of A alone on the right arm (a chain with the upper arm's turn) is
+              // kept; a frame of the way back leaves what is left
+              // of the record and LIMB_ACROSS's records as they stood there; any other move of the limb ends the record)
+              if (changed) {
+                const Jn = out.bodyJointTargets || {};
+                if (spun && spun.phase === 'back') {
+                  const b = spun.way; h.trail = b.trail;
+                  if (b.spinA !== undefined) h.spinA = b.spinA;
+                  if (b.openA !== undefined) h.openA = b.openA;
+                  if (h.spinA && c.spin && Number.isFinite(Jn[c.spin.joint])) h.spinA = { ...h.spinA, last: Jn[c.spin.joint] };
+                  if (h.openA && c.bend && Number.isFinite(Jn[c.bend])) h.openA = { ...h.openA, last: Jn[c.bend] };
+                } else if (keyed && !carried && HOLD.keys === 'limb' && ax !== 0 && az === 0 && c.spin && (c.side === 'right' ? ax < 0 : ax > 0)) {
+                  const after = {}; for (const id of trailIds) after[id] = Number.isFinite(Jn[id]) ? Jn[id] : trailFrom[id];
+                  h.trail = NsPace.keyTrailAdd(h.trail || null, trailFrom, after, { stepM: HOLD.speedMps * (dt > 0 ? Math.min(dt, MAX_FRAME_DT) : 0), folded: Boolean(swingPts), recs: trailRecs });
+                } else if (h.trail && keyedBefore && !keyed && !carried && !dragged) {
+                  // (12 December 2026, ns-limb-pace KEY_WAY_BACK settle: the frame the key is let go puts the hold's place out of the
+                  // trunk's keep-out, which can settle the arm by a few millimetres: kept as a frame of the record that D goes back through)
+                  const after = {}; for (const id of trailIds) after[id] = Number.isFinite(Jn[id]) ? Jn[id] : trailFrom[id];
+                  const s0 = asDrawn(start), s1 = asDrawn({ ...start, ...after });
+                  const moveMm = Math.max(...['end', 'bend'].map(p => { const a = NsGrasp.limbPoint(bodyRig, s0, limb, p), b = NsGrasp.limbPoint(bodyRig, s1, limb, p); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }));
+                  h.trail = NsPace.keyTrailSettle(h.trail, trailFrom, after, moveMm, trailRecs);
+                } else h.trail = null;
+              }
+            }
+            // (KEY_WAY_BACK: a frame of A alone on the right arm that moved nothing adds its time to the record's newest frame)
+            if (!changed && h.trail && keyed && !carried && HOLD.keys === 'limb' && ax !== 0 && az === 0 && c.spin && (c.side === 'right' ? ax < 0 : ax > 0)) {
+              h.trail = NsPace.keyTrailStill(h.trail, trailFrom, HOLD.speedMps * (dt > 0 ? Math.min(dt, MAX_FRAME_DT) : 0), HOLD.speedMps);
             }
             h.waitFrames = changed ? 0 : (h.waitFrames || 0) + 1; // (frames in a row on which the limb could not follow)
             if (changed) { holdMoved = limb; if (limb !== 'rightArm') holdLegUntilMs = atMs + 250; }
@@ -12236,7 +12366,7 @@ export function start(params = {}) {
               len = Math.max(out - HOLD.leadM, Math.min(out + HOLD.leadM, len));
             }
             T = [r[0] + u[0] * len, r[1] + u[1] * len, r[2] + u[2] * len];
-            h.keyU = u; h.keyLen = len;
+            h.keyU = u; h.keyLen = len; h.keyKeys = [ax, az];
           }
         } else if (keyed) {
           const ox = T[0] - pts.end[0], oz = T[2] - pts.end[2], n = Math.hypot(ox, oz), oy = T[1] - pts.end[1];
@@ -12474,6 +12604,18 @@ export function start(params = {}) {
           rightBack.shadow = shadowFrame(rightBack.shadow, ax, az, dt, carried);
           if (rightBack.shadow.moved) for (const id of Object.keys(rightBack.to)) if (Number.isFinite(rightBack.shadow.q[id])) rightBack.to[id] = rightBack.shadow.q[id];
         }
+      }
+      /** 9 December 2026 (ns-limb-pace KEY_WAY_BACK): a frame of D alone after A on the limb, taken as a frame of the way
+       * back through A's kept frames (h.trail): the joints keyTrailBack gives, at the keys' step sp (m). start / asDrawn:
+       * the hold's own. null: not this frame's way (A's key, no record, or the limb no longer stands where the record left
+       * it: the record ends); else { r (as solveLimb returns), phase 'back', way (keyTrailBack's answer) }. */
+      function trailBackStep(limb, c, start, ax, sp, asDrawn, h) {
+        if ((c.side === 'right' ? ax < 0 : ax > 0) || !(sp > 0) || !h.trail) return null;
+        const b = NsPace.keyTrailBack(h.trail, start, sp);
+        if (!b) { h.trail = null; return null; }
+        const joints = {}; for (const j of [...c.joints, ...(c.spin ? [c.spin.joint] : [])]) joints[j] = Number.isFinite(b.q[j]) ? b.q[j] : start[j];
+        const sg = asDrawn({ ...start, ...joints });
+        return { r: { joints, endMm: NsGrasp.limbPoint(bodyRig, sg, limb, 'end'), bendMm: NsGrasp.limbPoint(bodyRig, sg, limb, 'bend'), errorMm: 0, iterations: 0, folded: false, spun: true }, phase: 'back', way: b };
       }
       /** 22 November 2026, round r31 (LIMBS4, ns-limb-pace LIMB_ACROSS): a frame of A (D: back) on a folded limb taken as
        * the upper arm's turn about its length (the limb's `spin` joint) alone: the hand the keys' step, the elbow still.
@@ -16196,6 +16338,8 @@ export function start(params = {}) {
             else if (frames < guideBlankUntil) { guideText = ''; guideFloat = null; }
           }
         } else guideCovered = false;
+        // (9 December 2026) on a touch page the status card's lines name the touch buttons, not keys (ns-text touchHudLine)
+        if (touchWords) for (const [k, v] of Object.entries(model)) if (typeof v === 'string' && v) model[k] = NT.touchHudLine(v);
         hud.render({ status: '', ...model, guide: guideText, guideFloat, guideSpoken: guideNow && guideNow.visible ? guideNow.line : '' });
         // 17 November 2026: the quiet layer. The tip names what is under the crosshair right now (the motor area and
         // its numbered movements, or the muscle or bone there); the prompt is the guide's goal in a few words. Shown
@@ -16715,6 +16859,7 @@ export function start(params = {}) {
       handSkin: { ready: handSkinReady, note: handSkinNote },
       faceMove: { ready: faceMoveReady, note: faceMoveNote, sides: faceSides ? { ...faceSides } : null }, // 20 November 2026 (FACE)
       bodyRigFrom, // the rig's pivots and muscle rows: 'file' (packs/BODY-RIG.json, made from the source meshes) | 'meshes' (estimated here from the meshes loaded)
+      bodyLiftFrom, // (12 December 2026) the Body Worlds stack: 'file' (packs/COMPACT-LIFT.bin, the lightweight packs) | 'computed' (why not the file, in brackets)
       brainMode: sim ? (sim.regionMode ? 'region' : 'legacy') : null,
       armAttachment: sim ? (sim.anatomy ? 'anatomical (ns-arm armAttachment)' : 'camera-fixed fallback') : null,
       eye: eyeNote,
