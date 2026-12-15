@@ -69,3 +69,18 @@ test('the chosen limb\'s line reads the same whether the frame takes the touch l
 test('a line that names no key is left as it is', () => {
   for (const line of [H.qualifier, 'Looking at: brain glass, not a motor area (nothing switches on)', 'A rough map (representative).', '', null]) assert.equal(NT.touchHudLine(line), line);
 });
+
+test('on a touch page the information card\'s brain-glass lines name Grip and a tap, not Space and a click', async () => {
+  // At the full reading level a phone's information card said "hold Space here to carry the brain" on the brain's glass,
+  // and "Click a muscle ... Space on an arm or a leg chooses that limb" where the player's body was in front of it.
+  const { infoOverlayModel } = await import('../scene/src/ns-app.mjs');
+  const gazes = { glass: { target: 'glass' }, own: { target: 'glass', coveredBy: 'own' }, mirror: { target: 'glass', coveredBy: 'mirror' } };
+  for (const [name, gaze] of Object.entries(gazes)) {
+    const keys = infoOverlayModel({ gaze }), touch = infoOverlayModel({ gaze, touch: true });
+    assert.match(keys.explanation, /\bSpace\b/, `${name}: the key words stay without the touch set`);
+    assert.doesNotMatch(touch.explanation, KEY_WORDS, `${name}: ${touch.explanation}`);
+    assert.match(touch.explanation, /\bGrip\b/, name);
+    assert.notEqual(touch.key, keys.key, `${name}: a new key, so the card is drawn again when the touch set comes or goes`);
+    assert.equal(touch.title, keys.title, name);
+  }
+});

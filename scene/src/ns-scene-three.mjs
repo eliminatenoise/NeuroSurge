@@ -3990,14 +3990,56 @@ export const PORTRAIT_LEGEND_DOCK = Object.freeze({ cardMinPx: 100, cardLeastPx:
  * Returns { liftPx, reservePx, cardPx }: reservePx is the card's start under the band's top before the card's own lift
  * (the CSS --ns-portrait-legend-reserve), so the card's top lands gapPx under the legend; cardPx is the card's room.
  */
-export function portraitLegendDock({ bandY0, bandY1, legendH, limbsReservePx = 0, gapPx = 12, rules = PORTRAIT_LEGEND_DOCK } = {}) {
+export function portraitLegendDock({ bandY0, bandY1, legendH, limbsReservePx = 0, gapPx = 12, maxLiftPx = Infinity, rules = PORTRAIT_LEGEND_DOCK } = {}) {
   if (![bandY0, bandY1, legendH].every(Number.isFinite) || !(legendH > 0) || !(bandY1 > bandY0)) return null;
   const cardLift = limbsReservePx > 0 ? limbsReservePx - gapPx : 0;
   const cardFoot = bandY1 - cardLift, h = Math.ceil(legendH);
-  const liftPx = Math.min(Math.max(0, Math.ceil(bandY0 + h + rules.gapPx + rules.cardMinPx - cardFoot)), Math.max(0, Math.floor(cardLift)));
+  // (13 December 2026, maxLiftPx: never lifted above a given line, portraitLegendFit's topPx; none by default)
+  const most = Math.min(Math.max(0, Math.floor(cardLift)), Number.isFinite(maxLiftPx) ? Math.max(0, Math.floor(maxLiftPx)) : Infinity);
+  const liftPx = Math.min(Math.max(0, Math.ceil(bandY0 + h + rules.gapPx + rules.cardMinPx - cardFoot)), most);
   const cardPx = cardFoot - (bandY0 - liftPx + h + rules.gapPx);
   if (cardPx < rules.cardLeastPx) return null;
   return { liftPx, reservePx: h + rules.gapPx + cardLift - liftPx, cardPx: Math.round(cardPx) };
+}
+/** 13 December 2026: the portrait colour key at the full reading level on a small phone. At 320x568 and 360x640 the
+ * whole key (170 to 240 px with its credits line) could not dock over the touch buttons and stood at the top of the
+ * picture, over the tutorial's step and the status card, whose lines showed through it; a shorter key, lifted as far
+ * as the touch buttons ask, would still reach the status card. The key is now never lifted above topPx (the status
+ * card's foot and a gap) and drops whole parts to dock under it, as the corner stack's key does (LEGEND_FIT: 1
+ * its credits line, "Sources and rights" staying; 2 also the two key items and the rough-map note): the first level
+ * whose height docks (portraitLegendDock) is drawn, and a key that docks at no level is not shown (level
+ * dropPx.length + 1). PURE (CSS px): fullPx is the key's whole height, dropPx the heights of the parts each level drops;
+ * the other inputs as portraitLegendDock's. Returns { level, legendH, dock } (dock null when not shown). */
+export function portraitLegendFit({ bandY0, bandY1, fullPx, dropPx = [], limbsReservePx = 0, gapPx = 12, topPx = -Infinity, rules = LEGEND_FIT } = {}) {
+  const parts = Array.isArray(dropPx) ? dropPx : [];
+  const maxLiftPx = Number.isFinite(topPx) ? bandY0 - topPx : Infinity;
+  let h = fullPx;
+  for (let k = 0; k <= parts.length; k++) {
+    if (k > 0) h -= (Number.isFinite(parts[k - 1]) && parts[k - 1] > 0 ? parts[k - 1] : 0) + (rules.marginPx && Number.isFinite(rules.marginPx[k - 1]) ? rules.marginPx[k - 1] : 0);
+    const dock = maxLiftPx < 0 ? null : portraitLegendDock({ bandY0, bandY1, legendH: h, limbsReservePx, gapPx, maxLiftPx });
+    if (dock) return { level: k, legendH: h, dock };
+  }
+  return { level: parts.length + 1, legendH: h, dock: null };
+}
+/** 13 December 2026, later: the words of the status card in its tallest state, a limb chosen and a button or Grip held,
+ * from the words it shows now. Whether the portrait colour key is shown at the full reading level was chosen from the
+ * card's height of the moment: at 360x640 the card grew by a line while a button was held (the colour link's words
+ * join the note while an area is switched on), the key no longer fitted under it and went, and came back about a
+ * second after the button was let go, again and again. The key is now chosen from a copy of the card with these
+ * words (createHud), once for each window size, reading level and tutorial step. PURE: note, space and guide are the
+ * lines the card shows now ('' when not shown), spoken the tutorial's goal line ('' in free play), legend the colour
+ * link's words, limbLines the chosen limb's lines (all limbs, keys and touch). Returns { note, space, guide }: the note
+ * with the colour link's words in front (as ns-app joins them), the longest of the limb's lines where none shows, and
+ * the goal line in the card where it floats beside the brain or is blank for a moment. */
+export function statusCardTallestWords({ note = '', space = '', guide = '', spoken = '', legend = '', limbLines = [] } = {}) {
+  const s = v => (typeof v === 'string' ? v : '');
+  const n = s(note), sp = s(space), lg = s(legend);
+  const longest = (Array.isArray(limbLines) ? limbLines : []).map(s).reduce((a, b) => (b.length > a.length ? b : a), '');
+  return {
+    note: lg && !n.includes(lg) ? [lg, n].filter(Boolean).join(' · ') : n,
+    space: sp.length >= longest.length ? sp : longest,
+    guide: s(spoken) ? (s(guide).length >= s(spoken).length ? s(guide) : s(spoken)) : s(guide)
+  };
 }
 
 /** Panel rectangle (CSS px) the info overlay occupies for a viewport: the short bottom-right corner card (landscape,
@@ -18446,6 +18488,45 @@ export function createHud(hudRoot) {
   // After a change of level, or when "Sources and rights" lets go of the key, the key's measured height is stale until
   // the observer reports again; the level is not chosen from it (for LEGEND_FIT.settleCalls calls at most).
   let legendLevel = 0, levelStaleH = NaN, levelStaleCalls = 0, keptWas = false;
+  let portraitLegendFullPx = NaN; // (13 December 2026: the portrait key's whole height, last measured while not stale)
+  /** 13 December 2026, later: the status card's height in its tallest state (statusCardTallestWords), measured on a
+   * copy of the card that is laid out unseen for that one read and taken away again. Measured once for each window
+   * size, reading level and tutorial goal, and kept until one of them changes, so the portrait colour key is shown or
+   * not for the whole of that time, whatever the card shows of the moment (NaN where it cannot be measured: the
+   * card's height of the moment is used then, as before). */
+  let tallFor = '', tallPx = NaN;
+  const LIMB_LINES = ['rightArm', 'rightLeg', 'leftLeg'].flatMap(l => [NsText.HUD.controllingLimb, NsText.HUD.controllingLimbTouch].filter(f => typeof f === 'function').map(f => f(l)));
+  function statusTallestPx(W, H) {
+    const app = hudRoot.parentNode;
+    const read = app && typeof app.getAttribute === 'function' ? app.getAttribute('data-ns-read') || '' : '';
+    const k = `${W}x${H}|${read}|${guideSpoken}`;
+    if (k === tallFor) return tallPx;
+    if (typeof info.cloneNode !== 'function' || typeof info.getBoundingClientRect !== 'function' || typeof col.appendChild !== 'function') return NaN;
+    const w = info.getBoundingClientRect().width;
+    if (!(w > 0)) return NaN;
+    const floating = typeof slots.guide.className === 'string' && slots.guide.className.includes('ns-guide-float');
+    const words = statusCardTallestWords({ note: slots.note.hidden ? '' : slots.note.textContent, space: slots.space.hidden ? '' : slots.space.textContent,
+      guide: slots.guide.hidden || floating ? '' : slots.guide.textContent, spoken: guideSpoken, legend: NsText.GLOW.legend, limbLines: LIMB_LINES });
+    let h = NaN;
+    const twin = info.cloneNode(true);
+    try {
+      for (const e of [twin, ...twin.querySelectorAll('[aria-live]')]) e.removeAttribute('aria-live');
+      twin.setAttribute('aria-hidden', 'true');
+      twin.removeAttribute('data-ns-capped');
+      Object.assign(twin.style, { position: 'absolute', left: '0px', top: '0px', right: 'auto', bottom: 'auto', width: `${w}px`, boxSizing: 'border-box', maxHeight: 'none', visibility: 'hidden', pointerEvents: 'none' });
+      for (const [name, v] of Object.entries(words)) {
+        const e = twin.querySelector(`.ns-slot-${name}`);
+        if (!e) continue;
+        e.textContent = v; e.hidden = v === '';
+        if (name === 'guide') { e.className = 'ns-slot ns-slot-guide'; e.style.left = e.style.top = e.style.width = ''; }
+      }
+      col.appendChild(twin);
+      h = twin.offsetHeight;
+    } catch { h = NaN; } finally { if (twin.parentNode) twin.parentNode.removeChild(twin); }
+    if (!(h > 0)) return NaN;
+    tallFor = k; tallPx = h;
+    return h;
+  }
   const markLegendStale = measuredH => { levelStaleH = measuredH; levelStaleCalls = LEGEND_FIT.settleCalls; };
   function setLegendLevel(level, measuredH = NaN) {
     if (level === legendLevel) return;
@@ -18590,7 +18671,36 @@ export function createHud(hudRoot) {
       const [w, h] = panelSizes[1];
       // 20 November 2026 (hunt H2-5): docked whenever the card keeps PORTRAIT_LEGEND_DOCK.cardMinPx under it; lifted
       // (as the card itself is, over the limb buttons) only as far as that needs, at most by the card's own lift.
-      const dock = portraitLegendDock({ bandY0: reserved.y0, bandY1: reserved.y1, legendH: h, limbsReservePx: limbsReservePx(W, H), gapPx: g });
+      let dock = portraitLegendDock({ bandY0: reserved.y0, bandY1: reserved.y1, legendH: h, limbsReservePx: limbsReservePx(W, H), gapPx: g });
+      // 13 December 2026 (portraitLegendFit): a key too tall to dock drops whole parts as the corner stack's key does,
+      // and is not shown where no level docks; while "Sources and rights" is open it stays whole, as there.
+      // The level is chosen from the key's whole height (what it measures now plus the parts its level leaves out),
+      // not while that measure is stale after a change; the dock is then made for the height of the level drawn.
+      if (LEGEND_FIT.on) {
+        // (only while it is open, not also while it holds the focus as in the corner stack: a tap that closed it left the
+        // focus on it, and the whole key, too tall to dock, stood over the status card until something else took the
+        // focus, at 360x640 for good in play; every level drawn here keeps "Sources and rights")
+        const keep = details.open === true;
+        const seen = el => (keep ? partSeen.get(el) || 0 : partH(el));
+        const d0 = seen(slots.rights), d1 = seen(legendKey) + seen(regionNote), m = LEGEND_FIT.marginPx;
+        const drop = level => (level >= 1 ? d0 + m[0] : 0) + (level >= 2 ? d1 + m[1] : 0);
+        if (keptWas && !keep) markLegendStale(h);
+        keptWas = keep;
+        const stale = !keep && levelStaleCalls > 0 && (h === levelStaleH || !Number.isFinite(levelStaleH));
+        if (levelStaleCalls > 0) levelStaleCalls = stale ? levelStaleCalls - 1 : 0;
+        if (!stale) portraitLegendFullPx = h + drop(legendLevel);
+        // (the status card stands at the top of the picture: the key stays under its foot; later the same day: under the
+        // foot of its tallest state, statusTallestPx, so a line that comes and goes in the card does not make the key
+        // come and go, or move)
+        const tallH = statusTallestPx(W, H);
+        const statusH = Number.isFinite(tallH) ? tallH : panelSizes[0] ? panelSizes[0][1] : 0;
+        const statusFoot = statusH > 0 ? top + statusH + g : -Infinity;
+        const fitArgs = { bandY0: reserved.y0, bandY1: reserved.y1, limbsReservePx: limbsReservePx(W, H), gapPx: g };
+        if (keep) setLegendLevel(0, h);
+        else if (!stale) setLegendLevel(portraitLegendFit({ ...fitArgs, topPx: statusFoot, fullPx: portraitLegendFullPx, dropPx: [d0, d1] }).level, h);
+        const estimate = portraitLegendFullPx - drop(legendLevel);
+        dock = legendLevel > 2 ? null : portraitLegendDock({ ...fitArgs, maxLiftPx: keep ? Infinity : reserved.y0 - statusFoot, legendH: stale && Number.isFinite(estimate) ? estimate : h });
+      }
       if (w <= reserved.x1 - reserved.x0 + 1 && dock) {
         legendSlot = { x: Math.max(g, reserved.x1 - w), y: reserved.y0 };
         placed.push({ x0: legendSlot.x / W, y0: (legendSlot.y - dock.liftPx) / H, x1: (legendSlot.x + w) / W, y1: (legendSlot.y - dock.liftPx + h) / H });
@@ -18598,7 +18708,7 @@ export function createHud(hudRoot) {
       }
     }
     setLegendDock(legendDock);
-    if (reserved && reserved.layout !== 'corner') setLegendLevel(0, panelSizes && panelSizes[1] ? panelSizes[1][1] : NaN); // (WORDS2: the key is whole outside the corner stack)
+    if (reserved && reserved.layout !== 'corner' && !(reserved.layout === 'portrait' && LEGEND_FIT.on && legend.style && panelSizes && panelSizes[1])) setLegendLevel(0, panelSizes && panelSizes[1] ? panelSizes[1][1] : NaN); // (WORDS2: the key is whole outside the corner stack; 13 December 2026: and the portrait band)
     setPanelCap(info, cornerStack ? cornerStack.statusMax : 0, panelSizes && panelSizes[0] ? panelSizes[0][1] : 0);
     setPanelCap(legend, cornerStack ? Math.max(1, cornerStack.legendMax) : 0, panelSizes && panelSizes[1] ? panelSizes[1][1] : 0); // (WORDS2, second pass: a cap of 0 would mean none)
     let limited = false;

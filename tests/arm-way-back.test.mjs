@@ -96,10 +96,12 @@ test('after S, A held for any time up to its end, D held as long brings the hand
 });
 
 test('the way back turns the upper arm as A turned it: where A turns it while the hand creeps, no frame of D moves the elbow further than A\'s frames moved it, and D held as long ends where S left the hand (before: the elbow 89 mm in one frame)', () => {
-  // the folded arm out at the side (D 3 s from the start), then S 2.5 s: A turns the upper arm about the shoulder there while
+  // the folded arm out at the side, where S held after D 3 s from the start stood still with the elbow at 135 degrees until
+  // the keys' line gave (KEY_LINE_GIVES; S now folds it on to 145): A turns the upper arm about the shoulder there while
   // the hand moves under half a millimetre a frame
-  const { sh: s0, env } = K.shadowAt('rightArm');
-  const afterS = K.play(s0, env, [[1, 0, 180], [0, -1, 150]]), eS = K.points(afterS, env).end;
+  const env = K.envOf('rightArm');
+  const afterS = P.keyShadowNew('rightArm', K.chainQ('rightArm', K.project({ ...K.start, r_shoulder_flex: -59.68, r_shoulder_abd: 79.46, r_elbow_flex: 135.34, r_shoulder_rot: -15 })));
+  const eS = K.points(afterS, env).end;
   assert.ok(P.limbFolded(K.points(afterS, env)), 'S folds the arm');
   const got = [];
   for (const n of [6, 15, 30, 60]) {

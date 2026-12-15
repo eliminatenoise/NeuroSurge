@@ -16,7 +16,7 @@ export function gameKeyShadow({ app, G, P, collideApply, body, rig, baked }) {
     for (const b of app.TRUNK_KEEP_OUT) { const M = sg[b.seg]; if (!M) continue; const w = collideApply(M, b.at[0], b.at[1], b.at[2]); d = Math.max(d, b.r - Math.hypot(p[0] - w[0] / 1000, p[1] - w[1] / 1000, p[2] - w[2] / 1000)); }
     return d;
   };
-  const envOf = (limb, q = start) => ({ rig, chain: G.LIMB_CHAIN[limb], base: q, asDrawn, limbPoint: G.limbPoint, solveLimb: G.solveLimb, limits: G.holdLimits(limits, limb, q), project,
+  const envOf = (limb, q = start) => ({ rig, chain: G.LIMB_CHAIN[limb], base: q, asDrawn, limbPoint: G.limbPoint, solveLimb: G.solveLimb, rootApart: G.limbRootApartDeg, limits: G.holdLimits(limits, limb, q), project,
     opts: { follow: G.LIMB_HOLD_FOLLOW, track: G.LIMB_HOLD_TRACK, reach: G.LIMB_HOLD_REACH }, keyMove: app.limbKeyMove, keyFollow: app.limbKeyFollow, keyCut: app.keyMoveCut,
     speedMps: app.LIMB_KEYS.view.speedMps, leadM: app.LIMB_KEYS.view.leadM, maxDt: 0.1, keepOut: limb === 'rightArm' ? trunkKeepOut : null });
   const chainQ = (limb, q) => { const c = G.LIMB_CHAIN[limb], o = {}; for (const id of [...c.joints, ...(c.spin ? [c.spin.joint] : [])]) o[id] = q[id]; return o; };

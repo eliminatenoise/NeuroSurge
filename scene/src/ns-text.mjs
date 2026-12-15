@@ -895,6 +895,13 @@ export const INFO = deepFreeze({
   coveredOwnBody: 'Your body is in front of the brain. Click a muscle to switch on its area. Space on an arm or a leg chooses that limb.',
   coveredMirrorTitle: 'The mirror body is in front here',
   coveredMirrorBody: 'The mirror body is in front of the brain. Click a muscle to switch on its area; Space carries the mirror body (Shift + Space the brain).',
+  // The same three lines on a touch page (ns-app infoOverlayModel, touch): Grip does what Space does and a tap what a
+  // click does. The reach behind (Shift) has no touch button, so the mirror body's line leaves it out.
+  touch: {
+    glassBody: 'Not a motor area: nothing switches on. Aim at a coloured area, or hold Grip here to carry the brain.',
+    coveredOwnBody: 'Your body is in front of the brain. Tap a muscle to switch on its area. Grip on an arm or a leg chooses that limb.',
+    coveredMirrorBody: 'The mirror body is in front of the brain. Tap a muscle to switch on its area; Grip carries the mirror body.'
+  },
   leftArmTag: 'Left-arm motor area (brain’s right half)',
   // R558: "(no keys)" is gone: the number keys do this area's movements too. (The panel reads
   // "left arm" in a tag to tell a left-arm card, so this tag must not say it.) Now only the fallback of areaTag (an

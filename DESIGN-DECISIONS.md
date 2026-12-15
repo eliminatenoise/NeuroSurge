@@ -10583,6 +10583,363 @@ starts on a phone, on a phone at the published address and in Lite with no error
   the guides. Should the status card's credit line stay at the full reading level on a phone, where the colour key
   already shows the credits in short form? The questions of sections 222 to 224 stand.
 
+## 226. A raised, bent leg answers A and D again and the turn that frees it goes back, a held W or S no longer stops part way, A no longer goes back and forth at the trunk, and a phone's full reading level, lost graphics and touch words fit the screen (13 to 16 December)
+
+This update brings together three pieces of work, each made from update 88, finished, and tried again by someone who had
+not made it before it was joined: a leg that stopped answering A and D, and the hip turn that now frees it (point 1); a
+held key that stopped part way, and A going back and forth at the trunk (points 2 and 3); and the layout and words of a
+phone at the full reading level, after a lost WebGL context and on a touch page (point 4). Main has not changed since
+update 88. Each change came in its own commit, with a check that fails on the game before it and passes after it, or,
+for a check that was fitted, with the reason in its commit. The rules of points 1 to 3 act on different keys and limbs
+and never on the same frame: the hip's turn only for A or D on a leg, the swing's way back only for A on the right arm,
+the line that gives only for W or S held alone; joined, each of them measures as it did alone. A reader who had not made
+the changes went through the joined game again; what that reading found is repaired here (point 5) or listed at the end.
+Nothing here moves, holds or frames the camera, and the look that follows the pointer stays as section 224 describes it.
+
+**1. A raised, bent leg turned inward answers A and D again, and the hip turn that frees it goes back.** After the limb
+turn (a double tap of Space) has turned the legs to its inward end, S and then the key that takes the leg outward leave
+it raised about 69 degrees (the right leg 77), out 43 to 45 and the knee bent to its end. There the foot lies in the
+plane of the hip's two axes, so the hip's lift and its sideways joint move the foot along one and the same line (their
+columns in the solve are within half a degree of each other), the knee only draws the foot in or out, and every answer
+of the solve to D or A went more than 85 degrees off the key's way: the keys' cut refused every frame and the leg
+answered neither key, pressed again or held on, until W straightened the knee. In the game at 1600x900, with the left
+leg chosen, the limb turn at its inward end, S held 2.5 s and once more, then A held 2.5 s, D moved the foot 0 mm in 2 s
+on 3 fresh pages of 3, each of about 120 frames refused with the leg standing at the same angles; in the key shadow the
+right leg did the same after S and D, and a leg whose hip a drag has turned inward meets the same pose with the start's
+limb turn. A frame of A or D on a leg whose answer is refused, or too small for the hold to take as a move, is now asked
+once more with the hip's own turn about the thigh in the solve (`KEY_HIP_TURN`, `keyHipTurn` in `ns-limb-pace.mjs`; the
+solve's `turn` in `ns-grasp.mjs`), as a person turns the hip to take a raised, bent leg's foot aside. The turn joins a
+step only while the hip's two columns lie within 20 degrees of one line, and only outward: an outward turn opens the
+columns, while an inward one, tried first, let A go on past the end of the hip's sideways range by turning the thigh in
+until its drawn turn met its end, where D was stuck as before. Its answer is cut by the keys' rule like any other, and
+the game's hold and the key shadow ask it alike. In the game D now brings the leg back in, 205 to 222 mm in 1.2 to 2 s,
+and A takes it out again.
+
+The turn the keys add does not stay. It goes back to where the player or the limb turn left the hip (`keyHipTurnBack`)
+once A and D are let go on that leg, or while one of them is still held once the hip's two columns stand more than 25
+degrees apart, at 10 degrees a second: the foot of the bent leg, about 0.4 m from the thigh's line, then moves about 70
+mm a second, an eighth of the keys' own pace, so the leg is seen settling rather than moved by the keys, and the most
+the keys may add is back in 1.6 s. The hold keeps its place where the foot is drawn while the turn goes back, so the
+leg's other joints stand still. It never goes back so far that the hip's columns come within 20 degrees of one line
+again, where the stall could return: there the turn is held, the least turn (to one frame's step) that keeps the leg
+free, and it is held only while the leg stands in that corner, raised, out to the side and the knee folded with the hip
+turned inward by the limb turn or a drag (in the key shadow: lift 31.6 to 110, out 15.5 to 45, knee -82 to -120). That
+is not a placing that stays: it is the leg's own way out of the stall, and it goes back as soon as a key takes the leg
+out of that corner (W straightening the knee, the inward key bringing the leg in); the pointer-led lift alone, which
+raises or lowers the leg within the corner, leaves it held. A leg that already stands in the corner when the key is let
+go keeps the turn the keys left, held until the leg is moved on: after a tap of D of 0.1 to 0.25 s at the stall 1 to 4.2
+degrees stayed at desktop rates, 0.5 to 7.2 at about 12 to 18 frames a second, and in one run at about 14 frames a
+second 14.8 and 14.9 (another run there left 3.9 to 5.4; with a cap of 12, 0.8 to 5.1).
+
+And the keys never turn the hip more than 16 degrees outward of where it was left. A single key held from a stall pose
+needs at most 10.5 to 11 degrees (over 285 key and pose pairs that only the turn frees, with a drag having turned the
+hip to its inward end, -40, the leg raised, out 45 and the knee at -120; with 10.5 two of them stalled again, with 11
+none), but keys held together need more. S held with the inward key can spend the whole turn before the leg comes to the
+stall: with a cap of 12 the leg then stood raised 69 to 100 degrees, out 43 to 45 and the knee at its end, its columns
+0.1 to 1.6 degrees from one line, the turn at its cap and the answer without it refused, and the inward key moved the
+foot 0 mm, held or pressed again, until W (in the key shadow 7 presses in 4 of 3000 random key sequences, every one the
+right leg with its hip turned inward by a drag, to -40 with the start's limb turn or to -30 with the limb turn's inward
+end; it was not met in the game, where the right arm stops the right leg sooner). Over the 737 of those sequences that
+turn the hip, such presses numbered 7 with a cap of 12, 3 with 13, 1 with 14, 1 with 15, and none with 16, 18, 20 or no
+cap. A limb is never stuck, and the turn goes back anyway, so the cap is 16: what these sequences needed, not a bound
+shown for every sequence. With 16 the inward key alone was never met standing still; one press of S and the inward key
+held together still was, in 1 of 1200 sequences aimed at the stall (the right leg, a drag to -30 with the limb turn at
+its inward end, raised 70, out 45 and the knee at -120: the foot moved 1 mm in 2.5 s, where with no cap it moved 195
+mm), and the inward key alone then moved it 190 mm.
+
+Measured in the game (1600x900, the left leg at the stall, the look not following the pointer): D held 1.2 s turned the
+hip outward on its first frames and back to -15 before the key was let go or within half a second after, by 1 to 4.6
+degrees at desktop rates (30 to 40 frames a second), 2.4 to 9.6 at about 18 to 20 frames a second, 5.4 to 11.4 at about
+14 and 4.3 to 6.6 at about 12 (before the way back: 1.3 to 3.8 at desktop rates, kept until Reset body). With the
+trunk's forward bend from the brain running at the same time it turned 3.2 to 8.5 at desktop rates and 3.4 to 8.5 at
+about 12 to 20, also back to -15 (before: 3.4 to 13.8, kept). How much of the turn is left to go back when D is let go
+depends on the frame rate as much as on how long D is held: after D held 0.3 to 0.5 s, 0.3 to 7.8 degrees at desktop
+rates (the browser test's 300 ms: 0.6, 1.1, 3.1 and 6.6 in four runs), up to 7.6 at about 18 frames a second, up to 14
+at about 14 and up to 14.3 at about 12 (with a cap of 12, up to 9.3), and at the lower rates a few such presses left the
+leg in the corner with some of the turn held, once 14.1 degrees after a tap of D of 0.3 s at about 12 frames a second
+that took the turn to the full 16; all of it went back, at about 10 degrees a second, the leg's other joints still. In
+the key shadow, after a drag had turned the hip to -40, the inward key turned it 15.8 degrees at most for the left leg
+and 14.6 for the right (before the way back: 20.2 and 14.6, kept) and gave it back once the leg reached the end of its
+sideways range. Over 2400 random key sequences (60 and 20 frames a second) the most turn added is 16.0 (before the way
+back 23.8, after a drag to -30), and of the 113 sequences that turned the hip, 82 end with it back where it was 2 s
+after the last key and 31 with it held (0.1 to 15.8 degrees) where the leg stands in that corner, W moving the leg 203
+to 300 mm from every one of them; over 3000 more (60, 30 and 20 frames a second) 727 turn the hip, 638 end with it back
+and 89 held (0.1 to 16 degrees), W moving the leg 181 to 300 mm from each.
+
+The right arm (which has its own turn), W and S alone, and a leg whose hip the keys have not turned play as before: over
+the 636 poses of the key grid, 656 folded right arm poses and 1672 right arm poses nothing differs; over 1260 bent leg
+poses at the limb turn's three places 9 lines differ from the game before the rule, each a key that moved the foot 0 to
+10.5 mm in half a second and now moves it 25 to 234 mm; over 27720 finer leg poses no key that moved the foot before
+moves it under a millimetre now, and every pose where the result differs from the rule as first written (the turn kept,
+with no limit) is one where the hip's turn was used. The cap of 16 against one of 12 changes only steps in which the
+keys turned the hip: over the 27720 finer leg poses 110 keys differ, all after a drag to the hip's inward end with the
+turn at 9.6 to 12 degrees (81 at the cap), the foot moving 0.7 mm less to 24.4 mm more in 12 frames and none newly under
+a millimetre; over 3000 random key sequences 55 differ, and no key that moved the foot 20 mm or more with 12 moves it
+under 2 mm with 16 before the two part ways. Checks: `leg-hip-turn`, `browser-leg-stall`.
+
+Looked at and left as they are:
+- *The foot drawn back while a sideways key is held at the end of the hip's sideways range.* There the turn going back
+  draws the foot back toward where the press started, by up to 60.4 mm with the cap of 16 (43.6 with 12); it stops when
+  the turn is back.
+- *A leg turned inward both by the limb turn and by a drag to the hip's inward end.* There the thigh's drawn turn is
+  held at its end, so a change of the hip's own turn moves nothing that the solve can feel, and a raised, bent leg can
+  still stand where neither A nor D moves it until W. Reaching it takes a drag across the leg as well as the limb turn.
+- *The added turn comes in quickly.* When the solve takes the hip's turn into a step it can add up to 10 degrees in one
+  frame and the whole cap of 16 within two (in the key shadow at 20 frames a second; up to 12.3 within two at 60), and
+  in the game up to 11.2 degrees in one frame at about 12 to 14 frames a second and up to 7.4, mostly about 2, at
+  desktop rates. The foot keeps to the keys' pace, but the thigh can be seen to twist about its own line in a moment.
+  Pacing the turn as it comes in is left open.
+- *The right leg stops sooner than the left in the same sequence.* After the limb turn, S and the outward key, the left
+  leg swings out to 43 to 45 degrees and the right one to 1 to 40, mostly 8 to 18 (1600x900 and an emulated phone, 12
+  fresh pages): the right leg meets the right arm hanging beside it and waits there as one limb waits at another (the
+  game records the right leg blocked by the right arm), while the left arm is the game arm and does not stand in the
+  left leg's way. In the key shadow, which plays one limb alone, both legs reach the same pose. Not changed.
+- *A straight leg fully out does not answer W.* The leg is then as long as it gets (hip to ankle 925 to 927 mm, its full
+  length): W has nowhere farther to take it, as S has nothing left to draw in on a leg folded to its end; S and the
+  inward key move it at once (in the game at 1600x900 S 317 mm in a second; in the key shadow S about 490 mm and the
+  inward key about 590 mm in a second).
+- *A trunk bend from the brain.* Pressed on either trunk area it bends the trunk 17 to 35 degrees (the shoulder moving
+  75 to 151 mm) at 1600x900 and on an emulated phone, with no contact stop; the mirror image of your left hand's reach
+  stands 2.3 m from the brain in the start layout, so nothing there holds the bend.
+- *A held key that stops until it is pressed again, and D repeating A's back and forth at the trunk* (section 225).
+  Neither has the cause above: the stopped leg here did not move when its key was pressed again, and along A's way at
+  the trunk the right shoulder's two columns stay 33 degrees or more apart while the hand turns back 15 times.
+
+**2. A single held W or S no longer stops part way.** A held W or S could stop part way and stay stopped for as long as
+it was held, though the same key let go and pressed again moved at once. In the game, with the right arm out at the side
+(D held 3 s from the start), S held 2.5 s drew the hand in and then stood still for 1.3 s with the elbow at 136 degrees;
+the same at about 20 frames a second and on an emulated phone with the In button. The cause is the keys' line (section
+145): with W or S held alone the place asked of the end stays on one line from the hip or shoulder, so that the line
+does not drift with the solve's error. Where the knee or elbow opens or closes along an arc that leaves that line (a leg
+near its full stretch or stretched back with the knee bent, the right arm reaching out or drawn in with the elbow bent),
+the place lay to one side of the end, the keys' cut refused every answer as off the key's way, and nothing moved; the
+key pressed again started a new line from where the end was, and went on. Now, from the second frame in a row on which W
+or S alone moved nothing, the line ends as on a frame with no key, as long as the knee or elbow can still open for W or
+close for S by more than a degree (`KEY_LINE_GIVES`, `keyLineGives`): the next frame starts a new line from the end, as
+the key pressed again does. One still frame between frames that move keeps the line. At the key's own end the line
+holds: a new line there only let the solve slide the end round the shoulder (a folded arm's hand went 140 mm on round it
+under a held S). In the game the line is not given up while another limb blocks the move, which the key then presses on
+as before. Measured on the key shadow as the game sets it up, over the grids of poses of both legs and the right arm
+(each key alone from the pose, or after the opposite key held 0.25, 0.5 or 1 s and a frame with no key, held 1.5 s), a
+key that stood still from 0.5 s on while pressed again it moved over 10 mm in 6 frames: 65 of 12576 runs before, none
+now. Of the 1578 holds of W or S alone for 1.5 s from 789 poses, 468 now end elsewhere, every one a hold that had stood
+still two frames in a row (385 of them had stopped by the end of the hold); none goes less far. Held 5 s, the end
+settles over the last 2 s as before at 60 frames a second; at 20 frames a second W held on the right arm, now stretched
+out straight from two poses where it used to stop short, drifts on by 2 and 4 mm, as W held on the straight arm already
+did. In the game S now folds the arm to 145 degrees in all four cases. Checks: `key-line-gives`; `key-line-keys` now
+lets the line of a held S give where S stands still, and `arm-way-back` starts its case of A turning the upper arm while
+the hand creeps from the pose where S used to stop (elbow 135 degrees), since S now folds the arm on.
+
+The game's hold also counts the frames on which it had nothing to solve. A step of W or S that would take the hand
+deeper into the trunk's or the head's keep-out from the place on the keys' line puts the place on the hand itself; with
+the place on the hand the hold does not solve, and the keys' line then put the place back where it was. Those frames
+were not counted as frames that moved nothing, so the line never ended there: with the right arm, D held 3 s, S 2.5 s, W
+2.5 s and S 2.5 s, the up arrow pressed three times, then S 2.5 s, W 2.5 s and A 2 s, the straight arm stood raised
+overhead, and S then drew it in and stopped with the elbow at 91 degrees, still for 1.7 s while held, though pressed
+again it went on 186 mm at once. The key shadow already counted such frames; the hold now counts them too, and S folds
+the arm on to 140 degrees without stopping (up to that S the same keys take the same path as before, at 20 and 30 frames
+a second and unthrottled). Check: `browser-key-line-gives`, which holds the page to 20 frames a second so that the keys
+take the same path on every run.
+
+**3. A on the folded right arm at the trunk no longer goes back and forth.** A swings the folded right arm across the
+chest; where the swing's answer is refused (at the trunk, or off A's way), the frame falls back to the turn of the
+shoulder-to-hand line, so that A still brings the folded arm across. At the trunk that turn's answer could take the hand
+straight back the way the swing goes, 3 to 5 mm, and the next frames' swing took it on again: A held there went back and
+forth, by up to 13 mm, while the hand crept on round the trunk, and D, going back along A's kept frames, did the same.
+Now the turn's answer is not taken where its move is more than 135 degrees from the swing's own way that frame
+(`KEY_SWING_BACK`, `keySwingGoesBack`): the hand stays where the swing left it, and A held on or pressed again moves
+nothing more there, while W, S and D move the arm as before. An answer that goes across the swing's way is still taken:
+with the folded arm raised overhead the turn's answer lies about 112 degrees off the swing's way and brings the arm down
+and across. Measured on the key shadow from 565 folded places of the right arm (S held 2.5 s, A held for several times
+up to its end, D as long): A went back and forth by more than 3 mm in 99 of 2112 runs on update 88 (97 of 2104 after
+point 1, which moves where S leaves the arm) and in 5 of 1998 now (at most 8.7 mm, before 13.3); D likewise 99, 97 and
+5; D ends more than 40 mm from where S left the hand in 9 runs, as before; no frame of A or D goes deeper into the
+trunk. A now ends sooner in 24 places, each one where it had gone back and forth while creeping on (by 16 mm at the
+median, 64 mm at most). In the game, S, A and D held 2.5 s each from the start, at about 40 and 20 frames a second and
+with the touch buttons on an emulated phone, take the same path as before: the places the keys reach from the start do
+not meet this answer. Checks: `arm-swing-back`.
+
+**4. A phone's full reading level, its lost graphics and its touch words fit the screen.** A check of the game on
+emulated phones at the full reading level, after a lost WebGL context and on the pause page, at 320x568, 360x640,
+390x844, 740x360, 844x390, 820x1180 and 1600x900, listed faults in the layout and words that named keys on a touch page.
+Each was measured on update 88 first; what held is repaired in the layout, the hints and the words only. The camera, the
+limb's re-frame and the look that follows the pointer are not touched.
+- *The colour key over the status card.* At 320x568 and 360x640 at the full reading level the whole colour key (170 to
+  240 px with its credits line) could not dock in the bottom band over the touch buttons, so it stood at the top of the
+  picture, over the tutorial's step and the status card, whose lines showed through it (37296 square pixels of the card
+  under the key on both phones). The key now drops whole parts there as the corner stack's key does (first the credits
+  line, "Sources and rights" staying, then the two key items and the rough-map note), docks at the first level that fits
+  and is never lifted above the status card's foot (`portraitLegendFit` in `ns-scene-three.mjs`). Whether it is shown,
+  and where it stands, is chosen from the status card in its tallest state at that size and reading level, a limb chosen
+  and a movement button or Grip held, not from the card's height of the moment: the card grows by a line while a button
+  is held (the colour link's words join its note while an area is switched on), and a key chosen from the moment's
+  height went and came back about a second after each hold at 360x640 (seven to nine times in a short run of holds, on
+  the card for a frame or two each time). A copy of the card with the words of the tallest state (the longest limb line,
+  the colour link's words, the tutorial's goal in the card; `statusCardTallestWords`) is laid out unseen and measured
+  once for each window size, reading level and tutorial goal, and the choice holds until one of them changes. Under that
+  card (foot at 237 px at 360x640, 300 at 320x568) no level of the key fits at 320x568 or 360x640, so on those phones
+  the key, and with it "Sources and rights", is not shown at the full level in the tutorial (in free play at 360x640,
+  with the tutorial put away, the card is shorter, its foot at 180 to 197 px, and the key shows docked at its second
+  level, y 194 to 304; from 375x667 up it shows: at 375x667 without its key items, at 360x780 to 375x812 without its
+  credits line, whole from 384x854); at 390x844 it stays docked under the card (y 312 to 520, the tallest card ending at
+  250), still through a choice of limb and every hold, and on the tablet and the desktop nothing changes. The
+  look-around hint does not count a key drawn invisible. Checks: `phone-legend-fit`, `status-card-tallest`,
+  `browser-phone-layout`.
+- *"Info / hide" on the information card's heading.* In the narrow card between the touch buttons of a small phone the
+  key cap stood on "What is happening (simulated)" at the full level (546 square pixels at 320x568, 56 at 360x640). The
+  heading now starts under it, as the short card's title does (`quiet.css`). Check: `browser-phone-layout`.
+- *The chosen limb's line on a phone held sideways.* The status card shows only at the full level there, in the small
+  corner above Out, In, Left and Right, and the tutorial's step and the "Looking at" line filled it: the chosen limb's
+  line began 78 px below the card's foot at 740x360 and 17 px below it at 844x390. While the touch set shows in a low
+  wide window the "Looking at" line is left out, as on an upright phone (the information card in the other corner names
+  what you look at), the line of what the buttons hold or move comes right after the tutorial's step, and the card is at
+  most 232 px or 31 % of the width wide instead of 18.75 %; the whole line now lies in the card at both sizes. The motor
+  areas' sign keeps off the status card, the colour key and the information card, and off a mark's name, so it does not
+  stand on the wider card or on "Shoulder aim". Check: `browser-phone-layout`.
+- *After a lost WebGL context.* The fixed "Choose game graphics" link lay over "Detailed graphics", "Software drawing"
+  and "Notes and credits" at 390x844 and over "Notes and credits" at 740x360. Its box offers the same choices as the
+  bottom line's two graphics links, so in a low window held sideways, at most 450 px tall (that takes in every phone
+  held sideways, the tallest being about 430 px tall), those give way while it shows and the line wraps before the
+  link's place, in three rows under the limb buttons. A desktop window keeps the whole line, as on update 88: at
+  1600x900 and 1280x480 it ends about 670 px from the left edge, far from the link, and nothing lies under the link
+  (earlier in this update the rule held for every window wider than tall, and there the line lost its two graphics links
+  and ended 200 px sooner). On an upright phone the same wrap took four or five rows and climbed onto the limb buttons'
+  bar: at 320x568 its words lay on Left arm and Left leg (660 and 407 square pixels), at 360x640 on Left arm and Left
+  leg (627 and 220) with "Simulated activity" half behind the bar, at 390x844 on the bar's lower edge, and for the rest
+  of the visit, since the link stays after the context comes back. Under the bar an upright phone has 52 px: beside the
+  link, 32 px tall, the line needs three rows or more at every width from 320 to 412 px, above it 12 px are left, and no
+  other place on those screens is clear of the buttons. So an upright window keeps the line and the link as on update
+  88, the link over a few of the line's links: at 320x568 "Touch controls" and "Command box", at 360x640 the two
+  graphics links, "Command box" and "Notes and credits", at 390x844 the two graphics links and "Notes and credits"
+  (words over a link are the smaller fault than words over the buttons). The box that follows ("WebGL stopped working on
+  this device", with "Start with software drawing" and "Keep playing") goes where it covers the least of what a player
+  can press: the touch buttons and the four limb buttons all still take a press while it shows (the game goes on in
+  software drawing). Of its two places, update 88's near the top and a low one in the middle, between the two groups of
+  touch buttons and over the limb buttons, it takes the one clear of buttons; where neither is, the one that leaves the
+  four limb buttons free; where neither does, the one over fewer button pixels, then fewer of the tutorial card's words.
+  Measured in windows held sideways from 568x250 to 932x430, at the read and the full level: the low place lay on all
+  four limb buttons in every one (8600 to 11400 square pixels), and the top place leaves them free in all but the
+  lowest. So the box stands near the top, as on update 88, until "Keep playing" is tapped: at 932x430 on no button, at
+  844x390 over the tutorial's card and the edge of Skip step (176 square pixels), at 740x360 over the tutorial's card
+  and the edges of In, View and Grip (1674), at 640x360 over View, Grip, In and parts of the other touch buttons (9406,
+  and Skip step) and at 568x320 over all ten touch buttons beside the limb buttons (20230, and Skip step). It stands low
+  only where the top place reaches the limb buttons too and lies on more buttons than the low one, in a window at most
+  336 px tall from 601 to 641 px wide, 318 px to 685, 310 px to 700, 300 px to 725, 290 px to 748 (286 px up to 600 px
+  wide) and 258 px to 780: the sizes of a phone held sideways with the browser's bar showing (at 640x300 the top place
+  lay on 24300 square pixels of buttons, the limb buttons among them, the low one on 12100, the limb buttons only). Near
+  those heights the two places lie on about as much (within about 3700 square pixels), and the reading level and the
+  tutorial's card can change which lies on less: at the full level, and in free play where no tutorial card shows,
+  update 88's place lies on fewer buttons at some sizes inside the steps from 641 to 725 px wide and 300 to 336 px tall,
+  and there the box lies on up to about 3600 square pixels more than on update 88 (at 685x318 all four limb buttons,
+  11308, where update 88's place lay on 7726, of them 369 on a limb button). Earlier in this update the box stood low in
+  every window held sideways up to 500 px tall, on the four limb buttons at all of 568x320 to 932x430, even at 844x390
+  and 932x430, where the top place covers no game button. A start that went wrong keeps the box where it was, and so
+  does the box of three choices that "Choose game graphics" opens. Check: `browser-phone-layout`.
+- *Touch words.* The limb buttons' number caps 1 to 4 are not drawn while the touch set shows (the number keys still
+  choose the limbs). The information card on the brain glass said "hold Space here to carry the brain" and "Click a
+  muscle ... Space on an arm or a leg chooses that limb" on a phone; on a touch page those three lines now name Grip and
+  a tap, and the mirror body's line leaves out the reach behind, which has no touch button. Checks: `touch-hud-words`,
+  `browser-touch-hud-words`.
+- *Faults that do not hold as listed.* The credit line under View, Pause, Out, In and Grip at the full level was text
+  inside "Sources and rights" while it is closed, which is laid out but not drawn; nothing lies under the buttons then.
+  The line "Your looks and keys are just game controls" is not drawn on a touch page, and on the tablet's touch pause
+  page the only words that name a key, a click or the cursor are "Turn the view by moving the cursor". The arrow keys'
+  area lines appear only after an arrow key is pressed, so a player with touch alone does not meet them.
+- *Later in the same update: "Sources and rights" and the smallest phone held sideways.* At 360x640, after "Sources and
+  rights" was opened and closed by taps, the whole colour key stood over the status card again (37296 square pixels) and
+  stayed there in play: a tap that closes it leaves the focus on it, and the key was kept whole while it held the focus,
+  as the corner stack's key is. In portrait it is now kept whole only while it is open; every level drawn there keeps
+  "Sources and rights". Held sideways at 568x320, "Notes and credits" still lay under the "Choose game graphics" link,
+  which stays for the rest of the visit, and the box of three choices that the link opens took the low place of the
+  lost-graphics box and reached 57 px above the screen, its sentence unseen. The bottom line now wraps before the link
+  in every low window held sideways (three rows at 568x320 and 640x360, as before from 667 px wide), and the box of
+  three choices stands where it did on update 88; only the box with "Keep playing" can stand low (in the lowest windows,
+  above), and never taller than the window. Check: `browser-phone-layout` (360x640 and a 568x320 case). (Since the key
+  is now chosen from the status card's tallest state, it is not shown at the full level at 360x640 at all, so this no
+  longer arises there; it holds wherever the key is shown and "Sources and rights" is tapped or clicked. In a 360x640
+  window with a mouse, where no touch set shows, the key docks under the status card at a shorter level, and the same
+  click left the whole key over the card: the check after "Sources and rights" now runs there, `browser-phone-layout`
+  360x640-mouse.)
+
+**5. What the reading of the joined game found.** Two things, both repaired here. The comment beside the rule for the
+lost-graphics box gave two figures that the measurements did not bear out: the two places differ by up to about 2900
+square pixels where the box stays at the top and 3700 where it goes low, not 2700, and from 780 to 812 px wide the box
+near the top still covers Skip step in the tutorial; the comment now says so. And the browser check's cases of free play
+wrote the saved tutorial in a form the game does not read (`ns-guide`: only progress the tutorial itself saved, `v: 2`,
+counts), so they ran the tutorial: they now write that form, and in real free play at 360x640 the colour key shows,
+docked under the status card at its second level. There the card grows past its measured tallest state for about a tenth
+of a second when Grip's "nothing to hold here" joins the relaxing arm's line, and its foot lies 3 px on the key (4 or 5
+frames, about 1000 square pixels, in a run of holds; on update 88 the key lay on the card in about 528 frames of the
+same run, up to 46368 square pixels); the check allows that moment and no more, and it is listed below.
+
+**Tests.** New unit tests `leg-hip-turn`, `key-line-gives`, `arm-swing-back`, `phone-legend-fit`, `status-card-tallest`
+and additions to `touch-hud-words`; `key-line-keys` and `arm-way-back` fitted as point 2 says. New browser tests
+`browser-leg-stall`, `browser-key-line-gives` and `browser-phone-layout` (fourteen cases), and additions to
+`browser-touch-hud-words`. Each repair was taken back out on a copy of the game to see its check fail. All 1178 unit
+tests pass (1153 on update 88). Of the 60 browser tests, 54 pass; the six that fail also fail on update 88, at the same
+checks: `browser-brain-eyes`, `browser-keyboard-aim`, `browser-move-mark`, `browser-muscle-shades` and
+`browser-read-moves` every time, and `browser-aim-back` in some runs (listed below). The build check, the check of the
+stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone (2.9 s),
+on a phone at the published address (3.0 s) and in Lite (5.3 s).
+
+**Still open, or left as it is.** Besides what points 1 and 4 list as looked at and left:
+- A on the folded right arm still goes back and forth by more than 3 mm in 5 of the 1998 runs (8.7 and 5.2 mm, from two
+  places): there the turn's answers take the hand one way for several frames, within 135 degrees of the swing's way, and
+  the swing then takes it back.
+- S held on the folded arm out at the side, once the elbow is fully bent, slides the hand on round the shoulder by about
+  80 mm and then moves it 0.4 mm back and forth every three frames for as long as S is held; from a fully folded arm out
+  at the side A moves the hand only 10 to 38 mm. Both were so on update 88 from the same poses; S now reaches them where
+  it used to stop short.
+- W held at about 20 frames a second on the right arm stretched out straight drifts on by up to 5 mm a second (as on
+  update 88 from the same pose).
+- The back and forth of point 3 was found on the key shadow from places a drag reaches; it was not met in the game from
+  places the keys reach from the start, so its repair in the game is checked by those paths staying as they were.
+- *A held key's short pauses.* Where W or S used to stop, it now goes on with pauses of two frames: in the 65 cases that
+  stopped before, the key moves one frame in three for a while in 14 at 60 frames a second and in 3 at 20. Giving the
+  line up on the first still frame would end most of these, but the line would then drift with the solve's error while
+  the limb moves.
+- *A on the right arm raised forward.* At 6 of 586 poses (the arm raised forward 120 degrees, the elbow at 125 to 145) A
+  now stops, the shoulder moving under 3 degrees and A pressed again moving nothing, where before it crept on by going
+  back and forth 4 to 7.5 mm the whole way; W, S and D move the arm from there. A proper answer for A at those poses is
+  still to be found.
+- *A limb that blocks another.* As on update 88, S can be blocked by the other limb for a whole hold, W and S do nothing
+  on a leg the look has raised straight, and from a folded arm hanging with the upper arm turned in W and A move
+  nothing; since S now folds the arm fully more often, that folded pose is met more often.
+- *`browser-leg-stall` at a low frame rate.* When the page runs slowly a held S stops part way on the inward-turned left
+  leg (the knee at -101 to -111, as on update 88), so the test cannot reach the pose it needs and fails its own first
+  step; it passes when the frames come at the page's normal rate.
+- *A left leg carried by the look while the trunk moves.* In `browser-aim-back` the left leg carried to the side while
+  the trunk bends forward or turns, and then another limb chosen, has every joint place back but its end 22 to 28 mm
+  from where it was, in some runs and not others: on update 88 in 4 of 6 runs, on this update in 6 of 7, and the same
+  when the test waits 2.5 s instead of 0.8 s before it looks (update 88 2 of 2, this update 1 of 2). It is not a matter
+  of time and was there before this update; its cause is still to be found.
+- *Layout.* With "Sources and rights" opened on an upright phone (390x844) the credits run under the look-around hint,
+  the information card and Out, In, View, Pause and Grip. The motor areas' sign still finds no clear place on the
+  smallest phones at the full level: at 320x568 with a limb chosen it lies on the tutorial's step in the status card (at
+  360x640 it lay on the colour key's last row with "Sources and rights" until the key was left out there; see point 4).
+  At 740x360 the information card's title lies under "Notes and credits" at the full level, as on update 88, and after a
+  lost context at the full level the lost-graphics box, near the top, covers the right part of the wider status card
+  (its tutorial step and its notes: about 6200 square pixels of words at 740x360, 3000 at 844x390) until "Keep playing"
+  is tapped; update 88's narrower card lay almost clear of it. Questions for main's maintainer: on a touch page, should
+  the pause page's "Turn the view by moving the cursor" read otherwise or be left out, since a finger has no cursor?
+  Should the colour key stay off at the full level on 320x568 and 360x640 phones, where the brain's labels name the
+  areas, or should the status card give it room?
+- *Layout, later.* The colour key, and "Sources and rights" with it, is not shown at the full reading level on phones as
+  small as 360x640 and 320x568 in the tutorial. In free play at 360x640, where it shows, the status card grows past its
+  measured tallest state for about a tenth of a second when Grip's "nothing to hold here" joins the relaxing arm's line,
+  and its foot then lies 3 px on the key (1008 square pixels in 4 frames of a run of holds; on update 88 the key lay on
+  the card in 528 frames, up to 46368 square pixels). On an upright phone after a lost context the "Choose game
+  graphics" link lies over a few of the bottom line's links, as on update 88 (above); at 320x568 the line's first row
+  lies on the limb buttons' bar's lower edge (about 4 px, on no button) in play anyway, as on update 88. Until "Keep
+  playing" is tapped the lost-graphics box covers what the rule above leaves under it: at 568x320 all ten touch buttons
+  beside the limb buttons, at 640x360 most of View, Grip and In, at 740x360 the tutorial's card and the edges of In,
+  View and Grip, and in the lowest windows held sideways (a browser's bar showing) the four limb buttons. Whether at
+  568x320 the box should rather stand low, over the four limb buttons only (9724 square pixels of buttons against
+  24102), is a question of which comes first, fewer button pixels or the limb buttons left free; the rule as decided
+  keeps them free. The motor areas' sign also lies on the colour key's items at 390x844 at the full level, as on update
+  88, and at 360x640 with a limb chosen, where the key is no longer drawn, it may lie on the status card's top lines
+  when it shows.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

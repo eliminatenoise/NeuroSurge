@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-13-body-update-88",
+  "version": "experimental-2026-12-16-body-update-89",
   "experimental": true,
-  "source": "Body update 88: a phone starts the game sooner and holds less memory, the start page reloads once or says what to do when a start goes wrong, two fingers on a control no longer zoom the page, a controller turns all four limbs and walks the pause page, the status card names the touch buttons on a touch page, and D sends the folded right arm out to the side (DESIGN-DECISIONS.md section 225). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 89: a raised, bent leg turned inward answers A and D again with a hip turn that then eases back, a held W or S no longer stops part way, A no longer takes the folded right arm back and forth at the trunk, and a phone's full reading level, its lost-graphics box and links, and its touch words fit the screen (DESIGN-DECISIONS.md section 226). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1222218,
-      "sha256": "a5f365754464deceb998ae24a1b8098767e023559c243e9aabbcbecd8c878d58"
+      "bytes": 1260829,
+      "sha256": "8339d2c1cd2d6bd2d71eb5ba14e1aea5e66f29fd6e5527a8d381746b27961361"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 77344,
-      "sha256": "f41f0e1d3f02f3295df2d92771690de702c7e7534ef45431123c37d9898e05c6"
+      "bytes": 77687,
+      "sha256": "63e55fb5d7ff975ee1c76149ebc0a600499471b20a78b07f9f49f5987b861fc7"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4759,
-      "sha256": "a3988f25a72fd482c709a482051d32d63de126e7ffbc6400f71234c402727f70"
+      "sha256": "16954461c17a5f95b0c77b7661c1491bfcb8200d20f4764bd005b100720c57cd"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "ab83279ff18ac87901f66c14a07d8905cdc1c3f611035fb44cb724598c15bb69"
     },
     {
-      "path": "scene/example/play-ec2dad2e37daebceea6e4f4057b5062c341eec03d087f8dbaa95381e4cdcfaf7.mjs",
-      "bytes": 3583460,
-      "sha256": "ec2dad2e37daebceea6e4f4057b5062c341eec03d087f8dbaa95381e4cdcfaf7"
+      "path": "scene/example/play-29c65c20911196452dcdc21a6735cdf3cbba3503c5b4f034fd2ebc56e8cab6af.mjs",
+      "bytes": 3594381,
+      "sha256": "29c65c20911196452dcdc21a6735cdf3cbba3503c5b4f034fd2ebc56e8cab6af"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,12 +4068,12 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 92501,
-      "sha256": "d383edbb1ef2f0b2e3bb55fac43498c780598012bb69be4e3d176d6a565036f4"
+      "sha256": "b187a9e4d82dad01025d876b553f4807876f6bfb39b41568db708175eb49b5b8"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 62760,
-      "sha256": "eb8a0966decff3184273946d34b46f35f45ff242e1624f5a7b8770cf128c6a89"
+      "bytes": 70167,
+      "sha256": "c1eb5a650771e66f8bf972114909b516c990575e66811373042a8bf12012b839"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1415930,
-      "sha256": "4b1ceade02f1b7432c98f88544f15abb60c1491da9ac9a447590a7bcbdc8b4af"
+      "bytes": 1425587,
+      "sha256": "24ddf3b16d6e0b0cd5c87b027a86b066f2340e8f12c9d9a924aa61c1a0f084cd"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4292,8 +4292,8 @@
     },
     {
       "path": "scene/src/ns-grasp.mjs",
-      "bytes": 36741,
-      "sha256": "4ff44a5b0507111b309f352fa355ee726bc26f5b5e2e572dc5e4e1ae13a4284e"
+      "bytes": 42224,
+      "sha256": "bc18f2827e0e7a4b47abbc7a117e17f11f628088405b7709fc89d652cef1b86f"
     },
     {
       "path": "scene/src/ns-guide-cues.mjs",
@@ -4327,8 +4327,8 @@
     },
     {
       "path": "scene/src/ns-limb-pace.mjs",
-      "bytes": 147863,
-      "sha256": "73378d389ed8ff6d405e8e6e411754ae1c510f30785b338d18691b4117302c8d"
+      "bytes": 160032,
+      "sha256": "36be6d715120d0f9d3bb8a60e5204e006556857f50eafe4e9516e8beb5748350"
     },
     {
       "path": "scene/src/ns-links.mjs",
@@ -4467,8 +4467,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1433120,
-      "sha256": "b10b19f300fca281c824dfd4faace37447a4f1644b117cd31decb59042c38852"
+      "bytes": 1442399,
+      "sha256": "82a6f72477cd6cef865ea673a3a7b2a3326c5c49d35880ea540095c0bf569db1"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4477,8 +4477,8 @@
     },
     {
       "path": "scene/src/ns-text.mjs",
-      "bytes": 176628,
-      "sha256": "db3dda74aa3f9d7b67e2b153bea2c9b4a6e2cefe923d7c676c7c8efc9e57172b"
+      "bytes": 177257,
+      "sha256": "98cac0f501dd6cb442b9d296ef2b572ad807dcb5b65281b29ee1a9f70016611e"
     },
     {
       "path": "scene/src/ns-tissue-tap.mjs",
@@ -4571,14 +4571,19 @@
       "sha256": "2bf1f0d05501fd78c84788607c2030094635d7c61d23c6b3ffffb7c52adae358"
     },
     {
+      "path": "tests/arm-swing-back.test.mjs",
+      "bytes": 6437,
+      "sha256": "529576284fcade2f6858bcbab0563e388a12b1d5d4f5248b31b1f51034ffddf4"
+    },
+    {
       "path": "tests/arm-swing-end.test.mjs",
       "bytes": 6556,
       "sha256": "a16b6c4710f1251a2c146460d501c87ebf05b6d16105458fa8a166e9df71e980"
     },
     {
       "path": "tests/arm-way-back.test.mjs",
-      "bytes": 16964,
-      "sha256": "241225317ea16bfcb4b937b2631c98adad11ef79bb30eb021478145971917f76"
+      "bytes": 17199,
+      "sha256": "87ef9910a2a2f3d99f50d572b31abb725ce2ad41e49179a1b6ae2e406b891083"
     },
     {
       "path": "tests/assembly-parts.test.mjs",
@@ -4706,6 +4711,11 @@
       "sha256": "0db618c33841fb63b242df36be965da0b37db3e4df837b91ecea329c014f0d8a"
     },
     {
+      "path": "tests/browser-key-line-gives.mjs",
+      "bytes": 7657,
+      "sha256": "daa417e0be7d490f8701d75f54e94334debe65622dcf2278736ee9e425b377b6"
+    },
+    {
       "path": "tests/browser-keyboard-aim.mjs",
       "bytes": 33601,
       "sha256": "46f359acdbf753a83f7d213e727e68f8d8bf8c9428b9ada20637bf02465a2167"
@@ -4719,6 +4729,11 @@
       "path": "tests/browser-label-see.mjs",
       "bytes": 7560,
       "sha256": "467fda6bc7b8977790a27a80dd262dc8f2ffb88e043f4546cb869020ccd3beb0"
+    },
+    {
+      "path": "tests/browser-leg-stall.mjs",
+      "bytes": 9741,
+      "sha256": "82231081ed3b0df9db371e918c3896f9bc0c25bcba6843536780653f7c2e8f4f"
     },
     {
       "path": "tests/browser-limb-controls.mjs",
@@ -4804,6 +4819,11 @@
       "path": "tests/browser-phone-card.mjs",
       "bytes": 31117,
       "sha256": "c1b8471318a3aa2a399343e0cbcd20ddbc29b3e75e6507e89e0f499bc6e5e835"
+    },
+    {
+      "path": "tests/browser-phone-layout.mjs",
+      "bytes": 28157,
+      "sha256": "07345061077de96c47fd446f5bb4e287605b26dda0403a2809118109f015e93c"
     },
     {
       "path": "tests/browser-phone-leg-lift.mjs",
@@ -4912,8 +4932,8 @@
     },
     {
       "path": "tests/browser-touch-hud-words.mjs",
-      "bytes": 8569,
-      "sha256": "04e0554154abea406123165f342832f7817b4174422cb6c1933f7012d2ceea69"
+      "bytes": 9619,
+      "sha256": "f9fef820ae47d35adb0167612ffd789098c95211de2ef752b81d86da135e2c76"
     },
     {
       "path": "tests/browser-touch-press.mjs",
@@ -5082,8 +5102,8 @@
     },
     {
       "path": "tests/game-key-shadow.mjs",
-      "bytes": 3328,
-      "sha256": "9380edf1b2274c9687c686def5fd095105cc4f7cb59ed1d7665fc68660df8b33"
+      "bytes": 3359,
+      "sha256": "a5bc60130acf68f9ab2e0fc030e38f2c70ecea5e87db44ca872788fb8a4f75a6"
     },
     {
       "path": "tests/gamepad-turn.test.mjs",
@@ -5146,14 +5166,24 @@
       "sha256": "6fe1b38b7886a8f24827a03ef42090d97e389880133e0f41409be45d17dbb530"
     },
     {
+      "path": "tests/key-line-gives.test.mjs",
+      "bytes": 9203,
+      "sha256": "a11609988e70bf6f478250c15346ca709d9e3ed7c7f86fd664df978f028ce614"
+    },
+    {
       "path": "tests/key-line-keys.test.mjs",
-      "bytes": 6554,
-      "sha256": "1058f89687c3431a2f69c2487ebd52b4d34f90cc0e3d121811c5ee62b011ccff"
+      "bytes": 7005,
+      "sha256": "a49bc445978eff79fbf8f1cdc3e3c4fcae479cf4cc5b35b8249bf3c0f274779d"
     },
     {
       "path": "tests/label-press-hold.test.mjs",
       "bytes": 3759,
       "sha256": "6c8ba998fb7b192dd7634044780197af869efbcf69a413b3bcadedf4a01594e6"
+    },
+    {
+      "path": "tests/leg-hip-turn.test.mjs",
+      "bytes": 21246,
+      "sha256": "8848e157f067558a16dcb74d93d9e056a5f60d828f3368954aa7e21abf89dbb1"
     },
     {
       "path": "tests/limb-block-hand-no-way.test.mjs",
@@ -5376,6 +5406,11 @@
       "sha256": "24afd30925a6ebb135757a70afdc9e360ec200e8d4e40b6825d4b62274289d27"
     },
     {
+      "path": "tests/phone-legend-fit.test.mjs",
+      "bytes": 4531,
+      "sha256": "c21f94fc93e840b411dc15480ef6e622f3cd0fdceebae12dc84dcad48fc9c479"
+    },
+    {
       "path": "tests/phone-skip-low.test.mjs",
       "bytes": 2613,
       "sha256": "87eb4cce55541b155160aa13005a2bd699c6ee2544b7157f700ce747360038a3"
@@ -5541,6 +5576,11 @@
       "sha256": "34a871e287811a6e5d95c25049f67f334a33d8c9b0462209432ab0075622f604"
     },
     {
+      "path": "tests/status-card-tallest.test.mjs",
+      "bytes": 3132,
+      "sha256": "9357df51777aabb7f937a8ea1dcfed4a3722e7f2c93724fa1c2da7450e3c053d"
+    },
+    {
       "path": "tests/strip-blocks.test.mjs",
       "bytes": 8159,
       "sha256": "09e318ce58f297c865c1a4a5ca1d8f55f6b52deb070ee58001d2c9f7d7eb0439"
@@ -5567,8 +5607,8 @@
     },
     {
       "path": "tests/touch-hud-words.test.mjs",
-      "bytes": 5588,
-      "sha256": "df9af887a5c7a06dc80fd6bba7cf7d7c5be392312194f014ce9b63eeb2aedb70"
+      "bytes": 6740,
+      "sha256": "de0c6bce2ca290ea88af8cac79ef1b49ab6e42d463dc324310b244a4f320327d"
     },
     {
       "path": "tests/touch-press.test.mjs",
@@ -5653,7 +5693,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "29e0f22491aa30143083b8df5abf2051cac451f1b2f546f6181d3011fede54c0"
+      "sha256": "d631cb2fd49d7f771016ab654597c4632b2d748cae90e5d69c4a856f8796ca29"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5758,6 +5798,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-13-body-update-88",
+  "runtime_version": "experimental-2026-12-16-body-update-89",
   "documentation_version": "repository-method-guides-20261202"
 }

@@ -5,7 +5,8 @@
 // Let go of Space and they stay" while Turn was held, and "W moves it farther, S nearer, and A/D sideways. Let go of
 // Space to leave it there" while Grip held the brain. Now, at the start, after View and View again, while Turn is held
 // and let go, and while Grip is held with a second finger's drag, no line of the status card names a key, Shift or the
-// mouse; after View it says to tap View to go back, and while Grip holds the brain it names Out, In and Grip.
+// mouse; after View it says to tap View to go back, and while Grip holds the brain it names Out, In and Grip. The
+// information card on the brain glass and the limb buttons name no key either.
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
 // for another tree).
 import assert from 'node:assert/strict';
@@ -64,6 +65,10 @@ try {
   for (let i = 0; i < 3 && (await page.evaluate(() => document.querySelector('#ns-app').dataset.nsRead)) !== 'more'; i++) { await tap(await button('Info')); await page.waitForTimeout(600); }
   assert.equal(await page.evaluate(() => document.querySelector('#ns-app').dataset.nsRead), 'more', 'the full reading level');
   await watch('at the start', 1500);
+  // (13 December 2026) the information card names no key either: at the start it is the brain glass's card, which said
+  // "hold Space here to carry the brain"
+  const infoCard = report.samples['information card at the start'] = await page.evaluate(() => [...document.querySelectorAll('.ns-infopanel-title, .ns-infopanel-explanation')].map(e => e.textContent.trim()).join(' | '));
+  check(/Brain glass/.test(infoCard) && !KEY_WORDS.test(infoCard), `the information card on the brain glass names no key (${infoCard})`);
   await tap(await button('View'));
   const view = await watch('after View', 3000);
   check(/Tap View to go back/.test(view), `after View the card says to tap View to go back (${view})`);
@@ -101,6 +106,9 @@ try {
   check(await page.evaluate(() => !document.querySelector('#ns-device-touch').hidden), 'the touch set still shows after the mouse\'s click');
   check(byFinger === 'Hold Out, In, Left or Right to move your right hand. Slide up or down on empty space to raise or lower it.', `the right arm chosen by a finger: one touch sentence (${byFinger})`);
   check(byMouse === 'Hold Out, In, Left or Right to move your right foot. Slide up or down on empty space to raise or lower it.', `the right leg chosen by a mouse with the touch set shown: the same sentence (${byMouse})`);
+  // (13 December 2026) the limb buttons show their names only: their number caps 1 to 4 named keys
+  const caps = report.samples['limb button caps'] = await page.evaluate(() => [...document.querySelectorAll('.ns-limbs-key')].filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0).map(e => e.textContent));
+  check(caps.length === 0, `the limb buttons show no key caps on a touch page (${caps.join(', ')})`);
   assert.deepEqual(failures, [], failures.join('\n'));
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(report, null, 2));

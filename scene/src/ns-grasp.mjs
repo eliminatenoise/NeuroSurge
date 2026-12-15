@@ -240,6 +240,53 @@ export function lookAwayDeg(a, b) {
   const d = Math.sin(a.pitch) * Math.sin(b.pitch) + Math.cos(a.pitch) * Math.cos(b.pitch) * Math.cos(a.yaw - b.yaw);
   return Math.acos(Math.max(-1, Math.min(1, d))) * 180 / Math.PI;
 }
+/** One root column of a limb's solve: how far its end moves (mm per degree) as the joint `id` changes, at the angles `q`
+ * whose end is `end` (mm); lim(id) -> [lo, hi] degrees, project: the combined-range rule or null, probeDeg: the probe.
+ * (13 December 2026: taken out of solveLimb unchanged, so that limbRootApartDeg probes as the solve does.) */
+function rootColumn(rig, segmentsFor, q, end, limb, id, lim, project, probeDeg) {
+  // 20 November 2026 (LIMBFREE; a limb must never be left stuck): a probe that the combined-range rule
+  // cuts back (project) went into a range the pose does not take: its column came out zero, or worse, it showed a
+  // drawn coupling's move the step could never make (a thigh past 100 degrees bends its drawn knee instead), and the
+  // step then never used that joint, or pushed it the wrong way: A could not bring a leg back in from the end of its
+  // sideways range, and a thigh lifted to its end could not be lowered again. Such a probe is made the other way.
+  // (A drawn coupling can also leave a few degrees at a range's end that move nothing: the probe then goes on, up to
+  // 8 times as far, inward.)
+  const at = hh => {
+    if (q[id] + hh < lim(id)[0] || q[id] + hh > lim(id)[1]) return null;
+    const qq = { ...q, [id]: q[id] + hh };
+    if (typeof project === 'function') { const pp = project(qq); if (pp && Number.isFinite(pp[id]) && Math.abs(pp[id] - qq[id]) > 1e-6) return null; }
+    const pk = limbPoint(rig, segmentsFor(qq), limb, 'end');
+    return len(sub(pk, end)) >= 1e-4 ? pk : null;
+  };
+  const h0 = q[id] + probeDeg <= lim(id)[1] ? probeDeg : -probeDeg;
+  let h = h0, p = at(h0);
+  if (!p) for (const k of [-1, -4, 4, -8, 8]) { const pk = at(h0 * k); if (pk) { h = h0 * k; p = pk; break; } }
+  if (!p) { h = h0; p = limbPoint(rig, segmentsFor({ ...q, [id]: q[id] + h0 }), limb, 'end'); }
+  return sub(p, end).map(v => v / h);
+}
+/** Whether two columns lie within `deg` degrees of one line (either sense); false when either is zero. Pure. */
+function columnsWithin(a, b, deg) {
+  const na = len(a), nb = len(b);
+  return na > 1e-9 && nb > 1e-9 && Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) >= na * nb * Math.cos(deg * Math.PI / 180);
+}
+/** 13 December 2026 (ns-limb-pace KEY_HIP_TURN back): how far apart the two root columns of `limb` stand at the angles
+ * `targets` (degrees from 0, along one line, to 90; either sense), probed as solveLimb probes them (its limits, the
+ * combined-range rule `project`, opts.probeDeg) with the limb's own joints brought inside their limits; NaN when a
+ * column is zero. Three poses of the whole body. */
+export function limbRootApartDeg({ rig, segmentsFor, targets, limb, limits, project = null, opts = LIMB_HOLD_TRACK }) {
+  const c = LIMB_CHAIN[limb];
+  if (!c) throw new Error(`ns:grasp: unknown solved limb ${JSON.stringify(limb)}`);
+  const lim = id => (limits && limits[id] ? limits[id] : [-180, 180]);
+  const q = { ...targets };
+  for (const id of c.joints) q[id] = clamp(Number.isFinite(q[id]) ? q[id] : 0, lim(id)[0], lim(id)[1]);
+  if (typeof project === 'function') { const p = project(q); if (p) for (const id of c.joints) if (Number.isFinite(p[id])) q[id] = p[id]; }
+  const end = limbPoint(rig, segmentsFor(q), limb, 'end');
+  const [a, b] = c.joints.filter(id => id !== c.bend).map(id => rootColumn(rig, segmentsFor, q, end, limb, id, lim, project, opts.probeDeg));
+  const na = len(a), nb = len(b);
+  if (!(na > 1e-9 && nb > 1e-9)) return NaN;
+  return Math.acos(clamp(Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (na * nb), 0, 1)) * 180 / Math.PI;
+}
+
 /**
  * Joint angles that bring the limb's end to targetMm (drawn mm), each inside limits[id] = [lo, hi] (degrees).
  * segmentsFor(targets) -> the posed segments for a full targets object (ns-body poseBodySegments with the drawn
@@ -248,22 +295,33 @@ export function lookAwayDeg(a, b) {
  * least-squares steps over the two root joints point the limb at the target. (A first version solved all three joints
  * together; with the arm straight forward and the end lifted it folded the elbow a little every frame until the hand
  * was at the face, so the bend is now left to the distance alone.) Returns { joints: { id: deg } (the limb's three joints), endMm (where the end now is), bendMm (where the elbow or knee now is), errorMm, iterations }.
+ * turn (13 December 2026): { joint, parallelDeg, weight, sign, most? } or null: the limb's own turn may join a step whose two
+ * root columns lie within parallelDeg of one line (see the step); the answer then also holds that joint, and `turned`
+ * says whether a step used it. A solve with `turn` whose first step leaves the turn out stops there (turned false).
+ * most (optional): the farthest the turn may go its own way (sign); a turn at it takes no part, and one beyond it (set
+ * so by something else) is never brought back by the solve.
  */
-export function solveLimb({ rig, segmentsFor, targets, limb, targetMm, limits, opts = LIMB_GRASP, project = null, memo = null, startSegments = null, spin = false }) {
+export function solveLimb({ rig, segmentsFor, targets, limb, targetMm, limits, opts = LIMB_GRASP, project = null, memo = null, startSegments = null, spin = false, turn = null }) {
   const c0 = LIMB_CHAIN[limb];
   if (!c0) throw new Error(`ns:grasp: unknown solved limb ${JSON.stringify(limb)}`);
   if (!targetMm || targetMm.length !== 3 || !targetMm.every(Number.isFinite)) throw new Error('ns:grasp: targetMm must be finite mm');
   // (21 November 2026, LIMB_CHAIN spin: the keys' solve of the right arm turns the upper arm too, weighted)
   const sp = spin && c0.spin && !c0.joints.includes(c0.spin.joint) ? c0.spin : null;
   const c = sp ? { ...c0, joints: [...c0.joints, sp.joint] } : c0;
-  const lim = id => (limits && limits[id] ? limits[id] : [-180, 180]);
+  // (13 December 2026, turn: the limb's own turn about its length joins a step whose two root columns are near parallel;
+  // see the note at the step below. Not with spin.)
+  const tw = !sp && turn && typeof turn.joint === 'string' && !c.joints.includes(turn.joint) ? turn : null;
+  let ids = c.joints; // (the joints the answer holds: with the turn's once a step has turned it)
+  // (turn.most: the turn's own end for this solve, never short of where the turn stands)
+  const turnEnd = tw && Number.isFinite(tw.most) && Number.isFinite(tw.sign) && tw.sign !== 0 && Number.isFinite(targets[tw.joint]) ? (tw.sign > 0 ? Math.max(tw.most, targets[tw.joint]) : Math.min(tw.most, targets[tw.joint])) : null;
+  const lim = id => { const L = limits && limits[id] ? limits[id] : [-180, 180]; return turnEnd === null || id !== tw.joint ? L : tw.sign > 0 ? [L[0], Math.min(L[1], turnEnd)] : [Math.max(L[0], turnEnd), L[1]]; };
   let q = { ...targets };
   for (const id of c.joints) q[id] = clamp(Number.isFinite(q[id]) ? q[id] : 0, lim(id)[0], lim(id)[1]);
   // project (19 November 2026): the rule that brings a whole set of targets inside the ranges that depend on each other
   // (ns-body clampBodyJointTargets' combined-range rule), applied to the limb's joints after every change, so the
   // angles returned are the angles drawn. (Without it the solve could hold an angle the drawn pose refuses, an arm
   // across the body with no forward raise, and then worked from a pose that was not on screen.)
-  const fit = () => { if (typeof project !== 'function') return; const p = project(q); if (p) for (const id of c.joints) if (Number.isFinite(p[id])) q[id] = p[id]; };
+  const fit = () => { if (typeof project !== 'function') return; const p = project(q); if (p) for (const id of ids) if (Number.isFinite(p[id])) q[id] = p[id]; };
   // startSegments (19 November 2026): the posed segments of `targets` when the caller has them already (one pose of the
   // whole body saved); used only while the start angles are untouched by the limits and the rule above.
   const q0 = c.joints.map(id => q[id]);
@@ -308,27 +366,8 @@ export function solveLimb({ rig, segmentsFor, targets, limb, targetMm, limits, o
     // still closed in on the target. Each column costs one pose of the whole body, so this halves a tracking solve.
     const reuse = memo && memo.limb === limb && memo.J && !memo.stale && Number.isFinite(opts.reuseDeg) && memo.J.length === rootJoints.length
       && c.joints.every(id => Number.isFinite(memo.at[id]) && Math.abs(q[id] - memo.at[id]) <= opts.reuseDeg);
-    const J = reuse ? memo.J : rootJoints.map(id => {
-      // 20 November 2026 (LIMBFREE; a limb must never be left stuck): a probe that the combined-range rule
-      // cuts back (project) went into a range the pose does not take: its column came out zero, or worse, it showed a
-      // drawn coupling's move the step could never make (a thigh past 100 degrees bends its drawn knee instead), and the
-      // step then never used that joint, or pushed it the wrong way: A could not bring a leg back in from the end of its
-      // sideways range, and a thigh lifted to its end could not be lowered again. Such a probe is made the other way.
-      // (A drawn coupling can also leave a few degrees at a range's end that move nothing: the probe then goes on, up to
-      // 8 times as far, inward.)
-      const at = hh => {
-        if (q[id] + hh < lim(id)[0] || q[id] + hh > lim(id)[1]) return null;
-        const qq = { ...q, [id]: q[id] + hh };
-        if (typeof project === 'function') { const pp = project(qq); if (pp && Number.isFinite(pp[id]) && Math.abs(pp[id] - qq[id]) > 1e-6) return null; }
-        const pk = limbPoint(rig, segmentsFor(qq), limb, 'end');
-        return len(sub(pk, end)) >= 1e-4 ? pk : null;
-      };
-      const h0 = q[id] + opts.probeDeg <= lim(id)[1] ? opts.probeDeg : -opts.probeDeg;
-      let h = h0, p = at(h0);
-      if (!p) for (const k of [-1, -4, 4, -8, 8]) { const pk = at(h0 * k); if (pk) { h = h0 * k; p = pk; break; } }
-      if (!p) { h = h0; p = limbPoint(rig, segmentsFor({ ...q, [id]: q[id] + h0 }), limb, 'end'); }
-      return sub(p, end).map(v => v / h);
-    });
+    const colOf = id => rootColumn(rig, segmentsFor, q, end, limb, id, lim, project, opts.probeDeg);
+    const J = reuse ? memo.J : rootJoints.map(colOf);
     if (memo && !reuse) { memo.limb = limb; memo.J = J; memo.at = {}; for (const id of c.joints) memo.at[id] = q[id]; memo.stale = false; memo.made = (memo.made || 0) + 1; }
     // (spin: the upper arm's turn costs 1 / weight^2 of the others: its column is scaled down and its step with it; and a
     // shoulder joint the step pushes past what its range or the combined-range rule gives is left out of a second step,
@@ -339,9 +378,25 @@ export function solveLimb({ rig, segmentsFor, targets, limb, targetMm, limits, o
     // (and only where the shoulder's other two joints cannot do the step: a moving limb does not turn inward or outward,
     // and some turn comes in only when keys are combined. The first step leaves the turn out; only a step that pushes
     // the raise or the sideways swing past their range is made again with the turn in their place.)
-    const wOf = (id, on) => (sp && id === sp.joint ? (on ? spinW : 0) : 1);
-    const solveStep = (cols, on) => dlsStep(cols.map((col, i) => col.map(v => v * wOf(rootJoints[i], on))), e, lambda).map((v, i) => v * wOf(rootJoints[i], on));
-    let dq = solveStep(J, false);
+    // 13 December 2026 (turn; a limb is never stuck: a leg raised, bent and out to the side answered neither A nor D, for
+    // good, until W). Where the end lies in the plane of the two root joints' axes (a hip turned inward, the thigh raised
+    // and out, the knee bent to its end), both root joints move the end along the same line, the plane's normal: the
+    // columns are parallel, every answer goes along that line, and a key whose way lies across it gets an answer far
+    // off its way, which the keys' cut refuses on every frame (the bend only draws the end in or out). The turn about
+    // the limb's length moves the end across that line, round the bent knee, as a person turns the hip to take a raised
+    // bent leg's foot aside. It joins the step only while the two columns lie within turn.parallelDeg of one line, at
+    // turn.weight (a column scaled as spin's is), and only to turn the limb the way turn.sign names (+1 outward: the way
+    // that opens the columns; a turn inward would take it deeper into such poses, and past the hip's drawn inward end,
+    // where the turn no longer shows); once the turn has opened them the step is the two joints' again.
+    // (and not once it stands at turn.most)
+    let turnCol = tw && J.length === 2 && (turnEnd === null || (turnEnd - q[tw.joint]) * tw.sign > 1e-6) && columnsWithin(J[0], J[1], tw.parallelDeg) ? colOf(tw.joint) : null;
+    let stepIds = turnCol ? [...rootJoints, tw.joint] : rootJoints;
+    const wOf = (id, on) => (sp && id === sp.joint ? (on ? spinW : 0) : turnCol && id === tw.joint ? tw.weight : 1);
+    const solveStep = (cols, on) => dlsStep(cols.map((col, i) => col.map(v => v * wOf(stepIds[i], on))), e, lambda).map((v, i) => v * wOf(stepIds[i], on));
+    let dq = solveStep(turnCol ? [...J, turnCol] : J, false);
+    if (turnCol && Number.isFinite(tw.sign) && dq[2] * tw.sign < 0) { turnCol = null; stepIds = rootJoints; dq = solveStep(J, false); }
+    if (turnCol && ids === c.joints) ids = [...c.joints, tw.joint];
+    else if (tw && it === 0 && !turnCol) break; // (a solve asked with the turn whose first step leaves it out ends here, turned false: its caller wants the turn's answer only)
     // (memo.spinAcross: once the keys found the hand across the body, the turn stays allowed as the hand comes in toward
     // the shoulder and so leaves the across side, until the caller clears it)
     // (21 November 2026, evening, FIX63, LIMB_CHAIN across.elbowMm: and only with the upper arm itself brought across,
@@ -371,10 +426,10 @@ export function solveLimb({ rig, segmentsFor, targets, limb, targetMm, limits, o
       if (blocked.some(Boolean)) { const d2 = solveStep(J.map((col, i) => (blocked[i] ? col.map(() => 0) : col)), true); dq = d2.map((v, i) => (blocked[i] ? 0 : v)); }
     }
     let moved = false;
-    const before = rootJoints.map(id => q[id]);
-    rootJoints.forEach((id, i) => { q[id] = clamp(q[id] + clamp(dq[i], -opts.stepCapDeg, opts.stepCapDeg), lim(id)[0], lim(id)[1]); });
+    const before = stepIds.map(id => q[id]);
+    stepIds.forEach((id, i) => { q[id] = clamp(q[id] + clamp(dq[i], -opts.stepCapDeg, opts.stepCapDeg), lim(id)[0], lim(id)[1]); });
     fit();
-    rootJoints.forEach((id, i) => { if (q[id] !== before[i]) moved = true; });
+    stepIds.forEach((id, i) => { if (q[id] !== before[i]) moved = true; });
     if (!moved) break;
     seg = segmentsFor(q);
     end = limbPoint(rig, seg, limb, 'end');
@@ -384,10 +439,10 @@ export function solveLimb({ rig, segmentsFor, targets, limb, targetMm, limits, o
   // (across.again: this frame turned the upper arm, or left alone a turn that is still the keys' own)
   if (sp && memo) { if (q[sp.joint] !== spinStart) memo.spinTurn = [spinStart, q[sp.joint]]; else if (spinMine) memo.spinTurn = [spinStart, spinStart]; }
   const joints = {};
-  for (const id of c.joints) joints[id] = q[id];
+  for (const id of ids) joints[id] = q[id];
   // (22 November 2026, LIMBS2: bendMm, where the elbow or knee is in the answer, for the keys' pace of the bend point,
   // ns-limb-pace LIMB_PACE; the segments of the answer are at hand, so it costs no pose)
-  return { joints, endMm: end, bendMm: limbPoint(rig, seg, limb, 'bend'), errorMm: len(sub(targetMm, end)), iterations: it, folded };
+  return { joints, endMm: end, bendMm: limbPoint(rig, seg, limb, 'bend'), errorMm: len(sub(targetMm, end)), iterations: it, folded, ...(tw ? { turned: ids !== c.joints } : {}) };
 }
 
 /**

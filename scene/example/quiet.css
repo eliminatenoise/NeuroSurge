@@ -640,6 +640,12 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
   .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="read"] .ns-infopanel .ns-infopanel-keyhint { position: static; margin: 2px 0 4px; }
   .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="read"] .ns-infopanel .ns-infopanel-title { margin-right: 0; }
 }
+/* ==== 13 December 2026: the same at the full reading level, where the card in that column is as narrow: "Info / hide"
+   stood on the card's heading ("What is happening (simulated)", 320x568 and 360x640). It keeps its place at the card's
+   top right, and the heading starts under it. */
+@media (max-aspect-ratio: 999/1000) and (max-width: 640px) and (max-height: 771px) {
+  .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="more"] .ns-infopanel .ns-infopanel-heading { margin-top: 18px; }
+}
 
 /* ==== 8 December 2026 (a play-test on phones): the status card under the hold buttons. In a wide window the status
    card and the colour key stand in the bottom left corner, where the touch set's Out, In, Left and Right stand too:
@@ -687,4 +693,75 @@ button.ns-prompt-skip, .ns-move-chooser, .ns-move-chooser-move, .ns-limbs-chip, 
    room left of the limb buttons; the action buttons, the limb buttons, the hint and the card stay where they were. */
 @media (orientation: landscape) and (min-width: 641px) and (max-height: 380px) {
   .ns-app:has(#ns-device-touch:not([hidden])) .ns-touch-motion { bottom: calc(var(--ns-limbs-reserve, 84px) + env(safe-area-inset-bottom) - 8px); }
+}
+
+/* ==== 13 December 2026: on a touch page the limb buttons are tapped, not keyed, so they show their names only: the
+   number caps 1 to 4 on them named keys a touch player does not have. (A keyboard's number keys still choose the limbs;
+   the buttons say so to assistive technology, aria-keyshortcuts.) */
+.ns-app[data-ns-touch="true"] .ns-limbs-key { display: none; }
+
+/* ==== 13 December 2026: after a lost WebGL context the small fixed link "Choose game graphics" shows at the bottom
+   right, where the bottom line's last links lie in a narrow window: at 390x844 it covered "Detailed graphics",
+   "Software drawing" and "Notes and credits", held sideways at 740x360 "Notes and credits". Its box offers the same
+   choices as the line's two graphics links, so those two give way while it shows. */
+/* (an upright phone's line has two rows across the whole width: it wraps before the link's place; 13 December 2026,
+   later: held sideways too, where at 568x320 the line's last link, "Notes and credits", still lay under it) */
+/* (13 December 2026, later still: only in a low window held sideways. On an upright phone the line, wrapped beside the
+   link, took four or five rows and climbed onto the limb buttons' bar: at 320x568 and 360x640 its first rows lay on Left arm
+   and Left leg, and it stayed there while the game played again, since the link stays. Under the bar there are 52 px:
+   beside the link, 32 px tall at 8 px from the foot, the line needs three rows or more (46 px and up, the Command box
+   row being 21 px) at every upright phone width from 320 to 412 px, and above the link only 12 px are left. No other
+   place on those screens is clear of the buttons, so an upright window keeps the line and the link as they were: the
+   link over a few of the line's links is the smaller fault than words over the buttons. Held sideways the wrapped
+   line has three rows and keeps under the bar. The height limit, 450 px, takes in every phone held sideways (the
+   tallest are about 430 px tall) and leaves out desktop windows, which keep the line as it was: at 1600x900 and at
+   1280x480 the whole line ends about 670 px from the left edge, far from the link (176 px from the right edge), so
+   nothing lies under the link and the two graphics links stay.) */
+@media (min-aspect-ratio: 1/1) and (max-height: 450px) {
+  body:has(#ns-compact-recovery:not([hidden])) .preview-note[class] > :is(#ns-compact-link, #ns-software-link) { display: none; }
+  body:has(#ns-compact-recovery:not([hidden])) .preview-note[class] { max-width: calc(100vw - 196px); }
+}
+
+/* ==== 13 December 2026: the box of a lost WebGL context ("WebGL stopped working on this device", with "Start with
+   software drawing" and "Keep playing") goes where it covers the least of what a player can press: while it shows, the
+   touch buttons and the four limb buttons all still take a press, until "Keep playing" closes it. It has two places:
+   update 88's, near the top (15 % down, at most 32rem wide), and a low one in the middle, 34 px from the foot between
+   the two groups of touch buttons, over the limb buttons. The rule: the place clear of buttons; where neither is, the
+   one that leaves the four limb buttons free; where neither does, the one over fewer button pixels (then fewer of the
+   tutorial card's words). Measured in windows held sideways from 568 to 932 px wide and 250 to 430 px tall, at the
+   read and the full reading level: the low place lies on all four limb buttons in every one (8600 to 11400 square
+   pixels), and the top place leaves them free in all but the lowest, where its foot reaches them. So the box stays at
+   the top (as at 568x320, 640x360, 740x360, 844x390 and 932x430: from about 812 px wide it covers no button at all, from
+   780 to 812 px wide in the tutorial only Skip step, at 844x390 its edge), and stands low only where the top place reaches the limb buttons and lies
+   on more buttons than the low one, in a window at most this tall: 336 px from 601 to 641 px wide, 318 px to 685,
+   310 px to 700, 300 px to 725, 290 px to 748 (286 px up to 600 px wide), 258 px to 780 (a phone held sideways with
+   the browser's bar showing; at 640x300 the top place lay on 24300 square pixels of buttons, the four limb buttons
+   among them, the low one on 12100). Near those heights both places lie on the limb buttons and on about as much in
+   all (within about 2900 square pixels where it stays at the top, 3700 where it goes low), and the reading level alone can change which lies on less. (A start that went
+   wrong shows the box alone on the page: it stays where it was; so does the box that "Choose game graphics" opens,
+   which has three buttons. And the low box is never taller than the window.) */
+@media (min-aspect-ratio: 1/1) and (max-width: 780px) and (max-height: 258px),
+       (min-aspect-ratio: 1/1) and (max-width: 748px) and (max-height: 286px),
+       (min-aspect-ratio: 1/1) and (min-width: 601px) and (max-width: 748px) and (max-height: 290px),
+       (min-aspect-ratio: 1/1) and (min-width: 601px) and (max-width: 725px) and (max-height: 300px),
+       (min-aspect-ratio: 1/1) and (min-width: 601px) and (max-width: 700px) and (max-height: 310px),
+       (min-aspect-ratio: 1/1) and (min-width: 601px) and (max-width: 685px) and (max-height: 318px),
+       (min-aspect-ratio: 1/1) and (min-width: 601px) and (max-width: 641px) and (max-height: 336px) {
+  body:not([data-ns-recovery]) #ns-start-options:not([hidden]):has(#ns-keep-playing:not([hidden])) {
+    top: auto; bottom: 34px; width: min(32rem, calc(100vw - 360px)); max-height: calc(100% - 42px); overflow-y: auto;
+  }
+}
+
+/* ==== 13 December 2026: the status card of a phone held sideways, at the full reading level (the only level that
+   shows it there). It stands in the small corner above Out, In, Left and Right, and the tutorial's step and the
+   "Looking at" line filled it: at 740x360 and 844x390 with a limb chosen, the chosen limb's line ("Hold Out, In, Left or
+   Right to move your right hand ...") lay below the card's foot, to be found by scrolling it. While the touch set shows
+   in a low wide window the "Looking at" line is left out, as on an upright phone (the information card in the other
+   corner names what you look at), the line of what your buttons hold or move now comes right after the tutorial's
+   step, before the notes, and the card is wider (at most 232 px or 31 % of the width, where it was 18.75 %), so the
+   tutorial's step and that line take fewer rows. */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .ns-app:has(#ns-device-touch:not([hidden])) .ns-hud .ns-panel-info { width: min(232px, 31vw); }
+  .ns-app:has(#ns-device-touch:not([hidden])) .ns-hud .ns-panel-info .ns-slot-gaze { display: none; }
+  .ns-app:has(#ns-device-touch:not([hidden])) .ns-hud .ns-panel-info :is(.ns-slot-note, .ns-slot-pulse, .ns-slot-trigger) { order: 1; }
 }

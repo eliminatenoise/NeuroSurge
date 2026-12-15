@@ -1205,6 +1205,73 @@ export function keyStraightIn(root, end, bendDeg, move, way, K = KEY_STRAIGHT_IN
   if (!(shDot(move, toRoot) >= K.inShare * ml * rl)) return 0; // (the move slides aside or takes the end away)
   return Math.min(1, K.most * wl / ml);
 }
+/** 13 December 2026 (a limb is never stuck: after S and A, the left leg raised about 69 degrees, out 43 and the knee
+ * bent to its end answered neither D nor A, for good, until W; the right leg the same after S and D). With the hip
+ * turned inward (the limb turn's inward end, or a drag across the leg) the foot of a raised, bent leg can lie in the
+ * plane of the hip's two axes, lift and sideways: both then move the foot along one line, and every answer of the solve
+ * goes along it, more than keyFarDeg off a sideways key's way, so the keys' cut refused every frame. KEY_HIP_TURN: a
+ * frame of A or D (alone or with W or S) on a leg whose answer is refused, or changes no joint by HOLD_LIGHT minDeg (a
+ * move too small for the hold to take), is asked once more with the hip's own turn (the chain's dial
+ * joint) in the solve, which joins the step only while the two root columns lie within parallelDeg of one line
+ * (ns-grasp solveLimb `turn`), at `weight`, and only to turn the hip outward (its turn counts outward positive on both
+ * sides): outward opens the columns, and an inward turn took A on past the end of the hip's sideways range by turning
+ * the thigh in until its drawn turn met its end, where D was then stuck as before. The answer is then cut by the keys'
+ * rule as any other. Elsewhere, and on every frame whose answer is taken, nothing changes. Behaviour choices; on false:
+ * the keys as before.
+ * 13 December 2026, later (no movement is permanent: the turn the keys added stayed until Reset body, 1.3 to 3.8 degrees
+ * after D held 1.2 s in the game, up to 13.8 with the trunk bending at the same time, and in the key shadow up to 23.8
+ * after a drag had turned the hip inward, undoing about 60 % of that drag):
+ *   mostDeg   the keys turn the hip at most this far outward of where the player or the limb turn left it (`from`; the
+ *             solve's turn.most), over every hold until the turn is back there. A single key held from a stall pose
+ *             needed at most 10.5 to 11 (a drag had turned the hip to its inward end, the leg raised, out 45 and the
+ *             knee at its end); but S and the inward key held together can spend the turn before the leg comes to the
+ *             stall, and with 12 the inward key then moved nothing in 3 of 3000 random key sequences (the right leg
+ *             after such a drag), with 16 in none. A limb is never stuck, and the turn goes back anyway: 16.
+ *   back      the turn the keys added goes back toward `from` (keyHipTurnBack) once A and D are let go on that leg, or
+ *             while one is held and the hip's two columns stand more than freeDeg apart, at backDegS degrees a second:
+ *             the foot of the bent leg, about 0.4 m from the thigh's line, then moves about 70 mm a second, an eighth of
+ *             the keys' pace, which reads as the leg settling rather than as a move of the keys, and the most the keys
+ *             may add is back in 1.6 s. Never so far that the columns come within parallelDeg of one line, where the
+ *             stall would return: there the turn is held (a leg already standing so keeps the turn the keys left) until
+ *             the leg is moved away from that pose; the leg's own way out, not a placing.
+ *             false: the turn stays until Reset body, as before. */
+export const KEY_HIP_TURN = Object.freeze({ on: true, parallelDeg: 20, weight: 1, mostDeg: 16, back: true, backDegS: 10, freeDeg: 25 });
+/** KEY_HIP_TURN: the solve's `turn` for a chain (ns-grasp LIMB_CHAIN[limb]): a leg (a dial joint and no `spin`) while the
+ * rule is on; else null. from: where the player or the limb turn left the hip's turn (degrees); with it the turn holds
+ * `most`, mostDeg outward of it. Pure. */
+export function keyHipTurn(chain, K = KEY_HIP_TURN, from = NaN) {
+  return K && K.on && chain && !chain.spin && chain.dial && typeof chain.dial.joint === 'string' ? { joint: chain.dial.joint, parallelDeg: K.parallelDeg, weight: K.weight, sign: 1, ...(Number.isFinite(from) && Number.isFinite(K.mostDeg) ? { most: from + K.mostDeg } : {}) } : null;
+}
+/** KEY_HIP_TURN back: one frame of the turn the keys added going back. now: the hip's turn (degrees); from: where the
+ * player or the limb turn left it; dt: the frame (s); held: A or D is held on this leg; apartAt(v) -> how far apart the
+ * hip's two columns stand (degrees to one line, ns-grasp limbRootApartDeg) with the turn at v and the rest of the leg
+ * as it is. Returns { to (the turn after this frame; `now` while it stays), done (back at `from`, or the rule is off: the
+ * record ends) }. Pure apart from apartAt. */
+export function keyHipTurnBack({ now, from, dt, held = false, apartAt }, K = KEY_HIP_TURN) {
+  if (!K || !K.on || !Number.isFinite(now) || !Number.isFinite(from) || Math.abs(from - now) < 1e-6) return { to: Number.isFinite(from) && Math.abs(from - now) < 1e-6 ? from : now, done: true };
+  if (!K.back || !(dt > 0) || typeof apartAt !== 'function') return { to: now, done: false };
+  if (held && !(apartAt(now) > K.freeDeg)) return { to: now, done: false }; // (the key that needs it is still held near the stall)
+  const left = Math.abs(from - now), step = K.backDegS * dt, to = step >= left - 1e-6 ? from : now + Math.sign(from - now) * step;
+  if (!(apartAt(to) > K.parallelDeg)) return { to: now, done: false }; // (the stall would return: the turn is held)
+  return { to, done: to === from };
+}
+/** KEY_HIP_TURN back on the key shadow: one frame of its record sh.hipBack ({ joint, from }, the shadow's own turn at
+ * sh.q[joint]); env.rootApart: ns-grasp limbRootApartDeg (without it the turn stays). Changes sh. */
+function shadowHipBack(sh, ax, dt, env) {
+  const rec = sh.hipBack, id = rec.joint;
+  if (typeof env.rootApart !== 'function' || !Number.isFinite(sh.q[id])) return;
+  const apartAt = v => env.rootApart({ rig: env.rig, segmentsFor: env.asDrawn, targets: { ...env.base, ...sh.q, [id]: v }, limb: sh.limb, limits: env.limits, project: env.project, opts: env.opts.track });
+  const st = keyHipTurnBack({ now: sh.q[id], from: rec.from, dt: Math.min(Math.max(dt, 0), env.maxDt || 0.1), held: ax !== 0, apartAt });
+  sh.q[id] = st.to;
+  if (st.done) sh.hipBack = null;
+}
+/** KEY_HIP_TURN: whether an answer `t` ({ joints }, or null: refused) changes a joint of `q` (degrees by joint) by
+ * HOLD_LIGHT minDeg or more, the least change the hold takes as a move. Pure. */
+export function keyAnswerMoves(t, q) {
+  if (!t || !t.joints) return false;
+  for (const id of Object.keys(t.joints)) if (Number.isFinite(t.joints[id]) && Number.isFinite(q[id]) && Math.abs(t.joints[id] - q[id]) >= HOLD_LIGHT.minDeg) return true;
+  return false;
+}
 /** 9 December 2026 (the keys on the folded right arm, whose upper arm starts turned inward). KEY_SWING_END: D held on
  * the folded arm raised forward and across the chest lifted it over the head: from raise 75 (sideways -43.5, elbow 145,
  * turn -15) 3 s of D ended at raise 161, the upper arm pointing almost straight up. D swings a folded limb as one piece
@@ -1354,6 +1421,49 @@ export function keyLineEnds(keys, ax, az, K = KEY_LINE_KEYS) {
   return (keys[0] !== 0 && Math.sign(ax) !== Math.sign(keys[0])) || (keys[1] !== 0 && Math.sign(az) !== Math.sign(keys[1]));
 }
 /**
+ * 13 December 2026. KEY_SWING_BACK: A on the folded right arm swings it across the chest (limbSwingMove). Where the
+ * swing's answer is refused (at the trunk, or off A's way), the frame falls back to the turn of the shoulder-to-hand
+ * line, so that A still brings the folded arm across. At the trunk that turn's answer could take the hand straight back
+ * the way the swing goes, 3 to 5 mm, and the next frames' swing took it on again: A held there went back and forth, by
+ * up to 13 mm, while the hand crept on round the trunk, and D, going back along A's kept frames (KEY_WAY_BACK), did the
+ * same. Now the turn's answer is not taken where its move is more than backDeg from the swing's own way: the hand stays
+ * where the swing left it, and A held on there moves nothing more. A turn's answer that goes across the swing's way or
+ * along it is taken as before (the folded arm raised overhead, brought down and across by it, 112 degrees off the
+ * swing's way). mv: the answer's move of the end; way: the swing's way this frame (any units). Returns true when the
+ * answer goes back. Pure. on false: taken as before.
+ */
+export const KEY_SWING_BACK = Object.freeze({ on: true, backDeg: 135 });
+export function keySwingGoesBack(mv, way, K = KEY_SWING_BACK) {
+  if (!K || !K.on || !Array.isArray(mv) || !Array.isArray(way)) return false;
+  const ml = Math.hypot(mv[0], mv[1], mv[2]), wl = Math.hypot(way[0], way[1], way[2]);
+  if (!(ml > 1e-9) || !(wl > 1e-9)) return false;
+  return mv[0] * way[0] + mv[1] * way[1] + mv[2] * way[2] < ml * wl * Math.cos(K.backDeg * Math.PI / 180);
+}
+/**
+ * 13 December 2026 (a limb is never stuck). KEY_LINE_GIVES: with W or S held alone the place asked of the end stays on
+ * the keys' line from the root (section 145), so that the line does not drift with the solve's error. Where the limb
+ * cannot keep its end on that line (a leg near its full stretch or stretched back with the knee bent, the right arm
+ * reaching out or drawn in with the elbow bent: the knee or elbow opens or closes along an arc that leaves the line),
+ * the place lay to one side of the end, the keys' cut refused every answer as off the keys' way, and the key moved
+ * nothing for as long as it was held, though the same key let go and pressed again went on at once, its new line
+ * starting from the end. Now, from the second frame in a row on which W or S alone moved nothing, the line ends as on a
+ * frame with no key while the knee or elbow can still open for W or close for S: the place is put on the end, and the
+ * next frame starts a new line along the end's own direction, as the key pressed again does. A single still frame
+ * between frames that move keeps the line, so the line still does not follow the solve's error while the limb moves;
+ * and at the key's own end (the knee or elbow within roomDeg of straight for W, of its full bend for S), where the end
+ * can come no further out or in, the line holds and the limb stays still: a new line there only let the solve slide the
+ * end round the root, a folded arm's hand creeping on round the shoulder under a held S. n: frames in a row on which W
+ * or S alone moved nothing, this one included (the hold's and the shadow's keyStillFrames); ax, az: this frame's keys;
+ * bend: the knee's or elbow's angle (degrees); range: its range [a, b] (the end nearer 0 is straight). Returns true when
+ * the line ends. Pure. on false: the line holds while the key is held, as before.
+ */
+export const KEY_LINE_GIVES = Object.freeze({ on: true, frames: 2, roomDeg: 1 });
+export function keyLineGives(n, ax, az, bend, range, K = KEY_LINE_GIVES) {
+  if (!K || !K.on || ax !== 0 || az === 0 || !(n >= K.frames) || !Number.isFinite(bend) || !Array.isArray(range)) return false;
+  const straight = Math.abs(range[0]) <= Math.abs(range[1]) ? range[0] : range[1], full = straight === range[0] ? range[1] : range[0];
+  return Math.abs((az > 0 ? straight : full) - bend) > K.roomDeg;
+}
+/**
  * KEY_SHADOW: one frame of the keys (ax: +1 D, -1 A; az: +1 W, -1 S; dt s) on the shadow, as the view's hold plays a
  * frame of the keys on a body limb at rest (ns-app stepLimbHoldCore); a frame with no key ends the keys' line (the place
  * put on the end: LIMB_PACE releaseStops). env: { rig, chain (ns-grasp LIMB_CHAIN[limb]), base (the rest of the body's
@@ -1364,6 +1474,7 @@ export function keyLineEnds(keys, ax, az, K = KEY_LINE_KEYS) {
  */
 export function keyShadowStep(sh0, ax, az, dt, env) {
   const sh = { ...sh0, q: { ...sh0.q }, moved: false };
+  if (sh.hipBack) shadowHipBack(sh, ax, dt, env); // (13 December 2026, KEY_HIP_TURN back: on every frame, keys or none)
   if (!ax && !az) { if (sh.keyed) { sh.keyU = null; sh.keyLen = 0; sh.keyed = false; } return sh; }
   if (sh.keyU && keyLineEnds(sh.keyKeys, ax, az)) { sh.keyU = null; sh.keyLen = 0; } // (KEY_LINE_KEYS: a key the line was made with is no longer held)
   sh.keysPlayed = true; // (LIMBS5 pass 4, KEY_SHADOW homeOnLook false: placeHome is due from now on)
@@ -1411,7 +1522,7 @@ export function keyShadowStep(sh0, ax, az, dt, env) {
     if (keepOut && keepOut(T) > keepOut(from) + 5e-4) T = end.slice(); // (an arm's key into the trunk moves nothing: no slide here)
     const gap = len(sub(T, end));
     if (gap > 0.0015) { // (a frame of the keys always solves: the hold's 'stuck' place is for still frames)
-      const solve = (t, memo, track) => env.solveLimb({ rig: env.rig, segmentsFor: env.asDrawn, targets: full(sh.q), limb, targetMm: t.map(v => v * 1000), limits: env.limits, opts: track ? env.opts.track : env.opts.follow, project: env.project, memo, spin: Boolean(c.spin) });
+      const solve = (t, memo, track, turn = null) => env.solveLimb({ rig: env.rig, segmentsFor: env.asDrawn, targets: full(sh.q), limb, targetMm: t.map(v => v * 1000), limits: env.limits, opts: track ? env.opts.track : env.opts.follow, project: env.project, memo, spin: Boolean(c.spin), turn });
       const take = (rs, way) => {
         const paceOf = (eM, bM) => limbPaceShare(pts, { root, bend: bM, end: eM }, sp, pace);
         const e0 = rs.endMm.map(v => v / 1000), fol = env.keyFollow(end, e0, way);
@@ -1445,6 +1556,17 @@ export function keyShadowStep(sh0, ax, az, dt, env) {
       if (!t && swEnd && !swingEnd) { // (the swing waits: the turn of the line for this frame)
         const w1 = sub(classic(end), end), wl = len(w1);
         if (wl > 1e-6) t = take(solve([end[0] + w1[0] * lead / wl, end[1] + w1[1] * lead / wl, end[2] + w1[2] * lead / wl], null, true), w1);
+        if (t && across && c.spin && keySwingGoesBack(sub(t.end, end), way)) t = null; // (13 December 2026, KEY_SWING_BACK)
+      }
+      // (13 December 2026, KEY_HIP_TURN: a leg's answer to A or D that is refused, or too small to be a move, is asked again
+      // with the hip's own turn)
+      // (later: at most mostDeg outward of where the turn stood before the keys added any, sh.hipBack's from)
+      const hipId = c.dial && c.dial.joint, hipFrom = sh.hipBack ? sh.hipBack.from : hipId ? full(sh.q)[hipId] : NaN;
+      const turn = ax !== 0 && !swingEnd && !keyAnswerMoves(t, sh.q) ? keyHipTurn(c, KEY_HIP_TURN, hipFrom) : null;
+      if (turn) {
+        if (!Number.isFinite(sh.q[turn.joint])) sh.q[turn.joint] = full(sh.q)[turn.joint]; // (the shadow keeps the turn as its own from here)
+        const r2 = solve(T, null, true, turn), t2 = r2 && r2.turned ? take(r2, way) : null;
+        if (keyAnswerMoves(t2, sh.q)) { t = t2; if (!sh.hipBack) sh.hipBack = { joint: turn.joint, from: hipFrom }; }
       }
       if (t) {
         sh.lastErr = t.errorMm;
@@ -1466,6 +1588,10 @@ export function keyShadowStep(sh0, ax, az, dt, env) {
     if (sh.spinA && c.spin && Number.isFinite(sh.q[c.spin.joint])) sh.spinA = { ...sh.spinA, last: sh.q[c.spin.joint] };
     if (sh.openA && Number.isFinite(sh.q[c.bend])) sh.openA = { ...sh.openA, last: sh.q[c.bend] };
   } else if (sh.trail && across && az === 0 && c.spin) sh.trail = keyTrailStill(sh.trail, sh.q, sp, env.speedMps); // (KEY_WAY_BACK: a frame of A that moved nothing)
+  // (13 December 2026, KEY_LINE_GIVES: W or S alone moved nothing on this frame and the one before, short of its end: the
+  // line ends)
+  sh.keyStillFrames = !joints && ax === 0 && az !== 0 ? (sh0.keyStillFrames || 0) + 1 : 0;
+  if (sh.keyU && keyLineGives(sh.keyStillFrames, ax, az, sh.q[c.bend], env.limits && env.limits[c.bend])) { sh.keyU = null; sh.keyLen = 0; T = end.slice(); }
   // (the keys' place: a direction from the root and a length, neither wound up beyond the end's own: as the hold keeps it)
   const end2 = sh.moved ? ptsOf(sh.q).end : end;
   const tp = T || end2, v = sub(tp, root), len0 = len(v);

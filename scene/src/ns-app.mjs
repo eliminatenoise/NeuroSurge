@@ -3715,20 +3715,23 @@ export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, 
         : last.actionId && activatedActions && Number.isFinite(activatedActions[last.actionId]) ? activatedActions[last.actionId] : 0;
       return { ...last, key: `${last.key}|last`, viewed: 'last', activity: liveActivity, activations: liveActivations };
     }
+    // (13 December 2026) on a touch page these cards name Grip and a tap, not Space and a click (INFO_TEXT.touch); the
+    // key changes with them, so the card is drawn again when the touch set comes or goes
+    const words = touch === true ? { ...INFO_TEXT, ...INFO_TEXT.touch } : INFO_TEXT, keyEnd = touch === true ? '|touch' : '';
     // R558 (hunt 3): the crosshair on the brain's bare glass behind your body (stepFrame tags the gaze coveredBy; a motor
     // area there is looked at through the body, by a later design decision): not the glass card's
     // "no motor area ... carry the brain".
     if (g.target === 'glass' && (g.coveredBy === 'own' || g.coveredBy === 'mirror')) {
       const own = g.coveredBy === 'own';
-      return { ...common, ...blank, key: `covered:${g.coveredBy}`, mode: 'glass', viewed: 'now', source: 'generic',
+      return { ...common, ...blank, key: `covered:${g.coveredBy}${keyEnd}`, mode: 'glass', viewed: 'now', source: 'generic',
         title: own ? INFO_TEXT.coveredOwnTitle : INFO_TEXT.coveredMirrorTitle, tag: '',
         region: null, regionId: null, actionId: null, hemisphere: null, bodyPart: null, agonists: [], antagonists: [],
-        pathway: '', explanation: own ? INFO_TEXT.coveredOwnBody : INFO_TEXT.coveredMirrorBody, caveats: [...INFO_TEXT.caveats], citations: [], activity: null, activations: null };
+        pathway: '', explanation: own ? words.coveredOwnBody : words.coveredMirrorBody, caveats: [...INFO_TEXT.caveats], citations: [], activity: null, activations: null };
     }
     if (g.target === 'glass') {
-      return { ...common, ...blank, key: 'glass', mode: 'glass', viewed: 'now', source: 'generic', title: INFO_TEXT.glassTitle, tag: '',
+      return { ...common, ...blank, key: `glass${keyEnd}`, mode: 'glass', viewed: 'now', source: 'generic', title: INFO_TEXT.glassTitle, tag: '',
         region: null, regionId: null, actionId: null, hemisphere: g.hemisphere, bodyPart: null, agonists: [], antagonists: [],
-        pathway: '', explanation: INFO_TEXT.glassBody, caveats: [...INFO_TEXT.caveats], citations: [], activity: null, activations: null };
+        pathway: '', explanation: words.glassBody, caveats: [...INFO_TEXT.caveats], citations: [], activity: null, activations: null };
     }
     return { ...common, ...blank, key: 'idle', mode: 'idle', viewed: 'now', source: 'generic', title: INFO_TEXT.idleTitle, tag: '',
       region: null, regionId: null, actionId: null, hemisphere: null, bodyPart: null, agonists: [], antagonists: [],
@@ -7561,8 +7564,13 @@ export function start(params = {}) {
       // (the sign's own half sizes as drawn, its way and its words, once it has been drawn; 50 by 12 px before that)
       const sign = doc.querySelector('.ns-guide-cues .ns-guide-edge');
       if (sign && !sign.hidden && sign.offsetWidth > 0) { signHalf[0] = Math.max(50, sign.offsetWidth / 2 + 1); signHalf[1] = Math.max(12, sign.offsetHeight / 2 + 1); }
-      for (const e of doc.querySelectorAll('.ns-region-label, .ns-guide-cues .ns-guide-mark, .ns-shell-toast, .ns-quiet > .ns-tip')) {
+      // (13 December 2026: and off the status card, the colour key and the information card, which let a press through,
+      // so the page's test at a point does not see them: held sideways at 740x360 the status card, now wider, would lie
+      // under the sign. A card drawn invisible, the key with no room on a small phone, is not in the way. And off a
+      // mark's name, which stands outside the mark's own box: kept off that card, the sign lay on "Shoulder aim".)
+      for (const e of doc.querySelectorAll('.ns-region-label, .ns-guide-cues .ns-guide-mark, .ns-guide-cues .ns-guide-mark-name, .ns-shell-toast, .ns-quiet > .ns-tip, .ns-hud .ns-panel, .ns-infopanel')) {
         if (e.hidden || (typeof e.closest === 'function' && e.closest('[hidden]'))) continue;
+        if (doc.defaultView && typeof doc.defaultView.getComputedStyle === 'function' && doc.defaultView.getComputedStyle(e).visibility === 'hidden') continue;
         const r = e.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) signKeep.push(r);
       }
@@ -8005,6 +8013,11 @@ export function start(params = {}) {
   /** TURN_SIDES: the side light's level now (0: none). */
   const turnSideNow = now => (!TURN_SIDES.on || !turnSide.seen ? 0 : turnSide.active ? TURN_SIDES.level : turnSideLevel((now - turnSide.endedMs) / 1000, prefersReducedMotion()));
   let limbHold = null, holdMoved = null, holdInfo = null, holdLegUntilMs = 0; // (holdLegUntilMs: a leg was moved by the hold until about now)
+  // (13 December 2026, ns-limb-pace KEY_HIP_TURN back: per leg, the hip's turn the keys added, { joint, from (where the
+  // player or the limb turn left it), last (the place the keys or its way back last set) }, and the count of the hold's
+  // frames when its way back last moved the leg (the hold's place is then taken again from where the foot is drawn))
+  const hipKeyTurn = new Map(), hipBackFrame = new Map();
+  let hipBackFrames = 0;
   // (r30, LIMBS3, PUSH_BACK chosenKept: the change the hold made to the chosen limb's joints this frame, { limb, d: degrees by
   // joint, from where the joints were }: the player's own move, which the limb's way back keeps)
   let holdOwn = null;
@@ -8886,6 +8899,7 @@ export function start(params = {}) {
     applyMirrorView();
     limbGrasp = null; limbLatch = null; latchKeys = null; latchLook = null; leftDial = 0; contact.bodyBlocked = null; // R558: the limbs go back too (19 November: a limb taken by a click is let go as well)
     limbHold = null; leftKept = null; leftRejoin = false; rightBack = null; armRestJ = null; armRestGoal = null; trunkWasRest = true; holdWaitLook = null; armShadow = null; armHome = null; rideClear(); // (the hold takes the chosen limb up again at its start place)
+    hipKeyTurn.clear(); hipBackFrame.clear(); // (KEY_HIP_TURN back: the hips' turns are at their start places)
     jointAim = null; jointAimStaleOut = current.out; // (24 November 2026, CAM70: nor does main's joint aim keep the limb where it had aimed it)
     aimHome.clear(); aimRest.goal = null; aimRest.hand = null; aimRest.placed.clear(); // (AIM_BACK: every limb is at its start place now)
     holdMemoForget(holdMemo, { all: true }); holdFrameRec.n = -1; holdFrameRec.look.yaw = NaN; holdFrameRec.look.pitch = NaN; // (LIMBS5 pass 4, HOLD_BODY memoTrunk: nothing of the solve's notes from before the reset; KEY_SHADOW replayLast)
@@ -10175,6 +10189,8 @@ export function start(params = {}) {
           const o = canvas.getBoundingClientRect();
           for (const e of doc.querySelectorAll('.ns-infopanel, .ns-hud .ns-panel')) {
             if (!e || e.hidden || typeof e.getBoundingClientRect !== 'function') continue;
+            // (13 December 2026: a card drawn invisible, the colour key with no room on a small phone, is not in the way)
+            if (doc.defaultView && typeof doc.defaultView.getComputedStyle === 'function' && doc.defaultView.getComputedStyle(e).visibility === 'hidden') continue;
             const r = e.getBoundingClientRect(), y0 = r.top - o.top;
             if (!(r.width > 0 && r.height > 0)) continue;
             if (y0 > H * PORTRAIT_HINT.lowerFrom) { if (y0 < top) top = y0; }
@@ -11834,6 +11850,7 @@ export function start(params = {}) {
         if (!pts) { limbHold = null; return; }
         const busy = holdBusy(), c = NsGrasp.LIMB_CHAIN[limb] || null;
         const ax = !busy && axes ? Number(axes.x) || 0 : 0, az = !busy && axes ? Number(axes.z) || 0 : 0, keyed = ax !== 0 || az !== 0;
+        stepHipTurnBack(dt, out, limb, ax); // (13 December 2026, KEY_HIP_TURN back: every leg, chosen or not)
         if (c && jointAim?.active && jointAim.limb === limb && !keyed && !busy) {
           limbHold.world = pts.end.slice();
           holdReframe(holdCamPose(), pts.root);
@@ -11908,7 +11925,10 @@ export function start(params = {}) {
         // the key is up; the hunt's H1, a 0.1 s tap of D swung the folded arm on for 0.9 s)
         const keyedBefore = h.keyedLast === true;
         h.keyedLast = keyed;
-        if (NsPace.LIMB_PACE.on && NsPace.LIMB_PACE.releaseStops && c && keyedBefore && !keyed && !carried) {
+        // (13 December 2026, KEY_HIP_TURN back: and while the hip's turn goes back with no key held, on that frame and the next
+        // (the foot is drawn a frame later), so the hold does not bring the foot back to where the turn had it)
+        const hipBack = c && !keyed && !carried && hipBackFrame.has(limb) && hipBackFrames - hipBackFrame.get(limb) <= 1;
+        if (NsPace.LIMB_PACE.on && NsPace.LIMB_PACE.releaseStops && c && ((keyedBefore && !keyed && !carried) || hipBack)) {
           h.world = pts.end.slice(); h.keyU = null; h.keyLen = 0;
           const refNow = HOLD_BODY.on && Array.isArray(h.root0) && !holdBodySame(h.headNow, holdHeadNow);
           const Pref = refNow ? poseForCtl({ yaw: cs.yaw, pitch: cs.pitch }, h.headNow) : null;
@@ -12063,7 +12083,7 @@ export function start(params = {}) {
             }
             // (20 Nov, afternoon: LIMB_KEYS.view keyMost / keyOffDeg) on a frame of the keys alone the solve's answer is taken
             // only as far as the keys' own way goes, and not at all when it would take the end off that way
-            let offWay = false;
+            let offWay = false, hipTaken = null; // (hipTaken: KEY_HIP_TURN, this frame's answer holds the hip's turn)
             if (keyed && !carried && HOLD.keys === 'limb' && !spun) {
               const sp = HOLD.speedMps * (dt > 0 ? Math.min(dt, MAX_FRAME_DT) : 0), rt = bodyRightWorld();
               /** The keys' cut of a solve's answer `rs` for the keys' own way `way` this frame (world m) and its place
@@ -12155,6 +12175,9 @@ export function start(params = {}) {
                       const r1 = NsGrasp.solveLimb({ rig: bodyRig, segmentsFor: asDrawn, targets: start, limb, targetMm: want1, limits: NsGrasp.holdLimits(limbLimits(), limb, bodyPosed), opts: NsGrasp.LIMB_HOLD_TRACK,
                         project, memo: null, startSegments: drawnStart && !spin ? segsNow() : null, spin: Boolean(spin) });
                       const k1 = keyTake(r1, w1, want1);
+                      // (13 December 2026, ns-limb-pace KEY_SWING_BACK: A on the folded right arm: an answer that takes the hand back
+                      // against the swing's own way is not taken; the hand stays where the swing left it)
+                      if (!k1.offWay && c.spin && (c.side === 'right' ? ax < 0 : ax > 0)) { const e1 = worldOf(camBodyToWorld, k1.r.endMm); if (NsPace.keySwingGoesBack([e1[0] - pts.end[0], e1[1] - pts.end[1], e1[2] - pts.end[2]], way)) k1.offWay = true; }
                       if (!k1.offWay) { r = k1.r; offWay = false; holdDbg.swingBack = (holdDbg.swingBack || 0) + 1; }
                     }
                   }
@@ -12177,6 +12200,19 @@ export function start(params = {}) {
                     const k1 = keyTake(r1, w1, want1);
                     if (!k1.offWay) { r = k1.r; offWay = false; holdDbg.pairPart = bz ? 'reach' : 'swing'; break; }
                   }
+                }
+                // (13 December 2026, ns-limb-pace KEY_HIP_TURN: on a leg, an answer to A or D that is refused, or too small to be
+                // a move, is asked again with the hip's own turn, which the solve brings in, outward only, where the hip's two
+                // columns lie along one line: a leg raised, bent and out to the side answered neither A nor D for good)
+                // (later the same day: at most mostDeg outward of where the player or the limb turn left it, its record's from)
+                const hipRec = c.dial ? hipKeyTurnNow(limb) : null, hipGoal = simState && simState.activity && simState.activity.bodyGoal;
+                const hipFrom = hipRec ? hipRec.from : c.dial && hipGoal && Number.isFinite(hipGoal[c.dial.joint]) ? hipGoal[c.dial.joint] : NaN;
+                const hipTurn = ax !== 0 && !swingEnd ? NsPace.keyHipTurn(c, NsPace.KEY_HIP_TURN, hipFrom) : null;
+                if (hipTurn && (offWay || !NsPace.keyAnswerMoves(r, J || start))) {
+                  if (J && Number.isFinite(J[hipTurn.joint])) start[hipTurn.joint] = J[hipTurn.joint];
+                  const r1 = NsGrasp.solveLimb({ rig: bodyRig, segmentsFor: asDrawn, targets: start, limb, targetMm: wantMm, limits: NsGrasp.holdLimits(limbLimits(), limb, bodyPosed), opts: NsGrasp.LIMB_HOLD_TRACK, project, memo: null, turn: hipTurn });
+                  const k1 = r1 && r1.turned ? keyTake(r1, way, wantMm) : null;
+                  if (k1 && !k1.offWay && NsPace.keyAnswerMoves(k1.r, J || start)) { r = k1.r; offWay = false; hipTaken = { joint: hipTurn.joint, from: hipFrom }; }
                 }
               }
             }
@@ -12269,6 +12305,8 @@ export function start(params = {}) {
               // its end, a frame of D shorter than A's took a share of A's frame under HOLD_LIGHT.minDeg; taken for no move,
               // it left the arm and the record where they were, and D waited there for as long as it was held)
               if (!lt.move && spun && spun.phase === 'back') changed = applyLimbJoints(r.joints, out, false);
+              // (KEY_HIP_TURN back: the turn the keys added, on record until it is back where it was)
+              if (changed && hipTaken) { const g = simState.activity.bodyGoal; if (g && Number.isFinite(g[hipTaken.joint])) hipKeyTurn.set(limb, { joint: hipTaken.joint, from: hipTaken.from, last: g[hipTaken.joint] }); }
               if (changed) holdOwn = { limb, d: dj }; // (r30: the player's move, from where the joints were, not from their places)
               // (r31, LIMB_ACROSS: the record of A's turn, so that D turns the upper arm back to where it began)
               // (and kept through the other frames of the keys, which may turn it too: only a turn made by something else ends it)
@@ -12331,9 +12369,26 @@ export function start(params = {}) {
             h.pin = !keyed && !carried && trunkCarries && !beyond && !inner && !offWay && (HOLD_BODY.pinSkipMm > 0 || HOLD_BODY.pinFollow) && r.errorMm > HOLD.waitMm ? { end: worldOf(camBodyToWorld, r.endMm), place: T.slice() } : null;
             holdInfo = { limb, errorMm: Math.round(r.errorMm * 10) / 10, it: r.iterations, joints: r.joints, inner, beyond, offWay, slowed: r.slowed || null,
               dbg: { keyed, carried, folded: r.folded, refused: holdDbg.refused || 0, waitFrames: h.waitFrames, gapMm: Math.round(gap * 1000), tRootMm: Math.round(Math.hypot(T[0] - pts.root[0], T[1] - pts.root[1], T[2] - pts.root[2]) * 1000), endRootMm: Math.round(Math.hypot(pts.end[0] - pts.root[0], pts.end[1] - pts.root[1], pts.end[2] - pts.root[2]) * 1000), held, blocked: Boolean(contact.bodyBlocked || contact.selfBlocked), atBody: holdDbg.atBody || 0, depth: holdDbg.depth || null, chase: Boolean(h.chase), probes: holdDbg.probes || 0, probeIn: holdDbg.probeIn || null, probeErr: holdDbg.probeErr === undefined ? null : holdDbg.probeErr, pair: holdDbg.pairPart || null, slid: holdDbg.slid || 0, blockWait: holdDbg.blockWait || 0, aheadCut: holdDbg.aheadCut || 0, aheadWait: holdDbg.aheadWait || 0, swing: holdDbg.swing || 0, swingBack: holdDbg.swingBack || 0, bodySlide: holdDbg.bodySlide || 0, across: spun ? (spun.back ? 'back' : 'across') : null } };
+            // (13 December 2026, ns-limb-pace KEY_LINE_GIVES: W or S alone moved nothing on this frame and the one before, with
+            // the knee or elbow short of the key's end: the keys' line ends as on a frame with no key, the place on the end, and
+            // the next frame goes on along the end's own line, as the same key pressed again does; not while another limb
+            // blocks the move, which the keys then press on)
+            h.keyStillFrames = keyed && !carried && !changed && ax === 0 && az !== 0 && !holdDbg.blockWait && !holdDbg.aheadWait ? (h.keyStillFrames || 0) + 1 : 0;
+            if (h.keyU && NsPace.keyLineGives(h.keyStillFrames, ax, az, J && J[c.bend], NsGrasp.holdLimits(limbLimits(), limb, bodyPosed)[c.bend])) { h.keyU = null; h.keyLen = 0; T = pts.end.slice(); }
             holdDbg.refused = 0; holdDbg.atBody = 0; holdDbg.depth = null; holdDbg.pairPart = null; holdDbg.slid = 0; holdDbg.blockWait = 0; holdDbg.aheadCut = 0; holdDbg.aheadWait = 0; holdDbg.swing = 0; holdDbg.swingBack = 0; holdDbg.bodySlide = 0;
             if (inner || offWay) { if (keyed) T = pts.end.slice(); }
             else if (!beyond) pts.end = worldOf(camBodyToWorld, r.endMm);
+          }
+          // (13 December 2026, ns-limb-pace KEY_LINE_GIVES: a frame of W or S alone on which the hold had nothing to solve
+          // moved nothing too. A key's step that would take the hand deeper into the trunk's or the head's keep-out from the
+          // place on the keys' line puts the place on the hand itself (holdTarget); with the place on the end the hold does
+          // not solve, the keys' line then put the place back where it was, and the key stood still for as long as it was
+          // held, though pressed again it went on at once: the right arm raised overhead and then drawn in by S stopped with
+          // the elbow at 91 degrees, and S pressed again took it on 180 mm. These frames are counted as the frames above
+          // are, as the key shadow counts them; a frame with no key or with another key starts the count again)
+          if (!(gap > 0.0015)) {
+            h.keyStillFrames = keyed && !carried && ax === 0 && az !== 0 ? (h.keyStillFrames || 0) + 1 : 0;
+            if (h.keyU && NsPace.keyLineGives(h.keyStillFrames, ax, az, J && J[c.bend], NsGrasp.holdLimits(limbLimits(), limb, bodyPosed)[c.bend])) { h.keyU = null; h.keyLen = 0; T = pts.end.slice(); }
           }
           const Jn = out && out.bodyJointTargets;
           h.joints = {}; for (const id of c.joints) h.joints[id] = Jn && Number.isFinite(Jn[id]) ? Jn[id] : 0;
@@ -12492,7 +12547,7 @@ export function start(params = {}) {
         const project = typeof mods.body.clampBodyJointTargets === 'function' ? t => mods.body.clampBodyJointTargets(t).applied : null;
         // (an arm's hand kept out of the trunk: TRUNK_KEEP_OUT on the shadow's own pose, body metres)
         const keepOut = limb === 'rightArm' ? (t, p) => { const sg = asDrawn(t); let d = 0; for (const b of TRUNK_KEEP_OUT) { const M = sg[b.seg]; if (!M) continue; const w = NsCollide.apply(M, b.at[0], b.at[1], b.at[2]); d = Math.max(d, b.r - Math.hypot(p[0] - w[0] / 1000, p[1] - w[1] / 1000, p[2] - w[2] / 1000)); } return d; } : null;
-        return { rig: bodyRig, chain: c, base, asDrawn, limbPoint: NsGrasp.limbPoint, solveLimb: NsGrasp.solveLimb, limits: NsGrasp.holdLimits(limbLimits(), limb, q ? { ...base, ...q } : base), project,
+        return { rig: bodyRig, chain: c, base, asDrawn, limbPoint: NsGrasp.limbPoint, solveLimb: NsGrasp.solveLimb, rootApart: NsGrasp.limbRootApartDeg, limits: NsGrasp.holdLimits(limbLimits(), limb, q ? { ...base, ...q } : base), project,
           opts: { follow: NsGrasp.LIMB_HOLD_FOLLOW, track: NsGrasp.LIMB_HOLD_TRACK, reach: NsGrasp.LIMB_HOLD_REACH }, keyMove: limbKeyMove, keyFollow: limbKeyFollow, keyCut: keyMoveCut,
           speedMps: HOLD.speedMps, leadM: HOLD.leadM, maxDt: MAX_FRAME_DT, keepOut };
       }
@@ -12543,7 +12598,7 @@ export function start(params = {}) {
        * look: the frame's look (LIMBS5 pass 4: a frame replayed on a new shadow), else the look now. */
       function shadowFrame(sh, ax, az, dt, carried, look = null) {
         // (a still frame of a shadow with nothing to end does no work and builds nothing)
-        if (!ax && !az && !(carried && sh.place) && !sh.keyed) return sh.moved ? { ...sh, moved: false } : sh;
+        if (!ax && !az && !(carried && sh.place) && !sh.keyed && !sh.hipBack) return sh.moved ? { ...sh, moved: false } : sh; // (13 December 2026, KEY_HIP_TURN back: nor while its hip's turn goes back)
         const env = shadowEnv(sh.limb, sh.q);
         if (!env) return sh.moved ? { ...sh, moved: false } : sh;
         if (ax || az) {
@@ -12559,7 +12614,7 @@ export function start(params = {}) {
         if (carried) return shadowCarry(sh, env, look);
         // (the keys let go: the line ends and, LIMBS5 pass 4, the place in the picture is taken again from the end, as the
         // hold's is, LIMB_PACE releaseStops)
-        return sh.keyed ? shadowTake(NsPace.keyShadowStep(sh, 0, 0, dt, env), env, look) : (sh.moved ? { ...sh, moved: false } : sh);
+        return sh.keyed || sh.hipBack ? shadowTake(NsPace.keyShadowStep(sh, 0, 0, dt, env), env, look) : (sh.moved ? { ...sh, moved: false } : sh);
       }
       /** KEY_SHADOW: one frame of the chosen limb's shadows (from stepLimbHoldCore, whatever the hold does with the limb
        * itself): its push record's (the place it goes back to becomes the shadow's, stepPushBack: ownTo), the held right
@@ -12588,6 +12643,35 @@ export function start(params = {}) {
         if (moved) { h.world = st.at.slice(); h.stuck = null; h.placeDirty = true; }
         if (st.done) { armHome = null; if (atRest) armShadow = null; }
         return moved;
+      }
+      /** 13 December 2026 (ns-limb-pace KEY_HIP_TURN back): the record of the hip's turn the keys added to `limb`, or null
+       * when there is none or the turn's place has since been set by something else (a drag, a way back): that place is
+       * then the player's, and the record ends. */
+      function hipKeyTurnNow(limb) {
+        const rec = hipKeyTurn.get(limb), g = simState && simState.activity && simState.activity.bodyGoal;
+        if (!rec) return null;
+        if (!g || !Number.isFinite(g[rec.joint]) || Math.abs(g[rec.joint] - rec.last) > 0.01) { hipKeyTurn.delete(limb); return null; }
+        return rec;
+      }
+      /** 13 December 2026 (ns-limb-pace KEY_HIP_TURN back): one frame of the way back of each leg's hip turn that the keys
+       * added (keyHipTurnBack), with `chosen` the chosen limb and `ax` its A or D; set as a place, unlit. It waits while a
+       * movement of that turn from the brain is under way. */
+      function stepHipTurnBack(dt, out, chosen, ax) {
+        hipBackFrames++;
+        if (!hipKeyTurn.size || !canSolveLimbs() || !bodyPosed) return;
+        for (const limb of [...hipKeyTurn.keys()]) {
+          const rec = hipKeyTurnNow(limb), act = simState && simState.activity;
+          if (!rec || !act || (act.bodyJerk && act.bodyJerk[rec.joint])) continue;
+          const c = NsGrasp.LIMB_CHAIN[limb], J = act.bodyJointTargets || {}, q = { ...bodyPosed };
+          for (const id of c.joints) if (Number.isFinite(J[id])) q[id] = J[id];
+          const asDrawn = t => { let u = t; if (typeof mods.body.passiveKneeAngles === 'function') u = mods.body.passiveKneeAngles(u); if (typeof mods.body.softExtensionAngles === 'function') u = mods.body.softExtensionAngles(u); return heldSolverSegments(u); };
+          const project = typeof mods.body.clampBodyJointTargets === 'function' ? t => mods.body.clampBodyJointTargets(t).applied : null, limits = NsGrasp.holdLimits(limbLimits(), limb, bodyPosed);
+          const apartAt = v => NsGrasp.limbRootApartDeg({ rig: bodyRig, segmentsFor: asDrawn, targets: { ...q, [rec.joint]: v }, limb, limits, project, opts: NsGrasp.LIMB_HOLD_TRACK });
+          const now = act.bodyGoal[rec.joint];
+          const st = NsPace.keyHipTurnBack({ now, from: rec.from, dt: dt > 0 ? Math.min(dt, MAX_FRAME_DT) : 0, held: limb === chosen && ax !== 0, apartAt });
+          if (st.to !== now && applyLimbJoints({ [rec.joint]: st.to }, out, false)) { rec.last = simState.activity.bodyGoal[rec.joint]; hipBackFrame.set(limb, hipBackFrames); }
+          if (st.done) hipKeyTurn.delete(limb);
+        }
       }
       function stepKeyShadows(limb, ax, az, dt, carried) {
         if (!NsPace.KEY_SHADOW.on) return;

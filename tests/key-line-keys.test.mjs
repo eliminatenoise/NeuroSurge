@@ -77,13 +77,18 @@ test('W held 1 s, then S from the very next frame draws the right arm in, as it 
   }
 });
 
-test('a key held on keeps its line: S alone keeps one direction from the root, frame after frame', () => {
+test('a key held on keeps its line: S alone keeps one direction from the root, frame after frame, until it stands still a second frame in a row', () => {
   for (const [limb, v] of [['rightLeg', [-30, -30, -10]], ['leftLeg', [110, 0, -10]], ['rightArm', [0, 90, 30]]]) {
     let { sh, env } = K.shadowAt(limb, poseOf(limb, v));
     sh = P.keyShadowStep(sh, 0, -1, 1 / 60, env);
-    const u0 = sh.keyU.slice();
-    let off = 0;
-    for (let i = 0; i < 59; i++) { sh = P.keyShadowStep(sh, 0, -1, 1 / 60, env); off = Math.max(off, ...sh.keyU.map((x, k) => Math.abs(x - u0[k]))); }
+    let u0 = sh.keyU.slice(), off = 0;
+    for (let i = 0; i < 59; i++) {
+      sh = P.keyShadowStep(sh, 0, -1, 1 / 60, env);
+      // (KEY_LINE_GIVES: from the second frame in a row on which S moved nothing the line starts again from the end; the
+      // right arm out at the side stands still so after 0.87 s of S, its elbow at 139 degrees, and S then folds it on)
+      if (P.keyLineGives(sh.keyStillFrames, 0, -1, sh.q[G.LIMB_CHAIN[limb].bend], env.limits[G.LIMB_CHAIN[limb].bend])) { u0 = sh.keyU.slice(); continue; }
+      off = Math.max(off, ...sh.keyU.map((x, k) => Math.abs(x - u0[k])));
+    }
     assert.equal(off, 0, `${limb} ${v}: the line of S stays as it began while S is held`);
     assert.deepEqual(sh.keyKeys, [0, -1]);
   }
