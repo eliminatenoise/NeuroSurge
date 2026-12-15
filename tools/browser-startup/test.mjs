@@ -98,6 +98,7 @@ test('the committed game agrees with its authored modules and both script hashes
   assert.equal(core.length, manifest.bytes);
   assert.equal(hash(core), manifest.coreSha256);
   assert.equal(manifest.core, './play-' + hash(core) + '.mjs');
+  assert.ok(core.toString('utf8').startsWith('window.__nsProgramStarted=true;'), 'the program\'s first statement sets the flag the load guard reads');
   const worker = readFileSync(new URL(manifest.meshReader, page));
   assert.equal(manifest.meshReader, './mesh-reader-' + hash(worker) + '.mjs');
   // The classic script that comes first (a sentence for a browser too old for the modules) is its source file, inlined.
@@ -177,6 +178,7 @@ for (const earlyFails of [false, true]) {
       assert.equal(state.installed.length,1);
       assert.equal(state.installed[0].type,'module');
       assert.equal(state.installed[0].dataset.nsNeeded,'');
+      assert.equal(state.installed[0].dataset.nsProgram,'');
       assert.equal(state.installed[0].textContent,'void 0;');
     } finally {
       for(const [key,descriptor] of previous) {

@@ -10,6 +10,8 @@
  *     (a request that never answers, a worker that never speaks, a promise nobody settles). The panel goes away by
  *     itself if loading then moves again. Long before that, after LOAD_QUIET_MS, the bar's word becomes "Waiting";
  *   - the launcher reports that loading failed (fail()).
+ * A browser that runs the page's module but cannot parse the game's program file is told instead that it is too old
+ * (programParseFailed; 16 December 2026).
  * The launcher and the page's second small script (early-load.mjs) hand it the loading bar and the bar's own record
  * of the last real news (attach()); until then every file the browser finishes counts as news (resource timing).
  *
@@ -39,6 +41,23 @@ export const LOAD_WORDS = Object.freeze({
  * guard then shows the 'address' panel: its button loads the page without the address's parameters, since loading the
  * same address again, as "Try again" does, can only be refused again. */
 export const ADDRESS_REFUSED = 'Unsupported game edition or test case';
+
+/**
+ * 16 December 2026: whether an error is this browser failing to parse the game's program file (pure). The page's module
+ * sets window.__nsModuleStarted as its first statement and puts the program file on the page as a script of its own,
+ * marked data-ns-program (tools/browser-startup/boot.mjs); the program's own first statement sets
+ * window.__nsProgramStarted (tools/browser-startup/build.mjs). A browser that knows the 2021 edition of JavaScript but
+ * not the 2022 one (Safari 14, for example) runs the module, which uses neither top-level await nor class fields, but
+ * cannot parse the program, which needs top-level await: it runs none of it and reports a SyntaxError on the window. Until now the
+ * guard took that for a failed load ("Loading did not finish. Check your connection, then try again."), which a
+ * reload cannot mend. So: a SyntaxError (by the error's name, or, where a browser gives no error object, by the
+ * message), the module started, the program on the page and its flag missing. A SyntaxError before the program is on
+ * the page (a JSON.parse that throws, a script the page did not write) or after it has started is not this.
+ */
+export function programParseFailed({ error = null, message = '', moduleStarted = false, programInserted = false, programStarted = false } = {}) {
+  const syntax = error ? error.name === 'SyntaxError' : /\bSyntaxError\b/.test(String(message || ''));
+  return syntax && moduleStarted === true && programInserted === true && programStarted !== true;
+}
 
 /**
  * The failure panel: plain words, the reason in small print, and a "Try again" button that loads the page again.
@@ -109,7 +128,7 @@ const fileOf = url => { try { return String(url).split(/[?#]/)[0].split('/').pop
 export function installLoadGuard({ win = globalThis.window, doc = globalThis.document, stallMs = LOAD_STALL_MS, words = LOAD_WORDS } = {}) {
   if (win && win.__nsGuard) return win.__nsGuard;
   const now = () => { try { return win.performance.now(); } catch { return Date.now(); } };
-  const st = { panel: null, taken: false, finished: false, stalls: 0, waits: 0, failed: null };
+  const st = { panel: null, taken: false, finished: false, stalls: 0, waits: 0, failed: null, tooOld: false };
   let last = now(), source = null, bar = null, panel = null, watch = null, observer = null;
   const barRoots = () => { try { return Array.from(doc.querySelectorAll('.ns-load')); } catch { return []; } };
   const barWords = () => { try { return Array.from(doc.querySelectorAll('.ns-load .ns-load-word')); } catch { return []; } };
@@ -162,6 +181,22 @@ export function installLoadGuard({ win = globalThis.window, doc = globalThis.doc
     state: () => ({ ...st })
   };
   const lastAdvance = () => { let t = last; try { if (source) { const s = Number(source()); if (Number.isFinite(s) && s > t) t = s; } } catch { /* the guard's own clock */ } return t; };
+  /** programParseFailed for an error event; if so, the sentence of the page (#ns-old-browser, shown the way the page's
+   * classic script shows it: scene/example/old-browser.js) and nothing more from the guard. False where the page has
+   * no such sentence: the failure panel then comes as before. */
+  function tooOld(ev) {
+    let note = null, failed = false;
+    try {
+      failed = programParseFailed({ error: ev.error || null, message: ev.message, moduleStarted: win.__nsModuleStarted === true,
+        programInserted: Boolean(doc.querySelector && doc.querySelector('script[data-ns-program]')), programStarted: win.__nsProgramStarted === true });
+      note = failed && doc.getElementById ? doc.getElementById('ns-old-browser') : null;
+    } catch { return false; }
+    if (!note || !doc.body) return false;
+    st.finished = true; st.failed = 'too old'; st.tooOld = true;
+    quit();
+    try { note.hidden = false; note.removeAttribute('hidden'); doc.body.setAttribute('data-ns-old-browser', ''); } catch { /* the sentence only */ }
+    return true;
+  }
   function onError(ev) {
     if (st.finished) return;
     const t = ev && ev.target;
@@ -170,6 +205,8 @@ export function installLoadGuard({ win = globalThis.window, doc = globalThis.doc
       if (t.dataset && t.dataset.nsNeeded !== undefined) guard.fail(`A file of the game did not arrive (${fileOf(t.src)} or one of the files it needs).`);
       return;
     }
+    // the game's program file that this browser cannot parse: the page's own sentence for a browser too old for the game
+    if (t === win && !st.taken && tooOld(ev)) return;
     // a script that threw while the page's scripts were starting, before the launcher took over
     if (t === win && !st.taken && ev.error) {
       const said = String(ev.error && ev.error.message || ev.message || ev.error);

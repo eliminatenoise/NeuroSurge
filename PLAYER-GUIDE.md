@@ -18,6 +18,8 @@ Connect a standard gamepad. Press and release a button so the browser can see it
 
 Press the right stick (R3) to turn all four limbs once, as a double tap of Space does. Hold it pressed to keep them turning, then let go to stop where they are. On the pause page, the D-pad moves from control to control and A presses the one you are on; left and right on the D-pad change a list or a slider. A on Resume, Menu or B plays on. Once you use the gamepad, the pause page lists its buttons.
 
+The tutorial's steps that ask you to drag something cannot be done with a gamepad. To pass a step, press Menu, go down to View tutorial, press A, go down to Skip step and press A, then press Menu to play on. While you use the gamepad, the tutorial's line says so.
+
 ## Move the selected limb
 
 The game opens in first person with the left arm selected. Move the mouse over the picture to look and steer that arm. You can leave the mouse buttons up. Move up or down to raise or lower the limb at the shoulder or hip. Move left or right to swing it sideways. During limb control the wrist or ankle sits a quarter of the way down the picture. You can still move it across the picture. Press E to inspect the body from outside and E again to return.

@@ -4031,17 +4031,28 @@ export function portraitLegendFit({ bandY0, bandY1, fullPx, dropPx = [], limbsRe
  * second after the button was let go, again and again. The key is now chosen from a copy of the card with these
  * words (createHud), once for each window size, reading level and tutorial step. PURE: note, space and guide are the
  * lines the card shows now ('' when not shown), spoken the tutorial's goal line ('' in free play), legend the colour
- * link's words, limbLines the chosen limb's lines (all limbs, keys and touch). Returns { note, space, guide }: the note
- * with the colour link's words in front (as ns-app joins them), the longest of the limb's lines where none shows, and
- * the goal line in the card where it floats beside the brain or is blank for a moment. */
-export function statusCardTallestWords({ note = '', space = '', guide = '', spoken = '', legend = '', limbLines = [] } = {}) {
+ * link's words, limbLines the chosen limb's lines (all limbs, keys and touch). Returns { note, space, guide, pulse }: the
+ * note with the colour link's words in front (as ns-app joins them), the longest of the limb's lines where none shows,
+ * the goal line in the card where it floats beside the brain or is blank for a moment, and the movement's line (pulse,
+ * pulseLines) as below.
+ * 16 December 2026: the movement's line (the card's pulse line) was left out, and it comes and goes too: "Arm relaxing
+ * back to rest" for a moment after a button or Grip lets go, one line. In free play at 360x640, with the right arm
+ * chosen and Out, Grip and In each held and let go, it joined the card's tallest words for about a tenth of a second,
+ * the card's foot went 17 px past the measured one (197 against 180) and lay 3 px on the colour key (1008 square pixels
+ * in 5 frames). pulse is the movement's line the card shows now ('' when none), pulseLines the lines it may show
+ * (ns-text HUD.pulseResidual); the longer is measured. A movement switched on by a tap with no limb chosen shows two lines
+ * of its own ("Simulated signal: ... (0.6 s left)" and "Clicked: ..."), as tall as the relaxing line and the limb's
+ * line together, so the same foot holds it (measured: 195). */
+export function statusCardTallestWords({ note = '', space = '', guide = '', spoken = '', legend = '', limbLines = [], pulse = '', pulseLines = [] } = {}) {
   const s = v => (typeof v === 'string' ? v : '');
   const n = s(note), sp = s(space), lg = s(legend);
-  const longest = (Array.isArray(limbLines) ? limbLines : []).map(s).reduce((a, b) => (b.length > a.length ? b : a), '');
+  const longestOf = list => (Array.isArray(list) ? list : []).map(s).reduce((a, b) => (b.length > a.length ? b : a), '');
+  const longest = longestOf(limbLines), pulseLong = longestOf([s(pulse), ...(Array.isArray(pulseLines) ? pulseLines : [])]);
   return {
     note: lg && !n.includes(lg) ? [lg, n].filter(Boolean).join(' · ') : n,
     space: sp.length >= longest.length ? sp : longest,
-    guide: s(spoken) ? (s(guide).length >= s(spoken).length ? s(guide) : s(spoken)) : s(guide)
+    guide: s(spoken) ? (s(guide).length >= s(spoken).length ? s(guide) : s(spoken)) : s(guide),
+    pulse: pulseLong
   };
 }
 
@@ -18509,7 +18520,8 @@ export function createHud(hudRoot) {
     if (!(w > 0)) return NaN;
     const floating = typeof slots.guide.className === 'string' && slots.guide.className.includes('ns-guide-float');
     const words = statusCardTallestWords({ note: slots.note.hidden ? '' : slots.note.textContent, space: slots.space.hidden ? '' : slots.space.textContent,
-      guide: slots.guide.hidden || floating ? '' : slots.guide.textContent, spoken: guideSpoken, legend: NsText.GLOW.legend, limbLines: LIMB_LINES });
+      guide: slots.guide.hidden || floating ? '' : slots.guide.textContent, spoken: guideSpoken, legend: NsText.GLOW.legend, limbLines: LIMB_LINES,
+      pulse: slots.pulse.hidden ? '' : slots.pulse.textContent, pulseLines: [NsText.HUD.pulseResidual] });
     let h = NaN;
     const twin = info.cloneNode(true);
     try {

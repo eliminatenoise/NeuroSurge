@@ -21,6 +21,8 @@ async function begin() {
   const script = document.createElement('script');
   script.type = 'module';
   script.dataset.nsNeeded = '';
+  // (the load guard knows the program's own script by this: ns-load-guard programParseFailed)
+  script.dataset.nsProgram = '';
   // The page policy pins these exact bytes. A failed download is never inserted.
   script.textContent = src;
   executed = true;

@@ -40,3 +40,13 @@ test('in the tutorial the goal line is in the card even while it floats beside t
   // free play: no goal, and no line made up
   assert.equal(statusCardTallestWords({ guide: '', spoken: '', legend: GLOW.legend, limbLines: LIMBS }).guide, '');
 });
+
+// 16 December 2026: the movement's line, which comes and goes too ("Arm relaxing back to rest" for a moment after a
+// button or Grip lets go): at 360x640 in free play it took the card 17 px past its measured foot and 3 px onto the key.
+test('the movement\'s line is measured at the longer of the one shown and the relaxing arm\'s line', () => {
+  const pulseLines = [HUD.pulseResidual];
+  assert.equal(statusCardTallestWords({ legend: GLOW.legend, limbLines: LIMBS, pulseLines }).pulse, HUD.pulseResidual, 'none shown: the relaxing line');
+  const long = 'Simulated signal: Bend left wrist toward the palm (0.6 s left)';
+  assert.equal(statusCardTallestWords({ legend: GLOW.legend, limbLines: LIMBS, pulse: long, pulseLines }).pulse, long, 'a longer one shown is kept');
+  assert.equal(statusCardTallestWords({ legend: GLOW.legend, limbLines: LIMBS }).pulse, '', 'nothing given: no line made up');
+});

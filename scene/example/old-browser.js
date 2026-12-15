@@ -12,7 +12,8 @@
  *
  * What it does not cover: the page's own module uses neither top-level await nor class fields today, so a browser
  * that knows the 2021 edition of JavaScript but not the 2022 one runs it, sets the flag, and only then fails to parse
- * the program file that the module starts. Such a browser is not told here; its loading bar says "Stopped". */
+ * the program file that the module starts. Such a browser is told the same sentence by the load guard
+ * (scene/src/ns-load-guard.mjs programParseFailed, since 16 December 2026), not here. */
 (function () {
   var SHOW_AFTER_MS = 3000;
   var began = new Date().getTime();

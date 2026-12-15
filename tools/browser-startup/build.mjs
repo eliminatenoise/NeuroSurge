@@ -65,7 +65,10 @@ const worker=await compile(path.join(root,'scene/src/ns-pack-worker.mjs'));
 const workerFile='./mesh-reader-'+hex(Buffer.from(worker.code))+'.mjs';
 const sharedDefines={__NS_PACK_WORKER__:JSON.stringify(workerFile)};
 const core=await compile(path.join(page,'eye-view-r558.mjs'),sharedDefines);
-const code=Buffer.from(core.code);
+// The program file's first statement: the second flag (16 December 2026). A browser that runs the page module but cannot
+// parse this file (it knows the 2021 edition of JavaScript, not the 2022 one) never sets it, and the load guard then
+// says the browser is too old (scene/src/ns-load-guard.mjs programParseFailed).
+const code=Buffer.from('window.__nsProgramStarted=true;\n'+core.code);
 const file='./play-'+hex(code)+'.mjs';
 const boot=await compile(path.join(here,'boot.mjs'),{...sharedDefines,__NEUROSURGE_PROGRAM__:JSON.stringify({file,bytes:code.length,sha256:hex(code)}),__NS_PACKED_BOOT__:'true'});
 // The page module's first statement: the flag the classic script reads (a browser that cannot parse the module never

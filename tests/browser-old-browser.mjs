@@ -11,7 +11,11 @@
 //  2. its module as a file of its own that arrives only after 20 s: no sentence at any time, and the game starts;
 //  3. as it is: no sentence, and the game starts;
 //  4. as it is, but its second half (the module) only after 6 s, as on a slow link, while a script the page did not
-//     write raises an error at once: no sentence at any time, and the game starts and is seen.
+//     write raises an error at once: no sentence at any time, and the game starts and is seen;
+//  5. (16 December 2026) as it is, but the program file that its module starts with a syntax error, as a browser that
+//     knows the 2021 edition of JavaScript but not the 2022 one sees that file: the module runs, the program cannot be
+//     parsed, and the load guard shows the same sentence, not "Loading did not finish. Check your connection, then try
+//     again.", which a reload cannot mend (ns-load-guard programParseFailed).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
@@ -33,6 +37,16 @@ const brokenPage = html.replace(router[0], () => router[1] + broken + router[3])
 // 2. The module as a file of its own (the policy allows the page's own files), held back 20 s.
 const slowPage = html.replace(router[0], () => `<script type="module" src=".${modulePath.slice('/scene/example'.length)}"></script>`);
 const DELAY = 20_000, LATE = 6_000;
+// 5. The program file with one brace too many at its end; the module's record of its size and checksum and the script
+// policy fitted to it (the module refuses a program whose bytes differ from its record).
+const programInfo = router[2].match(/\{file:"\.\/(play-[0-9a-f]{64}\.mjs)",bytes:(\d+),sha256:"([0-9a-f]{64})"\}/);
+assert.ok(programInfo, 'the module names the program file, its size and its checksum');
+const programPath = '/scene/example/' + programInfo[1];
+const program = readFileSync(resolve(root, 'scene/example', programInfo[1]));
+const brokenProgram = Buffer.concat([program, Buffer.from('\n}')]);
+const programRouter = router[2].replace(programInfo[0], () => `{file:"./${programInfo[1]}",bytes:${brokenProgram.length},sha256:"${createHash('sha256').update(brokenProgram).digest('hex')}"}`);
+const programPage = html.replace(router[0], () => router[1] + programRouter + router[3])
+  .replace(sha(router[2]), () => sha(programRouter)).replace(sha(program), () => sha(brokenProgram));
 
 const allowedHosts = new Set();
 const serve = createHandler({ root, allowedHosts });
@@ -49,7 +63,11 @@ const server = createServer((req, res) => {
       return;
     }
     if (path === pagePath && variant !== 'as-is') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(variant === 'broken' ? brokenPage : slowPage);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(variant === 'broken' ? brokenPage : variant === 'program' ? programPage : slowPage);
+      return;
+    }
+    if (path === programPath && variant === 'program') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }).end(brokenProgram);
       return;
     }
     if (path === modulePath) {
@@ -99,6 +117,8 @@ try {
     const shown = e => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0;
     return {
       started: window.__nsModuleStarted === true,
+      programStarted: window.__nsProgramStarted === true,
+      failPanel: !!document.querySelector('.ns-load-fail'),
       seen: window.__testSentenceSeen.length ? window.__testSentenceSeen[0] : null,
       text: note ? note.textContent : null,
       noteShown: shown(note),
@@ -150,6 +170,7 @@ try {
   await page.waitForTimeout(4000);
   report.asIs = { ...(await state(page)), errors: errors.slice() };
   assert.equal(report.asIs.started, true);
+  assert.equal(report.asIs.programStarted, true, 'the program\'s first statement sets its flag');
   assert.equal(report.asIs.seen, null);
   assert.equal(report.asIs.phase, 'playing');
   assert.deepEqual(errors, []);
@@ -168,6 +189,30 @@ try {
   assert.equal(report.late.seen, null, 'the sentence showed for a page that was only slow to arrive');
   assert.equal(report.late.phase, 'playing');
   assert.ok(report.late.others.includes('ns-app'), 'the game is seen');
+  await page.close();
+
+  // 5. The module runs; the program file it starts cannot be parsed.
+  variant = 'program';
+  errors = [];
+  page = await open(errors);
+  await page.goto(game, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__testSentenceSeen.length > 0, null, { timeout: 30_000 });
+  report.program = { ...(await state(page)), errors: errors.slice() };
+  if (process.env.NS_SHOT_DIR) await page.screenshot({ path: resolve(process.env.NS_SHOT_DIR, 'old-browser-program.png') });
+  assert.equal(report.program.started, true, 'the page\'s module ran');
+  assert.equal(report.program.programStarted, false, 'none of the program ran');
+  assert.ok(errors.some(e => /SyntaxError/.test(e)), 'the browser reported the program as unparsable');
+  assert.equal(report.program.text, OLD_BROWSER);
+  assert.equal(report.program.noteShown, true);
+  assert.equal(report.program.noteInside, true);
+  assert.equal(report.program.failPanel, false, 'not "Loading did not finish."');
+  assert.deepEqual(report.program.others, [], 'nothing else of the page is shown');
+  // and nothing else later: the guard has stopped watching, so no "Loading has stopped." after 20 s either
+  await page.waitForTimeout(22_000);
+  report.programLater = await state(page);
+  assert.equal(report.programLater.failPanel, false);
+  assert.deepEqual(report.programLater.others, []);
+  assert.equal(report.programLater.noteShown, true);
   await page.close();
 
   console.log(JSON.stringify({ chromium: browser.version(), report }));

@@ -10991,6 +10991,105 @@ carried while the trunk moves (point 1). Also still open: a second finger on Pau
 browser is too old, since the program file needs top-level await, a 2022 construct, and its parse error reaches the page
 only as an error event (section 225).
 
+## 228. A browser that cannot parse the program file is told it is too old, the colour key keeps off the status card in free play on a small phone, the tutorial names a controller's way past a step, and the check of the walk after a carry follows the card (16 December)
+
+This update repairs three faults and one check, found while going through what sections 225 to 227 left open. All four
+were found and repaired by the same hand that wrote sections 226 and 227, with a check for each that fails on the game
+before it and passes after it; no second reader went through them before publication. Main has not changed since update
+90. Nothing here moves, holds or frames the camera.
+
+**1. A browser that cannot parse the program file is told it is too old.** Section 225 put a sentence on the page for a
+browser too old for the game: "This browser is too old for the game. Update it, or open the page in a current browser."
+It shows when the page's module has not started a few seconds after the page was parsed. A browser that knows the 2021
+edition of JavaScript but not the 2022 one (Safari 14, for example) was not told it: the page's module uses neither
+top-level await nor class fields, so such a browser runs it, and the module's flag is set; the module then puts the
+program file on the page, and the program needs top-level await, so the browser cannot parse it, runs none of it and
+reports a SyntaxError on the window. The load guard took that error for a failed load and showed "Loading did not
+finish. Check your connection, then try again." with the error in small print, "Try again" and the bar's word "Stopped"
+(seen in Chromium on update 90 with the program file made unparsable), none of which can help. Now the program file's
+first statement sets a second flag (`window.__nsProgramStarted`, put there by the build as the module's flag is), the
+module marks the program's script (`data-ns-program`), and the guard shows the page's own sentence, and nothing else of
+the page, when a SyntaxError comes with the module started, the program on the page and its flag missing
+(`programParseFailed` in `ns-load-guard.mjs`). It then stops watching, so no "Loading has stopped." follows. Any other
+error, a SyntaxError before the program is on the page (a `JSON.parse` that throws) or after the program has started,
+and a page without the sentence, are a failed load as before. Checks: unit tests of the rule and of the guard in
+`load-guard` (the second fails with the rule turned off), the start-up tool's check that the program's first statement
+sets the flag and that its script is marked, and a fifth case of `browser-old-browser` that serves the page as it is
+with the program file one brace too long, its size and checksum in the module and the page's script policy fitted to it:
+in Chromium the sentence shows at once, the failure panel never, and 22 s later still nothing else. A browser that knows
+only the first level of page policies (Safari 9 and older) still blocks the page's first script and is not told (section
+225).
+
+**2. The colour key keeps off the status card in free play on a small phone.** On an upright phone at the full reading
+level the colour key docks under the foot of the status card in its tallest state, which is measured once on a copy of
+the card with the words of that state (section 226, `statusCardTallestWords`). The copy left out the movement's line,
+which comes and goes: "Arm relaxing back to rest" for a moment after a button or Grip lets go. In free play at 360x640,
+with the right arm chosen and Out, Grip and In each held and let go, the card's foot then went 17 px past the measured
+one (197 against 180) and lay 3 px on the key (5 frames, 1008 square pixels; section 226 left it open and its check
+allowed it). The copy now carries the longer of the movement's line shown and the relaxing arm's line. The key docks 16
+px lower there (at 210 px) and is still shown, and in the same run no frame has it on the card. A movement switched on
+by a tap with no limb chosen shows lines of its own ("Simulated signal: ..." over two lines, and "Clicked: ..."), which
+took the card's foot to 195 px, 1 px on the key's old place and well above its new one. Checks: a unit test in
+`status-card-tallest` (it fails on the code before), and the free-play case of `browser-phone-layout` now allows no
+overlap, as its other cases do (on update 90 it fails: 5 frames, 1008 square pixels).
+
+**3. The tutorial names a controller's way past a step.** Section 225 listed that with a controller the tutorial's steps
+6 to 8 cannot be done and Skip step cannot be reached. Steps 6 and 8 ask for a drag (a limb, the brain's turn), which a
+controller cannot make; step 7, the brain's carry, can be done with it (the right trigger held over the brain while the
+left stick moves it: tried with an emulated controller, the eighth step shows). And since the same section's d-pad walk
+of the pause page, Skip step can be reached there: Menu, the d-pad down to View tutorial, A, the d-pad to Skip step, A,
+and Menu to play on passes the step (tried at the sixth step: the seventh shows). Nothing said so: the step's own skip
+words read "Enter: skip", and the pause page's tutorial help "Enter skips a step.", though a controller has no Enter.
+While a controller is in use (from its first press until a key or a pointer press, as for the pause page's list of its
+buttons) the skip words now read "Skip: Menu, then View tutorial" and the help "Skip step, under View tutorial here,
+skips a step." (`skipPad`, `escHelpPad` in `ns-text.mjs`). The two player guides say the same, in a sentence each.
+Check: `browser-pad-skip`, with an emulated controller and the tutorial at its sixth step: the keyboard's words before
+the controller is used, the controller's after it on the card and on the pause page, the walk to Skip step and the
+seventh step after it, the seventh done with the right trigger and the left stick, and the keyboard's words again after
+a key (it fails on update 90 at the controller's words). Still so: the steps' own lines name keys and drags, not the
+controller's buttons (section 225).
+
+**4. The check of the walk after a carry follows the card.** `browser-keyboard-aim`, which failed in every run since
+section 224 ("after the carry the walk goes on from the area E left under the crosshair"), stopped on a check that was
+narrower than the game's rule, not on a fault of the game. With the crosshair on no area, an area key's walk goes on
+from the area the information card names (`areaWalkCardId`). Off the strip the card is that of the area switched on now
+(`infoOverlayModel`), and that card is kept. In the test the area keys walk to the lower in-between area, which the step
+switches on; E then leaves the crosshair on the eyebrow area, which a change of view does not switch on, and the card
+shows "Eyebrows"; the carry takes the look off the brain while the in-between area is still on, so its card comes back,
+is kept, and the walk goes on from it. In the runs of 3 December the in-between area was off by then and the walk went
+on from the eyebrow area. The check required the eyebrow area whenever E left the crosshair on an area; it now reads the
+card's title before the walk and requires the walk to go on from the area it names, one of those two. It passed 3 times
+of 3.
+
+**Looked at and left.** *A held S on the inward-turned left leg at a low frame rate* (`browser-leg-stall`, section 226).
+Measured with the page's frames held to about 14 a second: S stops with the knee at 100 to 112 degrees, the left thigh
+18 to 19 mm in the right one by the hips, past the stop (11 mm), and further presses of S move it by at most 0.4
+degrees; at the page's own rate it stops there too in some runs (in one of three, at 110, creeping on to 115 over three
+more presses) and reaches the knee's end, 120, in the others. The push's largest step is a distance a frame, so on a
+slow page the right leg gives way at a quarter of the pace; letting that step grow with a long frame was tried and left
+out, since it changed nothing measurable (six fresh pages each at about 14 frames a second: the knee stopped at 107 to
+112 degrees without it and at 109 to 114 with it, on no page at the end). What holds the leg is the press past the stop,
+which is made only where it takes the other limb out of the way (`LIMB_BLOCK` clearShare): near the hips, pushing the
+right leg swings its end and leaves the two thighs as deep. A proper answer is still to be found; the test tries three
+fresh pages and, on a slow page, finds none. *The kept card.* Off the strip the card of an area that is still switched
+on replaces the card of the area looked at last and is kept after it, so the card, and an area key's walk with it, go on
+from the area switched on before, not from the area looked at last (point 4). Whether the kept card should rather stay
+that of the area looked at last is a question for main's maintainer.
+
+**Tests.** `load-guard` has three new tests and `status-card-tallest` one; the start-up tool's own test checks the
+program's first statement and the mark of its script; `browser-old-browser` has a fifth case; `browser-phone-layout`'s
+free-play case allows no overlap; `browser-pad-skip` is new; `browser-keyboard-aim` follows the card. All 1184 unit
+tests pass (1180 on update 90). Of the 61 browser tests, 57 pass; the four that fail also fail on update 90 at the same
+checks, every time: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The
+build check, the check of the stack file, the records and the private-reference checks pass, and the game starts and
+reaches play on a phone (3.0 s), on a phone at the published address (2.9 s) and in Lite (5.1 s).
+
+**Still open, or left as it is.** With a limb chosen, a movement switched on by a tap would show its two lines and its
+"Clicked" line beside the limb's line, two lines more than the new tallest state holds; it was not met in these runs,
+since with the right arm chosen the brain lay above the picture, and it is left open. Everything else sections 226 and
+227 list as open stays open, apart from `browser-keyboard-aim` (point 4), the free-play overlap (point 2) and Skip step
+with a controller (point 3).
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

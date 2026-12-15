@@ -79,6 +79,7 @@ try {
       look: { yaw: s.controls.yaw, pitch: s.controls.pitch, time: s.controls.lookMs },
       tip: tip.getClientRects().length ? { kind: tip.dataset.kind, text: tip.innerText } : null, quietArea: s.quietKeys.regionId,
       status: document.querySelector('#ns-hud .ns-slot-gaze').innerText,
+      card: (document.querySelector('.ns-infopanel-title') || {}).innerText || null, // the information card's title
       trigger: s.state.trigger, orbit: s.scene.mirror?.orbit, mirrorCentre: s.scene.mirror?.centre,
       mirrorBox: s.scene.mirror?.onScreen?.box,
       thumbOpposition: s.state.activity.drive.thumb_opposition,
@@ -270,9 +271,19 @@ try {
     // strip, rh_brow in these runs; the walk takes that area up (ns-app areaWalk) and goes on from it after the carry, also
     // where the carry has left the crosshair on another area (rh_scan_inferior in one run). With no area under the
     // crosshair after E it goes on from the area stepped to before.)
+    // (16 December 2026: with the crosshair on no area after the carry, the walk goes on from the area the card names
+    // (ns-app areaWalkCardId), and the card can name either area. Off the strip the card is that of the area switched on
+    // now (ns-app infoOverlayModel), and the area stepped to before E is switched on by the step and is still on for a
+    // while: if the look leaves the strip in that time, its card comes back, is kept, and the walk goes on from it
+    // (rh_scan_inferior in every run since section 224); if later, the card stays that of the area E left under the
+    // crosshair (rh_brow in the runs of 3 December). This check required rh_brow whenever E left the crosshair on an
+    // area. It now reads the card's title and requires the walk to go on from the area it names, one of those two.)
     const beforeWalk = await inspect();
+    const nameOf = r => { const m = /^Looking at \((?:motor area|moves nothing)\): (.+?)(?: · |\n|$)/.exec(r.status || ''); return m ? m[1] : null; };
+    const cardArea = [third, firstLeft].find(r => r.area && nameOf(r) && nameOf(r) === beforeWalk.card);
+    assert.ok(cardArea, `before the walk the card names the area E left under the crosshair (${nameOf(third)}) or the area stepped to before it (${nameOf(firstLeft)}), not ${beforeWalk.card}`);
     let covered = await step('ArrowRight');
-    assert.equal(covered.step.from, third.area || firstLeft.area, `after the carry the walk goes on from the area E left under the crosshair, or else from the area stepped to before it (the crosshair is on ${beforeWalk.area})`);
+    assert.equal(covered.step.from, beforeWalk.area || cardArea.area, `after the carry the walk goes on from the area under the crosshair (${beforeWalk.area}), or else from the area the card names (${beforeWalk.card})`);
     for (let i = 0; i < 20 && covered.area !== 'rh_thumb'; i++) {
       const previous = covered.area;
       covered = await step('ArrowRight');

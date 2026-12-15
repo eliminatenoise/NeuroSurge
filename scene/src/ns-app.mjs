@@ -6904,6 +6904,10 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     features: { ...GUIDE_FEATURES, jointAim: true } });
   else button('ns-shell-secondary ns-shell-guide-restart', guideRow, guideText.restart, 'guide-restart');
   const guideHelp = el('p', 'ns-shell-guidehelp', grpGuide, guideText.escHelp);
+  // (16 December 2026) the tutorial's help names the way to skip a step for what the player uses: a tap, Enter, or with a
+  // controller Skip step under View tutorial here (the d-pad and A reach it)
+  const guideHelpWords = () => touchGuide ? (guideActions ? guideText.touchGoals.help : guideText.touchGoals.skip)
+    : pad && guideActions && typeof guideText.escHelpPad === 'string' ? guideText.escHelpPad : guideText.escHelp;
 
   // R558: a picture of where the keys are, on the start page and the Esc page.
   const keyboard = text.keyboard ? buildKeyboardPicture(doc, card, text.keyboard) : null;
@@ -7229,7 +7233,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
     setTouch: v => { const next = v === true; if (next === touch) return; touch = next; swapMenu(); if (lastShell) render(lastShell); },
     /** 9 December 2026: the player uses a controller (true) or a key or a pointer again (false): the groups, Resume and
      * the note under the buttons follow (see swapMenu). */
-    setPad: v => { const next = v === true; if (next === pad) return; pad = next; swapMenu(); if (lastShell) render(lastShell); },
+    setPad: v => { const next = v === true; if (next === pad) return; pad = next; swapMenu(); guideHelp.textContent = guideHelpWords(); if (lastShell) render(lastShell); },
     /** 9 December 2026: a controller on this page (ns-gamepad, menu mode). 'menuStep' (dir -1 or 1) moves the focus to
      * the card's control before or after the one it is on, the same controls Tab walks; 'menuSide' steps a list or a
      * slider that has the focus by one choice, else moves the focus as 'menuStep' does; 'menuChoose' presses the control
@@ -7244,7 +7248,7 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
       touchGuide = touch;
       if (lastShell) renderToast(lastShell);
       guideActions?.setTouch(touch);
-      guideHelp.textContent = touch ? (guideActions ? guideText.touchGoals.help : guideText.touchGoals.skip) : guideText.escHelp;
+      guideHelp.textContent = guideHelpWords();
     },
     setGuideHidden: h => { guideToggle.textContent = h === true ? guideText.show : guideText.hide; },
     /** R558: the look-around hint's spot (CSS px: { left | right | centre, bottom, maxWidth, align }), or
@@ -9013,6 +9017,9 @@ export function start(params = {}) {
   setStatus('Starting…');
 
   let touchTutorial = view.matchMedia?.('(pointer: coarse)')?.matches === true;
+  // (16 December 2026) a controller is in use, until a key or a pointer press: the tutorial's skip words then name the way
+  // a controller has to Skip step (the pause page, View tutorial), since it has no Enter and cannot tap the card
+  let padTutorial = false;
   const pageListeners = [];
   const listen = (obj, type, fn, opts) => {
     if (!obj || typeof obj.addEventListener !== 'function') return;
@@ -9030,7 +9037,7 @@ export function start(params = {}) {
   listen(view, 'pointermove', tutorialPointer, { capture: true, passive: true });
   listen(view, 'keydown', () => setGuideTouch(false), { capture: true, passive: true });
   // (9 December 2026) the pause page names the controller's buttons only until a key or a pointer is used again
-  for (const type of ['keydown', 'pointerdown']) listen(view, type, () => shell?.setPad?.(false), { capture: true, passive: true });
+  for (const type of ['keydown', 'pointerdown']) listen(view, type, () => { padTutorial = false; shell?.setPad?.(false); }, { capture: true, passive: true });
   // 19 November 2026 (found with random input). THE WHEEL NEVER LEAVES THE GAME. The game has no use for the wheel, and
   // a wheel turn the page does not use goes to the browser: in Chromium on Linux a turn with Shift held goes BACK in
   // the browser's history (measured: Shift, a pointer move, one wheel turn, and the game was gone to the page before
@@ -9733,7 +9740,7 @@ export function start(params = {}) {
             // (9 December 2026) the right stick's turn ends where it is, also once play has stopped (as the touch Turn
             // button's does); the pause page's controls are walked and pressed with the d-pad and A (ns-gamepad)
             if (action === 'turn' && value === 'stop') { if (cs) cs = {...cs, events: [...cs.events, {type: 'turn', phase: 'stop', timeMs: at}]}; return; }
-            shell?.setPad?.(true);
+            shell?.setPad?.(true); padTutorial = true;
             if (action === 'menuStep' || action === 'menuSide' || action === 'menuChoose') return shell?.padMenu ? shell.padMenu(action, value) : false;
             setGuideTouch(false);
             if (action === 'pause') {
@@ -16575,7 +16582,7 @@ export function start(params = {}) {
           // ns-quiet tipKeepsSide)
           const tipMoving = movementRuns(out && out.motion);
           quietUi.update(quietArgs = { avoid: handBox, cards: tipModel ? tipCards(now, tipModel.key, typeof quietUi.tipCovers === 'function' && quietUi.tipCovers(), guideNow && guideNow.visible && !guideNow.finished ? guideNow.goalId : null) : null, moving: tipMoving, show: quietOn || lostOnly, tip: tipModel, side: tipArea && tipArea.hemisphere === (BRAIN_FRONT_DOWN ? 'right' : 'left') ? 'left' : null, prompt: quietOn ? quietPromptText(guideNow, NT.GUIDE.short) : '',
-            count: quietOn ? quietPromptCount(guideNow) : '', skip: quietOn && guideNow && guideNow.visible && !guideNow.finished && guide.tutorial === true ? (touchTutorial ? NT.GUIDE.touchGoals.skip : NT.GUIDE.short.skip) : '',
+            count: quietOn ? quietPromptCount(guideNow) : '', skip: quietOn && guideNow && guideNow.visible && !guideNow.finished && guide.tutorial === true ? (touchTutorial ? NT.GUIDE.touchGoals.skip : padTutorial && NT.GUIDE.short.skipPad ? NT.GUIDE.short.skipPad : NT.GUIDE.short.skip) : '',
             // (9 December 2026: on a page without the touch buttons, the keys of a step whose short line names none)
             keys: quietOn && !touchTutorial && guide.tutorial === true ? quietPromptKeys(guideNow, NT.GUIDE.short) : '',
             // (24 November 2026, FREE_AIM: beside the aim; a free pointer that is not the aim has only the Space line there)

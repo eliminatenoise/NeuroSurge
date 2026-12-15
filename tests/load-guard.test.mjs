@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { installLoadGuard, LOAD_STALL_MS, LOAD_QUIET_MS, ADDRESS_REFUSED, LOAD_WORDS } from '../scene/src/ns-load-guard.mjs';
+import { installLoadGuard, programParseFailed, LOAD_STALL_MS, LOAD_QUIET_MS, ADDRESS_REFUSED, LOAD_WORDS } from '../scene/src/ns-load-guard.mjs';
 
 function fakePage() {
   let t = 0, tick = null; const listeners = {}; const nodes = [];
@@ -209,4 +209,63 @@ test('the small print of the failure panel names the first cause in plain words'
   const css = fs.readFileSync(new URL('../scene/example/assembly.css', import.meta.url), 'utf8');
   const rule = /\.ns-load-fail-detail \{([^}]*)\}/.exec(css)[1];
   assert.doesNotMatch(rule, /monospace|Menlo|Consolas/);
+});
+
+// 16 December 2026: a browser that runs the page's module but cannot parse the game's program file (it knows the 2021
+// edition of JavaScript, not the 2022 one) is told the page's sentence for a browser too old for the game, not "Loading
+// did not finish. Check your connection, then try again.", which a reload cannot mend.
+const syntaxError = () => { const e = new Error('Unexpected identifier'); e.name = 'SyntaxError'; return e; };
+test('a SyntaxError is the program failing to parse only with the module started, the program on the page and its flag missing', () => {
+  const all = { error: syntaxError(), moduleStarted: true, programInserted: true, programStarted: false };
+  assert.equal(programParseFailed(all), true);
+  assert.equal(programParseFailed({ ...all, error: null, message: 'SyntaxError: Unexpected identifier' }), true, 'no error object: the message');
+  assert.equal(programParseFailed({ ...all, error: new TypeError('x is not a function') }), false, 'another error');
+  assert.equal(programParseFailed({ ...all, error: null, message: 'Script error.' }), false);
+  assert.equal(programParseFailed({ ...all, programStarted: true }), false, 'the program has started: its own error');
+  assert.equal(programParseFailed({ ...all, programInserted: false }), false, 'before the program is on the page (a JSON.parse that throws)');
+  assert.equal(programParseFailed({ ...all, moduleStarted: false }), false, 'the module itself did not start: the classic script tells it');
+  assert.equal(programParseFailed(), false);
+});
+
+test('the program cannot be parsed: the page\'s sentence, no panel, and the guard stops watching', () => {
+  const p = fakePage();
+  const note = { hidden: true, attrs: new Set(['hidden']), removeAttribute(k) { this.attrs.delete(k); } };
+  p.doc.getElementById = id => (id === 'ns-old-browser' ? note : null);
+  p.doc.querySelector = () => null; // (no program on the page yet)
+  installLoadGuard({ win: p.win, doc: p.doc });
+  p.win.__nsModuleStarted = true;
+  // a SyntaxError before the program is on the page is a failed load, as before
+  p.fire('error', { target: p.win, error: syntaxError(), message: 'SyntaxError: Unexpected token' });
+  assert.equal(p.panels().length, 1);
+  assert.equal(note.hidden, true);
+
+  const q = fakePage();
+  q.doc.getElementById = p.doc.getElementById;
+  q.doc.querySelector = sel => (sel === 'script[data-ns-program]' ? {} : null);
+  const h = installLoadGuard({ win: q.win, doc: q.doc });
+  q.win.__nsModuleStarted = true;
+  q.fire('error', { target: q.win, error: syntaxError(), message: 'SyntaxError: Unexpected identifier' });
+  assert.equal(q.panels().length, 0, 'no failure panel');
+  assert.equal(note.hidden, false);
+  assert.equal(note.attrs.has('hidden'), false);
+  assert.equal(q.doc.body.attrs['data-ns-old-browser'], '', 'the page shows the sentence and nothing else');
+  assert.equal(h.state().tooOld, true);
+  assert.equal(q.watching(), false, 'no stall panel later');
+  for (let s = 1000; s <= LOAD_STALL_MS + 5000; s += 1000) { q.at(s); q.tick(); }
+  h.fail('late');
+  assert.equal(q.panels().length, 0);
+});
+
+test('the program on the page and started, or a page without the sentence: the failure panel as before', () => {
+  for (const c of [{ started: true, sentence: true }, { started: false, sentence: false }]) {
+    const p = fakePage();
+    p.doc.getElementById = id => (id === 'ns-old-browser' && c.sentence ? { hidden: true, removeAttribute() {} } : null);
+    p.doc.querySelector = sel => (sel === 'script[data-ns-program]' ? {} : null);
+    const g = installLoadGuard({ win: p.win, doc: p.doc });
+    p.win.__nsModuleStarted = true;
+    p.win.__nsProgramStarted = c.started;
+    p.fire('error', { target: p.win, error: syntaxError(), message: 'SyntaxError: Unexpected identifier' });
+    assert.equal(p.panels().length, 1, JSON.stringify(c));
+    assert.equal(g.state().tooOld, false);
+  }
 });

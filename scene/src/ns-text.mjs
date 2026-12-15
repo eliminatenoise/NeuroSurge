@@ -1903,6 +1903,9 @@ export const GUIDE = deepFreeze({
     finished: 'All done. Esc shows the controls.',
     // 19 November (the tutorial): how to pass a step, shown small beside the line (the key ns-app listens for)
     skip: 'Enter: skip',
+    // (16 December 2026: while a controller is in use, which has no Enter: its way to Skip step, on the pause page under
+    // View tutorial, which the d-pad and A reach. The steps that ask for a drag cannot be done with a controller.)
+    skipPad: 'Skip: Menu, then View tutorial',
     byText: {
       'Press E to return to the eye view and practise raising or lowering the limb.': 'Press E to return to the eye view',
       "Press S to draw the chosen limb in, or W to reach it out, then A or D to swing it sideways.": "Press S to draw it in, then A or D to swing",
@@ -1959,6 +1962,8 @@ export const GUIDE = deepFreeze({
   },
   escTitle: 'Tutorial',
   escHelp: 'The tutorial asks for one action at a time, at the top of the screen. It never stops the game. Enter skips a step.',
+  // (16 December 2026: the same while a controller is in use)
+  escHelpPad: 'The tutorial asks for one action at a time, at the top of the screen. It never stops the game. Skip step, under View tutorial here, skips a step.',
   hide: 'Hide',
   show: 'Show',
   restart: 'Start again'

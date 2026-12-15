@@ -177,12 +177,10 @@ try {
           const tallest = Math.max(...run.map(r => (r.card ? r.card[3] : 0)));
           seen.steady = { frames: run.length, changes: changes.length, first: changes.slice(0, 4), onCard: run.filter(r => r.on > 0).length, onMost: Math.max(0, ...run.map(r => r.on || 0)), shown: Boolean(run[0] && run[0].key), cardFootMax: tallest };
           check(run.length > 100 && changes.length === 0, `${c.name}: the colour key stands still through a run of holds, shown or not (${JSON.stringify(seen.steady)})`);
-          // (free play: the card grows past its measured tallest state for about a tenth of a second when Grip's "nothing to
-          // hold here" joins the relaxing arm's line, and its foot then lies 3 px on the key: 4 or 5 frames, 1008 square
-          // pixels, left open in section 226; on update 88 the key lay on the card in about 528 frames of the same run, up
-          // to 46368 square pixels)
-          if (c.free) check(seen.steady.onCard <= 8 && seen.steady.onMost <= 1200, `${c.name}: the colour key lies on the status card for a moment at most, by a few pixels, in the run of holds (${JSON.stringify(seen.steady)})`);
-          else check(seen.steady.onCard === 0, `${c.name}: the colour key never lies on the status card in the run of holds (${JSON.stringify(seen.steady)})`);
+          // (free play: the card grew past its measured tallest state for about a tenth of a second when the relaxing arm's
+          // line came, and its foot then lay 3 px on the key: 4 or 5 frames, 1008 square pixels, allowed here from section
+          // 226 until the tallest state counted that line too, 16 December 2026, statusCardTallestWords pulse)
+          check(seen.steady.onCard === 0, `${c.name}: the colour key never lies on the status card in the run of holds (${JSON.stringify(seen.steady)})`);
         }
         // "Sources and rights" opened by a tap and closed by a tap: the key goes back under the status card (the tap left
         // the focus on it, and a key kept whole for the focus stood over the card again)

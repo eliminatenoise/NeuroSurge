@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-16-body-update-90",
+  "version": "experimental-2026-12-16-body-update-91",
   "experimental": true,
-  "source": "Body update 90: both hips' turn comes back once the legs' touch-free range opens again, and the open \"Sources and rights\" on an upright phone keeps off the buttons and the cards (DESIGN-DECISIONS.md section 227). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 91: a browser that cannot parse the program file is told it is too old, the colour key keeps off the status card in free play on a small upright phone, and the tutorial names a controller's way past a step (DESIGN-DECISIONS.md section 228). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1265946,
-      "sha256": "3fe6c43151bd0dfd99ba49ca143d309a724b878272b81a6b40163230ed9b4974"
+      "bytes": 1276192,
+      "sha256": "69f7a17e2114419b41e088fc79e21a99c27ef41cb5584eedf47f1d20d6f965b6"
     },
     {
       "path": "LAUNCHERS.md",
@@ -47,13 +47,13 @@
     },
     {
       "path": "PLAYER-GUIDE-TECHNICAL.md",
-      "bytes": 12598,
-      "sha256": "fe86f3ec13f5d06ff183ce53de6f46c426c22c1cea0d8283e83fe324a7180726"
+      "bytes": 13206,
+      "sha256": "c98bf9fcda5135cabe6629093cc38d13fac250e8adb9ba21cda33834cd4dd0e9"
     },
     {
       "path": "PLAYER-GUIDE.md",
-      "bytes": 13866,
-      "sha256": "cbabc12ed71b542ef0c15474679e7a2b5de0fa1058bab2e7650f2e0f83c53080"
+      "bytes": 14131,
+      "sha256": "1f094b100d378ad5bbdcc99aceb7088793f8e4c513bd728c3e01ecb63cfe8770"
     },
     {
       "path": "PREVIEW-NOTES.html",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 77965,
-      "sha256": "a008dbc287952c4bfb0dcb9724349b5f71d3a47ba9afaf47e4fa085906a7aba1"
+      "bytes": 78338,
+      "sha256": "160e47d3bd7488ae446d11e85714ad6711ac527aae71d299208f24ab5a381cac"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4759,
-      "sha256": "d3faaf9396216f3f841dd14a75d8a0be00842d1bc4dd3fef6bfb09deef54d7de"
+      "sha256": "8c5a0c8545ebd6c89b2747801ee813bb45d22ac74ccf8afc1c1ff25140e4e93a"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4052,13 +4052,13 @@
     },
     {
       "path": "scene/example/old-browser.js",
-      "bytes": 2300,
-      "sha256": "ab83279ff18ac87901f66c14a07d8905cdc1c3f611035fb44cb724598c15bb69"
+      "bytes": 2381,
+      "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-667ab4b90e7cf5f38b2962ee351e0b6220202e3eed49baadfc2a2002f9c9f99e.mjs",
-      "bytes": 3595355,
-      "sha256": "667ab4b90e7cf5f38b2962ee351e0b6220202e3eed49baadfc2a2002f9c9f99e"
+      "path": "scene/example/play-7721bc36d752548f65b0f51b320efd14609a8f9b414f14378958e6e0b580ecc3.mjs",
+      "bytes": 3596691,
+      "sha256": "7721bc36d752548f65b0f51b320efd14609a8f9b414f14378958e6e0b580ecc3"
     },
     {
       "path": "scene/example/preview.css",
@@ -4067,8 +4067,8 @@
     },
     {
       "path": "scene/example/preview.html",
-      "bytes": 92501,
-      "sha256": "18f49561f8548d6bda6b3db1002a5a03cddaa3b4c0d7978131222b655e011008"
+      "bytes": 93403,
+      "sha256": "8f65cc84dd849c051f58893174eef71e8e138b7264fb20187962380c94558fc1"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1425587,
-      "sha256": "24ddf3b16d6e0b0cd5c87b027a86b066f2340e8f12c9d9a924aa61c1a0f084cd"
+      "bytes": 1426353,
+      "sha256": "3ffdcb033b0a11dedd655805c1b9ed87dead906a155792f0f33587361afb3a69"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4337,8 +4337,8 @@
     },
     {
       "path": "scene/src/ns-load-guard.mjs",
-      "bytes": 13479,
-      "sha256": "04f2b847a1c0f9960c5634f48fb3a133e9940405311587a3f1f84a0c3e26a1e7"
+      "bytes": 16415,
+      "sha256": "cc7b0b043b8177a01c64b46b171b301c5120eccbdc850b3c749d7505bf684cfb"
     },
     {
       "path": "scene/src/ns-load-progress.mjs",
@@ -4467,8 +4467,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1444045,
-      "sha256": "29479412733c21b9f6345e94dd31fea7cf362077692c261de102b49d4aa3c031"
+      "bytes": 1445277,
+      "sha256": "5f402112dc1515742777f5e65c149f5b6701d25df9b177f7e048f45bdcc69d1b"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4477,8 +4477,8 @@
     },
     {
       "path": "scene/src/ns-text.mjs",
-      "bytes": 177257,
-      "sha256": "98cac0f501dd6cb442b9d296ef2b572ad807dcb5b65281b29ee1a9f70016611e"
+      "bytes": 177768,
+      "sha256": "9ec4c05493822fceca3f94805e8b028546a13b3cfbb62b02012ab5413886b0ee"
     },
     {
       "path": "scene/src/ns-tissue-tap.mjs",
@@ -4717,8 +4717,8 @@
     },
     {
       "path": "tests/browser-keyboard-aim.mjs",
-      "bytes": 33601,
-      "sha256": "46f359acdbf753a83f7d213e727e68f8d8bf8c9428b9ada20637bf02465a2167"
+      "bytes": 34990,
+      "sha256": "a1f154f8df6099bbdf681548451f9eed1236e45fc25bcb6a341933be12917ea2"
     },
     {
       "path": "tests/browser-keyboard-only.mjs",
@@ -4792,8 +4792,8 @@
     },
     {
       "path": "tests/browser-old-browser.mjs",
-      "bytes": 9612,
-      "sha256": "2237b024c0ef06512f8a52e811f75ad90a068101080c774ade3512f24989683c"
+      "bytes": 12943,
+      "sha256": "df2ab6bbb7fe5f1c2f5f4163b1317898466b5dc44ed5db22223eef538d3da085"
     },
     {
       "path": "tests/browser-orient-rows.mjs",
@@ -4811,6 +4811,11 @@
       "sha256": "41273dce4de301f15ae9474cf7e830e0abe0c52091f6d8367cf31c70025dda89"
     },
     {
+      "path": "tests/browser-pad-skip.mjs",
+      "bytes": 7975,
+      "sha256": "f0e103d3f4f957c08bd5b5c3bf099af7350ea6587e346d22f38a5745b4582af0"
+    },
+    {
       "path": "tests/browser-pad.mjs",
       "bytes": 11086,
       "sha256": "c077866e0e1ab4b0daaa3f173b1500981d56c2b0363231bfdd202c1b793d728c"
@@ -4822,8 +4827,8 @@
     },
     {
       "path": "tests/browser-phone-layout.mjs",
-      "bytes": 29865,
-      "sha256": "9e6e6b667a0d615fa3ea6d0f04c7bb06952ed2fd21023e5ce98c683ff882a21f"
+      "bytes": 29583,
+      "sha256": "b7138677795b664b8ef5386bfbee028b455277a8d47533493660d73cfa88dfd5"
     },
     {
       "path": "tests/browser-phone-leg-lift.mjs",
@@ -5282,8 +5287,8 @@
     },
     {
       "path": "tests/load-guard.test.mjs",
-      "bytes": 14509,
-      "sha256": "883d53d50f9c032ae79a3aa0286118bfb0f0af13c1262c86520e1b7b99b9a6a5"
+      "bytes": 18427,
+      "sha256": "b9b4e1cca34e279e6ac6630414005c8910b13973063addecc2861b01da2ae997"
     },
     {
       "path": "tests/load-progress.test.mjs",
@@ -5582,8 +5587,8 @@
     },
     {
       "path": "tests/status-card-tallest.test.mjs",
-      "bytes": 3132,
-      "sha256": "9357df51777aabb7f937a8ea1dcfed4a3722e7f2c93724fa1c2da7450e3c053d"
+      "bytes": 4037,
+      "sha256": "2c32ba4a3f7c59f6337da01014e0b84ab5a1c46f8caf62b4782f1633120196af"
     },
     {
       "path": "tests/strip-blocks.test.mjs",
@@ -5672,13 +5677,13 @@
     },
     {
       "path": "tools/browser-startup/boot.mjs",
-      "bytes": 1290,
-      "sha256": "11e48494fd35cf08f5d0671ec3623bfc9ca1d5b8d219340f59a5e5a4a2c89a85"
+      "bytes": 1418,
+      "sha256": "4e037c7d6383adc308f9759bab1f29bab4f122d4e8da192e1f23773ddd060d14"
     },
     {
       "path": "tools/browser-startup/build.mjs",
-      "bytes": 7064,
-      "sha256": "3442b8cbc89c7b3ff7d8adbd01eef7ed21cc76f2f8d01cd7bdfc132e4e9034c4"
+      "bytes": 7421,
+      "sha256": "868dad85783e4e0083e9f14c80bd27936bb84793a164824d9baff6f4029c3521"
     },
     {
       "path": "tools/browser-startup/package-lock.json",
@@ -5698,12 +5703,12 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "ca8041e55b92292f55b6ed33284f524ba7fe4f521391aceae159bf6cac3aa86c"
+      "sha256": "ed0fd7fdf72e6ac890788acf83ec51ef988817f65c6f7bba63f9e594ac9d8172"
     },
     {
       "path": "tools/browser-startup/test.mjs",
-      "bytes": 9772,
-      "sha256": "226d63ca70e02373a197b6a02d08eff0cbe83ea4091955a53d8ebdc062c6c58d"
+      "bytes": 9984,
+      "sha256": "2052c413e8a2f1700642bf5a66395d32fc4ec82bae6ef30b1ddabae42aa1cad5"
     },
     {
       "path": "tools/build-assembly-parts.mjs",
@@ -5803,6 +5808,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-16-body-update-90",
+  "runtime_version": "experimental-2026-12-16-body-update-91",
   "documentation_version": "repository-method-guides-20261202"
 }
