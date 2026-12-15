@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-16-body-update-89",
+  "version": "experimental-2026-12-16-body-update-90",
   "experimental": true,
-  "source": "Body update 89: a raised, bent leg turned inward answers A and D again with a hip turn that then eases back, a held W or S no longer stops part way, A no longer takes the folded right arm back and forth at the trunk, and a phone's full reading level, its lost-graphics box and links, and its touch words fit the screen (DESIGN-DECISIONS.md section 226). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 90: both hips' turn comes back once the legs' touch-free range opens again, and the open \"Sources and rights\" on an upright phone keeps off the buttons and the cards (DESIGN-DECISIONS.md section 227). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1260829,
-      "sha256": "8339d2c1cd2d6bd2d71eb5ba14e1aea5e66f29fd6e5527a8d381746b27961361"
+      "bytes": 1265946,
+      "sha256": "3fe6c43151bd0dfd99ba49ca143d309a724b878272b81a6b40163230ed9b4974"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 77687,
-      "sha256": "63e55fb5d7ff975ee1c76149ebc0a600499471b20a78b07f9f49f5987b861fc7"
+      "bytes": 77965,
+      "sha256": "a008dbc287952c4bfb0dcb9724349b5f71d3a47ba9afaf47e4fa085906a7aba1"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4759,
-      "sha256": "16954461c17a5f95b0c77b7661c1491bfcb8200d20f4764bd005b100720c57cd"
+      "sha256": "d3faaf9396216f3f841dd14a75d8a0be00842d1bc4dd3fef6bfb09deef54d7de"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "ab83279ff18ac87901f66c14a07d8905cdc1c3f611035fb44cb724598c15bb69"
     },
     {
-      "path": "scene/example/play-29c65c20911196452dcdc21a6735cdf3cbba3503c5b4f034fd2ebc56e8cab6af.mjs",
-      "bytes": 3594381,
-      "sha256": "29c65c20911196452dcdc21a6735cdf3cbba3503c5b4f034fd2ebc56e8cab6af"
+      "path": "scene/example/play-667ab4b90e7cf5f38b2962ee351e0b6220202e3eed49baadfc2a2002f9c9f99e.mjs",
+      "bytes": 3595355,
+      "sha256": "667ab4b90e7cf5f38b2962ee351e0b6220202e3eed49baadfc2a2002f9c9f99e"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,7 +4068,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 92501,
-      "sha256": "b187a9e4d82dad01025d876b553f4807876f6bfb39b41568db708175eb49b5b8"
+      "sha256": "18f49561f8548d6bda6b3db1002a5a03cddaa3b4c0d7978131222b655e011008"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4077,8 +4077,8 @@
     },
     {
       "path": "scene/src/ns-actions.mjs",
-      "bytes": 255324,
-      "sha256": "ccbb7b1fb3c90037e5e5019046f11e28669383cef060f67f334592b5c859ab0c"
+      "bytes": 257229,
+      "sha256": "c5d7b11b94934bda985777052ba121a923094271afc94084bfd7fc01f53f0cbd"
     },
     {
       "path": "scene/src/ns-activation-strand.mjs",
@@ -4467,8 +4467,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1442399,
-      "sha256": "82a6f72477cd6cef865ea673a3a7b2a3326c5c49d35880ea540095c0bf569db1"
+      "bytes": 1444045,
+      "sha256": "29479412733c21b9f6345e94dd31fea7cf362077692c261de102b49d4aa3c031"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4652,8 +4652,8 @@
     },
     {
       "path": "tests/browser-aim-back.mjs",
-      "bytes": 37155,
-      "sha256": "99317003604375d09f7f347f2c5bb5a90eb5afd75ee49993a34b751ad072a0ba"
+      "bytes": 38721,
+      "sha256": "766cbecfdd5c6fc0788b066d94f513af88fc3969024aab066ee0aa89364a5614"
     },
     {
       "path": "tests/browser-arm-collar.mjs",
@@ -4822,8 +4822,8 @@
     },
     {
       "path": "tests/browser-phone-layout.mjs",
-      "bytes": 28157,
-      "sha256": "07345061077de96c47fd446f5bb4e287605b26dda0403a2809118109f015e93c"
+      "bytes": 29865,
+      "sha256": "9e6e6b667a0d615fa3ea6d0f04c7bb06952ed2fd21023e5ce98c683ff882a21f"
     },
     {
       "path": "tests/browser-phone-leg-lift.mjs",
@@ -5129,6 +5129,11 @@
       "path": "tests/head-hold.test.mjs",
       "bytes": 11507,
       "sha256": "6ab9e32bdc445f8fdcf1c740ded96b156c28a2d65176e4a5e1a1d05ed0e4b803"
+    },
+    {
+      "path": "tests/hip-range-back.test.mjs",
+      "bytes": 3491,
+      "sha256": "abaa8d8fd15bb3447ff214c68f94022d0c040bcbad989df691944801c71c30d6"
     },
     {
       "path": "tests/hip-range.test.mjs",
@@ -5693,7 +5698,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "d631cb2fd49d7f771016ab654597c4632b2d748cae90e5d69c4a856f8796ca29"
+      "sha256": "ca8041e55b92292f55b6ed33284f524ba7fe4f521391aceae159bf6cac3aa86c"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5798,6 +5803,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-16-body-update-89",
+  "runtime_version": "experimental-2026-12-16-body-update-90",
   "documentation_version": "repository-method-guides-20261202"
 }

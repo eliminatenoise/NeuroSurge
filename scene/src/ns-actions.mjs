@@ -2096,6 +2096,7 @@ export function createActivity({
       armTurnSeen: null,       // R558: { forearmDeg, humeralDeg } the game arm actually showed last frame ('armTurn' event from ns-app)
       dance: danceStart(),     // R558 (Space dance): ns-dance state (per-limb direction, stroke, levels; history)
       danceRange: {},          // R558: jointId -> [lo, hi] degrees, the touch-free hip range of the current leg posture
+      danceKept: {},           // 16 December 2026: jointId -> { want, last }, a hip turn the range moved (clampDanceRange)
       rotationDisplay: zeroMap(ROTATION_ACTION_IDS),    // rotation channel display (double-tap command or pulse)
       rotationKeyDisplay: zeroMap(ROTATION_ACTION_IDS), // double-tap command part only
       rotationSeq: 0,          // count of double-tap toggles
@@ -2189,6 +2190,7 @@ export function createActivity({
       && (s.armHumeral === undefined || s.armHumeral === null || isFiniteNumber(s.armHumeral))
       && (s.armTurnSeen === undefined || s.armTurnSeen === null || (isPlainObject(s.armTurnSeen) && isFiniteNumber(s.armTurnSeen.forearmDeg) && isFiniteNumber(s.armTurnSeen.humeralDeg)))
       && (s.dance === undefined || isDanceState(s.dance))
+      && (s.danceKept === undefined || (isPlainObject(s.danceKept) && Object.entries(s.danceKept).every(([k, r]) => DANCE_BODY_JOINTS.includes(k) && isPlainObject(r) && isFiniteNumber(r.want) && isFiniteNumber(r.last))))
       && (s.danceRange === undefined || (isPlainObject(s.danceRange) && Object.entries(s.danceRange).every(([k, r]) => DANCE_BODY_JOINTS.includes(k) && Array.isArray(r) && r.length === 2 && r.every(isFiniteNumber))))
       && unitMap(s.rotationDisplay, ROTATION_ACTION_IDS) && unitMap(s.rotationKeyDisplay, ROTATION_ACTION_IDS)
       && safeCount(s.rotationSeq)
@@ -2265,6 +2267,7 @@ export function createActivity({
       armTurnSeen: s.armTurnSeen ? { forearmDeg: s.armTurnSeen.forearmDeg, humeralDeg: s.armTurnSeen.humeralDeg } : null,
       dance: s.dance === undefined ? danceStart() : copyJson(s.dance),
       danceRange: s.danceRange === undefined ? {} : copyJson(s.danceRange),
+      danceKept: s.danceKept === undefined ? {} : copyJson(s.danceKept),
       rotationDisplay: pick(s.rotationDisplay, ROTATION_ACTION_IDS),
       rotationKeyDisplay: pick(s.rotationKeyDisplay, ROTATION_ACTION_IDS),
       rotationSeq: s.rotationSeq,
@@ -2787,15 +2790,27 @@ export function createActivity({
   }
 
   /** Keep each hip inside the touch-free range of the current leg posture (danceRange, from ns-body
-   * hipRotationClearRange via a 'danceRange' event), whatever moved it. */
+   * hipRotationClearRange via a 'danceRange' event), whatever moved it.
+   * 16 December 2026 (no movement is permanent): the range narrows while a leg passes a pose where the two legs would
+   * touch (a leg carried out to the side by the look while the trunk bent forward, its frames coming slowly), and the
+   * hips' turn was moved to the range's edge and stayed there for good once the range opened again: both hips 15 degrees
+   * from where the player or the dance left them, the carried leg's foot 27.6 mm from its place with every other joint
+   * back. The turn the range moved is now kept (danceKept: want, the turn before the range moved it; last, the goal
+   * the range set) and given back as far as the range allows on every later piece, until it is back; a turn set by
+   * something else in between (the dance, a drag, the keys' hip turn, Reset body) is that mover's, and the record ends. */
   function clampDanceRange(s) {
+    if (!isPlainObject(s.danceKept)) s.danceKept = {};
     for (const j of DANCE_BODY_JOINTS) {
-      const r = s.danceRange[j];
-      if (!r) continue;
+      const r = s.danceRange[j], kept = s.danceKept[j];
+      if (kept && !(Math.abs(s.bodyGoal[j] - kept.last) < 1e-6)) delete s.danceKept[j]; // (moved by something else since)
+      if (!r) { if (s.danceKept[j]) { s.bodyGoal[j] = s.danceKept[j].want; delete s.danceKept[j]; } continue; }
       const lo = Math.min(r[0], r[1]), hi = Math.max(r[0], r[1]);
-      const p = clamp(s.bodyPos[j], lo, hi) + 0, g = clamp(s.bodyGoal[j], lo, hi) + 0;
+      const rec = s.danceKept[j], want = rec ? rec.want : s.bodyGoal[j];
+      const p = clamp(s.bodyPos[j], lo, hi) + 0, g = clamp(want, lo, hi) + 0;
       if (p !== s.bodyPos[j]) { s.bodyPos[j] = p; s.bodyVel[j] = 0; }
       s.bodyGoal[j] = g;
+      if (g === want) delete s.danceKept[j];
+      else s.danceKept[j] = { want, last: g };
     }
   }
 
@@ -2812,6 +2827,7 @@ export function createActivity({
       const r = stepDance(d, danceAngles(s), h, { ranges });
       d = r.dance;
       applyDanceAngles(s, r.angles);
+      s.danceKept = {}; // (16 December 2026: a limb turn sets the hips' turn itself; no earlier turn is owed back over it)
     } else if (s.paused && (d.mode !== null || d.active)) { d = stopDance(d); s.spaceHeld = false; }
     s.dance = d;
   }
@@ -2862,6 +2878,7 @@ export function createActivity({
     s.bodyVel = zeroMap(JOINT_IDS);
     s.bodyJerk = {};
     s.armJerk = {};
+    s.danceKept = {}; // (16 December 2026: no hip turn is owed back after a reset)
     for (const r of REGION_IDS) s.regionDisplay[r] = 0;
     for (const id of ACTION_IDS) {
       s.drive[id] = 0;

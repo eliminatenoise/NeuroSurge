@@ -3980,6 +3980,9 @@ export const INFO_PANEL_PORTRAIT_LEGEND_PX = 172; // R3-fix (SL-3): room for the
  * and its labels). The card then starts `gapPx` under the legend's own height instead of under a fixed 172 / 116 px
  * (the legend in body views is 152-157 px: it lay on the card). */
 export const PORTRAIT_LEGEND_DOCK = Object.freeze({ cardMinPx: 100, cardLeastPx: 72, gapPx: 8 });
+/** 16 December 2026: the least height of the open "Sources and rights" list in the portrait key, which otherwise is as
+ * tall as the room between the status card and the information card leaves it (it scrolls inside the key). */
+export const SOURCES_OPEN = Object.freeze({ leastPx: 60 });
 /**
  * Where the portrait legend docks (pure; CSS px), or null when the band cannot hold it over a card of cardLeastPx.
  * bandY0 / bandY1: the bottom band (infoPanelRect portrait); legendH: the legend's height; limbsReservePx: the room the
@@ -18699,7 +18702,21 @@ export function createHud(hudRoot) {
         if (keep) setLegendLevel(0, h);
         else if (!stale) setLegendLevel(portraitLegendFit({ ...fitArgs, topPx: statusFoot, fullPx: portraitLegendFullPx, dropPx: [d0, d1] }).level, h);
         const estimate = portraitLegendFullPx - drop(legendLevel);
-        dock = legendLevel > 2 ? null : portraitLegendDock({ ...fitArgs, maxLiftPx: keep ? Infinity : reserved.y0 - statusFoot, legendH: stale && Number.isFinite(estimate) ? estimate : h });
+        // (16 December 2026: while "Sources and rights" is open the key is no longer lifted over the status card, the
+        // information card and the touch buttons: at 390x844 the open key, its list 45 % of the window tall, stood from
+        // 59 to 651 px, over the status card, the information card, Out, In, View, Pause, Grip and Turn. Its list is now
+        // as tall as the room between the status card's foot and the information card's least height leaves it, and
+        // scrolls inside the key; the key docks there, never above the status card's foot)
+        let openH = h;
+        if (keep && detailsBody.style) {
+          const lr = limbsReservePx(W, H), cardLift = lr > 0 ? lr - g : 0, cardFoot = reserved.y1 - cardLift;
+          const most = Math.min(Math.max(0, Math.floor(cardLift)), Math.max(0, Math.floor(reserved.y0 - statusFoot)));
+          const room = Math.floor(cardFoot - PORTRAIT_LEGEND_DOCK.gapPx - PORTRAIT_LEGEND_DOCK.cardLeastPx - reserved.y0 + most);
+          const listH = detailsBody.offsetHeight || 0, cap = Math.max(SOURCES_OPEN.leastPx, room - (h - listH));
+          if (detailsBody.style.maxHeight !== `${cap}px`) detailsBody.style.maxHeight = `${cap}px`;
+          openH = Math.min(h, h - listH + cap);
+        } else if (detailsBody.style && detailsBody.style.maxHeight) detailsBody.style.maxHeight = '';
+        dock = legendLevel > 2 ? null : portraitLegendDock({ ...fitArgs, maxLiftPx: reserved.y0 - statusFoot, legendH: keep ? openH : stale && Number.isFinite(estimate) ? estimate : h });
       }
       if (w <= reserved.x1 - reserved.x0 + 1 && dock) {
         legendSlot = { x: Math.max(g, reserved.x1 - w), y: reserved.y0 };

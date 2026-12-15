@@ -49,7 +49,9 @@ const report = { errors, query, cases: [] };
 const failures = [];
 const check = (ok, text) => { if (!ok) failures.push(text); return ok; };
 // the joints whose places are read
-const JOINTS = ['hip_flex_L', 'hip_abd_L', 'knee_ext_L', 'hip_flex_R', 'hip_abd_R', 'knee_ext_R', 'r_shoulder_flex', 'r_shoulder_abd', 'r_elbow_flex'];
+// (16 December 2026: and both hips' turn, which the touch-free range of the leg posture moved for good while a carried leg
+// passed a narrow pose: every other place read back, and the leg's end 27.6 mm off)
+const JOINTS = ['hip_flex_L', 'hip_abd_L', 'knee_ext_L', 'hip_flex_R', 'hip_abd_R', 'knee_ext_R', 'r_shoulder_flex', 'r_shoulder_abd', 'r_elbow_flex', 'hip_rot_L', 'hip_rot_R'];
 let browser;
 
 try {
@@ -339,6 +341,22 @@ try {
   await trunkCase({ name: 'left leg carried to the side while the trunk turns, then the right arm chosen', key: '2', limb: 'leftLeg', own: LEG_L, spot: 'rh_trunk/rh_trunk_turn', other: '4', ms: 3000 });
   await trunkCase({ name: 'right arm carried to the side while the trunk bends forward, then the left leg chosen', key: '4', limb: 'rightArm', own: ARM_R, spot: 'rh_trunk/rh_trunk_flex', other: '2', ms: 4000 });
   await trunkCase({ name: 'left hand carried to the side while the trunk bends to the side, then the right leg chosen', key: '1', limb: 'leftArm', own: null, spot: 'rh_trunk/rh_trunk_side', other: '3', ms: 6000, handMm: 5 });
+  // 16 December 2026: the first case again with the game's frames held to about 14 a second (requestAnimationFrame throttled in the
+  // page, as a slow phone or a loaded machine runs it): there the carried leg passed a pose where the touch-free range of
+  // the hips' turn was narrow, the range moved both hips' turn 15 degrees, and the turn stayed when the range opened again
+  await page.evaluate(ms => {
+    const raf = window.__nsRafOrig = window.__nsRafOrig || window.requestAnimationFrame.bind(window);
+    let queue = [], scheduled = false, last = 0;
+    window.requestAnimationFrame = cb => {
+      queue.push(cb);
+      if (!scheduled) { scheduled = true; raf(function tick(t) { if (t - last >= ms - 1) { last = t; const q = queue; queue = []; scheduled = false; for (const c of q) { try { c(t); } catch (e) { setTimeout(() => { throw e; }); } } } else raf(tick); }); }
+      return 0;
+    };
+  }, 70);
+  await page.waitForTimeout(500);
+  await trunkCase({ name: 'left leg carried to the side while the trunk bends forward at about 14 frames a second, then the right arm chosen', key: '2', limb: 'leftLeg', own: LEG_L, spot: 'rh_trunk/rh_trunk_flex', other: '4', ms: 4000 });
+  await page.evaluate(() => { if (window.__nsRafOrig) window.requestAnimationFrame = window.__nsRafOrig; });
+  await page.waitForTimeout(500);
 
   // 13 to 15. a phone: touch drags turn the look, the limb buttons choose the limb (one browser: the first page closes)
   await page.close();

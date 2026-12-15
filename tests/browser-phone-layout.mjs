@@ -56,6 +56,9 @@ const CASES = [
   { name: '360x640-free', W: 360, H: 640, kind: 'key', keyMayGo: true, steady: true, free: true },
   // (with a mouse: no touch set, so the key docks under the status card at a shorter level; "Sources and rights" clicked)
   { name: '360x640-mouse', W: 360, H: 640, kind: 'key', mouse: true },
+  // (16 December 2026: "Sources and rights" opened on an upright phone: the open key stays between the status card and
+  // the information card, its list scrolling inside it, over no button and no card)
+  { name: '390x844', W: 390, H: 844, kind: 'key', sourcesOpen: true },
   { name: '740x360', W: 740, H: 360, kind: 'limb' },
   { name: '844x390', W: 844, H: 390, kind: 'limb' },
   { name: '320x568-lost', W: 320, H: 568, kind: 'lost' },
@@ -188,6 +191,17 @@ try {
           const s1 = await summary();
           assert.ok(s1, `${c.name}: "Sources and rights" shows`);
           await press(s1); await page.waitForTimeout(1200);
+          if (c.sourcesOpen) {
+            const o = seen.sourcesOpen = await page.evaluate(() => {
+              const key = document.querySelector('.ns-panel-legend'), k = window.__box(key), body = key.querySelector('.ns-details-body');
+              const under = q => [...document.querySelectorAll(q)].filter(e => !e.closest('[hidden]') && e.getClientRects().length).map(e => [(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 20), window.__meet(k, window.__box(e))]).filter(x => x[1] > 0);
+              return { key: k, open: Boolean(key.querySelector('details[open]')), buttons: under('#ns-device-touch button, .ns-limbs button'), info: window.__meet(k, window.__box(document.querySelector('.ns-infopanel'))),
+                status: window.__meet(k, window.__box(document.querySelector('.ns-panel-info'))), bodyH: body ? body.clientHeight : 0, scrolls: body ? body.scrollHeight > body.clientHeight + 1 : false, H: innerHeight };
+            });
+            check(o.open && o.key && o.key[3] <= o.H, `${c.name}: the open key is on the screen (${JSON.stringify(o)})`);
+            check(o.buttons.length === 0 && o.info === 0 && o.status === 0, `${c.name}: the open key lies on no button, not on the information card and not on the status card (${JSON.stringify(o)})`);
+            check(o.bodyH >= 60, `${c.name}: the open list keeps room to read, scrolling inside the key (${JSON.stringify(o)})`);
+          }
           const s2 = await summary();
           if (s2) await press(s2);
           await page.waitForTimeout(1500);

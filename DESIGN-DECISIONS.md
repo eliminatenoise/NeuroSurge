@@ -10940,6 +10940,57 @@ on a phone at the published address (3.0 s) and in Lite (5.3 s).
   88, and at 360x640 with a limb chosen, where the key is no longer drawn, it may lie on the status card's top lines
   when it shows.
 
+## 227. Both hips' turn comes back after the legs' touch-free range moved it, and "Sources and rights" opened on an upright phone keeps off the buttons and the cards (16 December)
+
+This update repairs two faults that the checks of update 89 left open or found. Both were found and repaired by the same
+hand that wrote section 226, with a check for each that fails on the game before it and passes after it; no second
+reader went through them before publication. Main has not changed since update 89. Nothing here moves, holds or frames
+the camera.
+
+**1. Both hips' turn comes back after the legs' touch-free range moved it.** The browser check of a left leg carried to
+the side by the look while the trunk bends forward or turns, then another limb chosen, found every joint place it reads
+back where it was and the leg's end 22 to 28 mm from its place, in some runs and not others (section 226: on update 88
+in 4 of 6 runs, on update 89 in 6 of 7). With every joint read, the cause showed: both hips' turn about the thigh
+(`hip_rot_L`, `hip_rot_R`), which that check did not read, stood 15 degrees from where it began, and stayed. The
+activity keeps each hip's turn inside the touch-free range of the legs' posture, which the game works out each time the
+legs settle and every few frames while one moves (a `danceRange` event); it did so by setting the hip's goal to the
+range's edge, and nothing gave the turn back when the range opened again. A carried leg passing a pose where the range
+is narrow, with the frames coming slowly as on a slow phone or a loaded machine, so moved both hips for good. In the
+same check with the game's frames held to about 14 a second, update 89 left the turn 15 degrees off and the foot 26.6 mm
+off in 2 of 3 runs. The turn the range moves is now kept (`danceKept` in `ns-actions.mjs`: the turn before the range
+moved it, and the goal the range set) and given back as far as the range allows on every later step, until it is back; a
+turn set by something else in between (a place given to the joint, a limb turn, Reset body) is that mover's, and nothing
+is given back over it. With it the same check passed in 3 of 3 runs. Checks: `hip-range-back` (two cases: the turn goes
+back part way and then whole as the range opens; a turn the player set in between stays, and Reset body ends what is
+owed; both fail on the code before), and `browser-aim-back`, which now reads both hips' turn as well and runs its first
+trunk case once more with the frames held to about 14 a second.
+
+**2. "Sources and rights" opened on an upright phone keeps off the buttons and the cards.** On an upright phone at the
+full reading level the colour key docks at the top of the bottom band, under the status card. With "Sources and rights"
+open it was kept whole and lifted as far as its height asked, its list 45 % of the window tall: at 390x844 the open key
+stood from 59 to 651 px, over the status card (40626 square pixels), the information card (21780) and Out, In, View,
+Pause, Grip and Turn, until it was closed. The open list is now as tall as the room between the status card's foot and
+the information card's least height leaves it, at least 60 px (`SOURCES_OPEN`), and scrolls inside the key, which docks
+there and is never lifted above the status card's foot: at 390x844 it stands from 250 to 522 px, on no button and on
+neither card. Closed, it docks as before. Check: a `browser-phone-layout` case at 390x844 that opens "Sources and
+rights" (it fails on the code before); the cases that open and close it at 360x640 pass as before.
+
+**Tests.** New unit tests `hip-range-back`; `browser-aim-back` reads both hips' turn and has a case with the frames held
+to about 14 a second; `browser-phone-layout` has a case at 390x844 that opens "Sources and rights". All 1180 unit tests
+pass (1178 on update 89). Of the 60 browser tests, 54 pass; the six that fail also fail on update 89 at the same checks:
+`browser-brain-eyes`, `browser-keyboard-aim`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`
+every time, and `browser-phone-leg-lift` in some runs (here a swung right leg 12.8 mm into another limb, against 12.5
+allowed; it passed when run again alone). `browser-aim-back`, which section 226 lists as failing in some runs, passes.
+The build check, the check of the stack file, the records and the private-reference checks pass, and the game starts and
+reaches play on a phone (2.9 s), on a phone at the published address (2.9 s) and in Lite (5.1 s).
+
+**Still open, or left as it is.** The open list at 390x844 is 60 px tall, about three lines, with the status card as
+tall as it gets above it; the rest scrolls. Everything section 226 lists as open stays open, apart from the left leg
+carried while the trunk moves (point 1). Also still open: a second finger on Pause while Turn is held does not pause
+(section 225); a browser that knows the 2021 edition of JavaScript but not the 2022 one (Safari 14) is not told the
+browser is too old, since the program file needs top-level await, a 2022 construct, and its parse error reaches the page
+only as an error event (section 225).
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
