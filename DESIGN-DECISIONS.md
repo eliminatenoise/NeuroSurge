@@ -11461,6 +11461,72 @@ of the stack file, the records and the private-reference checks pass, and the ga
 
 **Still open, or left as it is.** Everything sections 226 to 234 list as open stays open, with the notes above.
 
+## 236. In a small desktop window the cards, the hint and the limb buttons keep off the bottom line of links and each other (16 December)
+
+This update repairs four faults of layout in desktop windows wider than tall and up to about 836 px wide, the size of
+800x600 and of a laptop's window at twice the zoom (1366x768 at 200 % is 683x384; 1280x720 is 640x360; 1440x900 is
+720x450), found by the scan of overlapping boxes of section 235 at those sizes, by the same hand that wrote sections 226
+to 235; each repair has a check that fails on the game before it and passes after it, and no second reader went through
+them before publication. Main has not changed since update 98. Nothing here moves, holds or frames the camera.
+
+**1. The information card keeps off the bottom line's end.** In a window wider than tall the information card stands in
+the bottom right corner, 12 to 16 px over the foot, and the bottom line of links runs along the foot from the left, to x
+668 on one row. Where that end reaches the card's column (a window up to about 836 px wide), at the full reading level
+the card's foot lay on it: at 683x384 the card's words lay on "Notes and credits" and the end of "Command box" (86x11
+and 22x16 px), at 640x360 on 114x25 and 57x21 px of them, and at 720x450, 768x432 and 800x600 its foot on the end of
+"Notes and credits" (85, 46 and 20 px wide, 11 px tall). The same held at the short reading level, whose card is drawn
+once an area is looked at (683x384: 22x12 px of "Command box"). The app now measures the line and the card when the
+window's size, the reading level, the touch set, the line's height or whether the card shows change, and where the line
+reaches the card's column the card stands 4 px above the line (`cardOverFoot` in `ns-app.mjs`, `data-ns-card-over-foot`
+in `quiet.css`). A wider window, and any window with the touch set (section 233 ends the line short of the card there),
+are as they were.
+
+**2. The status card keeps off the bottom line where it takes two rows.** The corner stack in the bottom left allows the
+line one row (`CORNER_STACK.footPx`). Under about 680 px wide the line takes two rows, and the status card's foot lay 11
+px over the first (640x360; on "Simulated activity" and "Game editions", 5 px of their line). The stack now takes the
+line as a keep-out, as it takes the touch buttons (section 225), where the line stands higher than that allowance
+(`footRowsPx` in `ns-scene-three.mjs`): there the status card ends 6 px above it.
+
+**3. With the cards off, the hint keeps off the bottom line.** The hint is raised over the bottom line where they share
+a column (FOOT_LINE), measured again when the hint's words, its place or the window's size change. With the cards off
+the line ends short of the chip that brings them back (section 233) and takes another row, and the hint stayed where it
+was: at 683x384 and 720x450 it lay 4 to 9 px on the line's new row ("Move the cursor to look" on "Command box"). The
+line's height is now part of what the hint's place is worked out again for.
+
+**4. The limb buttons keep off the corner cards.** Between the status card in the bottom left corner and the information
+card in the bottom right, each 18.75 % of the width and 12 px in from its edge, the room is 62.5 % of the width less 24
+px, and the limb buttons' row with one line a button is 406 px wide. Since 20 November a window wider than tall up to
+680 px wide gives each button two lines (a row of about 265 px). At 683x384 the one-line row touched both cards at the
+full reading level (1 px each, 42 px tall); from 681 to 687 px wide it lies on them, and up to 706 px it stands less
+than 6 px from them. The two-line form now holds up to 710 px wide (`quiet.css`).
+
+**Checks.** `browser-desktop-foot`: at 683x384, 640x360, 720x450, 768x432 and 800x600, and at 1280x720 where nothing
+meets, a limb chosen, at the short reading level with an area looked at, at the full level and in the view from behind,
+no link of the bottom line lies under the information card or the status card, and the limb buttons lie on neither card;
+on update 98 it fails at the first five. `foot-keepout` checks the stack's answer at 640x360 (and that a one-row line
+changes nothing) and the wiring. `hud74`'s check of the hint's key follows the new key. A scan of overlapping boxes at
+those sizes in six states found nothing more but the status card's own model-name line, which stands whole at the card's
+foot over the lines it covers in a window too small for the card (section 197), and the status card's foot on the bottom
+line for a moment after its words change (section 235; one at 1600x900 did not come again on a second run).
+
+**Looked at and left.** *The status card's model-name line* over the card's other lines in a window too small for the
+card is section 197's choice. *The hosted copy of the game in the NeuroTranslation repository* has a bottom line of its
+own, and at 800x600 its "Game menu" and "Touch controls" buttons lie on the status card's last lines; that is for the
+hosted copy's maintainer. *A correction to section 233.* Its note that at the full reading level the tutorial ring's
+name ("Motor area: Neck") lies on the line of limits at the top of the picture was mistaken: the scan had measured the
+name's copy for screen readers, which is clipped to nothing on the screen. The name as drawn ("Motor area · Neck")
+stands under the line, 27 px at 640x360 (y 61 against the line's foot at 34), 42 px at 740x360 and 210 px at 360x640, on
+update 98 as on this one; so there was nothing for that note's tried keep-out to move.
+
+**Tests.** `browser-desktop-foot` and `foot-keepout` are new; `hud74`'s check of the hint's key follows the new key. All
+1202 unit tests pass (1199 on update 98). Of the 67 browser tests, 63 pass; the four that fail also fail on update 98 at
+the same checks, every time: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and
+`browser-read-moves`. The build check, the check of the stack file, the records and the private-reference checks pass,
+and the game starts and reaches play on a phone (2.9 s), on a phone at the published address (2.8 s) and in Lite (5.1
+s). Its frames come as often as on update 98 (60 a second at 683x384 on the test machine, two runs each).
+
+**Still open, or left as it is.** Everything sections 226 to 235 list as open stays open, with the notes above.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

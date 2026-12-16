@@ -18643,6 +18643,25 @@ export function createHud(hudRoot) {
     return Math.max(lr, Math.ceil(bandY1 + g - (rows.y0 - 4)));
   }
 
+  /** 16 December 2026: the page's bottom line of links (CSS px in the view: { y0, y1 }), for the corner stack. The stack
+   * allows the line a row of its own (CORNER_STACK.footPx); in a window wider than tall and under about 680 px wide, as
+   * a laptop's at twice the zoom, the line takes two rows, and the status card's foot lay on the first (640x360: 11 px).
+   * cornerStackFit takes it only where it stands higher than that allowance. Read once per view size, once laid out. */
+  let footRowsFor = '', footRowsV = null;
+  function footRowsPx(W, H) {
+    const k = `${W}x${H}`;
+    if (k === footRowsFor) return footRowsV;
+    try {
+      const el = doc && typeof doc.querySelector === 'function' ? doc.querySelector('.preview-note') : null;
+      const app = hudRoot.parentNode;
+      const r = el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+      const a = app && typeof app.getBoundingClientRect === 'function' ? app.getBoundingClientRect() : null;
+      if (!(r && a && r.width > 0 && r.height > 0)) return null; // (not laid out yet: asked again)
+      footRowsFor = k; footRowsV = { y0: r.top - a.top, y1: r.bottom - a.top };
+      return footRowsV;
+    } catch { return null; }
+  }
+
   function setPanelPos(el, x, y) {
     const sx = Math.round(x) + 'px', sy = Math.round(y) + 'px';
     if (el.style.left !== sx) el.style.left = sx;
@@ -18677,7 +18696,7 @@ export function createHud(hudRoot) {
       // 20 November 2026 (package HUD): the two stand on the "Simulated activity" line (CORNER_STACK.footPx; it was a
       // 20 px CSS lift, which pushed a key clamped under the limits line onto it) and each has a greatest height, so the
       // stack never reaches the limits line and the key never lies on the status card (1024x600, 800x600, 640x480).
-      cornerStack = cornerStackFit({ height: H, topPx: top, gapPx: g, statusH: panelSizes[0][1], legendH: panelSizes[1][1], keepOut: touchLeftRows(W, H) });
+      cornerStack = cornerStackFit({ height: H, topPx: top, gapPx: g, statusH: panelSizes[0][1], legendH: panelSizes[1][1], keepOut: touchLeftRows(W, H) || footRowsPx(W, H) });
       legendSlot = { x: g, y: cornerStack.legendY };
       // 22 November 2026 (WORDS2, hunt H11): the key drops whole parts to fit the height left to it (its whole height is
       // what it measures now plus the parts its present level leaves out). The cap below stays as a last resort.

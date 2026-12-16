@@ -417,8 +417,11 @@ body:has(.ns-shell[data-mode="paused"]) .ns-move-chooser { visibility: hidden; }
 }
 /* 20 November 2026 (package HUD): a wide but small window (640 by 480) has no room for one-line buttons between the two
    bottom corner cards (each 18.75 % of the width): the information card lay on "4 Right arm". There each button has two
-   lines, as in a phone-sized window, and the row is about 265 px wide instead of 406. */
-@media (min-aspect-ratio: 1/1) and (max-width: 680px) {
+   lines, as in a phone-sized window, and the row is about 265 px wide instead of 406.
+   16 December 2026: up to 710 px wide. The room between the two cards is 62.5 % of the width less 24 px, and the
+   one-line row needs 406 px and a gap of 6 px on each side: at 683x384 (a laptop's window at twice the zoom) it touched
+   both cards (1 px each, 42 px tall). */
+@media (min-aspect-ratio: 1/1) and (max-width: 710px) {
   .ns-limbs { gap: 4px; }
   .ns-limbs-chip { flex-direction: column; gap: 2px; padding: 3px 5px; }
 }
@@ -837,3 +840,9 @@ button.ns-prompt-skip, .ns-move-chooser, .ns-move-chooser-move, .ns-limbs-chip, 
   .ns-app:has(#ns-device-touch:not([hidden])) .ns-hud .ns-panel-info .ns-slot-gaze { display: none; }
   .ns-app:has(#ns-device-touch:not([hidden])) .ns-hud .ns-panel-info :is(.ns-slot-note, .ns-slot-pulse, .ns-slot-trigger) { order: 1; }
 }
+
+/* ==== 16 December 2026 (CARD_OVER_FOOT, ns-app cardOverFoot): in a window wider than tall without the touch set, where
+   the page's bottom line of links reaches the information card's column in the bottom right corner (up to about 836 px
+   wide: 800x600, and a laptop's window at twice the zoom, 683x384 or 640x360), the card's foot lay on the line's end,
+   its words on "Notes and credits" and "Command box". There the app sets the card's foot a few px above the line. */
+.ns-app[data-ns-card-over-foot] .ns-infopanel { bottom: var(--ns-card-over-foot); }
