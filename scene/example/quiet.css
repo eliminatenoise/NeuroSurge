@@ -431,8 +431,18 @@ body:has(.ns-shell[data-mode="paused"]) .ns-move-chooser { visibility: hidden; }
    with a coarse pointer or below 440 px, where each button has two lines. (Wide windows keep the card in the corner
    beside the buttons.) A card too long for the band fades out at its foot, as the full card does, instead of ending
    in half a line. */
-.ns-app { --ns-limbs-reserve: 84px; }
-@media (pointer: coarse), (max-width: 440px) { .ns-app { --ns-limbs-reserve: 102px; } }
+.ns-app { --ns-limbs-reserve: calc(84px + var(--ns-limbs-lift, 0px)); }
+@media (pointer: coarse), (max-width: 440px) { .ns-app { --ns-limbs-reserve: calc(102px + var(--ns-limbs-lift, 0px)); } }
+/* 17 December 2026 (section 238): in a desktop window taller than wide and under about 690 px wide the bottom line of
+   links takes two rows (with the cards off also wider: 720x960), and the limb buttons, 34 px over the foot, lay on its
+   first row (600x900: 3 to 8 px of six links, at every reading level). Without the touch set they stand 4 px over the
+   line's top as measured (ns-app writes --ns-foot-line-top), and the room kept for them over the foot grows as much, so
+   the card above them gives up that much of its height instead of moving onto the colour key. Where the line has one
+   row nothing changes (its top is 29 px over the foot). With the touch set the rules below place them. */
+@media (max-aspect-ratio: 999/1000) {
+  .ns-app:not(:has(#ns-device-touch:not([hidden]))) { --ns-limbs-lift: max(0px, calc(var(--ns-foot-line-top, 0px) + 4px - 34px)); }
+  .ns-app:not(:has(#ns-device-touch:not([hidden]))) .ns-limbs { bottom: calc(34px + var(--ns-limbs-lift)); }
+}
 @media (max-aspect-ratio: 999/1000) {
   .ns-app:has(.ns-limbs) .ns-infopanel { transform: translateY(calc(var(--ns-gap, 12px) - var(--ns-limbs-reserve)));
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); }

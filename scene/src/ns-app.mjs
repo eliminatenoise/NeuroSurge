@@ -5761,8 +5761,6 @@ export function controlTargets(layers, opts = {}) {
 export const BRAIN_AWAY_RAD = Object.freeze({ dragged: 0.5, fromLook: 0.7 });
 /** R4-polish: the orbit (deg) from which the status card offers the way back (limits: yaw 60, pitch 30). Display choice. */
 export const TURNED_FAR_DEG = Object.freeze({ yaw: 45, pitch: 30 });
-/** R558: the side-areas hint (HUD_TEXT.sideAreasHint) shows on a face area while the brain is turned less than this. */
-export const SIDE_AREAS_HINT_DEG = 10;
 
 /** R4-integrator (D7): the guide line's box is re-read every rectEveryFrames frames; after the brain covered it, the line
  * shows again after clearFrames frames clear of the brain (no flicker at the edge). R4-fix (code review M3): after the
@@ -5889,15 +5887,13 @@ export function hudFrame({ binding, state, out, brainHit = false, mirrorHit = fa
   // R4-polish (R4-player 1.11): after a long arrow hold the view can be turned far round the brain; say how to go back.
   const orb = out.brainView && out.brainView.orbit ? out.brainView.orbit : null;
   const turnedFar = !brainAway && Boolean(orb) && (Math.abs(orb.yaw) >= TURNED_FAR_DEG.yaw || Math.abs(orb.pitch) >= TURNED_FAR_DEG.pitch);
-  // R558: on a face area with the brain not turned, say that the lowest face areas are round the side.
-  const sideAreas = onOther && Boolean(other) && other.displayGroup === 'face' && !grabbing && Boolean(orb) && Math.abs(orb.yaw) < SIDE_AREAS_HINT_DEG && typeof HUD_TEXT.sideAreasHint === 'string';
   return {
     gaze: gazeText,
     hover: caption ? `${NT.hoverLabel(hover)} · ${caption}` : NT.hoverLabel(hover),
     // Polish: the crown/sulcus caveat (CROWN_NOTE) is on the Esc limits list (INFO_TEXT.crownNote, fix SCI-3); the HUD keeps short lines.
     note: [WHOLE_GROUP_TINT_ACTIONS.some(id => out.displayDrives && out.displayDrives[id] > 0.2) ? HUD_TEXT.wholeGroupTint : '',
       out.reachBlocked === true ? HUD_TEXT.reachBlocked : '',
-      brainAway ? HUD_TEXT.brainAwayHint : '', turnedFar ? HUD_TEXT.turnedFarHint : '', sideAreas ? HUD_TEXT.sideAreasHint : '', typeof slowNote === 'string' ? slowNote : '']
+      brainAway ? HUD_TEXT.brainAwayHint : '', turnedFar ? HUD_TEXT.turnedFarHint : '', typeof slowNote === 'string' ? slowNote : '']
       .filter(Boolean).join(' \u00b7 '),
     brainAway, // (22 November 2026, H9: the frame's tip says it too, at every reading level, while the brain is off screen)
     pulse: a.pulseAction !== null
@@ -10324,6 +10320,25 @@ export function start(params = {}) {
             root.setAttribute('data-ns-card-over-foot', '');
           }
         } catch { /* no card or no line: the style sheet's place */ }
+      }
+      /** 17 December 2026 (DESIGN-DECISIONS section 238): the bottom line of links' top, measured from the window's foot,
+       * for the style sheet (--ns-foot-line-top on .ns-app). In a desktop window taller than wide and under about 690 px
+       * wide the line takes two rows (with the cards off also wider), and the limb buttons, 34 px over the foot, lay on
+       * its first row (600x900: 3 to 8 px of "Game editions" ... "Command box"); quiet.css lifts them over it there.
+       * Written when the window's size or the line's height changes. */
+      let footTopKey = '';
+      function footLineTop(sz, footH) {
+        try {
+          const root = doc && typeof doc.querySelector === 'function' ? doc.querySelector('.ns-app') : null;
+          const foot = root ? doc.querySelector(FOOT_LINE.selector) : null;
+          if (!root || !root.style || !foot || typeof foot.getBoundingClientRect !== 'function') return;
+          const key = `${sz.width}x${sz.height}|${footH}`;
+          if (key === footTopKey) return;
+          const f = foot.getBoundingClientRect();
+          if (!(f.width > 0 && f.height > 0)) return; // (the line not laid out yet: asked again)
+          footTopKey = key;
+          root.style.setProperty('--ns-foot-line-top', `${Math.max(0, Math.ceil(sz.height - f.top))}px`);
+        } catch { /* no line: the style sheet's place */ }
       }
       /** ROWS_OUTSIDE: the limb buttons' bar put in that strip (its side and the two-line form), or back at its own place.
        * Returns what it did as a word for clearHint's key, so the bar is measured against the hint again when it moved. */
@@ -16806,6 +16821,7 @@ export function start(params = {}) {
         // (16 December 2026, CARD_OVER_FOOT: the information card in the bottom right corner stands above the page's bottom line
         // of links where the line reaches its column)
         if (shell) cardOverFoot(size, footH);
+        footLineTop(size, footH);
         // (section 211: nor while the pointer is parked on a card or outside the window, aimStep `away`: the card keeps the
         // area that moved last, not the one that happens to lie under the mark in the middle)
         updateInfo(inputs.binding, out, { travelling: (aimNow.pointer === true && aimNow.travelling === true) || aimNow.away === true });

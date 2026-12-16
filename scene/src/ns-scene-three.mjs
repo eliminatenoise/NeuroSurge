@@ -18598,13 +18598,27 @@ export function createHud(hudRoot) {
    * without them. The style is read once per view size, once the buttons exist. */
   let limbsReserveFor = '', limbsReserveV = 0;
   function limbsReservePx(W, H) {
-    const k = `${W}x${H}`;
+    // (17 December 2026, section 238: the room grows where the limb buttons are lifted over a bottom line of two rows,
+    // so it is read again when the line's measured top changes, not only with the window's size)
+    let footTop = '';
+    try { const app0 = hudRoot.parentNode; footTop = app0 && app0.style && typeof app0.style.getPropertyValue === 'function' ? app0.style.getPropertyValue('--ns-foot-line-top') : ''; } catch { footTop = ''; }
+    const k = `${W}x${H}|${footTop}`;
     if (k === limbsReserveFor) return limbsReserveV;
     try {
       const app = hudRoot.parentNode, view = doc.defaultView;
       if (!(app && typeof app.querySelector === 'function' && app.querySelector('.ns-limbs'))) return 0; // (not yet / not used)
       limbsReserveFor = k; limbsReserveV = 0;
-      const v = view && typeof view.getComputedStyle === 'function' ? parseFloat(view.getComputedStyle(app).getPropertyValue('--ns-limbs-reserve')) : NaN;
+      // (17 December 2026: the style sheet now gives the room as a sum, calc(84px + var(--ns-limbs-lift)), which a custom
+      // property hands back unworked; a hidden box as tall as the room reads it worked out, as the cards use it)
+      let probe = typeof app.querySelector === 'function' ? app.querySelector(':scope > .ns-limbs-reserve-probe') : null;
+      if (!probe && typeof doc.createElement === 'function' && typeof app.appendChild === 'function') {
+        probe = doc.createElement('div');
+        probe.className = 'ns-limbs-reserve-probe';
+        probe.setAttribute('aria-hidden', 'true');
+        probe.style.cssText = 'position:absolute;left:0;top:0;width:0;height:var(--ns-limbs-reserve,0px);visibility:hidden;pointer-events:none';
+        app.appendChild(probe);
+      }
+      const v = probe && view && typeof view.getComputedStyle === 'function' ? parseFloat(view.getComputedStyle(probe).height) : NaN;
       if (Number.isFinite(v) && v > 0) limbsReserveV = v;
     } catch { limbsReserveV = 0; }
     return limbsReserveV;

@@ -11573,6 +11573,76 @@ phone at the published address (2.8 s) and in Lite (5.0 s).
 
 **Still open, or left as it is.** Everything sections 226 to 236 list as open stays open.
 
+## 238. Every motor area is in reach with the brain as it starts; the limb buttons over a bottom line of two rows (17 December)
+
+This update makes two changes, each with a check that fails on update 100, and a correction to the list of what is left,
+by the same hand that wrote sections 226 to 237; no second reader went through it before publication. Main has not
+changed since update 100.
+
+**1. Every motor area can be aimed at without turning the brain, and the card no longer says otherwise.** Section 13
+found four of the 44 areas the map had then out of reach from above (the tongue and the lowest in-between area on each
+side), and a line was added to the status card for every face area while the brain is not turned: "More face areas (the
+tongue) are round the side of the brain: drag the brain to turn it." The list of what is left still said that some areas
+cannot be aimed at until the brain is turned, with the count not redone for the map's 54 areas. Counted again on update
+100, with the brain as it starts: the game's own gaze test (the look it finds for each area, inspect regionTargets)
+finds a look for all 54 at 1280x720 and 800x600, and the arrow keys' walk (right to its end, left to its end, right
+again) reaches all 54 at 1280x720, 800x600, 1920x1080 and 390x844 (a desktop window) and in Lite at 1280x720, the
+brain's turn unchanged on the way. On the tongue the purple band of the area stands broad under the crosshair, not
+edge-on. Yet at the full reading level the status card read "Looking at (motor area): Tongue ... More face areas (the
+tongue) are round the side of the brain: drag the brain to turn it." The line is gone (`HUD_TEXT.sideAreasHint` and its
+rule in ns-app), and so is the entry in the list of what is left. The walk's words at its end, "No more motor areas that
+way from here. Press Right to go back, or turn the brain to bring more areas into view.", are kept: with the brain
+turned far, turning it back does bring areas into view; with the brain as it starts the second half is not needed, and
+it is left as it is.
+
+**2. In a desktop window taller than wide the limb buttons stand over the bottom line of links.** Under about 690 px
+wide the bottom line takes two rows (with the cards off, where it ends in the chip that brings them back, also at
+720x960), and the limb buttons, 34 px over the foot, lay on its first row: at 600x900 3 to 8 px of six links at every
+reading level, at 400x800 3 to 12 px of four to seven, at 640x960 3 px. On a phone held upright with the touch set the
+rule of section 235 already stands them higher (58 px); a desktop window had no such rule. The app now measures the
+line's top from the foot when the window's size or the line's height changes and writes it for the style sheet
+(`footLineTop` in ns-app, `--ns-foot-line-top`); without the touch set, in a window taller than wide, the buttons stand
+4 px over it and the room kept for them over the foot grows as much (`--ns-limbs-lift` in quiet.css), so the information
+card above them gives up that much of its height rather than moving onto the colour key. Where the line has one row its
+top is 29 px over the foot and nothing changes. The buttons now stand 48 px over the foot at 400x800, 600x900 and
+640x960 (62 px at 400x800 with the cards off, where the line has three rows), and at 720x960 with the cards off; 34 px
+as before at 960x1080 and wider; 58 px as before on a phone with the touch set.
+
+A first version made the room a sum in the style sheet (calc(84px + the lift)). The scene reads the room to dock the
+colour key, as a number, and a custom property gives a sum back unworked: it read nothing, the key was docked for a card
+that came down to the foot, and at the full level the key lay on the card at every upright size (936x63 px at 960x1080).
+The box scan caught it before anything was kept. The scene now reads the room through a hidden box as tall as it
+(`limbsReservePx` in ns-scene-three), and reads it again when the line's top changes.
+
+**3. Small upright windows start.** The list of what is left said that upright windows narrower than about 340 px or
+shorter than about 800 cannot start and say so, and that the game needs a keyboard and a mouse or trackpad in any case
+(section 15). Neither holds now: desktop windows of 300x500, 320x568, 340x600, 360x640 and 400x700, without the touch
+set, and phones of 320x568 and 360x640, with it, reach play in 3 to 5 s with no such words and no page error, and on a
+phone or tablet the touch set plays without a keyboard or mouse. The entry now says so; that on a phone-sized screen the
+panels crowd the brain stays in it.
+
+**4. More scans.** Desktop windows taller than wide (400x800, 600x900, 640x960, 680x1000, 720x960, 800x1000, 960x1080,
+1200x1600, 1080x1920) in seven states, on this update's build: nothing lies on anything but two things. For up to 0.2 s
+after R the hint ("Move the cursor to look ...") lies on the colour key's last lines before it moves above them, since
+in an upright window its place is read again every 0.2 s (`PORTRAIT_HINT.everyMs`; 20 to 170 ms measured with a graphics
+card; with software drawing one or two slow frames, which the scans saw as more than a second): left. And at 400x800
+with the cards off the chip that brings them back touches "Notes and credits" over 1 px, as on update 100: left. At the
+usual sizes (phones both ways, desktop windows from 683x384 to 1600x900) the box scan gives the same as on update 100,
+and the text scan differs only in states that last a moment and vary from run to run.
+
+**Tests.** `browser-area-walk` and `browser-upright-foot` are new; each fails on update 100 (the line about the tongue
+on both tongue areas at 1280x720 and 800x600; links under the limb buttons at 400x800, 600x900 and 640x960) and passes
+here. All 1202 unit tests pass, as on update 100. Of the 70 browser tests, 65 pass in the full run; the four that fail
+also fail on update 100 at the same checks, every time: `browser-brain-eyes`, `browser-move-mark`,
+`browser-muscle-shades` and `browser-read-moves`. `browser-leg-stall` failed once in the full run, while another check
+ran beside it (the held S stopped with the knee at -113 to -115, before the pose the test needs), and passed three times
+out of three run alone; it is the stall at a low frame rate that sections 226 and 228 leave open. The build check, the
+check of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a
+phone (3.2 s), on a phone at the published address (3.1 s) and in Lite (5.4 s).
+
+**Still open, or left as it is.** Everything sections 226 to 237 list as open stays open, with the walk's end words and
+the hint's 0.2 s above.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
@@ -11604,14 +11674,13 @@ phone at the published address (2.8 s) and in Lite (5.0 s).
   is larger than update 70's largest, and with no clear place they can cross the brain's midline (205). With the player camera the deep-shade case of the
   raised arm (50 to 59 contacts in shade) is no longer in any view the shading check uses (6 to 31) (204).
 - Touching muscles: with the colour rule of 22 November (no pink, mauve or blood crimson) about 1 in 80 visible contacts between two muscles is drawn nearly equal and about 1 in 10 is weak (the lead's colours: 1 in 21 and 1 in 5); the darkest forearm flexors have the fewest colours; the left and right muscle of a pair share one colour at the midline; the pairs seen side by side, and the light on them, are known from eighteen views only (188); those views were made with the earlier camera and the table was not made again for the camera from main (its regeneration stops on it); the colour check passes on it, but its raised-arm view is no longer the deepest shade (24 in shade against 50 to 59), and no view of the raised arm from this camera was found that is that deep and passes; the start view's weak share is tight (11 of 93, the limit 12.09) (204).
-- Some motor areas cannot be aimed at until the brain is turned to one side; no view from above shows them. Section 13 counted four of the 44 areas the map had then. The map now has 54, and the count has not been redone (13, 55, 59).
 - The brain has its own proportions at the start look and stretches at steep looks (13).
 - The start picture holds your whole torso since section 91; the stomach is a narrow band in it (14, 79, 90, 91).
 - In a window of 1280 by 720 most short information cards leave out the muscle lines to fit; key R opens the card that has them (69). At 800 by 600 they also leave out the first sentence where it would take more than four lines (an in-between area's card keeps it) (202).
 - At 800 by 600 with the full cards on, the colour key gives up whole parts so the status card under it stays whole: its credits line, and while the "Try this" line is in the status card also its key items and rough-map note (197). An open information card's lowest line fades at its foot until it is scrolled (the wheel scrolls it, also with the pointer captured), and a card without More detail drops whole "Keep in mind" lines it cannot show (197).
 - After “Tilt head back” and the key that brings the head back, the view ends 10 degrees above level, below the neck area, not on it (68).
 - While you look up at the brain, a held forward trunk bend is drawn smaller than the 80 degrees it holds (68).
-- Small upright windows, narrower than about 340 pixels or shorter than about 800, cannot start and say so; on a phone-sized screen the panels crowd the brain. The game needs a keyboard and a mouse or trackpad in any case (15).
+- On a phone-sized screen the panels crowd the brain. (Small upright windows start since: 300x500 and up without the touch set, phones of 320x568 and up with it; with the touch set no keyboard or mouse is needed (15, 238).)
 - When even the last good view cannot be drawn, the view turns part of the way back by itself (16).
 - Letting go of a carried brain or mirror body: the arrows' work is done in nine smaller pieces, cheap ones merged
   (most 1 to 4 ms; up to 15 ms once, the first search of a run), and the hands' processor copies spread over two frames;

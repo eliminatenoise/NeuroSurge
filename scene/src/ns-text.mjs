@@ -724,13 +724,10 @@ export const HUD = deepFreeze({
   brainAwayHint: 'Lost the brain? Press Esc, then Reset brain view to bring it back.',
   /** R4-polish (R4-player 1.11): shown while the arrows have turned the view far round the brain. */
   turnedFarHint: 'Turned far round the brain? Press Esc, then Reset brain view to go back.',
-  /** R558: shown while the crosshair is on a face area and the brain has not been turned. The lowest areas of each
-   * motor strip (tongue, and the lowest in-between area) lie on the side of the brain, out of sight from straight above
-   * (earlier count with the game's own gaze test: 40 of 44 areas could be aimed at from above. Strip audit round 2,
-   * along-gyrus strip coordinate: the game's look targets list all 44 areas at the start view, but the tongue and the
-   * lowest in-between area only as the far tip of each strip, seen with the head turned far; nearly all of their
-   * surface is on the side of the brain, which turning the brain shows). */
-  sideAreasHint: 'More face areas (the tongue) are round the side of the brain: drag the brain to turn it.',
+  /* (17 December 2026: the side-areas hint, "More face areas (the tongue) are round the side of the brain: drag the brain
+   * to turn it.", is gone. It was written when the tongue and the lowest in-between areas could not be aimed at from
+   * the start view; with the eye view and the map of 54 areas every area can (the game's own gaze test and the arrow
+   * keys' walk, DESIGN-DECISIONS section 238), and the line showed even with the crosshair on the tongue.) */
   /** R4-integrator (R4-player 1.8, D8): shown while the frame rate stays very low (a slow or software renderer). */
   slowComputer: 'Your computer draws only a few pictures a second, so the game moves slowly.',
   slowComputerTry: 'Try Picture quality: Low on the Esc page.',

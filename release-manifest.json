@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-17-body-update-100",
+  "version": "experimental-2026-12-17-body-update-101",
   "experimental": true,
-  "source": "Body update 100: no change to the game; a browser check that the command box moves the body, and further scans recorded (DESIGN-DECISIONS.md section 237). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 101: every motor area is in reach with the brain as it starts, so the card no longer sends the player round its side; in a desktop window taller than wide the limb buttons stand over a bottom line of two rows (DESIGN-DECISIONS.md section 238). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1321416,
-      "sha256": "e2cd44e34aba21d7cf313c7a44a15a8982d5326a3069a3f0aa94805c6b814eb6"
+      "bytes": 1327884,
+      "sha256": "aeae57c9490250ac2d05cd3b0cc931f42776cd07ab75c713380342878e932283"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 79875,
-      "sha256": "1b81a5e87c799af8212a33bcb8efbd7b678ceb6ed3a536994c1248fef3948a67"
+      "bytes": 80126,
+      "sha256": "f88e203e66962fbba841b8ca1aa323e354c571c9b85d8a7b72c5205e61839693"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "d2faba45f89a3318c2c8577db001d852563c96a26a9bd63ed9eaace1bdf49c7b"
+      "sha256": "e0349614a3091afe10be295a163708939251711fc3b5334bad50d913cbe5ade6"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-a720e5accb97fae5a3ca41a38faa0008bc4253580939972d0325b5e3b8ce3471.mjs",
-      "bytes": 3606066,
-      "sha256": "a720e5accb97fae5a3ca41a38faa0008bc4253580939972d0325b5e3b8ce3471"
+      "path": "scene/example/play-8a477333bdc199a44c42d57032b06a5add28dd2c609d7b9037bac1e4d1a2dbb0.mjs",
+      "bytes": 3606930,
+      "sha256": "8a477333bdc199a44c42d57032b06a5add28dd2c609d7b9037bac1e4d1a2dbb0"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,12 +4068,12 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "72fbf174c230e179fdb992930191857ed71894332a93d13ec7fdb5d0b2dc2d37"
+      "sha256": "456eb4ad66bee4083e9e00f7063eed816eade4b62c50d6db6fb35e02d67cbdbf"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 78047,
-      "sha256": "f275a3b47ca313eac5fe02fad74286f129823a7edc135268599366dd1e297c50"
+      "bytes": 79100,
+      "sha256": "10b9cbe3454660b1295075379b6001a1019529fcf07e084665f55c7a7e626556"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1433169,
-      "sha256": "3d97b675d1d55b23aac6bfc75151c4e2ecf386c73fa1b98211026a92f3f15649"
+      "bytes": 1434078,
+      "sha256": "3370d82c4938fe7b14326933ab3c1c4bdbef375de3118a0eaafd984531256039"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4467,8 +4467,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1447980,
-      "sha256": "e9e92d3b20ad763fa0b61e54a1ece50e3f26b5e21209a23c422677ac16acce51"
+      "bytes": 1449212,
+      "sha256": "95c163a92442d27c147e4afc131ae3d57355d8909c4a2bc9ab0c62321930c1de"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4477,8 +4477,8 @@
     },
     {
       "path": "scene/src/ns-text.mjs",
-      "bytes": 185747,
-      "sha256": "552424ad6ef8690a6783716753333ced223c58c0b3dd7c39e714536c6bd8020c"
+      "bytes": 185444,
+      "sha256": "18dab1dbf34bef066ab83e6a00aad60b9071e7e67d0c7fc889956c7bc5a4a4fb"
     },
     {
       "path": "scene/src/ns-tissue-tap.mjs",
@@ -4654,6 +4654,11 @@
       "path": "tests/browser-aim-back.mjs",
       "bytes": 38721,
       "sha256": "766cbecfdd5c6fc0788b066d94f513af88fc3969024aab066ee0aa89364a5614"
+    },
+    {
+      "path": "tests/browser-area-walk.mjs",
+      "bytes": 5948,
+      "sha256": "ed7c410c3750b36d86ee453151064c528dd788ce382c2166637ef9720be55657"
     },
     {
       "path": "tests/browser-arm-collar.mjs",
@@ -4989,6 +4994,11 @@
       "path": "tests/browser-tutorial.mjs",
       "bytes": 13702,
       "sha256": "cf1fe12b66417de5742ec9099ff97439249df500196e0cafd465d081c69a64ce"
+    },
+    {
+      "path": "tests/browser-upright-foot.mjs",
+      "bytes": 6353,
+      "sha256": "47ed6289250e316af1f0ca827f7addd0a9cb2c20ca3ef0b13036e31fbe683866"
     },
     {
       "path": "tests/bulk.test.mjs",
@@ -5763,7 +5773,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "2bbf487e4f392b672e4117aa401d2f175e6006ab93ec1ad542d0851b96b3528b"
+      "sha256": "651a7a83028e97e40fbcb4f4d5da7d4f8cdc8944a0297e47d62945525d77272b"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5868,6 +5878,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-17-body-update-100",
+  "runtime_version": "experimental-2026-12-17-body-update-101",
   "documentation_version": "repository-method-guides-20261202"
 }
