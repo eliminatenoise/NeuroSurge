@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-16-body-update-93",
+  "version": "experimental-2026-12-16-body-update-94",
   "experimental": true,
-  "source": "Body update 93: a limb chosen while the look aims it no longer stops the game (DESIGN-DECISIONS.md section 230). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 94: the body's orientation labels keep off the on-screen touch buttons (DESIGN-DECISIONS.md section 231). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1284220,
-      "sha256": "83e53ca21d4a525d935a4329086799881a0a3ab3038de32775dc409d321cc02a"
+      "bytes": 1287483,
+      "sha256": "608007ba11285d2e94f856244a8f79c1b4afa23c17acfeea2eb493e78510e4e8"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 78660,
-      "sha256": "89d67466a8466d57bd445a435e15626d417b7eba72a962945bb1e74f3fa714c5"
+      "bytes": 78754,
+      "sha256": "35fdd4cecb7bd25b0ebf121234d4c60b4b572f37268717764589edd662d7be07"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4759,
-      "sha256": "67b58eb6b496524af6cddf28b4374f0b31e734080487bc5f2b9e8375e334ef80"
+      "sha256": "48f9c277aa8af74e93340da6c95d1c51a212a852eaccd792e17cb4b4f162ea65"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-3dbf41e30e6e6a8a18ae73e4f39c81b0dd48833f6462a764bf8d645dd323e740.mjs",
-      "bytes": 3603259,
-      "sha256": "3dbf41e30e6e6a8a18ae73e4f39c81b0dd48833f6462a764bf8d645dd323e740"
+      "path": "scene/example/play-f1eecc308afa86fbeddd55ce17c6e39ae3c4d9f320061ea5cb8bca09fc7a8172.mjs",
+      "bytes": 3603352,
+      "sha256": "f1eecc308afa86fbeddd55ce17c6e39ae3c4d9f320061ea5cb8bca09fc7a8172"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,7 +4068,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "8fa5768eb9fec0dd8a78c9e61d3b157e4a2902ad28c13a48d185f7f4a0d5c963"
+      "sha256": "d5eee61233e5b2e3769c3c442a05f9903c53f2ab69125c4d7267e2c2bdc33073"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1427989,
-      "sha256": "d4af10e4f463a75ed39220b85d1e1f4ad4200ef9fa99029ef42d66231511470e"
+      "bytes": 1428104,
+      "sha256": "e635d400cca8fc6fac1bccc778ae724805e485bbb234f0c4f89336c171bbbe63"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4467,8 +4467,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1445277,
-      "sha256": "5f402112dc1515742777f5e65c149f5b6701d25df9b177f7e048f45bdcc69d1b"
+      "bytes": 1445561,
+      "sha256": "93b302fb2ece8e9f42799ebd6b660694fd270ec3b1d8c26a55424fc922d82cae"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -5391,6 +5391,11 @@
       "sha256": "96a0624aad6f042cf0556ee7536636394a2a63669392e9dd548f2817aef2b84e"
     },
     {
+      "path": "tests/orient-touch-keepout.test.mjs",
+      "bytes": 2203,
+      "sha256": "34d3c23fdf1a3a68576554f3a1da159bdbb1fc2c9f9ac182eaa9a69b004d3526"
+    },
+    {
       "path": "tests/outline-idle.test.mjs",
       "bytes": 5291,
       "sha256": "94252ad2f7a313f240da660d78d9ecab4cb1a8968d86b5d92e2782c1c0586726"
@@ -5718,7 +5723,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "b59cad08d9f57c797fbad3ff088b55b5fe7a702ad998e1ec8f1ea982de1846e3"
+      "sha256": "0391e0dd4b837f73047e7f1fdfe2550566820a0381196c74b5d5d4f2a0b719a7"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5823,6 +5828,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-16-body-update-93",
+  "runtime_version": "experimental-2026-12-16-body-update-94",
   "documentation_version": "repository-method-guides-20261202"
 }

@@ -11178,6 +11178,42 @@ address (2.8 s) and in Lite (4.9 s).
 
 **Still open, or left as it is.** Everything sections 226 to 229 list as open stays open.
 
+## 231. The body's orientation labels keep off the on-screen touch buttons (16 December)
+
+This update repairs one fault, found by running the 21 scripted scenarios of the update 87 hunt again on update 93, and
+repaired by the same hand that wrote sections 226 to 230, with a check that fails on the game before it and passes after
+it; no second reader went through it before publication. Main has not changed since update 93. Nothing here moves, holds
+or frames the camera.
+
+**The fault.** On a phone held sideways (844x390), at the end of the touch tutorial with the left leg chosen and the
+information shown at its fuller level, the body's "Front (anterior)" label lay under the In button (16 by 18 px, in 2
+runs of 2 of the scripted tutorial), for as long as the view put it there. The orientation labels kept off the
+look-around hint and the limb buttons (`overlayObstacles` in `ns-scene-three.mjs` hands them over as `toasts` and
+`limbs`), but not off the two groups of on-screen touch buttons, which the scene already measures for the region labels
+and the arrows' captions (`hudRectCache`, marked `touch`). These are now handed over too, as a list of their own
+(`touch`), and the app adds them to the labels' keep-out boxes (`labelRects` in `ns-app.mjs`). The same scripted runs
+leave no label on a touch button (2 of 2). A sweep of the view by slides on empty space at 844x390, 740x360 and 390x844,
+the labels shown, found no overlap on either update, so the check of the repair is the scripted run.
+
+**The rest of the re-run.** The 27 runs of the 21 scenarios (the start at 1600x900 and 390x844, the pause page, the
+tutorial on a desktop with the look following the pointer and without, the touch tutorial at 360x640, 390x844 and
+844x390, carrying on a phone, the limb keys, pushed limbs going back, the area keys, the command box, the mirror body
+and more) raised no page error, and most of update 87's layout findings are gone. Noted and left: in the tutorial, a
+look that rests on the neck or trunk area on its way to the ringed area switches that area on and passes step 1, and its
+movement turns the head and with it the view, so step 2 ("click the same area again") asks for an area now out of sight
+(a question for main's maintainer: should step 2 then take another area, or should those areas not carry the view during
+the first two steps?). At 360x640 with the information shown at its fuller level, the information card stands in the
+column between the two groups of touch buttons, so its heading takes four lines and its title is cut at the card's foot
+until it is scrolled.
+
+**Tests.** `orient-touch-keepout` checks the wiring (it fails on the code before). All 1192 unit tests pass (1190 on
+update 93). Of the 63 browser tests, 59 pass; the four that fail also fail on update 93 at the same checks, every time:
+`browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(2.9 s), on a phone at the published address (2.9 s) and in Lite (5.1 s).
+
+**Still open, or left as it is.** Everything sections 226 to 230 list as open stays open, with the two notes above.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
