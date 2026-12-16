@@ -277,6 +277,9 @@ test('the words at the end of an area walk name the key that walks back; the wor
   assert.equal(TIP.areaEnd(-1), 'No more areas this way. Press\u00a0Right to go back.');
   assert.match(HUD.areaEnd(1), /^No more motor areas that way from here\. Press\u00a0Left to go back, or turn the brain/);
   assert.match(HUD.areaEnd(-1), /Press\u00a0Right to go back/);
+  // 17 December 2026 (section 241): with the brain as it starts the full card's words stop at "to go back."
+  assert.equal(HUD.areaEndHere(1), 'No more motor areas that way from here. Press\u00a0Left to go back.');
+  assert.equal(HUD.areaEndHere(-1), 'No more motor areas that way from here. Press\u00a0Right to go back.');
   assert.match(HUD.areaUnreachable(1), /press\u00a0Left to go the other way/);
   assert.match(HUD.areaUnreachable(-1), /press\u00a0Right to go the other way/);
   assert.equal(HUD.areaWhileHolding, 'Let go of what you hold first, then press Left or Right.');

@@ -703,6 +703,9 @@ export const HUD = deepFreeze({
   // (A review: with ↑ and ↓ turning the look, "the other arrow key" could be read as one of them: the words name the key,
   // ← after → and → after ←; dir: the pressed key's, +1 →, -1 ←, else both are named.)
   areaEnd: dir => `No more motor areas that way from here. Press\u00a0${otherAreaKey(dir)} to go back, or turn the brain to bring more areas into view.`,
+  /** 17 December 2026 (section 241): the same with the brain as it starts (turned less than 10 degrees), where every
+   * motor area is in the walk's reach (section 238) and turning the brain brings none into view. */
+  areaEndHere: dir => `No more motor areas that way from here. Press\u00a0${otherAreaKey(dir)} to go back.`,
   areaUnreachable: dir => `Could not aim at another area from here. Turn the brain, or press\u00a0${otherAreaKey(dir)} to go the other way.`,
   areaWhileHolding: 'Let go of what you hold first, then press Left or Right.',
   /** R558: what a number key (n) just did when it was not the movement itself. moveStill: it
@@ -2296,7 +2299,7 @@ export function plainStrings() {
     ['muscleLabel', muscleLabel('chewing muscle at the cheek', 'masseter')],
     ['faceMuscleLabel(left)', faceMuscleLabel('zygomaticus-major', { side: 'left' })],
     // (the area walk's words, which name the key now)
-    ['HUD.areaEnd', HUD.areaEnd(1)], ['HUD.areaUnreachable', HUD.areaUnreachable(-1)], ['TIP.areaEnd', TIP.areaEnd(1)]
+    ['HUD.areaEnd', HUD.areaEnd(1)], ['HUD.areaEndHere', HUD.areaEndHere(1)], ['HUD.areaUnreachable', HUD.areaUnreachable(-1)], ['TIP.areaEnd', TIP.areaEnd(1)]
   ];
   for (const [l, v] of mirrorInfoCard({ part: 'leftArm', turned: true }).rows) samples.push([`mirrorInfoCard.row(${l})`, `${l}: ${v}`]);
   for (const k of ['arm', 'leg', 'trunk', 'face']) for (const h of ['right', 'left']) samples.push([`regionGroupLabel(${k},${h})`, regionGroupLabel(k, h)]);

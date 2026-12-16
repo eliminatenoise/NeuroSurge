@@ -5761,6 +5761,8 @@ export function controlTargets(layers, opts = {}) {
 export const BRAIN_AWAY_RAD = Object.freeze({ dragged: 0.5, fromLook: 0.7 });
 /** R4-polish: the orbit (deg) from which the status card offers the way back (limits: yaw 60, pitch 30). Display choice. */
 export const TURNED_FAR_DEG = Object.freeze({ yaw: 45, pitch: 30 });
+/** 17 December 2026 (section 241): the walk's end words offer turning the brain only once it is turned this far (deg). */
+export const AREA_END_TURNED_DEG = 10;
 
 /** R4-integrator (D7): the guide line's box is re-read every rectEveryFrames frames; after the brain covered it, the line
  * shows again after clearFrames frames clear of the brain (no flicker at the edge). R4-fix (code review M3): after the
@@ -16372,7 +16374,11 @@ export function start(params = {}) {
         if (now < viewKeptUntilMs && NT.HUD.viewKept) model.note = [NT.HUD.viewKept, model.note].filter(Boolean).join(' \u00b7 ');
         if (now < viewHeldUntilMs && NT.HUD.viewWhileHolding) model.note = [NT.HUD.viewWhileHolding, model.note].filter(Boolean).join(' \u00b7 ');
         // (a review: the words after a walk's end name the other area key, from the direction pressed)
-        const areaWords = areaNote ? NT.HUD[areaNote.key] : '';
+        // (17 December 2026, section 241: at the walk's end with the brain as it starts, every area is already in the walk's
+        // reach, so the words do not send the player to turn the brain for more)
+        const areaOrbit = out && out.brainView && out.brainView.orbit ? out.brainView.orbit : null;
+        const areaTurned = Boolean(areaOrbit) && (Math.abs(areaOrbit.yaw) >= AREA_END_TURNED_DEG || Math.abs(areaOrbit.pitch) >= AREA_END_TURNED_DEG);
+        const areaWords = areaNote ? NT.HUD[areaNote.key === 'areaEnd' && !areaTurned && NT.HUD.areaEndHere ? 'areaEndHere' : areaNote.key] : '';
         const areaFeedback = areaNote && now < areaNote.untilMs ? (typeof areaWords === 'function' ? areaWords(areaNote.dir) : areaWords) : '';
         if (areaFeedback) model.note = [areaFeedback, model.note].filter(Boolean).join(' \u00b7 ');
         // R558: a number key that moved nothing, or only brought the part back, says so (unless the

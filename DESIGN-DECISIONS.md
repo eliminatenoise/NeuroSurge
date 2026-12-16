@@ -11717,6 +11717,35 @@ s).
 **Still open, or left as it is.** Everything sections 226 to 239 list as open stays open, with the 4 px at 800x360
 above.
 
+## 241. At the walk's end, turning the brain is offered only once it is turned (17 December)
+
+This update makes one change, with a check that fails on update 103, by the same hand that wrote sections 226 to 240;
+no second reader went through it before publication. Main has not changed since update 103.
+
+**1. The walk's end words.** Section 238 left the full card's words at the end of the arrow keys' walk as they were: "No
+more motor areas that way from here. Press Left to go back, or turn the brain to bring more areas into view." With the
+brain as it starts every motor area is in the walk's reach (section 238), so the second half sent the player looking
+for areas that are not hidden. The words now stop at "to go back." while the brain is turned less than 10 degrees either
+way (`AREA_END_TURNED_DEG` in ns-app, the threshold the removed side-areas line used), and keep the offer once it is
+turned further, where turning it back does bring areas into view (`HUD.areaEndHere` in ns-text for the short form). The
+short tip at the walk's end ("No more areas this way. Press Left to go back.") never offered it and is unchanged.
+Measured at 1280x720 at the full level: at the end with the brain as it starts (yaw 0, pitch 0) "No more motor areas
+that way from here. Press Left to go back."; after a drag on the brain turned it 60 degrees, at the other end "... Press
+Right to go back, or turn the brain to bring more areas into view."
+
+**2. Further checks, nothing changed.** In play, with the keys, the pointer and a tap, at 1280x720 and on a 390x844
+phone, in both editions: no console warning or error.
+
+**Tests.** `browser-area-end-words` is new (at 1280x720 at the full level, the card's words at the walk's end with the
+brain as it starts, and again after a drag turns the brain); its first check fails on update 103 and it passes here; the
+unit test `look-keys` checks the short form's words. All 1204 unit tests pass (1204 on update 103). Of the 72 browser
+tests, 68 pass in the full run; the four that fail also fail on update 103 at the same checks, every time:
+`browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(3.1 s), on a phone at the published address (3.1 s) and in Lite (6.8 s).
+
+**Still open, or left as it is.** Everything sections 226 to 240 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
