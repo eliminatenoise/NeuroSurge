@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-16-body-update-99",
+  "version": "experimental-2026-12-17-body-update-100",
   "experimental": true,
-  "source": "Body update 99: in a small desktop window the information card, the status card and the hint keep off the bottom line of links, and the limb buttons off the corner cards (DESIGN-DECISIONS.md section 236). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 100: no change to the game; a browser check that the command box moves the body, and further scans recorded (DESIGN-DECISIONS.md section 237). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1316932,
-      "sha256": "f7f2878a235af705f9819439ad609ef942155cadad0dc13b61633461cbcdbba9"
+      "bytes": 1321416,
+      "sha256": "e2cd44e34aba21d7cf313c7a44a15a8982d5326a3069a3f0aa94805c6b814eb6"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 79730,
-      "sha256": "66d0a6e5a7ce78f227e5df83874a617008634c410c5bb516dd112039a27e3fee"
+      "bytes": 79875,
+      "sha256": "1b81a5e87c799af8212a33bcb8efbd7b678ceb6ed3a536994c1248fef3948a67"
     },
     {
       "path": "README.md",
@@ -82,8 +82,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4759,
-      "sha256": "07fc2208c4bf1a3ca4825f49c4b8dd26c6f91102cd2d22ae824ea542bfacc869"
+      "bytes": 4760,
+      "sha256": "d2faba45f89a3318c2c8577db001d852563c96a26a9bd63ed9eaace1bdf49c7b"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4676,6 +4676,11 @@
       "sha256": "717d45e4654129c4c0fcfe0fc773db38f875d89c1e74ca47781a73fd87163bfb"
     },
     {
+      "path": "tests/browser-command-box.mjs",
+      "bytes": 6102,
+      "sha256": "9cb9c2c358da2d8e766746ba40340f88ef65a64db9957fd0d77a1e8b3fdc0964"
+    },
+    {
       "path": "tests/browser-compact-lift.mjs",
       "bytes": 7729,
       "sha256": "9f0ce7763d7a07efd5e5311dac2192d1e0a9074c44d69279eac2e2972a1a08ba"
@@ -5863,6 +5868,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-16-body-update-99",
+  "runtime_version": "experimental-2026-12-17-body-update-100",
   "documentation_version": "repository-method-guides-20261202"
 }

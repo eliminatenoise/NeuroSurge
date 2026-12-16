@@ -11527,6 +11527,52 @@ s). Its frames come as often as on update 98 (60 a second at 683x384 on the test
 
 **Still open, or left as it is.** Everything sections 226 to 235 list as open stays open, with the notes above.
 
+## 237. A check that the command box moves the body, and the scans' false positives (16 and 17 December)
+
+This update changes no part of the game. It adds one browser check and records what further scans of update 99 found,
+by the same hand that wrote sections 226 to 236; no second reader went through it before publication. Main has not
+changed since update 99.
+
+**1. `browser-command-box`.** The command box (F, the bottom line's "Command box", or the touch set's Command button)
+takes one named movement and plays it as a click on its area does: the area's short pulse, the joint out and back. The
+checks so far asked only that the box opens and closes (`browser-phone-card`). The new check, at 1280x720 (F), at
+683x384 (the bottom line's button) and at 390x844 (the touch set's button): "Bend my left knee" closes the box, play
+goes on, and the left knee's goal bends from -6 to between -116 and -120 degrees within 1.5 s and comes back to -6; a
+phrase that names no movement keeps the box open with its hint ("Enter one named movement, such as ..."); Escape closes
+it; no page error. It passes on update 99 as on this update: nothing was wrong. (A first probe read the knee every 0.7 s
+and saw nothing move: the pulse is over in about 0.4 s.)
+
+**2. More scans, and what they found.** The scans of overlapping words now leave out a name's copy for screen readers
+(clipped to nothing; section 236 corrects a note it caused) and words that the pause page or a dialog covers at their
+middle; on update 96 they still find the hint on the touch buttons at 568x320, as they did then. Run on update 99 at 13
+sizes (phones both ways, tablets, desktop windows from 683x384 to 1920x1080) in six states, on the Lite edition at six
+sizes, and with the tutorial running at five desktop sizes and five sideways tablets and large phones, they found two
+kinds of thing only, both left: the status card's model-name line over the card's other lines in a window too small for
+the card (section 197), and, in the frame or two after the status card's words change, its foot on the bottom line or a
+touch button (section 235), gone by the next measure (at 1920x1080 with the electrical map turned on it ended 3 px above
+the line from 0.3 s; at 1366x1024 in the view from behind 6 px above Out and In from 0.4 s). The electrical map's card
+(M) lies on no other card, button or link at 640x360, 683x384, 800x600, 1024x768, 1280x720 and 1920x1080. Seeded random
+input at 683x384, 640x360 and 800x600 (250 inputs each) raised no error and left no bad state. The tutorial walked step
+by step with Skip step at 640x360, 683x384, 800x600 and 1024x768 (a mouse): its card lies on no other card, button, the
+hint, the line of limits or a link at any step, with no page error; on the Lite edition the tutorial's steps lie on no
+touch button at 568x320, 640x360 and 390x844, and its boxes on nothing at 768x1024, 1024x768, 844x390 and 1280x720. Tab
+walked through the game at 683x384 and 1280x720, in play and paused (11 to 22 stops): every stop lies inside the window
+and shows its focus ring. The site's own pages (the front page, START, the preview notes, the Lite pages and the two
+game pages) have no link to a missing file, nor do the Markdown files, and no page is wider than a 360 px phone; the one
+place words lay on words at that size was the game page with its graphics lost, where the "Choose game graphics" link
+stands over the end of the bottom line on an upright phone, as `browser-phone-layout` already allows there.
+
+**Tests.** `browser-command-box` is new. All 1202 unit tests pass, as on update 99. Of the 68 browser tests, 63 pass in
+the full run; the four that fail also fail on update 99 at the same checks, every time: `browser-brain-eyes`,
+`browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. `browser-leg-stall` failed once in the full run,
+while scans were running on the same machine (the hip's turn did not go back after D held 300 ms from the stall), and
+passed three times out of three run alone; the game's code is the same as update 99's, where it passed. It is the held S
+that stops early at a low frame rate, which sections 226 and 228 leave open. The build check, the check of the stack
+file, the records and the private-reference checks pass, and the game starts and reaches play on a phone (2.8 s), on a
+phone at the published address (2.8 s) and in Lite (5.0 s).
+
+**Still open, or left as it is.** Everything sections 226 to 236 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
