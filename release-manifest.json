@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-16-body-update-94",
+  "version": "experimental-2026-12-16-body-update-95",
   "experimental": true,
-  "source": "Body update 94: the body's orientation labels keep off the on-screen touch buttons (DESIGN-DECISIONS.md section 231). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 95: no change to the game; a slow browser check is faster, and three open points tried again are recorded (DESIGN-DECISIONS.md section 232). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1287483,
-      "sha256": "608007ba11285d2e94f856244a8f79c1b4afa23c17acfeea2eb493e78510e4e8"
+      "bytes": 1291870,
+      "sha256": "b2c4a54d155d342806fad27fe4dc25ea13d31f70af67d46dde781e65374499ad"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 78754,
-      "sha256": "35fdd4cecb7bd25b0ebf121234d4c60b4b572f37268717764589edd662d7be07"
+      "bytes": 78888,
+      "sha256": "9eb19468e1af0e6d82904fa0a677d11957ba526cc364c798ced8a31dfe6a9cef"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4759,
-      "sha256": "48f9c277aa8af74e93340da6c95d1c51a212a852eaccd792e17cb4b4f162ea65"
+      "sha256": "7e718a06774a7c8645f8e9a3d9bbe88b75a0b33963692cbee5d23cc468966b7b"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4942,8 +4942,8 @@
     },
     {
       "path": "tests/browser-touch-chooser.mjs",
-      "bytes": 17857,
-      "sha256": "8c17d6e5ac12a54fd9f7915d98c2caf4f89158235fef9716aa83bcab7cf5e932"
+      "bytes": 18812,
+      "sha256": "4e4bb41d6c1a6c9772af46e29ac364df44021886bfc59957587c38c77e450560"
     },
     {
       "path": "tests/browser-touch-hud-words.mjs",
@@ -5828,6 +5828,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-16-body-update-94",
+  "runtime_version": "experimental-2026-12-16-body-update-95",
   "documentation_version": "repository-method-guides-20261202"
 }

@@ -80,8 +80,23 @@ async function open({ width, height, phone = true, tutorial = false }) {
   // (the place of a movement, read again just before the tap on a phone, as the labels move when a list comes and goes;
   // where the labels of other areas cover it wholly, a place of another movement of the same area, whose tap lists the
   // same area's movements)
+  // (16 December 2026: read again only when the labels or the view have moved since the last reading; each reading asks
+  // the game's picker for every pixel of the window, and asked before every tap they took most of this test's 13 minutes)
+  let lastSig = null, lastSpots = spots;
+  const sigNow = () => page.evaluate(() => {
+    const L = [...document.querySelectorAll('.ns-region-label')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0)
+      .map(e => { const r = e.getBoundingClientRect(); return [e.dataset.nsRegions || '', Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)].join(','); });
+    const c = window.__nsQA.inspect().controls || {};
+    return JSON.stringify([L, c.yaw, c.pitch, window.innerWidth, window.innerHeight]);
+  });
+  if (phone) lastSig = await sigNow();
   const at = async key => {
-    const s = phone ? await placeSpotsClear(page, { box: [0, 0, width - 1, height - 1], drop: true }) : spots;
+    let s = spots;
+    if (phone) {
+      const sig = await sigNow();
+      if (sig !== lastSig) { lastSpots = await placeSpotsClear(page, { box: [0, 0, width - 1, height - 1], drop: true }); lastSig = sig; }
+      s = lastSpots;
+    }
     return s[key] || (Object.entries(s).find(([k]) => k.split('/')[0] === key.split('/')[0]) || [])[1] || null;
   };
   return { page, tap, state, settle, readList, spots, at, close: () => context.close() };

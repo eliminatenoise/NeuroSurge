@@ -11214,6 +11214,56 @@ of the stack file, the records and the private-reference checks pass, and the ga
 
 **Still open, or left as it is.** Everything sections 226 to 230 list as open stays open, with the two notes above.
 
+## 232. A slow browser check made faster, and three open points tried again (16 December)
+
+This update changes no part of the game. It makes one browser check faster and records what further checks of update 94
+found, by the same hand that wrote sections 226 to 231; no second reader went through it before publication. Main has
+not changed since update 94.
+
+**1. `browser-touch-chooser` reads the movements' places again only when something moved.** On a phone the check read
+where each movement lies on the strip (the game's picker asked for every pixel of the window, `placeSpotsClear` in
+`tests/place-spots.mjs`) before every tap, since the area labels move when the list of movements comes and goes, and a
+movement under a label is tapped at a place the label leaves free. It now reads them again only when the labels or the
+view have moved since the last reading, which is the only time they can have changed. The check asks the same things and
+took 282 s (three runs of three passing), where it took 779 s, a quarter of the whole run of the browser checks.
+
+**2. Three points of section 226, tried again.** Each was tried on update 94 from the start of free play at 1600x900, as
+a player reaches it:
+- *W and S on a leg the look has raised straight* does not show from there: the left leg chosen and raised by the look
+  to 110 degrees at the hip, S drew it in by 554 mm and W took it out again by 471 mm; A and D swung it by 171 and 237
+  mm.
+- *W held on the right arm stretched straight, at about 20 frames a second* does not show from there: with the page's
+  frames held to 50 ms and at the page's own rate, W held 3 s past the arm's far end moved the hand by 0 mm (two runs
+  each).
+- *W on a folded right arm* still shows, on one path: the right arm chosen, the four limbs turned once (a double tap of
+  Space), S held to fold the arm and A held 1.5 s. In 17 runs of that path A ended with the arm raised about 40 degrees
+  and taken 29 degrees in across the body 13 times, raised 45 to 50 degrees and taken 20 to 34 degrees out to the side
+  twice, and raised 58 degrees and taken 38 degrees in twice. From the first, W reached the arm out by 487 to 489 mm (5
+  runs of 5). From the last, W moved the hand by 0 mm for as long as it was held (2 runs of 2): the hand lies 135 mm
+  from the shoulder, the line W moves it along points mostly upward, toward the head, each step along it would take the
+  hand deeper into the body's keep-out, which the keys' rule refuses (a hand stops at the body; it slides over the body
+  only where a step grazes it), and the hold marks the arm as stuck. A still moves the arm from there (60 mm in the run
+  tried), so the player is not held there; whether W should then open the elbow some other way is a question of the
+  rule, left open.
+Those points named the poses where they were found (the key shadow's paths and a drag's places); the first two do not
+show from the poses tried, and stay in the record as found then.
+
+**3. More of the same kind of search.** Seeded random input, now also with the window turned and resized during play
+(1600x900, 1280x720, 1024x768, 800x600, 1920x1080 and 700x900; and on a phone 390x844, 844x390, 360x640, 640x360,
+430x932 and 932x430), with touch input on a phone (taps, slides, touch buttons held, a second finger on another button
+while one is held) and with an emulated controller, found no error, no number that is not finite and no button left
+outside the window. Four minutes of random input at 1600x900 left the page's listeners at 134 throughout and its memory,
+after a collection, between 55 and 58 MB after the first half minute.
+
+**Tests.** `browser-touch-chooser` is faster. All 1192 unit tests pass, as on update 94. Of the 63 browser tests, 59
+pass; the four that fail also fail on update 94 at the same checks, every time: `browser-brain-eyes`,
+`browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The whole run of them took 41 minutes, where it
+took about 50. The build check, the check of the stack file, the records and the private-reference checks pass, and the
+game starts and reaches play on a phone (3.0 s), on a phone at the published address (2.9 s) and in Lite (5.0 s).
+
+**Still open, or left as it is.** Everything sections 226 to 231 list as open stays open; point 2 says which of three do
+not show from the poses tried, and where the third still does.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
