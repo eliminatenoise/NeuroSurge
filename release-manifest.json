@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-16-body-update-92",
+  "version": "experimental-2026-12-16-body-update-93",
   "experimental": true,
-  "source": "Body update 92: while a controller is in use, the tutorial's lines, the status card, the tips and the information card name its sticks and buttons where they named keys (DESIGN-DECISIONS.md section 229). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 93: a limb chosen while the look aims it no longer stops the game (DESIGN-DECISIONS.md section 230). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1281779,
-      "sha256": "80eea8deecc34538d84cd7d9e69dd2e01ab45626e23f46152e02ac00d32a8f57"
+      "bytes": 1284220,
+      "sha256": "83e53ca21d4a525d935a4329086799881a0a3ab3038de32775dc409d321cc02a"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 78536,
-      "sha256": "fb8a297349705b40f6fdeca1f804eba923afef6df6044a8c70d52165ffbf6bfd"
+      "bytes": 78660,
+      "sha256": "89d67466a8466d57bd445a435e15626d417b7eba72a962945bb1e74f3fa714c5"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4759,
-      "sha256": "56064a0cc60e1730201a4de374307ca1d0ec919dbf3bceff97f347e6b9ce580e"
+      "sha256": "67b58eb6b496524af6cddf28b4374f0b31e734080487bc5f2b9e8375e334ef80"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-c867d6c6444fb9b999bf223f46ab9c3bd4cb3d80106f072c1e43a1a517c307bb.mjs",
-      "bytes": 3603255,
-      "sha256": "c867d6c6444fb9b999bf223f46ab9c3bd4cb3d80106f072c1e43a1a517c307bb"
+      "path": "scene/example/play-3dbf41e30e6e6a8a18ae73e4f39c81b0dd48833f6462a764bf8d645dd323e740.mjs",
+      "bytes": 3603259,
+      "sha256": "3dbf41e30e6e6a8a18ae73e4f39c81b0dd48833f6462a764bf8d645dd323e740"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,7 +4068,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "f4ea2224eddb7f9b280eeb2ab1f5fb53e407362c267ac47c3770d8e13b878b3c"
+      "sha256": "8fa5768eb9fec0dd8a78c9e61d3b157e4a2902ad28c13a48d185f7f4a0d5c963"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1427625,
-      "sha256": "18d7873efbdd44f6cfdedce2a6d7e4181925f30d3d7cc0388a03ac136064a9b5"
+      "bytes": 1427989,
+      "sha256": "d4af10e4f463a75ed39220b85d1e1f4ad4200ef9fa99029ef42d66231511470e"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4879,6 +4879,11 @@
       "path": "tests/browser-push-back.mjs",
       "bytes": 21741,
       "sha256": "6ffa633728894cfd2a12c6516d9b11877d2aced9d74982adb37b91aaf571f14c"
+    },
+    {
+      "path": "tests/browser-random-input.mjs",
+      "bytes": 5995,
+      "sha256": "9c06d9cd5647daae8a2a0bf19b3a89edbeab246b638417280e4c8781a2d31ff5"
     },
     {
       "path": "tests/browser-read-moves.mjs",
@@ -5713,7 +5718,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "bb14a21099e7687bb12fd1fdc09746fc9af9f2d8d0071e6fe82bcc3f06c22a4a"
+      "sha256": "b59cad08d9f57c797fbad3ff088b55b5fe7a702ad998e1ec8f1ea982de1846e3"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5818,6 +5823,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-16-body-update-92",
+  "runtime_version": "experimental-2026-12-16-body-update-93",
   "documentation_version": "repository-method-guides-20261202"
 }

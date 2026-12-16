@@ -11866,7 +11866,10 @@ export function start(params = {}) {
         const busy = holdBusy(), c = NsGrasp.LIMB_CHAIN[limb] || null;
         const ax = !busy && axes ? Number(axes.x) || 0 : 0, az = !busy && axes ? Number(axes.z) || 0 : 0, keyed = ax !== 0 || az !== 0;
         stepHipTurnBack(dt, out, limb, ax); // (13 December 2026, KEY_HIP_TURN back: every leg, chosen or not)
-        if (c && jointAim?.active && jointAim.limb === limb && !keyed && !busy) {
+        // (16 December 2026, found with random input: a limb chosen while the look aimed it, before its hold was taken, has
+        // no hold yet, and the write below stopped the game with "Cannot set properties of null". Without a hold this branch
+        // is passed, and the hold is taken up below as for any limb; the hosted copy asks the same)
+        if (c && limbHold && jointAim?.active && jointAim.limb === limb && !keyed && !busy) {
           limbHold.world = pts.end.slice();
           holdReframe(holdCamPose(), pts.root);
           return;

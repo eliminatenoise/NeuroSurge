@@ -11149,6 +11149,35 @@ reaches play on a phone (3.1 s), on a phone at the published address (3.0 s) and
 **Still open, or left as it is.** Everything sections 226 to 228 list as open stays open, apart from the keys' words for
 a controller player (this section).
 
+## 230. A limb chosen while the look aims it no longer stops the game (16 December)
+
+This update repairs one fault, found with seeded random input on update 92 and repaired by the same hand that wrote
+sections 226 to 229, with a check that fails on the game before it and passes after it; no second reader went through it
+before publication. Main has not changed since update 92. Nothing here moves, holds or frames the camera.
+
+**The fault.** A run of seeded random input at 1600x900 (keys held for a moment, pointer moves, clicks, short drags, the
+Esc page opened and closed, pauses; the game read after every input) stopped the game at its 43rd input, the 3 key, with
+"Cannot set properties of null (setting 'world')", and it stayed stopped through every input after it (more than 250 in
+the first run, the Esc page among them). It did so on every run of the same inputs. The inputs before it had moved the
+free pointer, which turns the look, and the look then aimed the chosen limb (the joint aim). Choosing another limb with
+the 3 key while the look aimed it, before the hold of the new limb was taken, reached the joint aim's branch of the limb
+hold (`stepLimbHoldCore` in `ns-app.mjs`), which wrote the limb's end to the hold without asking whether there was one.
+That line dates from 24 November. The branch now asks for the hold in its condition, as the hosted copy already did:
+with no hold it is passed, and the hold is taken up as for any limb.
+
+**Checks.** `browser-random-input`, the same seeded inputs at 1600x900 with the game read after each: it stays in play,
+raises no error and holds finite joint places, look and limb ends (a click on a link is kept on the page). On update 92
+it fails at the same input with that error. Six more seeds of 300 inputs each, at 1600x900 and on an emulated 390x844
+phone, found nothing more.
+
+**Tests.** `browser-random-input` is new. All 1190 unit tests pass, as on update 92. Of the 63 browser tests, 59 pass;
+the four that fail also fail on update 92 at the same checks, every time: `browser-brain-eyes`, `browser-move-mark`,
+`browser-muscle-shades` and `browser-read-moves`. The build check, the check of the stack file, the records and the
+private-reference checks pass, and the game starts and reaches play on a phone (3.0 s), on a phone at the published
+address (2.8 s) and in Lite (4.9 s).
+
+**Still open, or left as it is.** Everything sections 226 to 229 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
