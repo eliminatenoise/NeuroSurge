@@ -10270,8 +10270,24 @@ export function start(params = {}) {
         const taken = [];
         try { for (const r of typeof hud.cardRectsPx === 'function' ? hud.cardRectsPx() : []) taken.push(r); } catch { /* no card boxes */ }
         try { const r = infoPanelRect({ width: W, height: H }); if (r && Number.isFinite(r.x0)) taken.push(r); } catch { /* no information card */ }
+        // (16 December 2026: and the touch set's two columns of buttons, down to the window's foot: on a phone held sideways
+        // the bar, lifted over the hint, stood on the Left and Right buttons in the view from behind)
+        try { for (const r of touchColumnsPx(H)) taken.push(r); } catch { /* no touch set */ }
         rowsOutNow = rowsBesideBody({ W, H, body: rowsOutBody, taken });
         return rowsOutNow;
+      }
+      /** The touch set's two groups of buttons as drawn (CSS px from the canvas's corner), each reaching down to the
+       * window's foot H: the rows beside the body stand under them only by being lifted over the hint, so a group is in
+       * the way of the whole strip below it. [] while the touch set is hidden. */
+      function touchColumnsPx(H) {
+        const out = [];
+        if (!doc || typeof doc.querySelectorAll !== 'function') return out;
+        const o = canvas && typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+        for (const e of doc.querySelectorAll('#ns-device-touch:not([hidden]) :is(.ns-touch-motion, .ns-touch-actions)')) {
+          const r = e && typeof e.getBoundingClientRect === 'function' ? e.getBoundingClientRect() : null;
+          if (r && r.width > 0 && r.height > 0) out.push({ x0: r.left - o.left, x1: r.right - o.left, y0: r.top - o.top, y1: Math.max(r.bottom - o.top, H) });
+        }
+        return out;
       }
       /** ROWS_OUTSIDE: the limb buttons' bar put in that strip (its side and the two-line form), or back at its own place.
        * Returns what it did as a word for clearHint's key, so the bar is measured against the hint again when it moved. */

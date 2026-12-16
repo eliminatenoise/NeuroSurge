@@ -18628,6 +18628,21 @@ export function createHud(hudRoot) {
     } catch { return null; }
   }
 
+  /** 16 December 2026: the room at the foot of the window the information card stands over, for the colour key's dock
+   * (portraitLegendDock's limbsReservePx: the card's foot is reckoned at bandY1 - (it - gapPx)). The limb buttons'
+   * (limbsReservePx), or, while the touch set shows in a window taller than wide, the touch buttons' where they reach
+   * higher: there the card stands 4 px over the left-hand group (quiet.css, --ns-touch-foot + 96 px over the foot). On
+   * a tablet that is 206 px where the limb buttons' room is 102 px, and the key, docked for a card foot 104 px lower
+   * than the card's, was not lifted and lay on the card's top at the full reading level (768x1024: 74 px of it). On a
+   * phone the limb buttons' room (228 px) already covers the touch buttons. */
+  function cardReservePx(W, H, bandY1, g) {
+    const lr = limbsReservePx(W, H);
+    if (!(H > W) || !Number.isFinite(bandY1) || !Number.isFinite(g)) return lr;
+    const rows = touchLeftRows(W, H);
+    if (!rows || !Number.isFinite(rows.y0)) return lr;
+    return Math.max(lr, Math.ceil(bandY1 + g - (rows.y0 - 4)));
+  }
+
   function setPanelPos(el, x, y) {
     const sx = Math.round(x) + 'px', sy = Math.round(y) + 'px';
     if (el.style.left !== sx) el.style.left = sx;
@@ -18688,7 +18703,7 @@ export function createHud(hudRoot) {
       const [w, h] = panelSizes[1];
       // 20 November 2026 (hunt H2-5): docked whenever the card keeps PORTRAIT_LEGEND_DOCK.cardMinPx under it; lifted
       // (as the card itself is, over the limb buttons) only as far as that needs, at most by the card's own lift.
-      let dock = portraitLegendDock({ bandY0: reserved.y0, bandY1: reserved.y1, legendH: h, limbsReservePx: limbsReservePx(W, H), gapPx: g });
+      let dock = portraitLegendDock({ bandY0: reserved.y0, bandY1: reserved.y1, legendH: h, limbsReservePx: cardReservePx(W, H, reserved.y1, g), gapPx: g });
       // 13 December 2026 (portraitLegendFit): a key too tall to dock drops whole parts as the corner stack's key does,
       // and is not shown where no level docks; while "Sources and rights" is open it stays whole, as there.
       // The level is chosen from the key's whole height (what it measures now plus the parts its level leaves out),
@@ -18712,7 +18727,7 @@ export function createHud(hudRoot) {
         const tallH = statusTallestPx(W, H);
         const statusH = Number.isFinite(tallH) ? tallH : panelSizes[0] ? panelSizes[0][1] : 0;
         const statusFoot = statusH > 0 ? top + statusH + g : -Infinity;
-        const fitArgs = { bandY0: reserved.y0, bandY1: reserved.y1, limbsReservePx: limbsReservePx(W, H), gapPx: g };
+        const fitArgs = { bandY0: reserved.y0, bandY1: reserved.y1, limbsReservePx: cardReservePx(W, H, reserved.y1, g), gapPx: g };
         if (keep) setLegendLevel(0, h);
         else if (!stale) setLegendLevel(portraitLegendFit({ ...fitArgs, topPx: statusFoot, fullPx: portraitLegendFullPx, dropPx: [d0, d1] }).level, h);
         const estimate = portraitLegendFullPx - drop(legendLevel);
@@ -18723,7 +18738,7 @@ export function createHud(hudRoot) {
         // scrolls inside the key; the key docks there, never above the status card's foot)
         let openH = h;
         if (keep && detailsBody.style) {
-          const lr = limbsReservePx(W, H), cardLift = lr > 0 ? lr - g : 0, cardFoot = reserved.y1 - cardLift;
+          const lr = cardReservePx(W, H, reserved.y1, g), cardLift = lr > 0 ? lr - g : 0, cardFoot = reserved.y1 - cardLift;
           const most = Math.min(Math.max(0, Math.floor(cardLift)), Math.max(0, Math.floor(reserved.y0 - statusFoot)));
           const room = Math.floor(cardFoot - PORTRAIT_LEGEND_DOCK.gapPx - PORTRAIT_LEGEND_DOCK.cardLeastPx - reserved.y0 + most);
           const listH = detailsBody.offsetHeight || 0, cap = Math.max(SOURCES_OPEN.leastPx, room - (h - listH));

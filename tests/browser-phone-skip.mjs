@@ -3,8 +3,10 @@
 // In stood from y 158: Skip step's finger-sized box, which reaches 10 px past the card's last row, lay 553 px2 on In,
 // and a tap on the lower left of Skip step drew the limb in instead of skipping the step. Now, in a window wider than
 // tall, more than 640 px wide and at most 380 px tall, the touch set's movement buttons stand lower, in the free room
-// left of the limb buttons. Here, at 740x360, 812x375 and 844x390 (Chromium with touch emulation and a phone's user
-// agent), the tutorial is walked by taps on Skip step: at every step its box lies on no touch button, a tap at its
+// left of the limb buttons. (16 December 2026, DESIGN-DECISIONS section 234: and 560 to 640 px wide, where at 568x320
+// the card lay on Out and In and Skip step's centre on In from step 6, and at 640x360 step 7 touched them.) Here, at
+// 740x360, 812x375, 844x390, 640x360 and 568x320 (Chromium with touch emulation and a phone's user agent), the
+// tutorial is walked by taps on Skip step: at every step its box lies on no touch button, a tap at its
 // centre and 5 px in from each corner lands on it, and a tap at its centre skips the step; the card lies on no touch
 // button; the movement buttons lie on no other control, inside the window.
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
@@ -56,7 +58,7 @@ const meet = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) 
 try {
   browser = await chromium.launch({ executablePath: process.env.NS_CHROMIUM || undefined, args });
   report.chromium = browser.version();
-  for (const [W, H] of [[740, 360], [812, 375], [844, 390]]) {
+  for (const [W, H] of [[740, 360], [812, 375], [844, 390], [640, 360], [568, 320]]) {
     const name = `${W}x${H}`, rec = { name, steps: [] };
     report.pages.push(rec);
     const context = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, userAgent: PHONE_UA });

@@ -619,6 +619,19 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
     max-height: max(var(--ns-touch-card-least), calc(var(--ns-info-portrait-vh, 36vh) + var(--ns-gap, 12px) - var(--ns-touch-foot) - 96px)) !important;
   }
 }
+/* ==== 16 December 2026: on a tablet held upright with the touch set, at the full reading level the colour key docks at
+   the band's top and the card above stood over the key's lower part (768x1024: the key's last four lines under the
+   card's heading and title, 74 px; 820x1180: "Sources and rights" under the card's top). The key's dock reckoned the
+   card's foot from the limb buttons' room (102 px), and the card, standing over the touch buttons, ends 206 px up: the
+   key was not lifted, and the rule above lets the card grow to the band's top. ns-scene-three now docks the key for
+   the card's own foot (cardReservePx), and while the key is docked the card ends under it: its greatest height is the
+   band less the key's room, as in a window without the touch set (neurosurge.css, --ns-portrait-legend-reserve). A
+   phone (640 px wide or less) is as it was: its limb buttons' room (228 px) already covers the touch buttons. */
+@media (max-aspect-ratio: 999/1000) and (min-width: 641px) {
+  .ns-app:has(#ns-device-touch:not([hidden])):has(.ns-panel-legend[data-ns-docked="band"]):is([data-ns-read="read"], [data-ns-read="more"]) .ns-infopanel {
+    max-height: max(var(--ns-touch-card-least), min(calc(var(--ns-info-portrait-vh, 36vh) + var(--ns-gap, 12px) - var(--ns-touch-foot) - 96px), calc(var(--ns-info-portrait-vh, 36vh) - var(--ns-portrait-legend-reserve)))) !important;
+  }
+}
 @media (min-aspect-ratio: 1/1) {
   .ns-app:has(#ns-device-touch:not([hidden])):is([data-ns-read="read"], [data-ns-read="more"]) .ns-infopanel {
     bottom: var(--ns-gap, 12px); max-height: max(var(--ns-touch-card-least), calc(var(--ns-touch-foot) - 4px - var(--ns-gap, 12px))) !important;
@@ -668,6 +681,17 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
 @media (min-aspect-ratio: 1/1) {
   .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="more"] .ns-infopanel .ns-infopanel-heading { margin-top: 18px; }
 }
+/* ==== 16 December 2026: the look-around hint on a small phone held sideways (a window wider than tall and at most 600 px
+   wide, with the touch set; 568x320). neurosurge.css's rule for windows up to 600 px wide, meant for an upright phone,
+   sets the hint as one line across the whole width just above the information band; held sideways that height is the
+   touch set's lower row, and the hint lay on Left, Right, Info and Command (23x15 px on each). It keeps that height
+   and stands between the two groups of buttons (136 px in from each side, as the right-hand group's column), in two
+   lines. (A first form gave it its usual place at the foot; the limb buttons, lifted over it, then reached into the
+   foot of the box that follows lost graphics, "WebGL stopped working", at the top of the window.) A place the game
+   gives it (inline) still wins. */
+@media (min-aspect-ratio: 1/1) and (max-width: 600px) {
+  body:has(#ns-device-touch:not([hidden])) .ns-shell-root .ns-shell-toast { left: calc(var(--ns-touch-right, 136px) + env(safe-area-inset-left)); right: calc(var(--ns-touch-right, 136px) + env(safe-area-inset-right)); }
+}
 
 /* ==== 8 December 2026 (a play-test on phones): the status card under the hold buttons. In a wide window the status
    card and the colour key stand in the bottom left corner, where the touch set's Out, In, Left and Right stand too:
@@ -715,6 +739,17 @@ button.ns-prompt-skip, .ns-move-chooser, .ns-move-chooser-move, .ns-limbs-chip, 
    room left of the limb buttons; the action buttons, the limb buttons, the hint and the card stay where they were. */
 @media (orientation: landscape) and (min-width: 641px) and (max-height: 380px) {
   .ns-app:has(#ns-device-touch:not([hidden])) .ns-touch-motion { bottom: calc(var(--ns-limbs-reserve, 84px) + env(safe-area-inset-bottom) - 8px); }
+}
+/* ==== 16 December 2026: the same in a window held sideways 560 to 640 px wide and at most 380 px tall, which the rule
+   above left to the narrower phones' placement (preview.css: both groups 130 px over the foot). At 568x320 the card lay
+   on Out and In at steps 1 and 3 to 6 (up to 26 px), and from step 6 Skip step's centre lay on In, so a tap there drew
+   the limb in instead of skipping the step; at 640x360 the card at step 7 lay 4 px on Out and In and Skip step 13 px on
+   In. There the movement buttons now stand 64 px over the foot: below the card at its tallest (step 7, five lines, Skip
+   step's box down to y 151) and above the bottom line of links (from y 277 at 568x320, 317 at 640x360). The limb buttons
+   and the hint start right of them. A window under 560 px wide is as it was: there the limb buttons stand under the
+   movement buttons' column. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 640px) and (max-height: 380px) {
+  .ns-app:has(#ns-device-touch:not([hidden])) .ns-touch-motion { bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
 
 /* ==== 13 December 2026: on a touch page the limb buttons are tapped, not keyed, so they show their names only: the

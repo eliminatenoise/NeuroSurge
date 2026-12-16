@@ -11325,6 +11325,86 @@ the published address (3.1 s) and in Lite (5.0 s).
 
 **Still open, or left as it is.** Everything sections 226 to 232 list as open stays open, with the two notes above.
 
+## 234. On a phone held sideways the limb buttons, the hint and the tutorial's card keep off the touch buttons, and on a tablet held upright the information card keeps off the colour key (16 December)
+
+This update repairs three faults of layout on phones held sideways and one on tablets held upright, found by the scan of
+overlapping words and buttons of section 233, now also in the view from behind, through the tutorial's steps and at
+tablet sizes, by the same hand that wrote sections 226 to 233; each repair has a check that fails on the game before it
+and passes after it, and no second reader went through them before publication. Main has not changed since update 96.
+Nothing here moves, holds or frames the camera.
+
+**1. In the view from behind the limb buttons keep off the touch buttons.** In the outside view the limb buttons and the
+hint stand beside your head and trunk, where a strip at the foot of the picture is free of them and of the cards
+(section 214, `rowsBesideBody` in `ns-rows-place.mjs`). The touch set's two groups of buttons were not among the boxes
+the strip keeps off, and the bar, lifted over the hint, reached up to them: at 844x390, a limb chosen and the
+information at its fuller level, the bar lay on Left and Right (55x27 and 61x27 px, "Left arm" and "Left leg" on them),
+at 740x360 on Out, In, Left and Right, and at 932x430 on Left and Right. The app now hands the two groups over as taken,
+each down to the window's foot (`touchColumnsPx`, `rowsOutside` in `ns-app.mjs`). On those phones no strip beside the
+body is then wide enough, so the bar keeps its usual place in the middle, over the body, as in the eye view. A desktop
+and an upright phone are as they were.
+
+**2. On a small phone held sideways the hint keeps off the touch buttons.** `neurosurge.css` sets the look-around hint,
+in a window up to 600 px wide, as one line across the whole window just above the information band, which is right for
+an upright phone. Held sideways (568x320) that height is the touch set's lower row, and the hint lay on Left, Right,
+Info and Command (23x15 px on each). While the touch set shows in such a window held sideways, the hint keeps that
+height and stands between the two groups of buttons, 136 px in from each side, in two lines (`quiet.css`). A first form
+gave it its usual place at the foot of the window; the limb buttons, lifted over it there, then reached 21 px into the
+foot of the box that follows lost graphics ("WebGL stopped working"), which stands at the top of that window, and
+`browser-phone-layout` failed at 568x320. It was replaced before publication.
+
+**3. In a low window held sideways 560 to 640 px wide, the tutorial's card keeps off Out and In.** The card stands at
+the top left, over the left-hand touch buttons. At 568x320 it lay on Out and In at steps 1 and 3 to 6 (up to 26 px), and
+from step 6 the centre of Skip step's finger-sized box lay on In, so a tap there drew the limb in instead of skipping
+the step: the tutorial could not be skipped past step 6. At 640x360 the card at step 7 (five lines) lay 4 px on Out and
+In and Skip step 13 px on In. The rule that lowers the movement buttons in a low window held sideways (section 225,
+point 6) covered windows wider than 640 px; a narrower one kept the upright phones' placement, 130 px over the foot. In
+a window held sideways, 560 to 640 px wide and at most 380 px tall, Out, In, Left and Right now stand 64 px over the
+foot: below the card at its tallest (step 7, Skip step's box down to y 151) and above the bottom line of links (from y
+277 at 568x320, 317 at 640x360). The limb buttons and the hint start right of them. The status card, which ends above
+those buttons, has more room there (at 568x320 at the full reading level it ends at y 158, where it ended at 92).
+
+**4. On a tablet held upright the information card keeps off the colour key.** At the full reading level the colour key
+docks at the top of the bottom band and the card stands under it; the key is lifted where the band is too short for both
+(section 165, `portraitLegendDock`). The dock reckoned the card's foot from the limb buttons' room (102 px on a touch
+page wider than 640 px), but with the touch set the card stands over the touch buttons, 206 px up: the key was not
+lifted, and the card, whose greatest height ran to the band's top, grew up over the key's lower part. At 768x1024 the
+key's last four lines lay under the card's heading and title (85 px of the card on the key) and the key reached 26 px
+down onto View and Pause (6 px at 810x1080); at 810x1080, 744x1133, 820x1180 and 834x1194 the card lay 7 to 48 px on the
+key; with "Sources and rights" open the key reached Out, In, View and Pause at all five. The key now docks for the
+card's own foot, 4 px over the left-hand touch group (`cardReservePx` in `ns-scene-three.mjs`), at the three places the
+dock is worked out, and while it is docked the card ends under it: its greatest height is the band less the key's room,
+as in a window without the touch set (`quiet.css`). On a phone the limb buttons' room (228 px) already covers the touch
+buttons, and nothing changes there.
+
+**Checks.** `browser-sideways-rows`: at six sizes held sideways, a limb chosen in the eye view and then the view from
+behind at the full reading level, neither the limb buttons nor the hint lies on a touch button, and the hint lies off
+the limb buttons; on update 96 it fails at 844x390, 740x360, 932x430 (point 1) and 568x320 (point 2).
+`rows-touch-keepout` checks the rule's answer with the touch groups taken, the wiring and the hint's rule.
+`browser-phone-skip` now walks the tutorial at 640x360 and 568x320 too (on update 96 it fails at step 7 of 640x360 and
+stays at step 6 of 568x320), and `phone-skip-low` checks the narrower rule's numbers. `browser-tablet-key`: at five
+tablet sizes held upright, a limb chosen at the full reading level, then with the card's More detail open and with
+"Sources and rights" open, the card and the key both show and lie on no part of each other, and neither lies on a
+button; on update 96 it fails at all five. `tablet-key-dock` checks the dock's answer at 768x1024 and the wiring. A scan
+of overlaps at 568x320, 600x340 and 640x360 and at five tablet sizes held upright, in six states of free play and
+through the tutorial, found nothing new apart from what is left below.
+
+**Looked at and left.** *A window under 560 px wide held sideways* (480x320): the tutorial's card lies on Out and In as
+at 568x320 before, and from step 6 Skip step's centre on In. There the limb buttons, 276 px wide in the middle, stand
+under the movement buttons' column (from x 102; the buttons end at 116), so lowering the buttons is no repair, and this
+update leaves that size as it was. *A small desktop window* (560x400): the status card's model-name line stands whole at
+the card's foot over the lines it covers, as section 197 chose for a window too small for even the status card. *The
+narrow information card held sideways* still takes three or four lines for its heading at the full reading level and
+shows its title by scrolling (section 231).
+
+**Tests.** `browser-sideways-rows`, `browser-tablet-key`, `rows-touch-keepout` and `tablet-key-dock` are new;
+`phone-skip-low` has a second test. All 1199 unit tests pass (1192 on update 96). Of the 66 browser tests, 62 pass; the
+four that fail also fail on update 96 at the same checks, every time: `browser-brain-eyes`, `browser-move-mark`,
+`browser-muscle-shades` and `browser-read-moves`. The build check, the check of the stack file, the records and the
+private-reference checks pass, and the game starts and reaches play on a phone (3.0 s), on a phone at the published
+address (3.0 s) and in Lite (5.3 s).
+
+**Still open, or left as it is.** Everything sections 226 to 233 list as open stays open, with the notes above.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
