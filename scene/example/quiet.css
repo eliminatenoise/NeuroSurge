@@ -22,6 +22,13 @@
 .ns-app[data-ns-read="off"] .ns-read-chip {
   right: 10px; bottom: 6px; padding: 2px 7px; border: 0; background: transparent; opacity: 0.62; font-size: 11px;
 }
+/* (16 December 2026, section 233: on a narrow phone the bottom line of links wraps across the whole width, and its last
+   row ran under the chip: at 360x640 "Info" lay on "Notes and credits", at 320x568 on the Command box button. While the
+   cards are off the line ends short of the chip, at most 80 px wide with its gap, and wraps on its left; with the
+   lost-graphics box up, its own rule holds) */
+body:has(#ns-app[data-ns-read="off"]):not(:has(#ns-compact-recovery:not([hidden]))) .preview-note[class] {
+  max-width: calc(100vw - 10px - 80px - env(safe-area-inset-right));
+}
 
 /* The quiet layer (ns-quiet.mjs). */
 .ns-quiet { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
@@ -617,6 +624,16 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
     bottom: var(--ns-gap, 12px); max-height: max(var(--ns-touch-card-least), calc(var(--ns-touch-foot) - 4px - var(--ns-gap, 12px))) !important;
   }
 }
+/* ==== 16 December 2026 (section 233): in a window wider than tall with the touch set, the information card stands in the
+   right-hand touch buttons' column at the foot of the window (above), and the bottom line of links ran on under it: at
+   the full reading level its "Notes and credits" and "Command box" lay on the card's title (2505 and 868 square pixels
+   at 640x360, and at 667x375, 740x360 and 568x320). While the card shows, the line ends short of that column (136 px
+   and a gap) and wraps on its left; with the lost-graphics box up, its own rule below holds. */
+@media (min-aspect-ratio: 1/1) {
+  body:has(#ns-device-touch:not([hidden])):has(#ns-app:is([data-ns-read="read"], [data-ns-read="more"])):not(:has(#ns-compact-recovery:not([hidden]))) .preview-note[class] {
+    max-width: calc(100vw - 136px - 24px - env(safe-area-inset-right));
+  }
+}
 
 /* ==== 6 December 2026 (small phones held upright): at 375x667, 360x640 and 320x568 the strip the card had between the
    look-around hint and the left-hand touch buttons was under 36 px, so the card, short or opened, was 36 px tall: a
@@ -644,6 +661,11 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
    stood on the card's heading ("What is happening (simulated)", 320x568 and 360x640). It keeps its place at the card's
    top right, and the heading starts under it. */
 @media (max-aspect-ratio: 999/1000) and (max-width: 640px) and (max-height: 771px) {
+  .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="more"] .ns-infopanel .ns-infopanel-heading { margin-top: 18px; }
+}
+/* (16 December 2026, section 233: the same in a window wider than tall, where the card stands in the right-hand touch
+   buttons' column, as narrow: at 568x320 "Info / hide" lay on the heading's first line, 252 square pixels) */
+@media (min-aspect-ratio: 1/1) {
   .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="more"] .ns-infopanel .ns-infopanel-heading { margin-top: 18px; }
 }
 

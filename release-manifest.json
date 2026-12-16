@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-16-body-update-95",
+  "version": "experimental-2026-12-16-body-update-96",
   "experimental": true,
-  "source": "Body update 95: no change to the game; a slow browser check is faster, and three open points tried again are recorded (DESIGN-DECISIONS.md section 232). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 96: on a phone the bottom line of links keeps off the information card and the chip that brings the cards back, and the narrow card's heading starts under Info / hide (DESIGN-DECISIONS.md section 233). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1291870,
-      "sha256": "b2c4a54d155d342806fad27fe4dc25ea13d31f70af67d46dde781e65374499ad"
+      "bytes": 1297401,
+      "sha256": "abf74df158383abde588401f8ba4a793003a48ad15c572cb1f6e6eb6d1c1225d"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 78888,
-      "sha256": "9eb19468e1af0e6d82904fa0a677d11957ba526cc364c798ced8a31dfe6a9cef"
+      "bytes": 79099,
+      "sha256": "b907fbae760393d1e3a4d7cacf78dd69daa6fcebb61c08075eaaaf1c6eddf530"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4759,
-      "sha256": "7e718a06774a7c8645f8e9a3d9bbe88b75a0b33963692cbee5d23cc468966b7b"
+      "sha256": "e40e6eb001af06e02d185695a22cdbcde2413304f22f75295acdc6893421831b"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4072,8 +4072,8 @@
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 70167,
-      "sha256": "c1eb5a650771e66f8bf972114909b516c990575e66811373042a8bf12012b839"
+      "bytes": 72003,
+      "sha256": "859717b620afb1e296f6795c560b9cfe6e90bb6ff492c539d27622f821fbc06c"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4691,6 +4691,11 @@
       "sha256": "a2fabf5d011f0176e7146a4307073e8f641bcb4f5cbb050d81a9415add65300f"
     },
     {
+      "path": "tests/browser-foot-card.mjs",
+      "bytes": 9097,
+      "sha256": "613daf64cce4c90fcea5693105d85103916c98134ca4680e87bb07244eb1af35"
+    },
+    {
       "path": "tests/browser-free-aim.mjs",
       "bytes": 19093,
       "sha256": "5cf1c6a5815002280918cce9b253f2c10c998709590faefb887f78d39bb651c0"
@@ -4837,8 +4842,8 @@
     },
     {
       "path": "tests/browser-phone-leg-lift.mjs",
-      "bytes": 12219,
-      "sha256": "2c38630f4e4f229a37b0a2546510d642eb694d8eb1f2bbe9e249f06a96f2646d"
+      "bytes": 13889,
+      "sha256": "634f21d48065517db54e6c96a79d1c1fed2cf2e5b20e4080e6c32c7081583432"
     },
     {
       "path": "tests/browser-phone-skip.mjs",
@@ -5828,6 +5833,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-16-body-update-95",
+  "runtime_version": "experimental-2026-12-16-body-update-96",
   "documentation_version": "repository-method-guides-20261202"
 }

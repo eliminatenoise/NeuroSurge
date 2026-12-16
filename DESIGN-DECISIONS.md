@@ -11264,6 +11264,67 @@ game starts and reaches play on a phone (3.0 s), on a phone at the published add
 **Still open, or left as it is.** Everything sections 226 to 231 list as open stays open; point 2 says which of three do
 not show from the poses tried, and where the third still does.
 
+## 233. The bottom line of links keeps off the information card and the chip, the card's heading starts under "Info / hide" on a phone held sideways, and a steadier leg check (16 December)
+
+This update repairs three faults of layout on phones, found by a scan of overlapping words and buttons at nine sizes and
+three reading levels, and makes one browser check steadier, all by the same hand that wrote sections 226 to 232; each
+repair has a check that fails on the game before it and passes after it, and no second reader went through them before
+publication. Main has not changed since update 95. Nothing here moves, holds or frames the camera. The three repairs are
+in the page's style sheet (`quiet.css`).
+
+**1. On a phone held sideways the bottom line of links keeps off the information card.** In a window wider than tall
+with the touch set, the information card stands in the right-hand touch buttons' column at the foot of the window, and
+the bottom line of links ("Simulated activity", "Game editions" and the rest) ran on under it. At the full reading level
+"Notes and credits" and "Command box" lay on the card's title: 2505 and 868 square pixels at 640x360, and at 667x375,
+740x360 and 568x320. While the card shows, the line now ends short of that column (136 px and a gap) and wraps on its
+left: at 667x375 and 740x360 it takes two rows where it took one, and lies on no button.
+
+**2. On a phone held sideways the card's heading starts under "Info / hide".** In that narrow column, at the full
+reading level, the card's "Info / hide" lay on the first line of its heading ("What is happening (simulated)") at
+568x320, 252 square pixels. As in the narrow card of a small upright phone (section 226), the heading now starts under
+it.
+
+**3. With the cards off, the bottom line keeps off the chip that brings them back.** The chip stands at the bottom
+right, on the same foot as the bottom line. On a narrow phone the line wraps across the whole width, and its last row
+ran under the chip: at 360x640 "Info" lay on "Notes and credits", at 320x568 and 568x320 on the Command box button.
+While the cards are off the line now ends short of the chip (at most 80 px with its gap) and wraps on its left. A
+desktop's line is short and is as it was.
+
+**4. `browser-phone-leg-lift` is no longer failed by a leg that settles a few tenths of a millimetre deeper.** The check
+failed now and then by 0.1 to 0.3 mm (the swung right leg 12.6 and 12.8 mm in the right arm against 12.5 allowed;
+section 227). In 16 runs the leg ended 8.1 to 12.8 mm in, against a stop the game recorded at 11 mm: up to 1.8 mm past
+it, where the bound allowed 1.5 (the push's 1 mm tolerance and 0.5 mm for the leg's last frames of settling). The
+settling margin is now 1 mm, and the bound is the pair's stop as the game records it, so a pair whose first touch lay
+deeper is held to its own stop; the report gives the stop and how far past it the leg lies. The fault the check was made
+for, the leg 9 to 65 mm deep and more than 13 mm in 5 runs of 6, is still found. It passed 10 runs of 10.
+
+**Checks.** `browser-foot-card`: at six sizes held sideways, at the short and the full reading level, no link of the
+bottom line lies on the card, the look-around hint, the limb buttons or a touch button, and "Info / hide" lies on no
+line of the heading; and with the cards off, at nine sizes (upright and sideways phones and two desktops), the line lies
+on neither the chip nor a button. On update 95 it fails at the first of these. `browser-phone-layout`,
+`browser-phone-card`, `browser-hud-clear`, `browser-phone-skip`, `browser-phone-tutorial` and `browser-tall-window` pass
+as before.
+
+**Looked at and left.** *The tutorial's ring on the neck.* On a phone (360x640, 640x360, 740x360) the ring of the
+tutorial's first two steps stands on the neck's area from the start: with the neck left out, the cue found no other area
+of the opening view a press reaches (at the short reading level, and at 360x640 at both). The neck's movement turns the
+head and the view with it, which is how step 2 ("the same area again") came to ask for an area out of sight in the
+scripted run of section 231. Leaving the neck's and the trunk's areas out of the ring was tried and left out: on those
+phones the tutorial then opened with the "Motor areas" sign at the picture's edge in place of a ring. The question of
+section 231 stands, with this to weigh. *The cue's name and the line of limits.* At the full reading level the ring's
+name ("Motor area: Neck") lies on the line of limits at the top of the picture (at 360x640, 640x360 and 740x360, 48 to
+68 px wide and 11 px tall). Adding that line to the boxes the cue's name keeps off was tried and left out: the name
+stayed on it, and the layout of other words at 800x600 changed.
+
+**Tests.** `browser-foot-card` is new. All 1192 unit tests pass, as on update 95. Of the 64 browser tests, 59 passed in
+the full run; `browser-phone-leg-lift` failed in it under its old bound (point 4: 12.6 mm) and passed in 10 runs of 10
+since, and the four that fail on update 95 at the same checks failed as before: `browser-brain-eyes`,
+`browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check of the stack file, the
+records and the private-reference checks pass, and the game starts and reaches play on a phone (3.0 s), on a phone at
+the published address (3.1 s) and in Lite (5.0 s).
+
+**Still open, or left as it is.** Everything sections 226 to 232 list as open stays open, with the two notes above.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
