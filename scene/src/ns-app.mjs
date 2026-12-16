@@ -10200,6 +10200,11 @@ export function start(params = {}) {
         // fastMs after a change of level its place is read every frame.)
         let readNow = null;
         try { const appEl = doc.querySelector('#ns-app'); readNow = appEl && appEl.dataset ? appEl.dataset.nsRead || '' : null; } catch { readNow = null; }
+        // (17 December 2026, section 243: the same when the information card takes another subject, where a taller card's
+        // top rises in the next frame or two and the hint lay on the card's top lines for up to 0.2 s after an arrow
+        // key's step, and when E changes the view, where the colour key moves and the hint lay on it as long. The
+        // card's subject and the view are known here without reading the page.)
+        readNow = `${readNow}|${infoModel ? infoModel.key : ''}|${cam ? cam.view : ''}`;
         if (readNow !== hintPortRead) { hintPortRead = readNow; hintPortFastUntil = nowMs + PORTRAIT_HINT.fastMs; }
         if (forKey === hintPortFor && nowMs - hintPortAt < PORTRAIT_HINT.everyMs && nowMs >= hintPortFastUntil) return hintPortSpot;
         hintPortFor = forKey; hintPortAt = nowMs;

@@ -11789,6 +11789,53 @@ the published address (4.0 s) and in Lite (7.6 s).
 **Still open, or left as it is.** Everything sections 226 to 241 list as open stays open; the two frames above are the
 key's own move.
 
+## 243. After an arrow key's step or a change of view the hint keeps off the cards in an upright window (17 December)
+
+This update makes one change, with a check that fails on update 105, by the same hand that wrote sections 226 to 242;
+no second reader went through it before publication. Main has not changed since update 105.
+
+**1. The hint when the information card grows or the view changes.** Section 242 made the hint's place in a window
+taller than wide be read every frame for 0.4 s after the reading level changes. The same delay showed in two more cases,
+found by reading the game's boxes frame by frame through a run of keys. When an arrow key's step brings a taller
+information card at the short level, the card's top rises in the next frame or two, and the hint, placed every 0.2 s,
+lay on the card's top lines until its next reading: measured on update 105 with a graphics card over a walk of 14 steps
+1.2 s apart, a limb chosen, at 600x900 for 7, 10 and 7 frames after three of the steps (the whole hint, 344x25 px, on
+the card after the last of them), at 640x960 for 9, at 720x1000 for 7, at 768x1024 for 9, at 800x1000 for 5 and at
+960x1080 for 1; at the full level at none of the six sizes. And when E brings the view back from behind, the colour key
+and the card take their places again: at the full level at 600x900 the hint lay on the key for 12, 3, 6 and 8 frames
+after four returns (at 640x960, 720x1000, 768x1024 and 800x1000 for none), and at the short level it lay on the
+information card after two returns for 2 and 5 frames at 600x900, 3 and 6 at 640x960, 1 and 5 at 720x1000, 2 and 4 at
+768x1024 and 1 and 6 at 800x1000. The fast reading of section 242 now also starts when the information card takes
+another subject and when the view changes (`portraitHintSpot` in ns-app; both are known there without reading the page):
+the same walk gives 1 frame after each of those steps at 600x900 and 640x960, the frame in which the card itself moves,
+and the same presses of E give 1 frame after each return at all five sizes. A number key's movement after a step (the
+keys 1 and 2, at 600x900 and 640x960), which adds the card's "Switched on" line, put the card on the hint in no frame on
+update 105, and starts no fast reading. In play the card's subject changes seldom (its title, tag or "viewed" line
+changed 17 times in 24 s of held keys, steps, a grip and two changes of view at 600x900), so the place is read every
+frame only for moments. In windows wider than tall, whose hint is placed otherwise, a walk of 10 steps showed the hint
+on no card at 800x600, 1024x768, 1280x720, 1366x768 and 1600x900 at either level.
+
+**2. Further checks, nothing changed.** The same frame-by-frame reading of every pair of the game's boxes (the status
+card, the colour key, the information card, the hint, the limb buttons, the tutorial's card, the movement chooser, the
+limits line and each link of the bottom line) through 19 keys at 800x600, 1024x768, 1280x720, 1366x768, 1600x900,
+1920x1080, 600x900, 640x960, 768x1024 and 800x1000, through held limb keys and grips at four of them, and with the
+tutorial running at five: no overlap that lasts. What it shows for a moment: the status card's foot on the bottom line
+of links for a frame or two after its words change at the full level in windows wider than tall (1 or 2 frames at
+1280x720 and 800x600; section 235 left it), and single frames in which two boxes change places.
+
+**Tests.** `browser-hint-after-step` is new (at 600x900 and 640x960, a limb chosen: at the short level six arrow steps
+1.2 s apart and four presses of E, then at the full level eight presses of E; the hint moves during the walk, and it
+lies on the information card or the colour key for at most 3 frames at a time; on update 105, in two runs, for up to 13
+frames after a step and up to 13 after E); it fails on update 105 and passes here (1 frame at a time).
+`browser-hint-after-r` of section 242 still passes. All 1204 unit tests pass (1204 on update 105). Of the 75 browser
+tests, 71 pass in the full run; the four that fail also fail on update 105 at the same checks, every time:
+`browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(3.4 s), on a phone at the published address (3.2 s) and in Lite (8.3 s).
+
+**Still open, or left as it is.** Everything sections 226 to 242 list as open stays open; the one frame above is the
+card's own move.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
