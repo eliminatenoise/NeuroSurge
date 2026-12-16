@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-17-body-update-104",
+  "version": "experimental-2026-12-17-body-update-105",
   "experimental": true,
-  "source": "Body update 104: at the end of the arrow keys' walk the card offers turning the brain only once it is turned (DESIGN-DECISIONS.md section 241). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 105: after R the hint in an upright window keeps off the colour key, and the information card's number is not announced to screen readers at each change (DESIGN-DECISIONS.md section 242). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1337116,
-      "sha256": "b471ca446b8b630b4680a7fb9dd58c2b4f0785062440e01b17d3afbf4af9687a"
+      "bytes": 1341010,
+      "sha256": "3ced89742a66e441822668535b5b555184e4591aef31816635a1dc619aab3ebb"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 80610,
-      "sha256": "7be4d0e1c51afefe8ac561aaa47a7aa4b353284388b3cb05d06569b7044f0c75"
+      "bytes": 80825,
+      "sha256": "b49a38711acfc38a43c9df2e1c1ca602793017ef76e9e071c9c767e4917afc45"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "bd8bc80d3cf0faf7153372570c43dcd337a93c4426dacafcdfb9bf8ee6cf2e3d"
+      "sha256": "c6b6199c8606f463ecd8cb1caaa6b3cdf809d88e325435c266ea659f5522e3b6"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-1bc96c91aac314b6a6206145e494ba8384bd1536925bc9a9050ac11622a33fb5.mjs",
-      "bytes": 3607513,
-      "sha256": "1bc96c91aac314b6a6206145e494ba8384bd1536925bc9a9050ac11622a33fb5"
+      "path": "scene/example/play-325d635aa864e44c9c6a14524e1e9d551ba6ab139f39556da5a697bf7a87f282.mjs",
+      "bytes": 3607782,
+      "sha256": "325d635aa864e44c9c6a14524e1e9d551ba6ab139f39556da5a697bf7a87f282"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,7 +4068,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "13c812844d824cfd146c1cb5cd25bf19d0c017009fcbea577f615dbc7fefdb21"
+      "sha256": "3c2b0eb2a7e88ca0c93f81c24b30f2855076fd061e616c683012053ff3afca8b"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1434781,
-      "sha256": "e330bdfbf36cd9a96c58832f358eabb346bbac56dab4582654c1b6fab2fc7027"
+      "bytes": 1435504,
+      "sha256": "e169a2a502f3058f3d763a47bb03c4617bd2f7a2bee770d25b171855480bac35"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4467,8 +4467,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1449212,
-      "sha256": "95c163a92442d27c147e4afc131ae3d57355d8909c4a2bc9ab0c62321930c1de"
+      "bytes": 1449710,
+      "sha256": "44e250926f97420befd7e20937447f29ef06074e4d63d5145b260ab934c33d7b"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4726,6 +4726,11 @@
       "sha256": "5cf1c6a5815002280918cce9b253f2c10c998709590faefb887f78d39bb651c0"
     },
     {
+      "path": "tests/browser-hint-after-r.mjs",
+      "bytes": 4475,
+      "sha256": "68cf7a08a8e62861c6bbdd5e638cf3035f93d2b2dd4e6496c3f8f20a5d99e947"
+    },
+    {
       "path": "tests/browser-hud-clear.mjs",
       "bytes": 47497,
       "sha256": "2ed2f7f4c0a3559f0092bc1eb4555e7ec2439c82d61906d715941b531a9b7271"
@@ -4784,6 +4789,11 @@
       "path": "tests/browser-limb-touch.mjs",
       "bytes": 8889,
       "sha256": "d8f3669ca37ee69c68f87e6a42dca4c3133b677157ab12a4b9844f9d4a3bdf2e"
+    },
+    {
+      "path": "tests/browser-live-quiet.mjs",
+      "bytes": 5301,
+      "sha256": "802141ad250a3ae829d9767cee35456f1e003ab42a48d91808c233e43a5c99f6"
     },
     {
       "path": "tests/browser-lost-graphics.mjs",
@@ -5788,7 +5798,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "13c47558d6301153d8f32df9fc9dc1b058873cccd5d975248fb7fc604a3636aa"
+      "sha256": "20565baeb60a01967eec07d8f1602da397397ac3e70a0adac2f4fe206441c379"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5893,6 +5903,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-17-body-update-104",
+  "runtime_version": "experimental-2026-12-17-body-update-105",
   "documentation_version": "repository-method-guides-20261202"
 }

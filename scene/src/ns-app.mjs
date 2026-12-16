@@ -213,7 +213,7 @@ export function limbCuePoint(path, r) {
 
 /** 25 November 2026 (section 215): the hint in a window taller than wide stands gapPx above the highest card of the
  * picture's lower part (from lowerFrom of the height down); the cards are read at most every everyMs. */
-export const PORTRAIT_HINT = Object.freeze({ on: true, gapPx: 6, lowerFrom: 0.4, everyMs: 200, sidePx: 12, lostTipAt: 0.3,
+export const PORTRAIT_HINT = Object.freeze({ on: true, gapPx: 6, lowerFrom: 0.4, everyMs: 200, fastMs: 400, sidePx: 12, lostTipAt: 0.3,
   touchGapPx: 2, wordsPx: 30, markPx: 11, sideGapPx: 6, sideLeastPx: 150, betweenLeastPx: 130 }); // (8 December 2026: the last six, portraitHintFit and portraitHintBetween)
 /** The hint's spot for the shell's placeToast (pure): `top` = the top edge, in px, of the highest card of the lower
  * part, or not finite when there is none (null: the style sheet's own place). */
@@ -10191,11 +10191,17 @@ export function start(params = {}) {
        * card's title and 40 px on the key's. It stands PORTRAIT_HINT.gapPx above the highest card of the lower part
        * (the information card and the HUD's panels as drawn, read at most every everyMs), or, with none there, at its
        * usual place (null). */
-      let hintPortAt = -Infinity, hintPortSpot = null, hintPortFor = '', hintPortFoot = -1;
+      let hintPortAt = -Infinity, hintPortSpot = null, hintPortFor = '', hintPortFoot = -1, hintPortRead = null, hintPortFastUntil = -Infinity;
       function portraitHintSpot(sz, nowMs) {
         const W = sz.width, H = sz.height, forKey = `${W}x${H}`;
         if (!PORTRAIT_HINT.on || !(W < H)) { hintPortSpot = null; hintPortFor = ''; return null; }
-        if (forKey === hintPortFor && nowMs - hintPortAt < PORTRAIT_HINT.everyMs) return hintPortSpot;
+        // (17 December 2026, section 242: when the reading level changes, the colour key and the cards take their new places in
+        // the next frame or two, and the hint, read every everyMs, lay on the key's last lines for up to 0.2 s after R. For
+        // fastMs after a change of level its place is read every frame.)
+        let readNow = null;
+        try { const appEl = doc.querySelector('#ns-app'); readNow = appEl && appEl.dataset ? appEl.dataset.nsRead || '' : null; } catch { readNow = null; }
+        if (readNow !== hintPortRead) { hintPortRead = readNow; hintPortFastUntil = nowMs + PORTRAIT_HINT.fastMs; }
+        if (forKey === hintPortFor && nowMs - hintPortAt < PORTRAIT_HINT.everyMs && nowMs >= hintPortFastUntil) return hintPortSpot;
         hintPortFor = forKey; hintPortAt = nowMs;
         let top = Infinity, upperFoot = 0, fit = null, dockedKey = null, between = null;
         try {

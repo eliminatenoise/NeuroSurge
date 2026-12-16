@@ -11746,6 +11746,49 @@ of the stack file, the records and the private-reference checks pass, and the ga
 
 **Still open, or left as it is.** Everything sections 226 to 240 list as open stays open.
 
+## 242. After R the hint keeps off the colour key in an upright window; the card's number is not announced (17 December)
+
+This update makes two changes, each with a check that fails on update 104, by the same hand that wrote sections 226 to
+241; no second reader went through it before publication. Main has not changed since update 104.
+
+**1. The hint after a change of reading level.** In a window taller than wide the hint ("Move the cursor to look ...")
+stands over the highest card of the lower part; its place is read again every 0.2 s (`portraitHintSpot` in ns-app,
+`PORTRAIT_HINT.everyMs`). When R changes the reading level the colour key and the cards take their new places in the
+next frame or two, so for up to 0.2 s the hint lay on the key's last lines: measured with a graphics card from the
+press, 4 to 11 frames at 640x960, 800x1000, 960x1080 and 1200x1600 (sections 238 and 240 noted it and left it); with
+software drawing that is a second or more. For 0.4 s after the reading level changes the hint's place is now read every
+frame (`PORTRAIT_HINT.fastMs`), then every 0.2 s again: the same measure gives 2 frames (about 40 ms) at all four sizes,
+the frames in which the key itself is still moving. On a phone held upright (390x844, the touch set) the Info button
+changes the level the same way: 3 frames (about 0.1 s) on update 104, 1 here (one run each). Wider windows, which place
+the hint otherwise, are unchanged.
+
+**2. The information card's number and screen readers.** The information card is a polite live region (ns-scene-three),
+so a screen reader announces what changes in it. Its activity number, "Simulated signal 0.55 of 1 (no units)", is
+rewritten each time its value changes during an area's pulse: measured at the full level, 9 or 10 times in the 2 s after
+an arrow key's step (two runs), every one of them announced. The number is now left out of the announcements
+(`aria-live="off"` on it); the card's other words, its title, rows and details, which change when the area or the
+reading level changes, are announced as before (the new area's title after the step). The number is still drawn and
+still in the card for a reader that goes to it.
+
+**3. Further checks, nothing changed.** Every text change a screen reader is told about, over 14 s of play at 1280x720
+(two arrow steps, R three times, Left, the keys 1 and 2, a move of the pointer), read frame by frame: with the change
+above, the information card's words change 9 times, each when the area or the reading level changes; the screen-reader
+line (`ns-sr-only`) 10 times, each a new sentence; the prompt twice. Each press of R also rewrites part of the card with
+the same words, once; left as it is. The same 14 s in a 390x844 window give the same picture.
+
+**Tests.** `browser-hint-after-r` is new (at 960x1080, 800x1000 and 640x960, a limb chosen, then R: the hint lies on the
+colour key for at most 3 frames, and at no frame after the first 0.4 s; on update 104 for 8, 8 and 5 frames) and so is
+`browser-live-quiet` (at 1280x720 at the full level, over 2 s from an arrow key's step: the number is written at least 3
+times and none of those writes is announced, while the card's new title is; on update 104 all 9 writes are announced);
+each fails on update 104 and passes here. All 1204 unit tests pass (1204 on update 104). Of the 74 browser tests, 70
+pass in the full run; the four that fail also fail on update 104 at the same checks, every time: `browser-brain-eyes`,
+`browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check of the stack file, the
+records and the private-reference checks pass, and the game starts and reaches play on a phone (3.9 s), on a phone at
+the published address (4.0 s) and in Lite (7.6 s).
+
+**Still open, or left as it is.** Everything sections 226 to 241 list as open stays open; the two frames above are the
+key's own move.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

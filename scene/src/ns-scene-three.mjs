@@ -7093,6 +7093,11 @@ export function createScene({
     const act = el('div', 'ns-infopanel-activity', p);
     info.swatch = el('span', 'ns-infopanel-swatch', act);
     info.activity = el('span', 'ns-infopanel-activity-text', act);
+    // (17 December 2026, section 242: the panel is a polite live region, and this number, "Simulated signal 0.55 of 1 ...",
+    // is rewritten each time its value changes during an area's pulse, 10 times in the 2 s after an arrow key's step, every
+    // one announced. It is left out of the announcements; the panel's other words, which change with the area or the
+    // level, are not.)
+    if (typeof info.activity.setAttribute === 'function') info.activity.setAttribute('aria-live', 'off');
     // Polish: the value on the SAME ramp as the legend, brain and muscles (a small bar with a marker).
     info.meter = el('div', 'ns-infopanel-meter', p);
     if (info.meter.style) info.meter.style.background = legendGradientCss(9);
