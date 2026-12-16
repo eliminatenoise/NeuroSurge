@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-17-body-update-101",
+  "version": "experimental-2026-12-17-body-update-102",
   "experimental": true,
-  "source": "Body update 101: every motor area is in reach with the brain as it starts, so the card no longer sends the player round its side; in a desktop window taller than wide the limb buttons stand over a bottom line of two rows (DESIGN-DECISIONS.md section 238). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 102: under a high-contrast theme the colour key, the dots on the areas' names and the pause page's trackpad finger keep their colours (DESIGN-DECISIONS.md section 239). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1327884,
-      "sha256": "aeae57c9490250ac2d05cd3b0cc931f42776cd07ab75c713380342878e932283"
+      "bytes": 1330623,
+      "sha256": "48e6f0438ae754c06bf229150d4baf35b908f19715fca418535ecec6239243bf"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 80126,
-      "sha256": "f88e203e66962fbba841b8ca1aa323e354c571c9b85d8a7b72c5205e61839693"
+      "bytes": 80290,
+      "sha256": "12c9b64bf61dfbd79dd2f95532193f2c55f1b26d45d352459c84329930704254"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "e0349614a3091afe10be295a163708939251711fc3b5334bad50d913cbe5ade6"
+      "sha256": "db42d6d1c95169fe71e9c2170989dbfdd137360ffff65f7b2efbe0ea9ff1b74d"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4072,8 +4072,8 @@
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 79100,
-      "sha256": "10b9cbe3454660b1295075379b6001a1019529fcf07e084665f55c7a7e626556"
+      "bytes": 80042,
+      "sha256": "d3f7b9316abb8cee4c51216d6576716dc8321f5da186c3535d73eda875027d5e"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4709,6 +4709,11 @@
       "path": "tests/browser-foot-card.mjs",
       "bytes": 9440,
       "sha256": "c6bc28b44c9dbe5b13f2f580ea011966072d14fb4b091c7a7d52f1be7a9c907a"
+    },
+    {
+      "path": "tests/browser-forced-colors.mjs",
+      "bytes": 5370,
+      "sha256": "fd6a58914bed33284d2e60c629cad64eedcb63530b05de39b1f3bdf3fe29ac66"
     },
     {
       "path": "tests/browser-free-aim.mjs",
@@ -5878,6 +5883,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-17-body-update-101",
+  "runtime_version": "experimental-2026-12-17-body-update-102",
   "documentation_version": "repository-method-guides-20261202"
 }

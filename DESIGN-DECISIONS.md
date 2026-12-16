@@ -11643,6 +11643,36 @@ phone (3.2 s), on a phone at the published address (3.1 s) and in Lite (5.4 s).
 **Still open, or left as it is.** Everything sections 226 to 237 list as open stays open, with the walk's end words and
 the hint's 0.2 s above.
 
+## 239. With forced colours the marks whose colour is their meaning keep it (17 December)
+
+This update makes one change, with a check that fails on update 101, by the same hand that wrote sections 226 to 238;
+no second reader went through it before publication. Main has not changed since update 101.
+
+**1. Forced colours.** With a high-contrast theme (forced colours, as Windows' contrast themes give) the browser draws
+the page's text, borders and backgrounds in the theme's few colours. Looked at in Chromium at 1280x720, with a dark and a
+light theme emulated: at the full reading level the colour key lost its scale (the bar from "0 resting" to "strongest
+1") and the coloured chips that tell the groups apart, so "Left arm", "Right arm", "Left leg" and the rest stood as words
+with nothing beside them; its two swatches went blank ("Arm spots" lost its diamond); the dot before each area's name
+at the start turned black; and the pause page's picture of a trackpad lost its finger (white on a dark plate, both
+painted in the theme's background), leaving an empty box above "Point". The brain, the bodies and their colours are
+drawn on the canvas and the theme does not touch them. These marks now keep their own colours under forced colours
+(`forced-color-adjust: none` in quiet.css), as guide-cues.css already does for the tutorial's gesture mark; the finger
+takes the theme's text colour (`CanvasText`), so that it shows on a light theme too. The dot on a tip's title and the
+marks of the electrical map card's key are kept the same way. Without forced colours nothing changes.
+
+**Tests.** `browser-forced-colors` is new; it fails on update 101 (every one of those marks repainted, in both themes)
+and passes here. The unit tests: 1202; in four runs one failed once, in the first run, and its output was not kept, so
+which it was is not known; the next three runs passed all 1202 (this change touches only a style rule that applies under
+forced colours, which no unit test reads). Of the 71 browser tests, 67 pass in the full run; the four that fail also
+fail on update 101 at the same checks, every time: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades`
+and `browser-read-moves`. The build check, the check of the stack file, the records and the private-reference checks
+pass, and the game starts and reaches play on a phone (3.2 s), on a phone at the published address (3.1 s) and in Lite
+(5.3 s).
+
+**Still open, or left as it is.** Everything sections 226 to 238 list as open stays open. Under forced colours the
+electrical map card's marks were not looked at in a picture (the same rule keeps them); the rest of the page (the
+pause page's buttons, the cards' borders, the links) follows the theme and reads.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

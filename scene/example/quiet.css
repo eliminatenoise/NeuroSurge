@@ -856,3 +856,14 @@ button.ns-prompt-skip, .ns-move-chooser, .ns-move-chooser-move, .ns-limbs-chip, 
    wide: 800x600, and a laptop's window at twice the zoom, 683x384 or 640x360), the card's foot lay on the line's end,
    its words on "Notes and credits" and "Command box". There the app sets the card's foot a few px above the line. */
 .ns-app[data-ns-card-over-foot] .ns-infopanel { bottom: var(--ns-card-over-foot); }
+/* 17 December 2026 (section 239): with forced colours (a high-contrast theme) the browser paints backgrounds in the
+   theme's own colours, and the marks whose colour is their meaning went blank or black: the colour key's group chips,
+   its scale and its two swatches ("Used before", "Arm spots"), the dot on each area's name and on the tip's title, the
+   electrical map card's marks, and the finger on the pause page's trackpad. They keep their own colours there; the
+   finger takes the theme's text colour, so that it shows on a light theme too. (guide-cues.css does the same for the
+   tutorial's gesture mark.) */
+@media (forced-colors: active) {
+  .ns-legend-bar, .ns-legend-chip, .ns-legend-swatch, .ns-emap-mark,
+  .ns-region-label.ns-chunk-label::before, .ns-tip[data-colored="true"] .ns-tip-title::before { forced-color-adjust: none; }
+  .ns-menu-finger { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
+}
