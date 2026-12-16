@@ -11673,6 +11673,50 @@ pass, and the game starts and reaches play on a phone (3.2 s), on a phone at the
 electrical map card's marks were not looked at in a picture (the same rule keeps them); the rest of the page (the
 pause page's buttons, the cards' borders, the links) follows the theme and reads.
 
+## 240. The BodyParts3D citation names a page that answers; further checks (17 December)
+
+This update makes one change, with a check that fails on update 102, by the same hand that wrote sections 226 to 239;
+no second reader went through it before publication. Main has not changed since update 102.
+
+**1. The BodyParts3D citation.** A check of every external link on the project's sites (a HEAD request, then, where that
+failed, a GET as a browser sends it, twice; PhysioNet, the 10.13026 records, Zenodo 19388374 and SLEAP left out, as this
+project does not fetch them) found the body map's citation of BodyParts3D (`cite('BODYPARTS3D', ...)` in ns-bodymap, the
+same line in this game's copies) naming the archive's folder address,
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/, which answers 404. The archive's pages download.html, desc.html and
+lic.html answer, and the game's licence links (ns-assets `LICENCE_LINKS`) and credits already name download.html and
+lic.html. The citation now names download.html, and its note says what was checked: only that the page answers, not its
+words, so it stays marked unverified. The address is kept in the map's data; a card shows the citation's key, not the
+address. With the change every web address in the game's own sources (41, the same four left out) answers, and so does
+every link on the upstream site's pages.
+
+**2. Further checks, nothing changed.** Phones held sideways 740 to 915 px wide with the touch set, all reading levels
+and both views: one thing, left: at 800x360 at the full level the information card's left edge lies 4 px on the end of
+"Notes and credits" (4x11 px of the link's box, none of its letters); lifting the card over the line, as section 236
+does without the touch set, would put it on the touch buttons above it (the card stands 4 px under them). Tablets with
+the touch set (768x1024, 820x1180, 1024x768, 1180x820, 1366x1024): clear once laid out; the box scan's one catch at
+1366x1024 was the status card's re-fit a moment after its words change (section 235). Very large windows (2560x1080,
+2560x1440, 3440x1440, 3840x2160): clear once laid out, the same re-fit lasting a second or two only where software
+drawing at 4K draws about a frame a second. With storage blocked (every access to localStorage and sessionStorage
+throws, as in some private windows and embedded views) both editions start, play and pause with no page error, at
+1280x720 and on a 390x844 phone. Turning a phone or tablet while it plays (390x844 to 844x390, 360x640 to 640x360,
+768x1024 to 1024x768, and back) at both reading levels: no overlap after the turn, no page error. Under reduced motion
+every animation and transition is off (neurosurge.css), the brain's beat and swell are still (ns-brain-live), and the
+loading picture's parts appear in place (ns-assembly). Under forced colours on a phone (390x844, light theme) the touch
+buttons follow the theme and the colour key and the areas' dots keep their colours (section 239). The check of section
+239 (`browser-forced-colors`) passes in Lite as well. Tab through the page at 1024x768 and 844x390, in play and paused:
+every stop inside the window, with its focus ring.
+
+**Tests.** `citation-links` is new (a unit test: the BodyParts3D citation names the licence links' download page, and
+every citation has an https address or a DOI); its first check fails on update 102 and both pass here. All 1204 unit
+tests pass (1202 on update 102). Of the 71 browser tests, 67 pass in the full run; the four that fail also fail on
+update 102 at the same checks, every time: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and
+`browser-read-moves`. The build check, the check of the stack file, the records and the private-reference checks pass,
+and the game starts and reaches play on a phone (3.1 s), on a phone at the published address (3.2 s) and in Lite (5.4
+s).
+
+**Still open, or left as it is.** Everything sections 226 to 239 list as open stays open, with the 4 px at 800x360
+above.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

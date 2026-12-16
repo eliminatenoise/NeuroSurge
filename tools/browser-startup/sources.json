@@ -1,10 +1,10 @@
 {
   "router": "./device-entry.js",
-  "core": "./play-8a477333bdc199a44c42d57032b06a5add28dd2c609d7b9037bac1e4d1a2dbb0.mjs",
+  "core": "./play-b503c8cd1a6f07c7a1e5bc61ee72c45df597de71e089533dac55a1281f36a83e.mjs",
   "meshReader": "./mesh-reader-a874238ea2d9fe99910442acf1bf65e5aaf63fc065c74ab1bc492f006cf521a6.mjs",
-  "bytes": 3606930,
-  "coreSha256": "8a477333bdc199a44c42d57032b06a5add28dd2c609d7b9037bac1e4d1a2dbb0",
-  "inlineSha256": "14570d6e44ad85b6e1f4797f8f0ad4e85c5c54d03c444b26523cabd1abef0a3c",
+  "bytes": 3607178,
+  "coreSha256": "b503c8cd1a6f07c7a1e5bc61ee72c45df597de71e089533dac55a1281f36a83e",
+  "inlineSha256": "61b4b141fdac943b9bc33118fad4c4fab3c9b15360e9892b5781893b8be1d80d",
   "sources": {
     "lite/mobile-pack-pin.mjs": "e45b1d59e8ab084cf543c4fefaaa9c65ed604fbfcf3d1dbbb2ca5c1cd160fdf1",
     "scene/example/device-entry.js": "d64c84c65b95c76e9d173f9268a2b019a311bd06b3a9c4c4efb682e2737d6c6a",
@@ -26,7 +26,7 @@
     "scene/src/ns-body-arm-bridge.mjs": "2bbfec9d88aa32adb8d6be5f316f2907f24d0a38dab2bedb3d4f7673dda8bb62",
     "scene/src/ns-body-shape.mjs": "cf8b68af4ec0b9082ba3af4034d7a753bd068c433c15b8049ee078d509842c23",
     "scene/src/ns-body.mjs": "dd7e3df75d8b850f28fb7f93ae69095489145b27468439897cd69d19f5e33531",
-    "scene/src/ns-bodymap.mjs": "330b620e88111291026485a94554e5fcc77f32e287c842ca20322cf9a18a6f12",
+    "scene/src/ns-bodymap.mjs": "eff1a935d6c5ea29df829182b589944cad57bef08d561882ce6d8ef27b4eec08",
     "scene/src/ns-brain-eyes.mjs": "fefd42a13feae8a871147c357510fd120f5a88045da5baaf97cdddca8aa93508",
     "scene/src/ns-brain-gap.mjs": "94f88c60bfcb063f6b167c084166280f5443675ec85b06b5829c0af918e015f8",
     "scene/src/ns-brain-ink.mjs": "a70e55ba19f45faf0217c7670234e4d683e2b8e32c5b34c1b04d3c453a11ae6f",

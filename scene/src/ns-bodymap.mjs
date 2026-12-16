@@ -321,9 +321,9 @@ const CITATIONS = [
     'Loyola University Chicago, LUMEN (McNulty JA)', null, 'Joint Actions of Upper Limb', 'official university anatomy atlas',
     'Accepted citation manifest with pinned snapshot.',
     'Upper-limb principal action groups.'),
-  cite('BODYPARTS3D', 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/', false,
+  cite('BODYPARTS3D', 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html', false,
     'Database Center for Life Science (DBCLS)', null, 'BodyParts3D (CC BY 4.0)', 'anatomical mesh database',
-    'Concept-name style (FMA English names such as "long head of left biceps brachii") taken from the pinned MESH-MANIFEST concepts; the landing URL itself was not fetched by S1, so verified is false.',
+    'Concept-name style (FMA English names such as "long head of left biceps brachii") taken from the pinned MESH-MANIFEST concepts; the landing URL itself was not fetched by S1, so verified is false. (17 December 2026: the archive\'s folder address, /en/bodyparts3d/, answered 404; its download page, the source the game\'s asset list and credits name, answers, and is the link now. Only the answer was checked, not the page\'s words.)',
     'Muscle-name style used for agonist/antagonist lists.')
 ];
 

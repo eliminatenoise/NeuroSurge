@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-17-body-update-102",
+  "version": "experimental-2026-12-17-body-update-103",
   "experimental": true,
-  "source": "Body update 102: under a high-contrast theme the colour key, the dots on the areas' names and the pause page's trackpad finger keep their colours (DESIGN-DECISIONS.md section 239). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 103: the BodyParts3D citation names the archive's download page, which answers (DESIGN-DECISIONS.md section 240). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1330623,
-      "sha256": "48e6f0438ae754c06bf229150d4baf35b908f19715fca418535ecec6239243bf"
+      "bytes": 1334635,
+      "sha256": "e80db1df2138426d31aa6540505de36d0e4af5fedfea8ecd67e96c453bab37e5"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 80290,
-      "sha256": "12c9b64bf61dfbd79dd2f95532193f2c55f1b26d45d352459c84329930704254"
+      "bytes": 80418,
+      "sha256": "942d24ab3d7a5946adb243c08fdb53c554ce00a861f0971361dbbbd7f259a13d"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "db42d6d1c95169fe71e9c2170989dbfdd137360ffff65f7b2efbe0ea9ff1b74d"
+      "sha256": "53802ddbd107954e3259c272a4a9d62eaa28506403f05dd5a550d603d7e0b6ec"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-8a477333bdc199a44c42d57032b06a5add28dd2c609d7b9037bac1e4d1a2dbb0.mjs",
-      "bytes": 3606930,
-      "sha256": "8a477333bdc199a44c42d57032b06a5add28dd2c609d7b9037bac1e4d1a2dbb0"
+      "path": "scene/example/play-b503c8cd1a6f07c7a1e5bc61ee72c45df597de71e089533dac55a1281f36a83e.mjs",
+      "bytes": 3607178,
+      "sha256": "b503c8cd1a6f07c7a1e5bc61ee72c45df597de71e089533dac55a1281f36a83e"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,7 +4068,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "456eb4ad66bee4083e9e00f7063eed816eade4b62c50d6db6fb35e02d67cbdbf"
+      "sha256": "84b85d5673106df81bc30c95f1343e120a87362a257217e23b4992e5179f5cba"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4152,8 +4152,8 @@
     },
     {
       "path": "scene/src/ns-bodymap.mjs",
-      "bytes": 248966,
-      "sha256": "330b620e88111291026485a94554e5fcc77f32e287c842ca20322cf9a18a6f12"
+      "bytes": 249215,
+      "sha256": "eff1a935d6c5ea29df829182b589944cad57bef08d561882ce6d8ef27b4eec08"
     },
     {
       "path": "scene/src/ns-brain-eyes.mjs",
@@ -5046,6 +5046,11 @@
       "sha256": "e16a0ab3f705926e7946e08d01bbc90782a2b2b7d5f3919bf9f58e644195bc4c"
     },
     {
+      "path": "tests/citation-links.test.mjs",
+      "bytes": 1480,
+      "sha256": "137456f9885bc1ba4c6a56e34ffc3dcdfd07bb7ef66fb3765b73d481c36cf8ed"
+    },
+    {
       "path": "tests/collide.test.mjs",
       "bytes": 8442,
       "sha256": "cfebdf8681febd79df2b57efd48bc35e5e9db7696be2d9d9496f3a5c115e8706"
@@ -5778,7 +5783,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "651a7a83028e97e40fbcb4f4d5da7d4f8cdc8944a0297e47d62945525d77272b"
+      "sha256": "93292985ea3d2f2b03921069d048d8ea01df4ddcca9c6136b65a119076af15f5"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5883,6 +5888,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-17-body-update-102",
+  "runtime_version": "experimental-2026-12-17-body-update-103",
   "documentation_version": "repository-method-guides-20261202"
 }
