@@ -3634,7 +3634,7 @@ export function infoSettleStep(prev, { regionId = null, t = 0, keptId = null, ch
  */
 export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, regionActivity = null, activatedRegions = null,
   activatedActions = null, displayDrives = null, last = null, pulse = null, rotationState = null, armState = null,
-  reach = null, grip = null, chosen = null, live = true, settled = true, ignore = null, touch = false } = {}) {
+  reach = null, grip = null, chosen = null, live = true, settled = true, ignore = null, touch = false, pad = false } = {}) {
   const g = gaze && typeof gaze.target === 'string' ? gaze : normalizeGaze(gaze, bodyMap);
   const onArea = g.target === 'region' && settled !== false;
   const crossed = id => Boolean(ignore && typeof id === 'string' && Object.prototype.hasOwnProperty.call(ignore, id));
@@ -3717,7 +3717,9 @@ export function infoOverlayModel({ gaze = null, binding = null, bodyMap = null, 
     }
     // (13 December 2026) on a touch page these cards name Grip and a tap, not Space and a click (INFO_TEXT.touch); the
     // key changes with them, so the card is drawn again when the touch set comes or goes
-    const words = touch === true ? { ...INFO_TEXT, ...INFO_TEXT.touch } : INFO_TEXT, keyEnd = touch === true ? '|touch' : '';
+    // (16 December 2026: while a controller is in use and the touch set is not shown, the controller's words, INFO_TEXT.pad)
+    const words = touch === true ? { ...INFO_TEXT, ...INFO_TEXT.touch } : pad === true && INFO_TEXT.pad ? { ...INFO_TEXT, ...INFO_TEXT.pad } : INFO_TEXT;
+    const keyEnd = touch === true ? '|touch' : pad === true && INFO_TEXT.pad ? '|pad' : '';
     // R558 (hunt 3): the crosshair on the brain's bare glass behind your body (stepFrame tags the gaze coveredBy; a motor
     // area there is looked at through the body, by a later design decision): not the glass card's
     // "no motor area ... carry the brain".
@@ -7638,8 +7640,14 @@ export function start(params = {}) {
   // the app root carries data-ns-touch="true". The tutorial's own lines, its skip button and the hint line follow the
   // last pointer (touchTutorial below). Desktop play keeps the keyboard words.
   let touchWords = false, touchWordsSet = false, touchKeycaps = null;
+  // (16 December 2026) a controller is in use, from its first press until a key or a pointer press (ns-gamepad perform):
+  // while the touch set is not shown, the tips, the status card's lines, the chosen limb's line and the tutorial's lines
+  // name the controller's buttons (TIP_PAD, padHudLine, HUD.controllingLimbPad, GUIDE.padGoals), and the tutorial's skip
+  // words its way to Skip step (the pause page, View tutorial), since it has no Enter and cannot tap the card
+  let padTutorial = false;
   const TOUCH_TIP = Object.freeze({ ...NT.TIP, ...NT.TIP_TOUCH });
-  const tipText = () => (touchWords ? TOUCH_TIP : NT.TIP);
+  const PAD_TIP = Object.freeze({ ...NT.TIP, ...(NT.TIP_PAD || {}) });
+  const tipText = () => (touchWords ? TOUCH_TIP : padTutorial ? PAD_TIP : NT.TIP);
   const frameTimer = createFrameTimer(); // 18 November 2026 (performance): frame time by part (ns-perf; inspect().perf)
   /* 19 November 2026 (performance): what is under the crosshair (targetsAt: a ray against every drawn mesh, 2 to 6 ms)
    * was asked on every frame. While nothing is pressed, held, carried or reached for and no input event arrived, the
@@ -8855,15 +8863,18 @@ export function start(params = {}) {
     if (!doc || typeof doc.querySelector !== 'function') return false;
     const hintCap = doc.querySelector('.ns-infopanel-keyhint .ns-keycap'), chipCap = doc.querySelector('.ns-read-chip .ns-keycap'), chipWord = doc.querySelector('.ns-read-chip-word');
     if (!hintCap && !chipCap) return false;
-    const cap = touchWords ? 'Info' : 'R';
+    // (16 December 2026: X while a controller is in use, the controller's button for the information shown)
+    const mode = keycapMode(), cap = mode === 'touch' ? 'Info' : mode === 'pad' ? 'X' : 'R';
     if (hintCap && hintCap.textContent !== cap) hintCap.textContent = cap;
     if (chipCap && chipCap.textContent !== cap) chipCap.textContent = cap;
     const T = NT.INFO.keyHint;
     const chip = touchWords ? '' : String((T && T.off) || '').replace(/^R:\s*/, '');
     if (chipWord && chipWord.textContent !== chip) chipWord.textContent = chip;
-    touchKeycaps = touchWords;
+    touchKeycaps = mode;
     return true;
   }
+  /** Which key caps the card's corner hint and the chip show: the touch set's, the controller's or the keys'. */
+  function keycapMode() { return touchWords ? 'touch' : padTutorial ? 'pad' : 'keys'; }
   /** The R key: read -> more -> off -> read. Returns the new state. */
   function toggleInfoDetail() {
     if (sceneFn('toggleInfoDetail')) { try { return callScene('toggleInfoDetail'); } catch { /* fall back to the DOM */ } }
@@ -9017,9 +9028,6 @@ export function start(params = {}) {
   setStatus('Starting…');
 
   let touchTutorial = view.matchMedia?.('(pointer: coarse)')?.matches === true;
-  // (16 December 2026) a controller is in use, until a key or a pointer press: the tutorial's skip words then name the way
-  // a controller has to Skip step (the pause page, View tutorial), since it has no Enter and cannot tap the card
-  let padTutorial = false;
   const pageListeners = [];
   const listen = (obj, type, fn, opts) => {
     if (!obj || typeof obj.addEventListener !== 'function') return;
@@ -9247,7 +9255,7 @@ export function start(params = {}) {
     const gripFading = Boolean(act) && act.graspHold !== true && ((act.keyDisplay && act.keyDisplay.grasp_close > 0) || rightGrip > 0);
     const infoIgnore = gripFading ? { ...infoLook.crossed, [GRIP_AREA_ID]: 0, ...Object.fromEntries(GRIP_LIT_IDS.map(id => [id, 0])) } : infoLook.crossed;
     const model = infoOverlayModel({
-      settled: gazeAreaId ? infoLook.settled : true, ignore: infoIgnore, touch: touchWords,
+      settled: gazeAreaId ? infoLook.settled : true, ignore: infoIgnore, touch: touchWords, pad: !touchWords && padTutorial,
       gaze: out.gaze, binding, bodyMap: sim.bodyMap, regionActivity: out.regionActivity, activatedRegions: out.activatedRegions,
       activatedActions: out.activatedActions, displayDrives: out.displayDrives, last: infoLastRegion,
       pulse: pulseNow, chosen: infoChosen,
@@ -16308,7 +16316,7 @@ export function start(params = {}) {
         const spaceLimb = limbGrasp && limbGrasp.latched !== true ? limbGrasp.limb : null; // the limb Space holds
         if (spaceLimb && NT.HUD.holdingLimb) model.space = [NT.HUD.holdingLimb(spaceLimb, spaceGrasp === 'kept'), model.space].filter(Boolean).join(' \u00b7 ');
         // (9 December 2026: on a page with the touch buttons, their words: a touch page has no keys)
-        else if (limbLatch && NT.HUD.controllingLimb) model.space = [(touchTutorial && NT.HUD.controllingLimbTouch ? NT.HUD.controllingLimbTouch : NT.HUD.controllingLimb)(limbLatch), model.space].filter(Boolean).join(' \u00b7 ');
+        else if (limbLatch && NT.HUD.controllingLimb) model.space = [(touchTutorial && NT.HUD.controllingLimbTouch ? NT.HUD.controllingLimbTouch : padTutorial && NT.HUD.controllingLimbPad ? NT.HUD.controllingLimbPad : NT.HUD.controllingLimb)(limbLatch), model.space].filter(Boolean).join(' \u00b7 ');
         // (19 November: the ring round the crosshair also shows for as long as a click controls a limb)
         if ((spaceLimb && model.crosshairHold === 'empty') || (limbLatch && model.crosshairHold !== 'item')) model.crosshairHold = 'item';
         // 24 November 2026 (FREE_AIM, section 206): while the pointer is the aim the mark at the middle of the picture is not:
@@ -16356,7 +16364,7 @@ export function start(params = {}) {
         // guideFloatSpot: off the brain and the drawn arrows; the usable view already excludes the information column /
         // band); with no clear spot it is not drawn. It goes back into the card GUIDE_COVER.clearFrames frames after
         // the brain has left its place (no flicker at the edge).
-        const guideNow = shellIsPlaying(shellState) ? NG.guideView(guide, simState.t, { touch: touchTutorial }) : null;
+        const guideNow = shellIsPlaying(shellState) ? NG.guideView(guide, simState.t, { touch: touchTutorial, pad: padTutorial }) : null;
         const guidePoint = (world, label, color) => {
           const point = world && callScene('projectWorld', { cue: world })?.cue;
           return point?.visible ? { ...point, label, color } : null;
@@ -16430,7 +16438,8 @@ export function start(params = {}) {
           }
         } else guideCovered = false;
         // (9 December 2026) on a touch page the status card's lines name the touch buttons, not keys (ns-text touchHudLine)
-        if (touchWords) for (const [k, v] of Object.entries(model)) if (typeof v === 'string' && v) model[k] = NT.touchHudLine(v);
+        if (touchWords) { for (const [k, v] of Object.entries(model)) if (typeof v === 'string' && v) model[k] = NT.touchHudLine(v); }
+        else if (padTutorial && typeof NT.padHudLine === 'function') { for (const [k, v] of Object.entries(model)) if (typeof v === 'string' && v) model[k] = NT.padHudLine(v); }
         hud.render({ status: '', ...model, guide: guideText, guideFloat, guideSpoken: guideNow && guideNow.visible ? guideNow.line : '' });
         // 17 November 2026: the quiet layer. The tip names what is under the crosshair right now (the motor area and
         // its numbered movements, or the muscle or bone there); the prompt is the guide's goal in a few words. Shown
@@ -16440,7 +16449,7 @@ export function start(params = {}) {
           aspect, fovYDeg: out.fovYDeg, ...(out.fit.solution && Array.isArray(out.fit.solution.shoulderCam) ? { shoulderCam: out.fit.solution.shoulderCam } : {})
         }) : null;
         let quietArgs = null; // (hunt of update 78, finding 9: what the tip was placed with, for a second placement below)
-        if (touchKeycaps !== touchWords) applyTouchKeycaps(); // (the card's key caps, once the scene has built the card)
+        if (touchKeycaps !== keycapMode()) applyTouchKeycaps(); // (the card's key caps, once the scene has built the card)
         if (quietUi) {
           if (!quietRoot) quietRoot = infoRoot();
           // 19 November 2026 (EASE; the reading aid is on from the start): the game starts at the SHORT reading
@@ -17222,7 +17231,7 @@ export function start(params = {}) {
       headPacket: { loaded: headLoaded, note: headNote || null, packet: HEAD_PACKET_ID, conform: headConform },
       missingMuscles: { loaded: musclesLoaded, note: musclesNote || null, packet: MISSING_MUSCLES_PACKET_ID, sheathOpened: plainCopy(sheathOpened) }, chestFlattened: plainCopy(chestFlattened), bellyClosed: plainCopy(bellyClosed), bodyBulk: plainCopy({ body: bodyBulked, arm: armBulked, swell: swellState }),
       arrowInput: { ...plainCopy(arrowInput), events: plainCopy(arrowEvents), targets: [...ARROW_INPUT_TARGETS] },
-      guide: (() => { try { const t = simState && Number.isFinite(simState.t) ? simState.t : 0; return { ...NG.guideView(guide, t, { touch: touchTutorial }), done: NG.goalsDone(guide), hidden: guide.hidden === true, current: NG.currentGoal(guide) }; } catch { return null; } })(),
+      guide: (() => { try { const t = simState && Number.isFinite(simState.t) ? simState.t : 0; return { ...NG.guideView(guide, t, { touch: touchTutorial, pad: padTutorial }), done: NG.goalsDone(guide), hidden: guide.hidden === true, current: NG.currentGoal(guide) }; } catch { return null; } })(),
       reducedMotion: (() => { try { return typeof view.matchMedia === 'function' ? view.matchMedia('(prefers-reduced-motion: reduce)').matches : null; } catch { return null; } })(),
       brainFrame: (() => {
         const f = out && out.brainFrame;

@@ -18,7 +18,7 @@ Connect a standard gamepad. Press and release a button so the browser can see it
 
 Press the right stick (R3) to turn all four limbs once, as a double tap of Space does. Hold it pressed to keep them turning, then let go to stop where they are. On the pause page, the D-pad moves from control to control and A presses the one you are on; left and right on the D-pad change a list or a slider. A on Resume, Menu or B plays on. Once you use the gamepad, the pause page lists its buttons.
 
-The tutorial's steps that ask you to drag something cannot be done with a gamepad. To pass a step, press Menu, go down to View tutorial, press A, go down to Skip step and press A, then press Menu to play on. While you use the gamepad, the tutorial's line says so.
+The tutorial's steps that ask you to drag something cannot be done with a gamepad. To pass a step, press Menu, go down to View tutorial, press A, go down to Skip step and press A, then press Menu to play on. While you use the gamepad, the tutorial's lines, the status card, the tips and the information card name the gamepad's sticks and buttons instead of keys, and the tutorial's line says how to skip; a key or a mouse press brings back the keyboard's words.
 
 ## Move the selected limb
 

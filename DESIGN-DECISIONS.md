@@ -11090,6 +11090,65 @@ since with the right arm chosen the brain lay above the picture, and it is left 
 227 list as open stays open, apart from `browser-keyboard-aim` (point 4), the free-play overlap (point 2) and Skip step
 with a controller (point 3).
 
+## 229. While a controller is in use, the tutorial, the status card, the tips and the information card name its sticks and buttons (16 December)
+
+This update repairs one fault that section 225 left open ("the status card names keys for a controller player during
+play (only the pause page names the controller's buttons)") and section 228 noted again for the tutorial's lines. It was
+found and repaired by the same hand that wrote sections 226 to 228, with checks that fail on the game before it and pass
+after it; no second reader went through it before publication. Main has not changed since update 91. Nothing here moves,
+holds or frames the camera.
+
+**The fault.** A controller player read the keys' words everywhere but on the pause page. With an emulated standard
+controller and the tutorial at its fifth step, update 91 showed "Press S to draw the chosen limb in, or W to reach it
+out, then A or D to swing it sideways." after the controller was used, and with a limb chosen by a bumper the status
+card said "W/A/S/D move your left foot. Look up or down to raise or lower it." The crosshair's line said "Space holds
+the brain" and "Shift: ... behind it", the view's line "Press E to go back", the turn's lines "Double tap held: ... Let
+go of Space and they stay", the tips "Let go of Space." and "Drag back, or press ← or →", and the information card "hold
+Space here to carry the brain" and "R more".
+
+**What changed.** While a controller is in use (from its first press until a key or a pointer press, as the pause page's
+list of its buttons since section 225 and the skip words since section 228), and the touch set is not shown (its words
+come first), the words name the controller's inputs: the right trigger for Space, a press of the right stick for the
+double Space, the left stick for W, A, S and D, the right stick for the look, left and right on the d-pad for the area
+keys, A for a click, a bumper for the number keys, Y for E, X for R and Menu for Esc. The parts of a line about Shift,
+the reach behind, are left out, as on a touch page: a controller has no way to it.
+- The tutorial's lines (`GUIDE.padGoals` in `ns-text.mjs`, chosen by `guideView` in `ns-guide.mjs` with `pad`), with the
+  same partial lines as the keys' and touch's: a press that moved nothing, a muscle pressed, the look step in the view
+  from behind, the movement step half done, the view step from behind, and the end. The two steps that need a drag (a
+  limb, the brain's turn) say "This step needs a mouse or a touch screen", and the skip words beside them name the
+  controller's way past (section 228). The card's short line shows the controller's line whole, with no key caps from
+  the keys' short lines (`quietPromptText`, `quietPromptKeys` in `ns-quiet.mjs`), and the hand pictures of a click or a
+  drag are left out (`ns-guide-cues.mjs`), which also draws LB, RB, X and Y as key caps where the lines name them.
+- The status card's lines (`padHudLine`, the same set of key phrases the touch page turns into its buttons' names,
+  turned into the controller's) and the chosen limb's line (`HUD.controllingLimbPad`: "The left stick moves your right
+  hand. Push the right stick up or down to raise or lower it.").
+- The tips (`TIP_PAD`): what the right trigger holds or chooses, how to let go, A on a carried brain, the end of the
+  strip ("Press left on the D-pad to go back"), and the brain behind or out of sight or the view turned away ("Turn back
+  with the right stick, or press left or right on the D-pad. Menu, then Reset brain view, also turns you back.").
+- The information card's three brain-glass lines (`INFO.pad`) and its key cap: X where it named R. The two player guides
+  say the same, in a sentence each.
+
+**Checks.** `pad-words` (six tests: every status-card line that names keys on a desktop page names none with a
+controller, and the words name what its inputs do; the tips; each of the ten tutorial steps and its partial lines, the
+touch lines first; the card's short line whole with no key caps; the information card's three lines), and
+`browser-pad-words`, with an emulated controller at 1280x720 and the tutorial at its fifth step: the keys' line before
+the controller is used, the controller's line, the chosen limb's line and the card's X after X is pressed twice and RB
+chooses a limb, no keys' words in the status card, and the keys' words and R again after a key (on update 91 it fails at
+the tutorial's line). The check of the chosen limb's line in `phone-touch` now also names the controller's branch.
+
+**Looked at and left.** A controller connected with a stick that drifts past its dead zone (a fifth of its travel)
+counts as a controller in use on every frame it does, so the words would go back to the controller's right after each
+key; the pause page's list of its buttons has done the same since section 225.
+
+**Tests.** `pad-words` and `browser-pad-words` are new; `phone-touch` has the new branch in its source check. All 1190
+unit tests pass (1184 on update 91). Of the 62 browser tests, 58 pass; the four that fail also fail on update 91 at the
+same checks, every time: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`.
+The build check, the check of the stack file, the records and the private-reference checks pass, and the game starts and
+reaches play on a phone (3.1 s), on a phone at the published address (3.0 s) and in Lite (5.3 s).
+
+**Still open, or left as it is.** Everything sections 226 to 228 list as open stays open, apart from the keys' words for
+a controller player (this section).
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

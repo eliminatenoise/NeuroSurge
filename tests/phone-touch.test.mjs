@@ -209,5 +209,6 @@ test('the status card names the touch buttons for the chosen limb on a touch pag
     assert.match(keys, /^W\/A\/S\/D move your /, 'the keyboard line is as it was');
   }
   const src = readFileSync(new URL('../scene/src/ns-app.mjs', import.meta.url), 'utf8');
-  assert.match(src, /\(touchTutorial && NT\.HUD\.controllingLimbTouch \? NT\.HUD\.controllingLimbTouch : NT\.HUD\.controllingLimb\)\(limbLatch\)/, 'the frame picks the line by the touch set');
+  // (16 December 2026: with a controller in use and no touch set, the controller's line, HUD.controllingLimbPad)
+  assert.match(src, /\(touchTutorial && NT\.HUD\.controllingLimbTouch \? NT\.HUD\.controllingLimbTouch : padTutorial && NT\.HUD\.controllingLimbPad \? NT\.HUD\.controllingLimbPad : NT\.HUD\.controllingLimb\)\(limbLatch\)/, 'the frame picks the line by the touch set, then the controller');
 });

@@ -124,9 +124,10 @@ export function tipTeachNow(presses) {
 /** The prompt's words for a guide view (ns-guide guideView) and the short lines (ns-text GUIDE.short), or '' (pure). */
 export function quietPromptText(guide, short) {
   if (!guide || guide.visible !== true || !short || typeof short !== 'object') return '';
-  if (guide.finished) return str(guide.touchPrompt) || str(short.finished);
+  // (16 December 2026: a controller's line, padPrompt, is shown whole as a touch line is: the short lines name keys)
+  if (guide.finished) return str(guide.touchPrompt) || str(guide.padPrompt) || str(short.finished);
   const partial = guide.text && short.byText && typeof short.byText === 'object' ? str(short.byText[guide.text]) : '';
-  const words = str(guide.touchPrompt) || partial || str(short[guide.goalId]);
+  const words = str(guide.touchPrompt) || str(guide.padPrompt) || partial || str(short[guide.goalId]);
   if (!words) return '';
   return guide.nice ? `${str(short.nice)} ${words}`.trim() : words;
 }
@@ -135,7 +136,7 @@ export function quietPromptText(guide, short) {
  * GUIDE.short), or '' (pure). Only while the step's own short line shows: a touch line, an alternative sentence (the
  * look step in the view from outside asks for E) and the end have their own words. */
 export function quietPromptKeys(guide, short) {
-  if (!guide || guide.visible !== true || guide.finished || str(guide.touchPrompt) || !short || typeof short !== 'object') return '';
+  if (!guide || guide.visible !== true || guide.finished || str(guide.touchPrompt) || str(guide.padPrompt) || !short || typeof short !== 'object') return '';
   if (guide.text && short.byText && typeof short.byText === 'object' && str(short.byText[guide.text])) return '';
   const keys = short.stepKeys && typeof short.stepKeys === 'object' ? str(short.stepKeys[guide.goalId]) : '';
   return keys && str(short[guide.goalId]) ? keys : '';

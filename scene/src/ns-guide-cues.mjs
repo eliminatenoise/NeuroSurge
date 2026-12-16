@@ -10,15 +10,16 @@ const ARM = new Set(['leftArm', 'rightArm']);
 const LEG = new Set(['leftLeg', 'rightLeg']);
 // (2 December 2026, a phone check) and the on-screen touch buttons the touch lines name (ns-text GUIDE.touchGoals): View,
 // Grip and Info, drawn as caps like the buttons they name
+// (16 December 2026: and the controller's buttons where its lines name them, GUIDE.padGoals)
 const KEYS = {
-  chooseLimb: /\b[1-4]\b/g,
+  chooseLimb: /\b[1-4]\b|\bLB\b|\bRB\b/g,
   // (2 December 2026, start-up memory) the arrow signs are written as \u escapes, here and below, so the game's bundle
   // stays Latin-1 text, kept at one byte per character
-  aimJoint: /\bE\b|\bView\b|[\u2191\u2193]/g, // (25 November 2026: the up and down arrow keys turn the look, ns-controls LOOK_KEY)
+  aimJoint: /\bE\b|\bView\b|\bY\b|[\u2191\u2193]/g, // (25 November 2026: the up and down arrow keys turn the look, ns-controls LOOK_KEY)
   moveHand: /\b[WASD]\b/g,
   dragBrain: /\bSpace\b|\bGrip\b/g,
-  thirdPerson: /\bE\b|\bView\b/g,
-  readInfo: /\bR\b|\bInfo\b/g
+  thirdPerson: /\bE\b|\bView\b|\bY\b/g,
+  readInfo: /\bR\b|\bInfo\b|\bX\b/g
 };
 /** 25 November 2026 (DESIGN-DECISIONS section 213; a tester who followed only the rings: steps 2, 5 and 7 showed the
  * same ring with no sign of whether to click or to drag). The hand's part of a step, drawn as a small picture under
@@ -368,7 +369,7 @@ export function createGuideCues(host, { prompt: givenPrompt = null } = {}) {
       descriptionLink(prompt, description.id, true);
       lastChild = prompt.firstChild;
     }
-    if (active) setGesture(g.touchPrompt ? '' : GESTURES[step] || '');
+    if (active) setGesture(g.touchPrompt || g.padPrompt ? '' : GESTURES[step] || ''); // (a controller's line: no hand pictures)
     lastStep = step;
     const motor = AREA_STEPS.has(step) && validPoint(input.motor) ? input.motor : null;
     const limb = (motor || LIMB_STEPS.has(step)) && validPoint(input.limb) ? input.limb : null;

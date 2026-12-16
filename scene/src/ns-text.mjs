@@ -677,6 +677,8 @@ export const HUD = deepFreeze({
   // (9 December 2026: the same on a page with the on-screen touch buttons, which has no keys: the movement buttons by
   // the words on them, and a slide for the look, as the touch tutorial says them)
   controllingLimbTouch: limb => `Hold Out, In, Left or Right to move your ${({ rightArm: 'right hand', rightLeg: 'right foot', leftLeg: 'left foot' })[limb] || 'limb'}. Slide up or down on empty space to raise or lower it.`,
+  // (16 December 2026: the same while a controller is in use: its left stick moves the limb, its right stick turns the look)
+  controllingLimbPad: limb => `The left stick moves your ${({ rightArm: 'right hand', rightLeg: 'right foot', leftLeg: 'left foot' })[limb] || 'limb'}. Push the right stick up or down to raise or lower it.`,
   /** R558: a move stopped where two of the three would touch (what: 'brain' | 'mirror' | 'body'). */
   contactStop: what => `${({ brain: 'The brain', mirror: 'The mirror body', body: 'Your body' })[what] || 'That'} stopped: your body, the brain and the mirror body stop where they would touch`,
   rotationPrefix: 'Left forearm: ',
@@ -901,6 +903,13 @@ export const INFO = deepFreeze({
     glassBody: 'Not a motor area: nothing switches on. Aim at a coloured area, or hold Grip here to carry the brain.',
     coveredOwnBody: 'Your body is in front of the brain. Tap a muscle to switch on its area. Grip on an arm or a leg chooses that limb.',
     coveredMirrorBody: 'The mirror body is in front of the brain. Tap a muscle to switch on its area; Grip carries the mirror body.'
+  },
+  // (16 December 2026) the same while a controller is in use: the right trigger does what Space does and A what a click
+  // does; a controller cannot reach behind either
+  pad: {
+    glassBody: 'Not a motor area: nothing switches on. Aim at a coloured area, or hold the right trigger here to carry the brain.',
+    coveredOwnBody: 'Your body is in front of the brain. Press A on a muscle to switch on its area. The right trigger on an arm or a leg chooses that limb.',
+    coveredMirrorBody: 'The mirror body is in front of the brain. Press A on a muscle to switch on its area; the right trigger carries the mirror body.'
   },
   leftArmTag: 'Left-arm motor area (brain’s right half)',
   // R558: "(no keys)" is gone: the number keys do this area's movements too. (The panel reads
@@ -1831,6 +1840,32 @@ export const GUIDE = deepFreeze({
     technical: 'The shoulder or hip lesson checks whether the wrist or ankle moves at least 2.5 cm relative to its joint within 0.35 seconds after you change the view. The movement lesson requires movement both along the limb and across it. Drag a limb through at least 12 degrees. Carry the brain through a turn of at least 0.12 radians, or move it at least 0.2 game metres, then release Grip. Progress is saved on this device when local storage is available. The guide marks a target without activating it.',
     progress: 'Tap Skip step on the card to pass the current lesson. You can also skip it here. Resume keeps your progress. Restart returns to step one.'
   },
+  // 16 December 2026: the tutorial's lines while a controller is in use (ns-guide guideView pad, from its first press
+  // until a key or a pointer press). The standard controller's buttons (ns-gamepad): the left stick moves the chosen limb
+  // or what is carried, the right stick turns the view, left and right on the d-pad step to a motor area, A presses
+  // where the crosshair is, a bumper chooses another limb, the right trigger grips, Y switches the view, X the
+  // information shown, Menu opens the pause page. A controller cannot drag: the two steps that ask for a drag say so,
+  // and the skip words beside the line (GUIDE.short.skipPad) name its way past them.
+  padGoals: {
+    lookStrip: 'Press left or right on the D-pad to aim at a motor area on the brain, then press A and watch the linked body part move.',
+    lookStripStill: 'Nothing moved. Aim at a different coloured area and press A.',
+    pressArea: 'Press A on that motor area again to repeat the movement.',
+    pressAreaStill: 'Nothing moves there. Aim at a coloured area that moves a part, then press A.',
+    pressBody: 'That was a muscle. Aim at a coloured area on the brain and press A.',
+    chooseLimb: 'Press LB or RB to select another limb.',
+    aimJoint: 'Push the right stick a little up or down to raise or lower the limb. Watch its hand or foot.',
+    aimJointOutside: 'Press Y to return to the eye view, then push the right stick up or down.',
+    moveHand: 'Pull the left stick back to draw the chosen limb in, or push it forward to reach it out, then push it left or right to swing it.',
+    moveHandNeedX: 'Good! Now push the left stick left or right to swing it.',
+    moveHandNeedZ: 'Good! Now pull the left stick back to draw it in, or push it forward to reach it out.',
+    dragLimb: 'This step needs a mouse or a touch screen: drag a visible arm or leg to move it.',
+    dragBrain: 'Aim at the brain, hold the right trigger, move the left stick to carry it, then let go of the trigger.',
+    orbit: 'This step needs a mouse or a touch screen: drag the brain to turn it.',
+    thirdPerson: 'Press Y to look at your body from behind, then press Y again to return.',
+    thirdPersonBack: 'This is your back! Turn the view with the right stick. Press Y to go back.',
+    readInfo: 'Press X to change how much information is shown.',
+    finished: 'All done! Press Menu any time to see all the controls.'
+  },
   tutorialGoals: {
     // (25 November 2026, ns-controls LOOK_KEY: the up and down arrow keys turn the look too. This long line has no key
     // caps, and the arrow signs alone were thin and small in it: the keys are named in words, in the three lines the
@@ -2057,6 +2092,30 @@ export const TIP_TOUCH = deepFreeze({
   viewLostDown: { title: 'You have turned away from the brain', hint: 'Drag back, or tap Pause, then Reset brain view.' }
 });
 
+/** 16 December 2026: the tip's words that name keys or the mouse, for a player using a controller (ns-app uses this set
+ * while a controller is in use, from its first press until a key or a pointer press, and the touch set is not shown).
+ * The right trigger does what Space does, A what a click does, the left stick what W, A, S and D do, the right stick
+ * turns the look, the d-pad steps to a motor area, Menu opens the page that Esc opens. A controller has no Shift: a
+ * place behind what is seen is not named. A grip of the right trigger lets go when the trigger is let go. */
+export const TIP_PAD = deepFreeze({
+  teach: 'Press A',
+  spaceAim(target, behind, limbsChosen = false) {
+    if (behind) return '';
+    return String(TIP.spaceAim(target, false, limbsChosen)).replace(/^Space\b/, 'Right trigger');
+  },
+  holding(target, kept = false) { const h = TIP.holding(target, kept); return h ? { ...h, hint: 'Let go of the right trigger.' } : null; },
+  carryClick(label) { return String(TIP.carryClick(label)).replace(/^Click switches/, 'A switches').replace(/^Click:/, 'A:'); },
+  carryMuscleClick(name) { return String(TIP.carryMuscleClick(name)).replace(/^Click:/, 'A:'); },
+  gripHolds: () => 'Hand gripping: let go of the right trigger, then press A.',
+  limbTaken: limb => ({ ...TIP.limbTaken(limb), hint: 'The left stick and your look move it' }),
+  areaEnd: dir => `No more areas this way. Press ${otherAreaKey(dir).toLowerCase()} on the D-pad to go back.`,
+  brainBehind: { title: 'The brain is behind you', hint: 'Turn round with the right stick, or press Menu, then Reset brain view.' },
+  brainAway: { title: 'The brain is out of sight', hint: 'Look round with the right stick, or press Menu, then Reset brain view.' },
+  viewLost: { title: 'You have turned away from the brain', hint: 'Turn back with the right stick, or press left or right on the D-pad. Menu, then Reset brain view, also turns you back.' },
+  viewLostUp: { title: 'You have turned away from the brain', hint: 'Turn back with the right stick, or press left or right on the D-pad. Menu, then Reset brain view, also turns you back.' },
+  viewLostDown: { title: 'You have turned away from the brain', hint: 'Turn back with the right stick, or press left or right on the D-pad. Menu, then Reset brain view, also turns you back.' }
+});
+
 /** 9 December 2026: the status card's lines on a touch page (ns-app applies touchHudLine to them while the touch set
  * shows). At the full reading level a phone's card named Space for what it holds and for letting go, Shift for the
  * reach behind, E for the way back after View, a double Space while Turn was held, and W, S, A and D while Grip held
@@ -2083,6 +2142,31 @@ export function touchHudLine(line) {
   if (typeof line !== 'string' || !line) return line;
   return line.split(' \u00b7 ').filter(part => !/^Shift\b/.test(part.trim()))
     .map(part => TOUCH_HUD_WORDS.reduce((words, [pattern, touch]) => words.replace(pattern, touch), part)).join(' \u00b7 ');
+}
+
+/** 16 December 2026: the status card's lines while a controller is in use (ns-app applies padHudLine to them then, as it
+ * applies touchHudLine on a touch page): the same key words turned into the controller's (the right trigger does what
+ * Space does, a press of the right stick what a double Space does, the left stick what W, S, A and D do, Y what E does,
+ * Menu what Esc does); a part of a line about Shift, the reach behind, is left out: a controller has no way to it. */
+export const PAD_HUD_WORDS = Object.freeze([
+  [/Let go of what Space holds first \(or tap Space if you tapped to take hold\), then press E/, 'Let go of the right trigger first, then press Y'],
+  [/^Double tap held:/, 'Right stick held:'], [/^Double tap:/, 'Right stick pressed:'], [/Let go of Space and they stay/, 'Let go of the right stick and they stay'],
+  [/^Space let go:/, 'Right stick let go:'], [/tap Space twice:/, 'press the right stick:'],
+  [/\bSpace (holds|chooses)\b/, 'Right trigger $1'], [/^Space: nothing/, 'Right trigger: nothing'],
+  [/W moves it farther, S nearer, and A\/D sideways/, 'The left stick moves it farther, nearer and sideways'],
+  // the chosen limb's line: word for word what HUD.controllingLimbPad says
+  [/W\/A\/S\/D move your ([^.]+)\. Look up or down to raise or lower it\./, 'The left stick moves your $1. Push the right stick up or down to raise or lower it.'],
+  [/: move the pointer sideways, up or down\./, ': push the right stick sideways, up or down.'],
+  [/\(W\/A\/S\/D and your look move it/, '(the left stick and your look move it'],
+  [/Let go of Space\b/, 'Let go of the right trigger'], [/Tap Space to let go/, 'Let go of the right trigger'],
+  [/Press E to go back/, 'Press Y to go back'], [/Press E to see your back again/, 'Press Y to see your back again'],
+  [/on the Esc page/, 'on the pause page'], [/then press E again/, 'then press Y again'],
+  [/Press Esc, then Reset brain view/, 'Press Menu, then Reset brain view']
+].map(pair => Object.freeze(pair)));
+export function padHudLine(line) {
+  if (typeof line !== 'string' || !line) return line;
+  return line.split(' \u00b7 ').filter(part => !/^Shift\b/.test(part.trim()))
+    .map(part => PAD_HUD_WORDS.reduce((words, [pattern, pad]) => words.replace(pattern, pad), part)).join(' \u00b7 ');
 }
 
 /** The guide line shown in the status card: GUIDE.label, then the step as "(n of m): " and the goal's text;

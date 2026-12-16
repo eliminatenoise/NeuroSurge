@@ -411,9 +411,10 @@ export function guideView(state, now = 0, opts = GUIDE_OPTIONS) {
   if (s.hidden || s.paused) return base;
   if (id === null) {
     const shown = isNum(s.finishedAt) && nowOf(now) - s.finishedAt < o.finishS;
-    const finished = s.tutorial && o.touch === true ? GUIDE.touchGoals.finished : GUIDE.finished;
+    const padEnd = s.tutorial && o.touch !== true && o.pad === true && GUIDE.padGoals ? GUIDE.padGoals.finished : '';
+    const finished = s.tutorial && o.touch === true ? GUIDE.touchGoals.finished : padEnd || GUIDE.finished;
     return { ...base, visible: shown, text: shown ? finished : '', line: shown ? finished : '',
-      ...(shown && s.tutorial && o.touch === true ? { touchPrompt: finished } : {}) };
+      ...(shown && s.tutorial && o.touch === true ? { touchPrompt: finished } : {}), ...(shown && padEnd ? { padPrompt: padEnd } : {}) };
   }
   let text = s.tutorial ? (GUIDE.tutorialGoals[id] ?? GUIDE.goals[id]) : GUIDE.goals[id];
   if (id === 'moveHand' && s.axes.x !== s.axes.z) text = s.axes.z ? GUIDE.partial.moveHandNeedX : GUIDE.partial.moveHandNeedZ;
@@ -446,7 +447,21 @@ export function guideView(state, now = 0, opts = GUIDE_OPTIONS) {
     }
     if (touchPrompt) text = touchPrompt;
   }
-  return { ...base, visible: true, text, line: guideLine(base.step, total, text, nice), nice, ...(touchPrompt ? { touchPrompt } : {}) };
+  // 16 December 2026: while a controller is in use (opts.pad; the touch lines come first on a touch page), the lines that
+  // name the controller's buttons (GUIDE.padGoals), with the same partial lines as the keys' and touch's
+  let padPrompt = '';
+  if (s.tutorial && o.touch !== true && o.pad === true && GUIDE.padGoals) {
+    const P = GUIDE.padGoals;
+    padPrompt = P[id] || '';
+    if (id === 'lookStrip' && s.lookStill && P.lookStripStill) padPrompt = P.lookStripStill;
+    if (id === 'pressArea' && s.pressStill && P.pressAreaStill) padPrompt = P.pressAreaStill;
+    if ((id === 'lookStrip' || id === 'pressArea') && s.pressBody === true && P.pressBody) padPrompt = P.pressBody;
+    if (id === 'aimJoint' && s.view === 'third' && P.aimJointOutside) padPrompt = P.aimJointOutside;
+    if (id === 'thirdPerson' && s.view === 'third' && P.thirdPersonBack) padPrompt = P.thirdPersonBack;
+    if (id === 'moveHand' && s.axes.x !== s.axes.z) padPrompt = (s.axes.z ? P.moveHandNeedX : P.moveHandNeedZ) || padPrompt;
+    if (padPrompt) text = padPrompt;
+  }
+  return { ...base, visible: true, text, line: guideLine(base.step, total, text, nice), nice, ...(touchPrompt ? { touchPrompt } : {}), ...(padPrompt ? { padPrompt } : {}) };
 }
 
 /** Hide the guide (Esc page "Hide the guide"). Progress is kept, and events still count while hidden. */
