@@ -6,7 +6,8 @@
 // the line lies on the card, the look-around hint, the limb buttons or a touch button, and the card's "Info / hide" lies
 // on no line of its heading (at 568x320 it lay on the first, 252 square pixels; the heading now starts under it).
 // With the cards off, at nine sizes, upright and sideways phones and two desktops, the line ends short of the chip that
-// brings the cards back and lies on no limb or touch button.
+// brings the cards back and lies on no limb or touch button, nor on the limb buttons' bar (section 235: on an upright
+// phone its first row met the bar's lower edge, 4 px, where the line took three rows).
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
 // for another tree).
 import assert from 'node:assert/strict';
@@ -80,7 +81,8 @@ try {
       const meet = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
       const chip = document.querySelector('.ns-read-chip'), cb = chip.getBoundingClientRect();
       const parts = []; for (const e of document.querySelectorAll('.preview-note > a, .preview-note > button, .preview-note > span')) { for (const r of e.getClientRects()) parts.push([e.innerText.trim().slice(0, 14), r]); }
-      const others = [['chip', cb], ...[...document.querySelectorAll('.ns-limbs button, #ns-device-touch:not([hidden]) button')].filter(b => b.getBoundingClientRect().width > 0).map(b => [b.innerText.trim().slice(0, 10) || 'btn', b.getBoundingClientRect()])];
+      const bar = document.querySelector('.ns-limbs'), barBox = bar && bar.getBoundingClientRect().width > 0 ? [['limb bar', bar.getBoundingClientRect()]] : [];
+      const others = [['chip', cb], ...barBox, ...[...document.querySelectorAll('.ns-limbs button, #ns-device-touch:not([hidden]) button')].filter(b => b.getBoundingClientRect().width > 0).map(b => [b.innerText.trim().slice(0, 10) || 'btn', b.getBoundingClientRect()])];
       const hits = []; for (const [t, r] of parts) for (const [n, o] of others) { const m = meet(r, o); if (m > 0) hits.push(`${t}/${n} ${Math.round(m)}`); }
       const f = document.querySelector('.preview-note').getBoundingClientRect();
       return { read: document.querySelector('#ns-app').dataset.nsRead, foot: [Math.round(f.left), Math.round(f.top), Math.round(f.right), Math.round(f.bottom)], chip: [Math.round(cb.left), Math.round(cb.top), Math.round(cb.right), Math.round(cb.bottom)], hits };
@@ -91,7 +93,7 @@ try {
   }
 } finally { await browser.close(); server.close(); }
 console.log(rows.join('\n'));
-for (const o of offRows) { assert.equal(o.read, 'off', `${o.sz}: the cards are off`); assert.deepEqual(o.hits, [], `${o.sz} with the cards off: the bottom line lies on neither the chip nor a button`); }
+for (const o of offRows) { assert.equal(o.read, 'off', `${o.sz}: the cards are off`); assert.deepEqual(o.hits, [], `${o.sz} with the cards off: the bottom line lies on neither the chip nor a button nor the limb buttons' bar`); }
 assert.equal(all.filter(a => a.read === 'more').length, 6, 'the full reading level was reached at every size');
 for (const a of all) assert.deepEqual(a.hits, [], `${a.size} at the ${a.read} level: no link of the bottom line lies on the card, the hint, the limb buttons or a touch button, and Info / hide is off the heading`);
 assert.deepEqual(errors, []);

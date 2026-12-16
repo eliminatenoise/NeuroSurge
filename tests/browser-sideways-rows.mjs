@@ -6,9 +6,11 @@
 //    46x20 and 48x20 px; at 740x360 and 932x430 as well). The groups now count as taken, down to the window's foot.
 // 2. At 568x320 neurosurge.css's rule for windows up to 600 px wide (meant for an upright phone) set the hint as one line
 //    across the whole window just above the information band, which held sideways is the touch set's lower row: it lay
-//    on Left, Right, Info and Command. Held sideways it now has its usual place at the foot (quiet.css).
+//    on Left, Right, Info and Command. Held sideways it now stands between the two groups of buttons, just above the
+//    limb buttons (quiet.css), off the status card too (section 235: at the full reading level the card, given more
+//    room by the lowered movement buttons, reached 11 px under the hint as update 97 placed it).
 // At six sizes held sideways, a limb chosen (eye view), then at the full reading level in the view from behind: neither
-// the limb buttons nor the hint lies on a touch button, and the hint lies off the limb buttons.
+// the limb buttons nor the hint lies on a touch button, and the hint lies off the limb buttons and the status card.
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
 // for another tree).
 import assert from 'node:assert/strict';
@@ -38,6 +40,8 @@ const measure = () => {
     for (const b of buttons) { const [w, h] = meet(e.getBoundingClientRect(), b.getBoundingClientRect()); if (w > 0 && h > 0) hits.push(`${n} on ${b.innerText.trim()} ${Math.round(w)}x${Math.round(h)}`); }
   }
   if (shown(bar) && shown(hint)) { const [w, h] = meet(bar.getBoundingClientRect(), hint.getBoundingClientRect()); if (w > 0 && h > 0) hits.push(`hint on the limb buttons ${Math.round(w)}x${Math.round(h)}`); }
+  const status = document.querySelector('.ns-hud .ns-panel-info');
+  if (shown(status) && shown(hint)) { const [w, h] = meet(status.getBoundingClientRect(), hint.getBoundingClientRect()); if (w > 0 && h > 0) hits.push(`hint on the status card ${Math.round(w)}x${Math.round(h)}`); }
   const r = shown(bar) ? bar.getBoundingClientRect() : null;
   return { read: document.querySelector('#ns-app').dataset.nsRead, third: window.__nsQA.inspect().camera.pose.thirdPerson === true, bar: r ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null, buttons: buttons.length, hits };
 };
@@ -71,6 +75,6 @@ for (const a of all) {
   assert.ok(a.buttons >= 8, `${a.size}: the touch set shows`);
   assert.ok(a.bar, `${a.size} ${a.state}: the limb buttons show`);
   if (a.state === 'the view from behind') { assert.equal(a.third, true, `${a.size}: the view from behind`); assert.equal(a.read, 'more', `${a.size}: the full reading level`); }
-  assert.deepEqual(a.hits, [], `${a.size}, ${a.state}: neither the limb buttons nor the hint lies on a touch button, and the hint lies off the limb buttons`);
+  assert.deepEqual(a.hits, [], `${a.size}, ${a.state}: neither the limb buttons nor the hint lies on a touch button, and the hint lies off the limb buttons and the status card`);
 }
 assert.deepEqual(errors, []);

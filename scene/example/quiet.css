@@ -625,9 +625,12 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
    card's foot from the limb buttons' room (102 px), and the card, standing over the touch buttons, ends 206 px up: the
    key was not lifted, and the rule above lets the card grow to the band's top. ns-scene-three now docks the key for
    the card's own foot (cardReservePx), and while the key is docked the card ends under it: its greatest height is the
-   band less the key's room, as in a window without the touch set (neurosurge.css, --ns-portrait-legend-reserve). A
-   phone (640 px wide or less) is as it was: its limb buttons' room (228 px) already covers the touch buttons. */
-@media (max-aspect-ratio: 999/1000) and (min-width: 641px) {
+   band less the key's room, as in a window without the touch set (neurosurge.css, --ns-portrait-legend-reserve). On a
+   phone (640 px wide or less) the limb buttons' room (228 px) already covers the touch buttons, so the key docked
+   right, but the card was not capped under it either: on a tall phone, whose band is taller, the card grew up over the
+   key's last line (430x932: "Sources and rights" half under the card's top, 10 px). The cap holds there too (section
+   235). On a small phone the card's own least height (the rule for windows up to 640 by 771 px) still wins. */
+@media (max-aspect-ratio: 999/1000) {
   .ns-app:has(#ns-device-touch:not([hidden])):has(.ns-panel-legend[data-ns-docked="band"]):is([data-ns-read="read"], [data-ns-read="more"]) .ns-infopanel {
     max-height: max(var(--ns-touch-card-least), min(calc(var(--ns-info-portrait-vh, 36vh) + var(--ns-gap, 12px) - var(--ns-touch-foot) - 96px), calc(var(--ns-info-portrait-vh, 36vh) - var(--ns-portrait-legend-reserve)))) !important;
   }
@@ -681,16 +684,28 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
 @media (min-aspect-ratio: 1/1) {
   .ns-app:has(#ns-device-touch:not([hidden]))[data-ns-read="more"] .ns-infopanel .ns-infopanel-heading { margin-top: 18px; }
 }
+/* ==== 16 December 2026: on a phone held upright with the touch set the limb buttons stand 52 px over the foot
+   (preview.css), and the bottom line of links under them is 52 px tall where it takes three rows: with the cards off
+   (where it ends short of the chip that brings them back, section 233) at 360x640 to 414x896, and in every state at
+   320x568. Its first row's words then met the buttons' lower edge (4 px of the line's box). The buttons stand 6 px
+   higher there, 58 px over the foot, and still 14 px under the touch buttons (130 px over the foot). Held sideways
+   they are as they were. */
+@media (max-width: 640px) and (max-aspect-ratio: 999/1000) {
+  .ns-app:has(#ns-device-touch:not([hidden])) .ns-limbs { bottom: calc(58px + env(safe-area-inset-bottom)); }
+}
 /* ==== 16 December 2026: the look-around hint on a small phone held sideways (a window wider than tall and at most 600 px
    wide, with the touch set; 568x320). neurosurge.css's rule for windows up to 600 px wide, meant for an upright phone,
    sets the hint as one line across the whole width just above the information band; held sideways that height is the
-   touch set's lower row, and the hint lay on Left, Right, Info and Command (23x15 px on each). It keeps that height
-   and stands between the two groups of buttons (136 px in from each side, as the right-hand group's column), in two
-   lines. (A first form gave it its usual place at the foot; the limb buttons, lifted over it, then reached into the
-   foot of the box that follows lost graphics, "WebGL stopped working", at the top of the window.) A place the game
-   gives it (inline) still wins. */
+   touch set's lower row, and the hint lay on Left, Right, Info and Command (23x15 px on each). It stands between the
+   two groups of buttons (136 px in from each side, as the right-hand group's column), in two lines, 6 px over the limb
+   buttons (52 px over the foot, 58 px tall there): its top then lies on the line where the movement buttons start in a
+   low window (64 px over the foot, 92 px tall, below), so the status card, which ends 6 px above those buttons, ends
+   above it too. (Update 97 kept the narrow windows' height, 133 px over the foot; with the movement buttons lowered
+   the status card reached 11 px under the hint at 568x320. A first form gave it its usual place at the foot; the limb
+   buttons, lifted over it, then reached into the foot of the box that follows lost graphics, "WebGL stopped working",
+   at the top of the window.) A place the game gives it (inline) still wins. */
 @media (min-aspect-ratio: 1/1) and (max-width: 600px) {
-  body:has(#ns-device-touch:not([hidden])) .ns-shell-root .ns-shell-toast { left: calc(var(--ns-touch-right, 136px) + env(safe-area-inset-left)); right: calc(var(--ns-touch-right, 136px) + env(safe-area-inset-right)); }
+  body:has(#ns-device-touch:not([hidden])) .ns-shell-root .ns-shell-toast { left: calc(var(--ns-touch-right, 136px) + env(safe-area-inset-left)); right: calc(var(--ns-touch-right, 136px) + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
 }
 
 /* ==== 8 December 2026 (a play-test on phones): the status card under the hold buttons. In a wide window the status

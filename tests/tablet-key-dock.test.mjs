@@ -41,6 +41,6 @@ test('the HUD docks the key for cardReservePx at all three places', () => {
   assert.doesNotMatch(scene, /limbsReservePx: limbsReservePx\(W, H\)/);
 });
 
-test('on a tablet held upright the card ends under a docked key', () => {
-  assert.match(quiet, /@media \(max-aspect-ratio: 999\/1000\) and \(min-width: 641px\) \{\n  \.ns-app:has\(#ns-device-touch:not\(\[hidden\]\)\):has\(\.ns-panel-legend\[data-ns-docked="band"\]\):is\(\[data-ns-read="read"\], \[data-ns-read="more"\]\) \.ns-infopanel \{\n    max-height: max\(var\(--ns-touch-card-least\), min\(calc\(var\(--ns-info-portrait-vh, 36vh\) \+ var\(--ns-gap, 12px\) - var\(--ns-touch-foot\) - 96px\), calc\(var\(--ns-info-portrait-vh, 36vh\) - var\(--ns-portrait-legend-reserve\)\)\)\) !important;/);
+test('held upright (a tablet or a phone) the card ends under a docked key', () => {
+  assert.match(quiet, /@media \(max-aspect-ratio: 999\/1000\) \{\n  \.ns-app:has\(#ns-device-touch:not\(\[hidden\]\)\):has\(\.ns-panel-legend\[data-ns-docked="band"\]\):is\(\[data-ns-read="read"\], \[data-ns-read="more"\]\) \.ns-infopanel \{\n    max-height: max\(var\(--ns-touch-card-least\), min\(calc\(var\(--ns-info-portrait-vh, 36vh\) \+ var\(--ns-gap, 12px\) - var\(--ns-touch-foot\) - 96px\), calc\(var\(--ns-info-portrait-vh, 36vh\) - var\(--ns-portrait-legend-reserve\)\)\)\) !important;/);
 });

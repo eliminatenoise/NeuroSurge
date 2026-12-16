@@ -4,9 +4,11 @@
 // 206 px up: the key was not lifted and the card grew up over its lower part (768x1024: the key's last four lines under
 // the card's heading and title, 74 px; 820x1180: "Sources and rights" under the card's top). ns-scene-three now docks
 // the key for the card's own foot (cardReservePx), and quiet.css ends the card under a docked key.
-// At five upright tablet sizes, a limb chosen and the full reading level, then with the card's More detail open and
-// with the key's "Sources and rights" open: the key and the card both show and lie on no part of each other, the card
-// lies on no touch button, and the key on no touch button or limb button.
+// (Section 235: on a phone the key docked right, but the card was not capped under it: at 430x932 its top lay 10 px on
+// the key's last line, "Sources and rights". The cap now holds on a phone too.)
+// At five upright tablet sizes and five phone sizes, a limb chosen and the full reading level, then with the card's
+// More detail open and with the key's "Sources and rights" open: the key and the card both show and lie on no part
+// of each other, the card lies on no touch button, and the key on no touch button or limb button.
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
 // for another tree).
 import assert from 'node:assert/strict';
@@ -40,7 +42,7 @@ const measure = () => {
   return { read: document.querySelector('#ns-app').dataset.nsRead, docked: key ? key.getAttribute('data-ns-docked') : null, card: shown(card) ? box(card) : null, key: shown(key) ? box(key) : null, buttons: touch.length, hits };
 };
 try {
-  for (const [W, H] of [[768, 1024], [820, 1180], [810, 1080], [834, 1194], [744, 1133]]) {
+  for (const [W, H] of [[768, 1024], [820, 1180], [810, 1080], [834, 1194], [744, 1133], [430, 932], [412, 915], [414, 896], [390, 844], [360, 640]]) {
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true });
     await ctx.addInitScript(() => { try { localStorage.setItem('neurosurge.guide.v1', JSON.stringify({ v: 2, tutorial: true, done: [], hidden: true })); } catch {} });
     const page = await ctx.newPage();

@@ -11405,6 +11405,62 @@ address (3.0 s) and in Lite (5.3 s).
 
 **Still open, or left as it is.** Everything sections 226 to 233 list as open stays open, with the notes above.
 
+## 235. The hint keeps off the status card on a small phone held sideways, the information card off the colour key on a tall phone, and the limb buttons off the bottom line of links on a phone held upright (16 December)
+
+This update repairs three faults of layout on phones, one of them left by update 97, found by a scan of overlapping
+boxes (the cards, the hint, the limb buttons, the touch buttons, the tutorial's card and each link of the bottom line)
+at 21 sizes and in six states, with the tutorial running and without, by the same hand that wrote sections 226 to 234;
+each repair has a check that fails on the game before it and passes after it, and no second reader went through them
+before publication. Main has not changed since update 97. Nothing here moves, holds or frames the camera. All three are
+in the page's style sheet (`quiet.css`).
+
+**1. On a small phone held sideways the hint keeps off the status card.** Update 97 (section 234, point 2) set the
+look-around hint, in a window held sideways at most 600 px wide with the touch set, between the two groups of touch
+buttons at the height the narrow windows' rule gives it (133 px over the foot). Point 3 of the same update lowered the
+movement buttons there, and the status card, which ends 6 px above them, gained that room: at 568x320 at the full
+reading level it reached down to y 158, and the hint's box (from y 147) lay 52x11 px on its lower right corner, over the
+card's last line. The hint now stands 6 px over the limb buttons (116 px over the foot): its top then lies where the
+lowered movement buttons start, so the card ends above it. It also no longer covers the crosshair there. Check:
+`browser-sideways-rows` now also asks that the hint lie off the status card; on update 97 it fails at 568x320 in the
+view from behind.
+
+**2. On a tall phone held upright the information card keeps off the colour key.** Update 97 (section 234, point 4)
+capped the card under a docked colour key on a tablet held upright, and left a phone as it was, since there the key
+already docks for the card's right foot (the limb buttons' room, 228 px, covers the touch buttons). But on a phone too
+the card's greatest height ran to the band's top, and on a tall phone, whose band is taller, the card grew up over the
+key's last line: at 430x932 its top lay 10 px on "Sources and rights", at 412x915 5 px. The cap now holds in any window
+held upright (`quiet.css`); on a small phone (up to 640 by 771 px) the card's own least height still wins, as before.
+Check: `browser-tablet-key` now also walks 430x932, 412x915, 414x896, 390x844 and 360x640; on update 97 it fails at the
+first two.
+
+**3. On a phone held upright the limb buttons keep off the bottom line of links.** With the touch set the limb buttons
+stand 52 px over the foot of an upright phone's window (`preview.css`), and the bottom line of links under them is 52 px
+tall where it takes three rows: with the cards off (where the line ends short of the chip that brings them back, section
+233) at 360x640, 375x667, 390x844, 393x852, 412x915 and 414x896, and in every state at 320x568. Its first row
+("Simulated activity", "Game editions", "Detailed graphics") then met the buttons' lower edge, 4 px of the line's box,
+the words' tops touching the edge. The limb buttons now stand 58 px over the foot there (`quiet.css`), still 14 px under
+the touch buttons (130 px over the foot). Held sideways they are as they were. Check: `browser-foot-card`'s check with
+the cards off now also asks that the line lie off the limb buttons' bar (it asked it of the buttons in it); on update 97
+it fails at 320x568, 360x640, 375x667 and 390x844.
+
+**Looked at and left.** *The information card's corner at 800x600.* At the full reading level the card at the bottom
+right reaches 11 px over the bottom line, and the end of "Notes and credits" lies under its faded foot (20 px wide); the
+words stay whole and legible. Ending the line short of the card, as on a phone held sideways (section 233), would wrap
+it into a second row under the status card. *A moment after the status card's words change.* When View or R adds lines
+to the status card, the card is fitted to them again from the next measure of the cards, one or two frames later: until
+then its foot can lie on the bottom line (800x600) or on Out and In (1366x1024, a tablet held sideways), for about a
+third of a second at the six frames a second of the test machine, a frame or two on a phone. *A window under 560 px wide
+held sideways* (480x320) is as section 234 left it.
+
+**Tests.** No test is new; `browser-sideways-rows`, `browser-tablet-key` and `browser-foot-card` ask more (points 1 to
+3), and `rows-touch-keepout` and `tablet-key-dock` follow the style sheet's rules. All 1199 unit tests pass, as on
+update 97. Of the 66 browser tests, 62 pass; the four that fail also fail on update 97 at the same checks, every time:
+`browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(3.0 s), on a phone at the published address (2.9 s) and in Lite (5.2 s).
+
+**Still open, or left as it is.** Everything sections 226 to 234 list as open stays open, with the notes above.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
