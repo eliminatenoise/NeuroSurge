@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-17-body-update-107",
+  "version": "experimental-2026-12-17-body-update-108",
   "experimental": true,
-  "source": "Body update 107: in an upright window the hint follows any change of the cards it stands over, and the touch pause page's word keys fit their caps (DESIGN-DECISIONS.md section 244). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 108: on a touch screen the list of an area's movements keeps off the limits line, and off the status card on a tablet (DESIGN-DECISIONS.md section 245). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1351152,
-      "sha256": "5004a2ea26fe036642bdacd5fbb853b6e37131d04dc6e8444d8a50938331fd61"
+      "bytes": 1355674,
+      "sha256": "5f89150261ff7635f4a45aaeb3693cef5fac37846e90f1e3ef8779328e278e06"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 81280,
-      "sha256": "408ef1342409bc9b8bb7461f2a879a888808e86dac9660167a3281eb844c00f9"
+      "bytes": 81431,
+      "sha256": "ac7ad91519dba2ab641a93646b9366ff1aab80ef41fe31e4f8f38feb1f803868"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "6cca96ffbf652dd9e86918a9ec160c23bf76499371ab06d6619addd21df0156d"
+      "sha256": "dca54387bfbbb385f8728e2dd162e95c16c2b76840f0f47cdf3b7332ce2fa495"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-cb01ca41e091b104373515ff12a6229c60787e83d67fed36811483a7564eff7d.mjs",
-      "bytes": 3608768,
-      "sha256": "cb01ca41e091b104373515ff12a6229c60787e83d67fed36811483a7564eff7d"
+      "path": "scene/example/play-68d3754c548cbcb459e8849098a62a3acbb53a765163427674906fbaea4119bc.mjs",
+      "bytes": 3610626,
+      "sha256": "68d3754c548cbcb459e8849098a62a3acbb53a765163427674906fbaea4119bc"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,7 +4068,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "36c16169a4df6be8efb46bceb02564272691b5bba91b7b78a78c937a040fe956"
+      "sha256": "164d49285fc6b89ac70ec56362d63bff381141ab9ebfc64a1cf0fa210f56de73"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1438827,
-      "sha256": "ec37cc7ec46a73e904d699913bfc8cd23c7719119cdf89b2fcbf2a40b21adb31"
+      "bytes": 1444243,
+      "sha256": "e45569303b81747640a63e4f4d4572c5488059779069723d68367412cfb01d4f"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4684,6 +4684,11 @@
       "path": "tests/browser-camera-resize.mjs",
       "bytes": 6483,
       "sha256": "717d45e4654129c4c0fcfe0fc773db38f875d89c1e74ca47781a73fd87163bfb"
+    },
+    {
+      "path": "tests/browser-chooser-cards.mjs",
+      "bytes": 8414,
+      "sha256": "b7edadbbba5617444e5ef65c8da32cf1ab2e49f3b83d605ef43b010c454dbc07"
     },
     {
       "path": "tests/browser-command-box.mjs",
@@ -5717,8 +5722,8 @@
     },
     {
       "path": "tests/touch-chooser.test.mjs",
-      "bytes": 17073,
-      "sha256": "3693567529df75d22208ffe51315c9aebab49fc8e1bbdab71ef87770ecf76d10"
+      "bytes": 19752,
+      "sha256": "1b2af33b5b34ba174ede6b2da43d0215056dafa03a4c7eb785fa924344e2bdfa"
     },
     {
       "path": "tests/touch-holds.test.mjs",
@@ -5813,7 +5818,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "41a0adce1ad4e7fd5e9fad6083cbdb6a0eea876b4185a51935fa191c9317e7cc"
+      "sha256": "cc17d667e5dd1aea694d25a6a9a7f66ea64c2e393a2ba91c614883a2dfa61f28"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5918,6 +5923,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-17-body-update-107",
+  "runtime_version": "experimental-2026-12-17-body-update-108",
   "documentation_version": "repository-method-guides-20261202"
 }

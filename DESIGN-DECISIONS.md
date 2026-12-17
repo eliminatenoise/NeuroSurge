@@ -11891,6 +11891,52 @@ card: at the full reading level it lies 11 px on the limits line at 844x390 and 
 switched off it lies on the information card (at 844x390 up to 158x197 px of it, at 667x375 up to 125x107 px). At the
 short level with the touch set, the state its check covers, it lies on nothing.
 
+## 245. The list of an area's movements keeps off the limits line, and off the status card on a tablet (17 December)
+
+This update makes one change, with a check that fails on update 107, by the same hand that wrote sections 226 to 244;
+no second reader went through it before publication. Main has not changed since update 107.
+
+**1. The list and the boxes it did not know.** On a touch screen the area the aim is on lists its movements by name
+(`TOUCH_CHOOSER`, `CHOOSER_FIT` in ns-app). The list is tried in several arrangements at the window's top right and
+takes the first that is clear of the touch buttons, the tutorial's card and the brain; it knew nothing of the limits
+line or the cards, and section 244 named what random play with the touch set then showed. At the full reading level the
+limits line runs across the window's top and the list, which starts 8 px from the top, lay on its right end: 11 px of
+the line on a phone held sideways (844x390), 26 px where the line takes two rows (667x375), over the line's last words.
+On a tablet held upright (768x1024) the status card runs across the top too, and the list lay on 196x106 px of it, the
+ends of its lines. Now (`fitMoveChooser`; `chooserRoom`'s `under`, `chooserCost`'s `line`, `chooserOnBoxes`): in a
+window wider than tall the list starts 6 px under the limits line, and a list on the line counts as in the way, like one
+on a touch button. In a window taller than wide every arrangement is first tried under the status card and taken there
+if it then lies on no card (the status card, the colour key, the information card) and not on the line: on the tablet
+the six names of the hip stand 560 to 760 px across, from 6 px under the card's foot as it was when they were listed
+(140 or 155 px down in two runs), on nothing. The limits line comes with the reading level a frame or two after R or
+Info, so the list is measured again for 4 frames after the level or the card's subject changes
+(`CHOOSER_FIT.infoFrames`) and, as with the tutorial's card, stays as drawn unless it now lies in the way. At the short
+level, where neither shows, the list stands where it did.
+
+**2. Looked at and left.** *A phone held upright at the full level* (390x844): the limits line (three rows), the status
+card, the brain, the colour key and the information card fill the height, and no arrangement under the status card is
+clear of the colour key; any place but the top would put the list on the brain, whose movement places it is there to
+serve. The list stands where it did, on the right ends of the limits line (196x43 px) and of the status card (196x72
+px), until a tap elsewhere puts it away. *The information card with the touch set switched off* (the "Touch controls"
+link) on a phone held sideways: the card stands in the right-hand column, where the list stands too, and the hip's six
+names cover up to 158x197 px of it (158x214 px now that they start under the limits line). The one other place, left of
+the card, is on the right half of the brain (tried: 24,697 square px of the brain's box); the card says of the same area
+what the list names, so the list is left on the card.
+
+**Tests.** `browser-chooser-cards` is new (after a tap on the right hip at the full level: phones held sideways, 844x390
+and 667x375, with the touch set, and 844x390 with the touch set switched off: the list lies off the limits line, meets
+no touch button, stays inside the window, and every name is the top thing at its own middle; a tablet held upright,
+768x1024: the list lies on no card and off the limits line; at the short level at 844x390 the list starts 8 px from the
+top as before); it fails on update 107 (200x11 px and 200x26 px on the limits line; on the tablet 196x106 px on the
+status card) and passes here. The unit test `touch-chooser` has one test more (the new parameters and `chooserOnBoxes`).
+`browser-touch-chooser` and `browser-phone-card` still pass. All 1205 unit tests pass (1204 on update 107). Of the 78
+browser tests, 74 pass in the full run; the four that fail also fail on update 107 at the same checks, every time:
+`browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(3.3 s), on a phone at the published address (3.3 s) and in Lite (5.9 s).
+
+**Still open, or left as it is.** Everything sections 226 to 244 list as open stays open, with the two cases of point 2.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

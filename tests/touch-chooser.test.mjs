@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TOUCH_CHOOSER, CHOOSER_LITTLE, CHOOSER_NO_END, CHOOSER_FIT, CHOOSER_TUTORIAL, chooserListStep, touchChooserModel, chooserWords, chooserRoom, chooserCost, chooserPick, infoMoves } from '../scene/src/ns-app.mjs';
+import { TOUCH_CHOOSER, CHOOSER_LITTLE, CHOOSER_NO_END, CHOOSER_FIT, CHOOSER_TUTORIAL, chooserListStep, touchChooserModel, chooserWords, chooserRoom, chooserCost, chooserOnBoxes, chooserPick, infoMoves } from '../scene/src/ns-app.mjs';
 import { plainTitle } from '../scene/src/ns-text.mjs';
 import { TIP_KEEP_OFF } from '../scene/src/ns-quiet.mjs';
 import { BODY_MOTOR_MAP } from '../scene/src/ns-bodymap.mjs';
@@ -125,6 +125,33 @@ test('beside the tutorial card the list is as narrow as the room, and below it w
   assert.deepEqual(chooserRoom({ cols: 2, width: 844, brain: [230, -108, 616, 328], card: [16, 14, 308, 76], beside: 740 }), { topPx: 8, roomPx: F.minWidthPx[2], rightPx: 844 - 740 + F.gapPx });
   assert.deepEqual(chooserRoom({ cols: 2, width: 667, brain: [149, -104, 520, 316], beside: 563 }), { topPx: 8, roomPx: F.minWidthPx[2], rightPx: 110 });
   assert.deepEqual(chooserRoom({ cols: 2, width: 844, brain: [242, -100, 604, 311], beside: null }), { topPx: 8, roomPx: 226 }, 'no buttons to stand beside: as before');
+});
+
+test('the list starts under the limits line of a wide window, and under the status card of a tall one where it fits (section 245)', () => {
+  const F = CHOOSER_FIT;
+  // the limits line across the top of a phone held sideways, to y = 19 (two rows at 667x375: to y = 34): the list
+  // starts gapPx under it
+  assert.deepEqual(chooserRoom({ cols: 1, width: 844, under: 19 }), { topPx: 19 + F.gapPx, roomPx: null });
+  assert.deepEqual(chooserRoom({ cols: 2, width: 667, under: 34, beside: 540 }), { topPx: 34 + F.gapPx, roomPx: null, rightPx: 667 - 540 + F.gapPx });
+  assert.deepEqual(chooserRoom({ cols: 1, width: 844, under: null }), { topPx: F.edgePx, roomPx: null }, 'no line: as before');
+  assert.deepEqual(chooserRoom({ cols: 1, width: 844, under: 0 }), { topPx: F.edgePx, roomPx: null });
+  // under the line and below a tutorial card too wide to stand beside: the lower of the two starts
+  assert.deepEqual(chooserRoom({ cols: 1, width: 390, card: [8, 8, 300, 80], under: 19 }), { topPx: 86, roomPx: null });
+  assert.deepEqual(chooserRoom({ cols: 1, width: 390, card: [8, 8, 300, 20], under: 40 }), { topPx: 46, roomPx: null });
+  // a list on the limits line is in the way like one on a touch button
+  const line = [86, 0, 758, 19];
+  assert.equal(chooserCost([508, 8, 708, 184], { line, height: 390 }).hard, 200 * 11, 'as it was drawn: 200x11 px on the line');
+  assert.deepEqual(chooserCost([508, 25, 708, 201], { line, height: 390 }), { hard: 0, soft: 0 });
+  assert.deepEqual(chooserCost([508, 8, 708, 184], { line: null, height: 390 }), { hard: 0, soft: 0 }, 'no line given (a tall window): as before');
+  // a tall window: the place under the status card is taken only where the list there lies on no card
+  const tablet = [[12, 28, 756, 119], [48, 0, 720, 19], [12, 552, 756, 709], [12, 717, 632, 818]];
+  assert.equal(chooserOnBoxes([560, 125, 760, 301], tablet), 0, 'a tablet: under the status card the list lies on nothing');
+  assert.equal(chooserOnBoxes([560, 8, 760, 184], tablet), 196 * (119 - 28) + 160 * 11, 'where it stood: on the status card and the limits line');
+  const phone = [[12, 59, 378, 162], [12, 0, 378, 51], [12, 312, 378, 520], [12, 530, 254, 618]];
+  assert.equal(chooserOnBoxes([234, 199, 382, 509], phone), 144 * 197, 'a phone: under the status card it would lie on the colour key');
+  assert.equal(chooserOnBoxes([560, 125, 760, 301], [null, [0, 0, 0, 0]]), 0, 'a missing or empty box counts for nothing');
+  assert.equal(chooserOnBoxes(null, tablet), Infinity);
+  assert.ok(Number.isInteger(F.infoFrames) && F.infoFrames >= 2, 'the list is measured again for a few frames after the level or the card changes');
 });
 
 test('the arrangement taken is the one least in the way, taller names first', () => {

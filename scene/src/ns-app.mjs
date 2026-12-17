@@ -386,7 +386,7 @@ export function chooserListStep(prev, { touch = false, gazeId = null, tap = fals
  * buttons. In a window wider than tall one more arrangement is tried before the small names (`beside`): two columns
  * of finger-high names left of that column of buttons, gapPx from it, from the top down. It lies over part of the
  * brain's box (`soft`), so it is taken only where the top right has no clear arrangement. */
-export const CHOOSER_FIT = Object.freeze({ gapPx: 6, edgePx: 8, brainEdgePx: 8, softKeep: 0.8, minWidthPx: Object.freeze({ 1: 112, 2: 200 }),
+export const CHOOSER_FIT = Object.freeze({ gapPx: 6, edgePx: 8, brainEdgePx: 8, softKeep: 0.8, minWidthPx: Object.freeze({ 1: 112, 2: 200 }), infoFrames: 4,
   tries: Object.freeze([Object.freeze({ cols: 1, rows: 'tall' }), Object.freeze({ cols: 2, rows: 'tall' }), Object.freeze({ cols: 1, rows: 'short' }), Object.freeze({ cols: 2, rows: 'short' }),
     Object.freeze({ cols: 2, rows: 'tall', beside: true }), Object.freeze({ cols: 2, rows: 'tight', lastResort: true })]) });
 const boxOk = b => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1];
@@ -398,13 +398,16 @@ const boxMeet = (a, b, grow = 0) => { const g = Math.max(0, grow), i = Math.max(
  * px of the window): { topPx, roomPx (the most width it may take; null: the style sheet's own) }. beside: the left
  * edge (x) of the touch buttons the list stands beside (CHOOSER_FIT `beside`); with it the answer also has rightPx,
  * the list's distance from the window's right edge. */
-export function chooserRoom({ cols = 1, width = 0, card = null, brain = null, beside = null, F = CHOOSER_FIT } = {}) {
+export function chooserRoom({ cols = 1, width = 0, card = null, brain = null, beside = null, under = null, F = CHOOSER_FIT } = {}) {
   const least = F.minWidthPx[cols] || F.minWidthPx[1];
   const right = Number.isFinite(beside) ? Math.max(F.edgePx, width - beside + F.gapPx) : F.edgePx;
-  let topPx = F.edgePx, roomPx = null;
+  // (17 December 2026, section 245. under: the foot (px) of what runs across the window's top, the limits line of the
+  // full reading level in a window wider than tall, or the status card in one taller than wide; the list starts gapPx
+  // under it)
+  let topPx = Number.isFinite(under) && under > 0 ? Math.max(F.edgePx, under + F.gapPx) : F.edgePx, roomPx = null;
   if (boxOk(card)) {
     const room = width - right - (card[2] + F.gapPx);
-    if (room >= least) roomPx = room; else topPx = card[3] + F.gapPx;
+    if (room >= least) roomPx = room; else topPx = Math.max(topPx, card[3] + F.gapPx);
   }
   if (cols > 1 && boxOk(brain)) {
     const room = Math.max(least, width - right - (brain[2] + F.gapPx));
@@ -415,15 +418,25 @@ export function chooserRoom({ cols = 1, width = 0, card = null, brain = null, be
 }
 /** How much an arrangement is in the way where it was drawn (pure): { hard, soft } in square px, both 0 when clear.
  * box: the list as drawn; buttons: the touch buttons shown; card: the tutorial's card; brain: the brain's box on
- * screen; height: the window's. */
-export function chooserCost(box, { buttons = [], card = null, brain = null, height = Infinity, F = CHOOSER_FIT } = {}) {
+ * screen; height: the window's; line: the limits line (a window wider than tall). */
+export function chooserCost(box, { buttons = [], card = null, brain = null, height = Infinity, line = null, F = CHOOSER_FIT } = {}) {
   if (!boxOk(box)) return { hard: Infinity, soft: Infinity };
   let hard = 0, soft = 0;
   for (const b of Array.isArray(buttons) ? buttons : []) if (boxOk(b)) { const on = boxMeet(box, b); hard += on; soft += boxMeet(box, b, F.gapPx) - on; }
   if (Number.isFinite(height)) hard += Math.max(0, box[3] - (height - F.edgePx)) * (box[2] - box[0]);
   if (boxOk(card)) hard += boxMeet(box, card);
+  // (section 245. line: the limits line across the top of a window wider than tall; a list on it is in the way)
+  if (boxOk(line)) hard += boxMeet(box, line);
   if (boxOk(brain)) soft += boxMeet(box, brain, -F.brainEdgePx);
   return { hard, soft };
+}
+/** Section 245 (pure): the area (square px) of a drawn list that lies on any of `boxes` (the status card, the colour
+ * key, the information card, the limits line); 0: on none. */
+export function chooserOnBoxes(box, boxes = []) {
+  if (!boxOk(box)) return Infinity;
+  let on = 0;
+  for (const b of Array.isArray(boxes) ? boxes : []) if (boxOk(b)) on += boxMeet(box, b);
+  return on;
 }
 /** The arrangement to take (pure): the index into `tries` of the one least in the way (see CHOOSER_FIT); -1 for none.
  * costs: chooserCost of each arrangement drawn so far, in the order of `tries`. */
@@ -8130,7 +8143,7 @@ export function start(params = {}) {
   // 2 December 2026 (TOUCH_CHOOSER): movements chosen by name on a touch screen ({ regionId, actionId }), waiting for
   // the frame loop; and the chooser's buttons as drawn
   const chooseRequests = [];
-  const chooser = { box: null, key: '', touched: false, area: null, fitKey: '', fit: null, card: null, cardKey: null, step: null };
+  const chooser = { box: null, key: '', touched: false, area: null, fitKey: '', fit: null, card: null, cardKey: null, step: null, infoKey: null, infoLeft: 0 };
   // The movement the last number key chose (infoChosenStep keeps or drops it): the card goes on explaining it.
   let infoChosen = null;
   // When the look takes over the card (infoSettleStep): the area under the look, since when, and the areas only crossed.
@@ -10960,7 +10973,13 @@ export function start(params = {}) {
         if (model && !(chooser.card && chooser.card.isConnected)) chooser.card = hudRoot.querySelector('.ns-quiet > .ns-prompt');
         const cardKey = model && chooser.card && !chooser.card.hidden ? (chooser.card.textContent || '').length : -1;
         const fitKey = model ? `${model.regionId}|${appliedSize ? appliedSize.width : 0}x${appliedSize ? appliedSize.height : 0}|${panel && !panel.hidden ? 1 : 0}` : '';
-        if (key === chooser.key && fitKey === chooser.fitKey && cardKey === chooser.cardKey) return;
+        // (17 December 2026, section 245: the list also starts under the limits line of a window wider than tall, and the
+        // line comes and goes with the reading level a frame or two after R or Info. For infoFrames frames after the
+        // level or the card's subject changes the list is measured again; like the tutorial's card, it stays as drawn
+        // unless it now lies on the line, a touch button or the tutorial's card)
+        const infoKey = model ? `${infoModel ? infoModel.key : ''}|${infoReadState()}` : '';
+        if (infoKey !== chooser.infoKey) { chooser.infoKey = infoKey; chooser.infoLeft = model ? CHOOSER_FIT.infoFrames : 0; }
+        if (key === chooser.key && fitKey === chooser.fitKey && cardKey === chooser.cardKey && !(chooser.infoLeft > 0)) return;
         try {
           if (!chooser.box) {
             const box = doc.createElement('div');
@@ -11005,7 +11024,9 @@ export function start(params = {}) {
           }
           if (model && fitKey !== chooser.fitKey) { chooser.fitKey = fitKey; chooser.cardKey = cardKey; fitMoveChooser(box, false); }
           else if (model && cardKey !== chooser.cardKey) { chooser.cardKey = cardKey; fitMoveChooser(box, true); }
-        } catch { chooser.box = null; chooser.key = ''; chooser.fitKey = ''; chooser.cardKey = null; }
+          else if (model && chooser.infoLeft > 0) { chooser.infoLeft -= 1; fitMoveChooser(box, true); }
+          else chooser.infoLeft = 0;
+        } catch { chooser.box = null; chooser.key = ''; chooser.fitKey = ''; chooser.cardKey = null; chooser.infoKey = null; chooser.infoLeft = 0; }
       }
       /** The list's arrangement for this window (CHOOSER_FIT): drawn in each arrangement in turn until one is clear.
        * Read from the page only when an area is first listed, the window changes or the tutorial's card changes.
@@ -11026,8 +11047,25 @@ export function start(params = {}) {
         // (CHOOSER_FIT beside: in a window wider than tall, the left edge of the touch buttons in its right half)
         let beside = null;
         if (view0.width > view0.height) for (const b of buttons) if (b[0] > view0.width / 2) beside = beside === null ? b[0] : Math.min(beside, b[0]);
-        const put = t => {
-          const room = chooserRoom({ cols: t.cols, width: view0.width, card, brain, beside: t.beside ? beside : null });
+        // (17 December 2026, section 245: the limits line and the cards as drawn. The list, which starts 8 px from the
+        // window's top, lay on the limits line wherever the line shows, at the full reading level: 11 px of it on a phone
+        // held sideways, 26 px where the line takes two rows; and in a window taller than wide also on the status card,
+        // which runs across the top there: 196x106 px of it on a tablet. In a window wider than tall the list now starts
+        // under the limits line. In a window taller than wide every arrangement is first tried under the status card,
+        // and taken there if it then lies on no card and not on the line (a tablet); where there is no such room (a
+        // phone, whose colour key and information card fill the height), the list stands where it stood, since any
+        // other place would put it on the brain. A box "runs across the top" where it starts in the window's top third
+        // and reaches into the column at the right edge in which the list stands.)
+        const win = doc.defaultView;
+        const shown = e => { if (!e) return null; try { const cs = win && typeof win.getComputedStyle === 'function' ? win.getComputedStyle(e) : null; if (cs && (cs.visibility === 'hidden' || cs.display === 'none')) return null; } catch { /* as drawn */ } return drawn(e); };
+        const lineBox = shown(hudRoot.querySelector('.ns-essential')), statusBox = shown(hudRoot.querySelector('.ns-panel-info'));
+        const column = view0.width - CHOOSER_FIT.edgePx - CHOOSER_FIT.minWidthPx[1];
+        const across = b => Boolean(b) && b[1] < view0.height / 3 && b[0] < column && b[2] > column;
+        const wide = view0.width > view0.height;
+        const underLine = wide && across(lineBox) ? lineBox[3] : null, line = wide ? lineBox : null;
+        const underCard = !wide && across(statusBox) ? statusBox[3] : null;
+        const put = (t, under = underLine) => {
+          const room = chooserRoom({ cols: t.cols, width: view0.width, card, brain, beside: t.beside ? beside : null, under });
           box.setAttribute('data-cols', String(t.cols));
           box.setAttribute('data-rows', t.rows);
           box.style.setProperty('--ns-chooser-top', `${room.topPx}px`);
@@ -11035,12 +11073,28 @@ export function start(params = {}) {
           if (Number.isFinite(room.rightPx)) box.style.setProperty('--ns-chooser-right', `${room.rightPx}px`); else box.style.removeProperty('--ns-chooser-right');
           return room;
         };
-        if (keep && chooserCost(rel(box.getBoundingClientRect()), { buttons, card, brain, height: view0.height }).hard === 0) { if (chooser.fit) chooser.fit.kept = (chooser.fit.kept || 0) + 1; return; }
+        // (kept as drawn, unless a list put under the status card now lies on that card, which has grown since)
+        if (keep) { const now = rel(box.getBoundingClientRect()); if (chooserCost(now, { buttons, card, brain, height: view0.height, line }).hard === 0 && !(chooser.fit && chooser.fit.under === 'card' && chooserOnBoxes(now, [statusBox]) > 0)) { if (chooser.fit) chooser.fit.kept = (chooser.fit.kept || 0) + 1; return; } }
+        // (a window taller than wide: under the status card first, where an arrangement there lies on no card)
+        if (underCard !== null) {
+          const others = [statusBox, lineBox, shown(hudRoot.querySelector('.ns-panel-legend')), shown(doc.querySelector ? doc.querySelector('.ns-infopanel') : null)];
+          const costs1 = [], seen1 = [];
+          for (const t of CHOOSER_FIT.tries) {
+            if (t.beside && beside === null) { costs1.push(null); continue; }
+            const room = put(t, underCard), at = rel(box.getBoundingClientRect());
+            const cost = chooserCost(at, { buttons, card, brain, height: view0.height }), on = chooserOnBoxes(at, others);
+            costs1.push(on === 0 && cost.hard === 0 ? cost : null);
+            seen1.push({ cols: t.cols, rows: t.rows, ...room, under: 'card', box: at.map(Math.round), hard: Math.round(cost.hard), soft: Math.round(cost.soft), onCards: Math.round(on) });
+            if (on === 0 && cost.hard === 0 && cost.soft === 0) break;
+          }
+          const pick1 = chooserPick(costs1);
+          if (pick1 >= 0) { if (pick1 !== costs1.length - 1) put(CHOOSER_FIT.tries[pick1], underCard); chooser.fit = { pick: pick1, under: 'card', tried: seen1, buttons: buttons.length, card: card ? card.map(Math.round) : null, brain: brain ? brain.map(Math.round) : null }; return; }
+        }
         const costs = [], seen = [];
         for (const t of CHOOSER_FIT.tries) {
           if (t.beside && beside === null) { costs.push(null); seen.push({ cols: t.cols, rows: t.rows, beside: true, skipped: true }); continue; }
           const room = put(t), at = rel(box.getBoundingClientRect());
-          const cost = chooserCost(at, { buttons, card, brain, height: view0.height });
+          const cost = chooserCost(at, { buttons, card, brain, height: view0.height, line });
           costs.push(cost); seen.push({ cols: t.cols, rows: t.rows, ...room, box: at.map(Math.round), hard: Math.round(cost.hard), soft: Math.round(cost.soft) });
           if (cost.hard === 0 && cost.soft === 0) break;
         }
