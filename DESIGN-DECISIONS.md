@@ -11836,6 +11836,61 @@ of the stack file, the records and the private-reference checks pass, and the ga
 **Still open, or left as it is.** Everything sections 226 to 242 list as open stays open; the one frame above is the
 card's own move.
 
+## 244. The hint follows any change of the cards in an upright window; the touch menu's word keys fit their caps (17 December)
+
+This update makes two changes, each with a check that fails on update 106, by the same hand that wrote sections 226 to
+243; no second reader went through it before publication. Main has not changed since update 106.
+
+**1. The cards the hint follows are watched.** Sections 242 and 243 named three causes after which the hint's place in a
+window taller than wide is read every frame for 0.4 s (a change of reading level, of the information card's subject, of
+the view), since its place is otherwise read every 0.2 s and the hint lay on a card that had just moved. A fourth turned
+up in the same frame-by-frame reading with looks in the run: at 600x900 at the full level a sideways look of 200 px
+takes the brain out of the picture or back into it, the colour key takes another place, and the hint lay on the key for
+9 and 2 frames (update 106, with a graphics card). Random play (60 keys, holds, clicks and drags from a seed) showed the
+same on update 106: the hint on the key for 8 frames at 640x960, on the information card for 7 at 640x960 and at
+600x900. Rather than name causes one by one, the cards whose boxes the hint's place is read from are now watched
+(`watchHintCards` in ns-app): a ResizeObserver on the information card and each of the HUD's panels, and a
+MutationObserver on their attributes and on the HUD's and the app root's (the colour key's dock stands on the root as
+lengths). Either marks the place stale, and the place is then read every frame for 0.4 s as before; the three named
+causes stay, for a browser without the observers. The same looks now give 1 frame each time, the frame in which the key
+itself moves, and the same random play (three seeds at 640x960 and 600x900) at most 2 frames at a time. The observers
+are set up only in a window taller than wide, again when the cards are other elements, and are disconnected when the
+game stops. How often they fire, counted with observers of the same kind at 600x900: never while nothing is pressed (at
+each reading level, with the electrical map on, while paused); 0 to 7 times in an action (a held key, an arrow step, a
+grip, a look, R, E, a number key), at most 10 in the 2 s of a held W with the map on; on a 390x844 phone with the touch
+set at most 8.
+
+**2. The touch menu's word keys.** The pause page of the touch set draws its Move picture with the words Out, Left, In
+and Right in the key caps the keyboard's page uses for W, A, S and D, 40 px wide (36 px in a window up to 760 px tall),
+with 17 px letters. "Right" is 43 px wide: it stood 1.7 px out of its cap on each side on a 390x844 phone and 3.7 px at
+360x640, 320x568 and 844x390, and "Left" had 1.4 px to spare there. Found in a picture taken during random play with the
+touch set. A cap that holds a word is now 52 px wide with 15 px letters (`.ns-menu-key-word` in quiet.css;
+`buildShellMenu` in ns-app marks the caps of a `wasd` picture whose keys are words): each word has 5.8 px or more to
+spare on each side, the four caps are equally wide, and the letter caps of the keyboard's page are as they were. The
+other caps of the page (Grip, View, Info, Pause; Space, E, R, Esc) already held their words (7 px or more to spare).
+
+**Tests.** `browser-hint-after-look` is new (at 600x900 at the full level, a limb chosen: a sideways look of 200 px and
+back, six times, 1.2 s apart; the colour key moves during the looks, and the hint lies on the colour key or the
+information card for at most 3 frames at a time); it fails on update 106 (6, 3 and 8 frames) and passes here (1 frame
+each). `browser-hint-after-r` and `browser-hint-after-step` of sections 242 and 243 still pass. `browser-menu-word-keys`
+is new too (phones of 360x640, 390x844 and 320x568 and one held sideways, 844x390, with the touch set, paused: every key
+cap of the page's pictures holds its text with 2 px to spare on each side and stays inside its group's card, and the
+Move picture's four caps are equally wide; on a desktop the letter caps keep their width); it fails on update 106
+("Left" 1.4 px, "Right" past its cap) and passes here. All 1204 unit tests pass (1204 on update 106). Of the 77 browser
+tests, 73 pass in the full run; the four that fail also fail on update 106 at the same checks, every time:
+`browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(3.5 s), on a phone at the published address (3.2 s) and in Lite (6.0 s).
+
+**Still open, or left as it is.** Everything sections 226 to 243 list as open stays open. Seen in the random play and
+left: in a window wider than tall (1280x720) in one state the status card lay over the hint and the limb buttons for 1
+to 7 frames after R opened the full level, until the HUD's placement gave the card its new place. Found by the same
+random play with the touch set and not yet repaired: on a phone held sideways the list of an area's movements, which
+keeps off the touch buttons, the tutorial's card and the brain, does not keep off the limits line or the information
+card: at the full reading level it lies 11 px on the limits line at 844x390 and 26 px at 667x375, and with the touch set
+switched off it lies on the information card (at 844x390 up to 158x197 px of it, at 667x375 up to 125x107 px). At the
+short level with the touch set, the state its check covers, it lies on nothing.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

@@ -281,6 +281,10 @@ body:has(.ns-keys.ns-ctl) .ns-shell-root .ns-shell-toast { opacity: 0; }
 }
 .ns-menu-key.ns-menu-key-wide { width: 58px; font-size: 14px; margin-left: 18px; }
 .ns-menu-key.ns-menu-key-space { width: 100%; max-width: 220px; height: 36px; font-size: 14px; letter-spacing: 0.08em; }
+/* 17 December 2026 (section 244): the touch menu's Move picture holds words (Out, Left, In, Right) in caps made for one
+   letter, 40 px wide (36 px on a small phone): "Right", 43 px wide at 17 px, stood 1.7 px (3.7 px) out of its cap on each
+   side. A word's cap is 52 px wide with 15 px letters; a letter's cap (W, A, S, D) is as it was. */
+.ns-menu-key.ns-menu-key-word { width: 52px; font-size: 15px; }
 .ns-menu-plate { position: relative; width: 132px; height: 84px; border-radius: 12px; background: #1b2530; border: 1.5px solid #9fb6ca; }
 .ns-menu-finger { position: absolute; left: 30%; top: 46%; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.16); }
 .ns-menu-rows { display: grid; grid-template-columns: fit-content(44%) minmax(0, 1fr); gap: 5px 12px; margin: 0; font-size: 14.5px; line-height: 1.3; }

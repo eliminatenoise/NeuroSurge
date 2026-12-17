@@ -6120,7 +6120,7 @@ export function buildShellMenu(doc, parent, groups) {
     if (g.picture === 'pad') make('span', 'ns-menu-finger', make('div', 'ns-menu-plate', pic));
     // (2 December 2026: the same two pictures with other caps, group.keys, for the touch page: the four arrow buttons in
     // the W A S D shape, and the Grip button in the space bar's place)
-    else if (g.picture === 'wasd') { const k4 = Array.isArray(g.keys) && g.keys.length === 4 ? g.keys : ['W', 'A', 'S', 'D']; make('kbd', 'ns-menu-key', make('div', 'ns-menu-keyrow', pic), k4[0]); const r = make('div', 'ns-menu-keyrow', pic); for (const k of k4.slice(1)) make('kbd', 'ns-menu-key', r, k); }
+    else if (g.picture === 'wasd') { const k4 = Array.isArray(g.keys) && g.keys.length === 4 ? g.keys : ['W', 'A', 'S', 'D']; const cap = k => (String(k).length > 1 ? 'ns-menu-key ns-menu-key-word' : 'ns-menu-key'); make('kbd', cap(k4[0]), make('div', 'ns-menu-keyrow', pic), k4[0]); const r = make('div', 'ns-menu-keyrow', pic); for (const k of k4.slice(1)) make('kbd', cap(k), r, k); } // (17 December 2026, section 244: a word's cap, the touch menu's Out, Left, In, Right, is wider than a letter's, quiet.css)
     else if (g.picture === 'space') make('kbd', 'ns-menu-key ns-menu-key-space', pic, Array.isArray(g.keys) && g.keys.length ? g.keys[0] : 'Space');
     else if (g.picture === 'keys') { const r = make('div', 'ns-menu-keyrow', pic); for (const k of Array.isArray(g.keys) ? g.keys : []) make('kbd', k.length > 1 ? 'ns-menu-key ns-menu-key-wide' : 'ns-menu-key', r, k); }
     const rows = make('dl', 'ns-menu-rows', box);
@@ -9027,6 +9027,9 @@ export function start(params = {}) {
 
   let touchTutorial = view.matchMedia?.('(pointer: coarse)')?.matches === true;
   const pageListeners = [];
+  // (17 December 2026, section 244: the observers that tell the hint of a window taller than wide that a card changed,
+  // portraitHintSpot; disconnected in stop())
+  let hintWatch = null, hintWatchDirty = false;
   const listen = (obj, type, fn, opts) => {
     if (!obj || typeof obj.addEventListener !== 'function') return;
     obj.addEventListener(type, fn, opts);
@@ -10191,7 +10194,29 @@ export function start(params = {}) {
        * card's title and 40 px on the key's. It stands PORTRAIT_HINT.gapPx above the highest card of the lower part
        * (the information card and the HUD's panels as drawn, read at most every everyMs), or, with none there, at its
        * usual place (null). */
-      let hintPortAt = -Infinity, hintPortSpot = null, hintPortFor = '', hintPortFoot = -1, hintPortRead = null, hintPortFastUntil = -Infinity;
+      let hintPortAt = -Infinity, hintPortSpot = null, hintPortFor = '', hintPortFoot = -1, hintPortRead = null, hintPortFastUntil = -Infinity, hintWatchAt = -Infinity;
+      /** 17 December 2026 (section 244): the cards the hint's place follows are watched: a ResizeObserver on each (the
+       * information card and the HUD's panels) and a MutationObserver on their attributes and on the HUD's and the app
+       * root's (the colour key's dock stands on the root as lengths). Either marks the place stale, and portraitHintSpot
+       * then reads it every frame for fastMs. So a change with any cause, a look that moves the colour key, a grip's
+       * card, is followed in the next frame; sections 242 and 243 named three causes one by one. In play they fire a few
+       * times per action and never while nothing changes (measured). Set up again when the cards are other elements. */
+      function watchHintCards() {
+        try {
+          const win = doc.defaultView;
+          if (!win || typeof win.MutationObserver !== 'function') return;
+          const app = doc.querySelector('.ns-app'), hudEl = doc.querySelector('.ns-hud');
+          const cards = Array.from(doc.querySelectorAll('.ns-infopanel, .ns-hud .ns-panel'));
+          if (hintWatch && hintWatch.app === app && hintWatch.hudEl === hudEl && hintWatch.cards.length === cards.length && cards.every((e, i) => e === hintWatch.cards[i])) return;
+          if (hintWatch) { hintWatch.mo.disconnect(); if (hintWatch.ro) hintWatch.ro.disconnect(); }
+          const mark = () => { hintWatchDirty = true; };
+          const mo = new win.MutationObserver(mark), ro = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(mark) : null;
+          for (const e of [app, hudEl, ...cards]) if (e) mo.observe(e, { attributes: true });
+          if (ro) for (const e of cards) ro.observe(e);
+          hintWatch = { app, hudEl, cards, mo, ro };
+          hintWatchDirty = true;
+        } catch { /* no observers here: the causes named in portraitHintSpot and the reading every everyMs remain */ }
+      }
       function portraitHintSpot(sz, nowMs) {
         const W = sz.width, H = sz.height, forKey = `${W}x${H}`;
         if (!PORTRAIT_HINT.on || !(W < H)) { hintPortSpot = null; hintPortFor = ''; return null; }
@@ -10206,6 +10231,9 @@ export function start(params = {}) {
         // card's subject and the view are known here without reading the page.)
         readNow = `${readNow}|${infoModel ? infoModel.key : ''}|${cam ? cam.view : ''}`;
         if (readNow !== hintPortRead) { hintPortRead = readNow; hintPortFastUntil = nowMs + PORTRAIT_HINT.fastMs; }
+        // (section 244: and after any change the watched cards report)
+        if (nowMs - hintWatchAt >= PORTRAIT_HINT.everyMs || nowMs < hintWatchAt) { hintWatchAt = nowMs; watchHintCards(); }
+        if (hintWatchDirty) { hintWatchDirty = false; hintPortFastUntil = nowMs + PORTRAIT_HINT.fastMs; }
         if (forKey === hintPortFor && nowMs - hintPortAt < PORTRAIT_HINT.everyMs && nowMs >= hintPortFastUntil) return hintPortSpot;
         hintPortFor = forKey; hintPortAt = nowMs;
         let top = Infinity, upperFoot = 0, fit = null, dockedKey = null, between = null;
@@ -17010,6 +17038,7 @@ export function start(params = {}) {
     if (gamepad) { gamepad.dispose(); gamepad = null; }
     if (unRing) { unRing(); unRing = null; }
     for (const [obj, type, fn, opts] of pageListeners.splice(0)) obj.removeEventListener(type, fn, opts);
+    if (hintWatch) { try { hintWatch.mo.disconnect(); if (hintWatch.ro) hintWatch.ro.disconnect(); } catch { /* gone */ } hintWatch = null; }
     exitLock();
     guideCues?.dispose();
     if (scene) scene.dispose();

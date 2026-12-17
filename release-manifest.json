@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-17-body-update-106",
+  "version": "experimental-2026-12-17-body-update-107",
   "experimental": true,
-  "source": "Body update 106: after an arrow key's step or a change of view the hint in an upright window keeps off the cards (DESIGN-DECISIONS.md section 243). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 107: in an upright window the hint follows any change of the cards it stands over, and the touch pause page's word keys fit their caps (DESIGN-DECISIONS.md section 244). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1345582,
-      "sha256": "b3e9ffb2f5d83142abe19c44d186ee0bb9615635763f9d4b52ad24f56ff4de2c"
+      "bytes": 1351152,
+      "sha256": "5004a2ea26fe036642bdacd5fbb853b6e37131d04dc6e8444d8a50938331fd61"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 81014,
-      "sha256": "f955b190ef6019aa0eed1cbae616353526966acdb2d15d9883260c2d14bbca3b"
+      "bytes": 81280,
+      "sha256": "408ef1342409bc9b8bb7461f2a879a888808e86dac9660167a3281eb844c00f9"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "25a2f356348481d57c21de7cde739b4f7d8d02d4c23a715f34dbe0fe3f7c39fe"
+      "sha256": "6cca96ffbf652dd9e86918a9ec160c23bf76499371ab06d6619addd21df0156d"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-3f6340d65835eeee3037432f657ce24ef56e80f45f92f1791f507ed80d3f6c5b.mjs",
-      "bytes": 3607850,
-      "sha256": "3f6340d65835eeee3037432f657ce24ef56e80f45f92f1791f507ed80d3f6c5b"
+      "path": "scene/example/play-cb01ca41e091b104373515ff12a6229c60787e83d67fed36811483a7564eff7d.mjs",
+      "bytes": 3608768,
+      "sha256": "cb01ca41e091b104373515ff12a6229c60787e83d67fed36811483a7564eff7d"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,12 +4068,12 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "354c8c6e065577d3d4d35fa994b2766df62f5e76c236f34bec6e664ca9440aba"
+      "sha256": "36c16169a4df6be8efb46bceb02564272691b5bba91b7b78a78c937a040fe956"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 80042,
-      "sha256": "d3f7b9316abb8cee4c51216d6576716dc8321f5da186c3535d73eda875027d5e"
+      "bytes": 80451,
+      "sha256": "03288498219a1535eddeb4e81f0ea6808187e9e81ca9df29d2b5fb12970c9276"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1436030,
-      "sha256": "1cc86d7d95da01ce5c7ad38d07734a226d255699a236e0b681dcd6ae3231982b"
+      "bytes": 1438827,
+      "sha256": "ec37cc7ec46a73e904d699913bfc8cd23c7719119cdf89b2fcbf2a40b21adb31"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4726,6 +4726,11 @@
       "sha256": "5cf1c6a5815002280918cce9b253f2c10c998709590faefb887f78d39bb651c0"
     },
     {
+      "path": "tests/browser-hint-after-look.mjs",
+      "bytes": 5421,
+      "sha256": "7257b962f99098b83d742dfe04f90fd9c13d7ebe170b6b5cf3e0fdb8f408530c"
+    },
+    {
       "path": "tests/browser-hint-after-r.mjs",
       "bytes": 4475,
       "sha256": "68cf7a08a8e62861c6bbdd5e638cf3035f93d2b2dd4e6496c3f8f20a5d99e947"
@@ -4804,6 +4809,11 @@
       "path": "tests/browser-lost-graphics.mjs",
       "bytes": 8515,
       "sha256": "460699bd3350fb3f0dedd2f0ab15f4e15ef9c7dc9905008467a7bb813b9d489a"
+    },
+    {
+      "path": "tests/browser-menu-word-keys.mjs",
+      "bytes": 5981,
+      "sha256": "af80acf18d20eb67b1c43083003d98683d33d579a51aa406ea3c4f74f7bb1af2"
     },
     {
       "path": "tests/browser-mirror-compass.mjs",
@@ -5803,7 +5813,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "2a5b2039d59726eff8ae790c5570dccaf3d46f25ee449ebca4f111bd20eca8eb"
+      "sha256": "41a0adce1ad4e7fd5e9fad6083cbdb6a0eea876b4185a51935fa191c9317e7cc"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5908,6 +5918,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-17-body-update-106",
+  "runtime_version": "experimental-2026-12-17-body-update-107",
   "documentation_version": "repository-method-guides-20261202"
 }
