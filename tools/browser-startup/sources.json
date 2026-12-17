@@ -1,10 +1,10 @@
 {
   "router": "./device-entry.js",
-  "core": "./play-b507cd2653b400bc92db5b21f00ff29f382ac0a44cfce98a2902ca98057fe624.mjs",
+  "core": "./play-9f44791b750afc99215c45ae1023cd08ae9ac42f68a96532ab45bfe1cc20cd95.mjs",
   "meshReader": "./mesh-reader-a874238ea2d9fe99910442acf1bf65e5aaf63fc065c74ab1bc492f006cf521a6.mjs",
-  "bytes": 3612472,
-  "coreSha256": "b507cd2653b400bc92db5b21f00ff29f382ac0a44cfce98a2902ca98057fe624",
-  "inlineSha256": "185d336917a40d0365c824e2d94978e27c958bbad97a2d29126d0a0b3735a9f2",
+  "bytes": 3612796,
+  "coreSha256": "9f44791b750afc99215c45ae1023cd08ae9ac42f68a96532ab45bfe1cc20cd95",
+  "inlineSha256": "fe489a981708ddf202ab16fa2ba9611b8c9169b26c3c4da87f607d126bf46c1a",
   "sources": {
     "lite/mobile-pack-pin.mjs": "e45b1d59e8ab084cf543c4fefaaa9c65ed604fbfcf3d1dbbb2ca5c1cd160fdf1",
     "scene/example/device-entry.js": "d64c84c65b95c76e9d173f9268a2b019a311bd06b3a9c4c4efb682e2737d6c6a",
@@ -83,7 +83,7 @@
     "scene/src/ns-room.mjs": "bae1e50e94a719deb7ef155b920af953cc4466d531465a126ec01f82866a726d",
     "scene/src/ns-rows-place.mjs": "31723d63163a518392ae59c2955d8e95ea50711a63021c17d58f63c1cfcfda6a",
     "scene/src/ns-scene-canvas.mjs": "46ba8d83522286148f1cc14f8eb240111f338973c6051bc27638bf25cfc68d11",
-    "scene/src/ns-scene-three.mjs": "29fbd1431fa4d27740312780ec94ba10d2662c0e1b6ebcbb77f2f40df7cbea1f",
+    "scene/src/ns-scene-three.mjs": "ef018ead5e079a8494373880c0419dd1a70d74974fbe2e750e351d6ee270dce1",
     "scene/src/ns-see.mjs": "d6513b3b060300efb8e3487af321969be2c7b691d3db13ce7bde05cac5fe558a",
     "scene/src/ns-text.mjs": "20f5a83f23dc9aea8b2a916ef06056f0f669ba18732a8a4c00b2412034d88728",
     "scene/src/ns-tissue-tap.mjs": "6c046b7da7ec81759af084cefeb13184a3cb0bf52fb7ab4fda67d99dfd815b2b",

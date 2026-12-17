@@ -12039,6 +12039,50 @@ s).
 
 **Still open, or left as it is.** Everything sections 226 to 245 list as open stays open.
 
+## 247. The area labels keep off the page's foot line (17 December)
+
+This update makes one change, with a check that fails on update 109, by the same hand that wrote sections 226 to 246;
+no second reader went through it before publication. Main has not changed since update 109.
+
+**1. The labels and the foot line.** The labels on the picture (the areas' names) are placed where they lie on no card,
+no limb button, no touch button, not on the hint and not on the limits line: each of those is a box the placing knows
+(`readHudRectsNow` in ns-scene-three). The page's foot line of links ("Simulated activity", "Game editions" ... "Command
+box", "Notes and credits") was not among them. With the look turned up onto the brain, which then fills the picture, the
+areas low in the picture have their labels at its foot, and they were placed on the line: at 800x600 "Face and neck" lay
+on "Simulated activity" and "Game editions" (86x12 and 24x12 px), at 640x480 "Right arm" on "Command box" and "Notes and
+credits" (106x26 px of the latter), and on "Software drawing" and "Touch controls" in other states. Measured in a walk
+of the areas with the arrow keys, each limb in turn, the look brought onto the brain first by two steps of the walk in
+the view from behind (224 states a size, the short and the full level): at 640x480 a label lay on the line in 107
+states, at 800x600 in 2, at 1024x768 and 1280x720 in none. The line's words are now boxes the labels keep off, word by
+word (flagged `quiet` and `foot`: for the labels and the tutorial cue's words; the 3D arrows' plan leaves out every box
+flagged `quiet`). The same walk gives no state with a label on the line at any of the four sizes. A label with no other
+place is not drawn, as with the other boxes (and two labels that name the same part on the two halves show or hide
+together): counting every label in every state, the walk shows 292 where it showed 383 at 640x480 ("Right arm", whose
+area is then at the picture's lower right edge, is left out in most of the states in which it lay on the line), 338 for
+340 at 800x600, and the same as before at 1024x768 and 1280x720 (406 and 410). With the touch set the same walk at the
+short level (112 states a size) put "Right arm" on the line at 667x375 in 42 states on update 109 (on "Touch controls",
+"Lightweight WebGL", "Notes and credits" and others) and puts it there in none now, with 89 labels shown for 131; at
+390x844, 360x640, 768x1024 and 1024x768 no label lay on the line before or does now, and the same labels show; at
+844x390 none before or now, and 105 labels show for 107.
+
+**2. Further checks, nothing changed.** With every touch button's own box read, not only the two groups': 110 states at
+eleven touch sizes through the three reading levels and both views, 90 more with the tutorial showing at nine sizes, and
+132 with the labels on the picture read too, at seven touch sizes and four desktop sizes: apart from one label on the
+foot line (point 1), nothing lies on anything; and 50 with the tutorial showing and the labels read, at five desktop
+sizes, on this update: nothing. Random play with touch on tablets held sideways (1024x768, 1180x820, 1366x1024, two
+seeds each): no error, no overlap that lasts.
+
+**Tests.** `browser-labels-foot-line` is new (at 800x600 and 640x480: the look brought onto the brain, the left arm's
+and the right leg's areas walked, then the full level: in each of the 16 states no label lies on a word of the foot
+line, and through the left arm's walk two labels or more still show); it fails on update 109 at 800x600 and passes
+here. The unit test `labels-foot-line` checks the wiring. All 1208 unit tests pass (1207 on update 109). Of the 82
+browser tests, 78 pass in the full run; the four that fail also fail on update 109 at the same checks, every time:
+`browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(2.9 s), on a phone at the published address (2.9 s) and in Lite (5.3 s).
+
+**Still open, or left as it is.** Everything sections 226 to 246 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

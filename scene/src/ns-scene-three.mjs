@@ -13536,6 +13536,18 @@ export function createScene({
           const r = e.getBoundingClientRect();
           if (r.width > 0 && r.height > 0) hudRectCache.push({ x0: r.left - o.left, y0: r.top - o.top, x1: r.right - o.left, y1: r.bottom - o.top, quiet: true, touch: true });
         }
+        // (17 December 2026, section 247: the page's foot line of links and controls as drawn, word by word; for the
+        // region labels and the cue's words only, like the limb buttons. With the look on an area low in the picture the
+        // labels were placed on the line: at 800x600 "Face and neck" lay on "Simulated activity" and "Game editions"
+        // (86x12 and 24x12 px), at 640x480 "Right arm" on "Notes and credits" (93x25 px).)
+        for (const note of root.querySelectorAll('.preview-note')) {
+          roWatch(note);
+          for (const e of Array.from(note.children || [])) {
+            if (e.hidden || typeof e.getBoundingClientRect !== 'function') continue;
+            const r = e.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) hudRectCache.push({ x0: r.left - o.left, y0: r.top - o.top, x1: r.right - o.left, y1: r.bottom - o.top, quiet: true, foot: true });
+          }
+        }
         for (const e of root.querySelectorAll('.ns-shell-toast')) {
           roWatch(e);
           if (e.hidden) continue;
