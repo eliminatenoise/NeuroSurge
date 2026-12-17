@@ -5,6 +5,8 @@
 // (844x390), with the touch set, paused: every key cap of the page's pictures holds its text inside its box with at
 // least 2 px to spare on each side and stays inside its group's card, and the four caps of the Move picture are equally
 // wide. On a desktop (1280x720, keyboard) the letter caps W, A, S, D keep their own width. No page error.
+// Section 246: every row of key caps stands in the middle of its group's card (as much room at its left as at its
+// right, within 1 px); the touch menu's row of View, Info and Pause stood 9 px right of the middle (update 108).
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
 // for another tree).
 import assert from 'node:assert/strict';
@@ -39,7 +41,10 @@ try {
       const inL = q.left + parseFloat(cs.borderLeftWidth), inR = q.right - parseFloat(cs.borderRightWidth);
       const card = e.closest('.ns-menu-group') || e.closest('.ns-menu-pic').parentElement; const cq = card.getBoundingClientRect();
       return { text: e.textContent.trim(), w: Math.round(q.width * 10) / 10, spare: Math.round(Math.min(t.left - inL, inR - t.right) * 10) / 10, word: e.classList.contains('ns-menu-key-word'), rowPast: Math.round(Math.max(cq.left - q.left, q.right - cq.right) * 10) / 10 }; }));
-    rows.push({ name, phone, caps }); allErrs.push(...errs);
+    // (section 246) each row of key caps against its group's card: the free room left and right of the row
+    const keyRows = await page.evaluate(() => [...document.querySelectorAll('.ns-shell-card .ns-menu-keyrow')].filter(r => r.getClientRects().length).map(r => { const keys = [...r.querySelectorAll('kbd.ns-menu-key')].filter(k => k.getClientRects().length); if (!keys.length) return null; const g = (r.closest('.ns-menu-group') || r.parentElement).getBoundingClientRect(); const a = keys[0].getBoundingClientRect(), b = keys[keys.length - 1].getBoundingClientRect(); return { keys: keys.map(k => k.textContent.trim()).join(' '), left: Math.round((a.left - g.left) * 10) / 10, right: Math.round((g.right - b.right) * 10) / 10 }; }).filter(Boolean));
+    rows.push({ name, phone, caps, keyRows }); allErrs.push(...errs);
+    console.log(name, 'rows', JSON.stringify(keyRows.map(k => `${k.keys}: ${k.left}/${k.right}`)));
     console.log(name, JSON.stringify(caps.map(c => `${c.text}:${c.w}w spare ${c.spare}${c.word ? ' word' : ''}${c.rowPast > 0 ? ' PAST THE CARD ' + c.rowPast : ''}`)));
     await ctx.close();
   }
@@ -50,6 +55,8 @@ for (const r of rows) {
     assert.ok(c.spare >= 2, `${r.name}: the cap "${c.text}" holds its text with 2 px to spare on each side (${c.spare} px)`);
     assert.ok(c.rowPast <= 0, `${r.name}: the cap "${c.text}" stays inside its group's card (${c.rowPast} px past)`);
   }
+  assert.ok(r.keyRows.length >= 2, `${r.name}: the page's pictures hold rows of key caps (${r.keyRows.length})`);
+  for (const k of r.keyRows) assert.ok(Math.abs(k.left - k.right) <= 1, `${r.name}: the row "${k.keys}" stands in the middle of its card (${k.left} px free at the left, ${k.right} px at the right)`);
   if (r.phone) {
     const move = ['Out', 'Left', 'In', 'Right'].map(t => r.caps.find(c => c.text === t));
     assert.ok(move.every(Boolean), `${r.name}: the Move picture names Out, Left, In and Right`);

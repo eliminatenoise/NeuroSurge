@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-17-body-update-108",
+  "version": "experimental-2026-12-17-body-update-109",
   "experimental": true,
-  "source": "Body update 108: on a touch screen the list of an area's movements keeps off the limits line, and off the status card on a tablet (DESIGN-DECISIONS.md section 245). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 109: on the pause page the touch row of keys stands in the middle and the tutorial's button is named for screen readers; with the colour key's sources list open on a phone the hint keeps off the key (DESIGN-DECISIONS.md section 246). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1355674,
-      "sha256": "5f89150261ff7635f4a45aaeb3693cef5fac37846e90f1e3ef8779328e278e06"
+      "bytes": 1365495,
+      "sha256": "ebe0562351f3bb0fd63830863bfd75c174e8e05931370a9b93125c2178ccb0d3"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 81431,
-      "sha256": "ac7ad91519dba2ab641a93646b9366ff1aab80ef41fe31e4f8f38feb1f803868"
+      "bytes": 81695,
+      "sha256": "844e1029839c01a122f23ba8c0c9673b7c27db47ec1119367f9413d46ef27ce1"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "dca54387bfbbb385f8728e2dd162e95c16c2b76840f0f47cdf3b7332ce2fa495"
+      "sha256": "ba4c2786f27b0d943b82787f252374d7dfc9694e9ac9dfa2a360935ef8f1471e"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-68d3754c548cbcb459e8849098a62a3acbb53a765163427674906fbaea4119bc.mjs",
-      "bytes": 3610626,
-      "sha256": "68d3754c548cbcb459e8849098a62a3acbb53a765163427674906fbaea4119bc"
+      "path": "scene/example/play-b507cd2653b400bc92db5b21f00ff29f382ac0a44cfce98a2902ca98057fe624.mjs",
+      "bytes": 3612472,
+      "sha256": "b507cd2653b400bc92db5b21f00ff29f382ac0a44cfce98a2902ca98057fe624"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,12 +4068,12 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "164d49285fc6b89ac70ec56362d63bff381141ab9ebfc64a1cf0fa210f56de73"
+      "sha256": "627516742ecfdbf8e5b34fb94d014c5315b27b3da8ec52d61466464e2568a5be"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 80451,
-      "sha256": "03288498219a1535eddeb4e81f0ea6808187e9e81ca9df29d2b5fb12970c9276"
+      "bytes": 81282,
+      "sha256": "10c71f85e0a874b5dc0b1efdb713cff2438984d0b62bfeedf9f4c096a90958fd"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1444243,
-      "sha256": "e45569303b81747640a63e4f4d4572c5488059779069723d68367412cfb01d4f"
+      "bytes": 1448406,
+      "sha256": "2041cd98f413fcf6c15ff54ad72e9dce9cb779252846f9295fbcd42afd0742d3"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4467,8 +4467,8 @@
     },
     {
       "path": "scene/src/ns-scene-three.mjs",
-      "bytes": 1449710,
-      "sha256": "44e250926f97420befd7e20937447f29ef06074e4d63d5145b260ab934c33d7b"
+      "bytes": 1453629,
+      "sha256": "29fbd1431fa4d27740312780ec94ba10d2662c0e1b6ebcbb77f2f40df7cbea1f"
     },
     {
       "path": "scene/src/ns-see.mjs",
@@ -4817,8 +4817,8 @@
     },
     {
       "path": "tests/browser-menu-word-keys.mjs",
-      "bytes": 5981,
-      "sha256": "af80acf18d20eb67b1c43083003d98683d33d579a51aa406ea3c4f74f7bb1af2"
+      "bytes": 7389,
+      "sha256": "a80eb11239f94a031318fafb252f53abb6a2c3a693756e391f5784eb275868d1"
     },
     {
       "path": "tests/browser-mirror-compass.mjs",
@@ -4856,6 +4856,16 @@
       "sha256": "df2ab6bbb7fe5f1c2f5f4163b1317898466b5dc44ed5db22223eef538d3da085"
     },
     {
+      "path": "tests/browser-open-key-hint.mjs",
+      "bytes": 12930,
+      "sha256": "c8960baee10c141a3010d146b004cfedbb8303ad2bc5a727c28ddd2303159382"
+    },
+    {
+      "path": "tests/browser-open-key-turn.mjs",
+      "bytes": 7283,
+      "sha256": "e5b247fd8f138c1228cba618781ae51a26463893225d868937e419672c22f170"
+    },
+    {
       "path": "tests/browser-orient-rows.mjs",
       "bytes": 12617,
       "sha256": "302042447eb4ef62a926078bbcf3db0c7262fd527fb4fa059ec8ac403f43d66a"
@@ -4884,6 +4894,11 @@
       "path": "tests/browser-pad.mjs",
       "bytes": 11086,
       "sha256": "c077866e0e1ab4b0daaa3f173b1500981d56c2b0363231bfdd202c1b793d728c"
+    },
+    {
+      "path": "tests/browser-pause-names.mjs",
+      "bytes": 6391,
+      "sha256": "5dbb63518a3396b774755dfcccb87343a6a423373ba70ba8bc09d2b43d80465f"
     },
     {
       "path": "tests/browser-phone-card.mjs",
@@ -5466,6 +5481,11 @@
       "sha256": "4f1af2e00bf0179699e0b3fd6fdb3f809926c33ccab29c754714464395c41f06"
     },
     {
+      "path": "tests/open-key-hint.test.mjs",
+      "bytes": 6001,
+      "sha256": "8e6ee51a57c55a154a9304c5235fe7e12c3fd5fa6e6fa3ce8ad0b7541ea91752"
+    },
+    {
       "path": "tests/organs.test.mjs",
       "bytes": 11514,
       "sha256": "47464aab11bf1d7234e5fa8ab48c5fca6c8bdab6334618f837449aebf9eadea1"
@@ -5818,7 +5838,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "cc17d667e5dd1aea694d25a6a9a7f66ea64c2e393a2ba91c614883a2dfa61f28"
+      "sha256": "3797b70f669bbedf639f7e9cfba0017deeae896db53cacd69624428a9b5a803d"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5923,6 +5943,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-17-body-update-108",
+  "runtime_version": "experimental-2026-12-17-body-update-109",
   "documentation_version": "repository-method-guides-20261202"
 }

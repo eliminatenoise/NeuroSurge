@@ -285,6 +285,11 @@ body:has(.ns-keys.ns-ctl) .ns-shell-root .ns-shell-toast { opacity: 0; }
    letter, 40 px wide (36 px on a small phone): "Right", 43 px wide at 17 px, stood 1.7 px (3.7 px) out of its cap on each
    side. A word's cap is 52 px wide with 15 px letters; a letter's cap (W, A, S, D) is as it was. */
 .ns-menu-key.ns-menu-key-word { width: 52px; font-size: 15px; }
+/* 17 December 2026 (section 246): a wide key keeps 18 px clear of the letter keys before it (E, R, then Esc). The touch
+   menu's row holds wide keys only (View, Info, Pause), and the first one's 18 px pushed the whole row 9 px to the right
+   of the middle: at 320x568 "Pause" ended 7 px from its card's edge with 25 px free at the left. A wide key that starts
+   its row has no such gap. */
+.ns-menu-keyrow > .ns-menu-key.ns-menu-key-wide:first-child { margin-left: 0; }
 .ns-menu-plate { position: relative; width: 132px; height: 84px; border-radius: 12px; background: #1b2530; border: 1.5px solid #9fb6ca; }
 .ns-menu-finger { position: absolute; left: 30%; top: 46%; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.16); }
 .ns-menu-rows { display: grid; grid-template-columns: fit-content(44%) minmax(0, 1fr); gap: 5px 12px; margin: 0; font-size: 14.5px; line-height: 1.3; }
@@ -369,6 +374,10 @@ button.ns-prompt-skip:focus-visible { outline: 2px solid currentColor; border-ra
 .ns-hud .ns-panel-legend[data-ns-fit="2"] :is(.ns-legend-key, .ns-slot-regionNote),
 .ns-hud .ns-panel-legend[data-ns-fit="3"] :is(.ns-legend-key, .ns-slot-regionNote) { display: none; }
 .ns-hud .ns-panel-legend[data-ns-fit="3"] { visibility: hidden; }
+/* 17 December 2026 (section 246): the colour key drawn over the status card ("Sources and rights" open on a small
+   phone held upright, where the whole key cannot dock) has a solid ground, so the status card's words do not show
+   through its own (ns-scene-three setLegendOver). */
+.ns-hud .ns-panel-legend[data-ns-over="status"] { background: #090d14; }
 
 /* 19 November 2026 (a numbered overview was hard to follow): no numbered list of movements on the card;
    the look does the movement and the card says what the area does. */

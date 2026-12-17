@@ -18556,7 +18556,10 @@ export function createHud(hudRoot) {
     markLegendStale(measuredH);
     if (typeof legend.setAttribute === 'function') { if (level > 0) legend.setAttribute('data-ns-fit', String(level)); else legend.removeAttribute('data-ns-fit'); }
   }
-  if (typeof details.addEventListener === 'function') details.addEventListener('toggle', () => { partSeen.clear(); markLegendStale(NaN); });
+  // (17 December 2026, section 246: stale until the key's height is reported anew, not for all of settleCalls whatever
+  // is reported: after "Sources and rights" was closed the key, already short again, stood where it had stood open for
+  // 14 more frames before it docked, at 390x844 from 250 px and then from 312)
+  if (typeof details.addEventListener === 'function') details.addEventListener('toggle', () => { partSeen.clear(); markLegendStale(panelSizes && panelSizes[1] ? panelSizes[1][1] : NaN); });
   const orientLast = {};
   for (const k of ORIENTATION_KEYS) orientLast[k] = { placement: '', left: '', top: '' };
   function measurePanels(W, H) {
@@ -18585,6 +18588,17 @@ export function createHud(hudRoot) {
         for (const [k, v] of vars) { if (dock) app.style.setProperty(k, `${v}px`); else app.style.removeProperty(k); }
       }
     } catch { /* a DOM double without these: the style sheet's values apply */ }
+  }
+  /** 17 December 2026 (section 246): the colour key drawn over the status card. With "Sources and rights" open on a small
+   * phone held upright (360x640, 375x667) the key, kept whole, cannot dock and stands at the top of the picture, on the
+   * status card (72 px of it), whose words showed through the key's see-through ground under its scale and its colour
+   * names. The key is marked while its box as placed meets the status card's as drawn (data-ns-over="status"), and
+   * quiet.css gives it a solid ground there. Written only when it changes. */
+  let legendOverWas = false;
+  function setLegendOver(over) {
+    if (over === legendOverWas) return;
+    legendOverWas = over;
+    try { if (typeof legend.setAttribute === 'function') { if (over) legend.setAttribute('data-ns-over', 'status'); else legend.removeAttribute('data-ns-over'); } } catch { /* a DOM double without attributes */ }
   }
   /** 20 November 2026 (package HUD): a card's greatest height (CSS px; 0 = none) as an inline max-height; while the card
    * stands at it (its measured height), data-ns-capped makes it cut and fade at its foot (quiet.css). */
@@ -18698,7 +18712,7 @@ export function createHud(hudRoot) {
     const reserved = reserveInfo ? infoPanelRect({ width: W, height: H }, top) : null;
     if (reserved) placed.push({ x0: reserved.x0 / W, y0: reserved.y0 / H, x1: reserved.x1 / W, y1: reserved.y1 / H });
     // Polish: the legend's fixed slot under the information column is reserved before the status card is placed.
-    let legendSlot = null, legendDock = null, cornerStack = null;
+    let legendSlot = null, legendDock = null, cornerStack = null, legendOpenH = NaN, legendDockH = 0;
     if (reserved && reserved.layout === 'column' && legend.style) {
       const d = defaults[1], size = panelSizes && panelSizes[1];
       const w = size ? size[0] : d.x1 - d.x0, h = size ? size[1] : d.y1 - d.y0;
@@ -18758,7 +18772,12 @@ export function createHud(hudRoot) {
         keptWas = keep;
         const stale = !keep && levelStaleCalls > 0 && (h === levelStaleH || !Number.isFinite(levelStaleH));
         if (levelStaleCalls > 0) levelStaleCalls = stale ? levelStaleCalls - 1 : 0;
-        if (!stale) portraitLegendFullPx = h + drop(legendLevel);
+        // (17 December 2026, section 246: not while "Sources and rights" is open. The open key's height replaced the
+        // closed one's here, so in the pass the list closed the key, short again, could not dock by it and stood where
+        // it had stood open until its new height was reported; the hint, now kept off the open key, would have gone
+        // over the card and back between the buttons in that time. The key docks in that pass by its closed height as
+        // last measured.)
+        if (!stale && !keep) portraitLegendFullPx = h + drop(legendLevel);
         // (the status card stands at the top of the picture: the key stays under its foot; later the same day: under the
         // foot of its tallest state, statusTallestPx, so a line that comes and goes in the card does not make the key
         // come and go, or move)
@@ -18782,24 +18801,35 @@ export function createHud(hudRoot) {
           const listH = detailsBody.offsetHeight || 0, cap = Math.max(SOURCES_OPEN.leastPx, room - (h - listH));
           if (detailsBody.style.maxHeight !== `${cap}px`) detailsBody.style.maxHeight = `${cap}px`;
           openH = Math.min(h, h - listH + cap);
+          // (17 December 2026, section 246: the key's height with the list at its cap, for where the key is placed
+          // below. In the frame the list opened the key still measured whole, its list 45 % of the window tall, found
+          // no room under the status card and was drawn for that one frame at the top, on the status card, at the
+          // height the cap had already given it: at 390x844 from 59 to 331 px, then from 250 to 522.)
+          legendOpenH = openH;
         } else if (detailsBody.style && detailsBody.style.maxHeight) detailsBody.style.maxHeight = '';
-        dock = legendLevel > 2 ? null : portraitLegendDock({ ...fitArgs, maxLiftPx: reserved.y0 - statusFoot, legendH: keep ? openH : stale && Number.isFinite(estimate) ? estimate : h });
+        legendDockH = keep ? openH : stale && Number.isFinite(estimate) ? estimate : h;
+        dock = legendLevel > 2 ? null : portraitLegendDock({ ...fitArgs, maxLiftPx: reserved.y0 - statusFoot, legendH: legendDockH });
       }
       if (w <= reserved.x1 - reserved.x0 + 1 && dock) {
         legendSlot = { x: Math.max(g, reserved.x1 - w), y: reserved.y0 };
-        placed.push({ x0: legendSlot.x / W, y0: (legendSlot.y - dock.liftPx) / H, x1: (legendSlot.x + w) / W, y1: (legendSlot.y - dock.liftPx + h) / H });
+        const hBox = Number.isFinite(legendOpenH) ? legendOpenH : legendDockH > 0 ? legendDockH : h; // (the height the dock was made for)
+        placed.push({ x0: legendSlot.x / W, y0: (legendSlot.y - dock.liftPx) / H, x1: (legendSlot.x + w) / W, y1: (legendSlot.y - dock.liftPx + hBox) / H });
         legendDock = dock;
       }
     }
     setLegendDock(legendDock);
+    // (17 December 2026, section 246: the open list's cap belongs to the upright window. It stayed after a turn to a
+    // wide one: on a tablet turned sideways with "Sources and rights" open the list stood 60 px tall where the style
+    // sheet gives it 45 % of the height, 346 px at 1024x768, until it was closed and opened again upright.)
+    if (!(reserved && reserved.layout === 'portrait' && LEGEND_FIT.on) && detailsBody.style && detailsBody.style.maxHeight) detailsBody.style.maxHeight = '';
     if (reserved && reserved.layout !== 'corner' && !(reserved.layout === 'portrait' && LEGEND_FIT.on && legend.style && panelSizes && panelSizes[1])) setLegendLevel(0, panelSizes && panelSizes[1] ? panelSizes[1][1] : NaN); // (WORDS2: the key is whole outside the corner stack; 13 December 2026: and the portrait band)
     setPanelCap(info, cornerStack ? cornerStack.statusMax : 0, panelSizes && panelSizes[0] ? panelSizes[0][1] : 0);
     setPanelCap(legend, cornerStack ? Math.max(1, cornerStack.legendMax) : 0, panelSizes && panelSizes[1] ? panelSizes[1][1] : 0); // (WORDS2, second pass: a cap of 0 would mean none)
-    let limited = false;
+    let limited = false, statusDrawn = null;
     panelEls.forEach((el, i) => {
       if (!el.style) { limited = true; return; }
       const d = defaults[i], size = panelSizes && panelSizes[i];
-      const w = size ? size[0] : d.x1 - d.x0, h = size ? size[1] : d.y1 - d.y0;
+      const w = size ? size[0] : d.x1 - d.x0, h = i === 1 && size && Number.isFinite(legendOpenH) ? legendOpenH : size ? size[1] : d.y1 - d.y0; // (the open key: at its list's cap)
       // U2b-scene: in portrait the information overlay is a bottom band, so the cards' floor is just above it.
       const floor = reserved && reserved.layout === 'portrait' ? reserved.y0 - g / 2 : H - g;
       const fit = w <= W - 2 * g && h <= floor - top;
@@ -18811,7 +18841,7 @@ export function createHud(hudRoot) {
       // Polish: the legend lives in the far-right column directly under the information panel (colour key next to the
       // explanation), at a fixed place instead of hopping between corners; it is small and translucent, so it does not
       // need to dodge the arm there. Other layouts keep the edge search below.
-      if (i === 1 && legendSlot) { panelPick[i] = { x: legendSlot.x, y: legendSlot.y }; setPanelPos(el, legendSlot.x, legendSlot.y); return; }
+      if (i === 1 && legendSlot) { panelPick[i] = { x: legendSlot.x, y: legendSlot.y }; setPanelPos(el, legendSlot.x, legendSlot.y); setLegendOver(false); return; }
       // R3-polish (R3-player item 9, INTEGRATION 7.2): the status card has ONE home, the top-left corner (portrait: the
       // top band), so the eye never has to hunt for it. It leaves home only while the player's HAND (not the forearm,
       // the upper arm or the brain band, which may pass under the translucent card) would be under it, e.g. A held far
@@ -18844,6 +18874,7 @@ export function createHud(hudRoot) {
         // 20 November 2026 (package HUD): in the corner layout the card is drawn standing on the "Simulated activity"
         // line (cornerStackFit); its home box (above) is unchanged.
         setPanelPos(el, use.x, !portrait && cornerStack ? cornerStack.statusY : use.y);
+        if (size) { const y = !portrait && cornerStack ? cornerStack.statusY : use.y; statusDrawn = { x0: use.x, y0: y, x1: use.x + w, y1: y + h }; } // (as drawn, for setLegendOver)
         return;
       }
       if (panelPick[i]) candidates.push(at(clampFraction(panelPick[i].x, left, right), clampFraction(panelPick[i].y, top, bottom)));
@@ -18853,11 +18884,15 @@ export function createHud(hudRoot) {
       const clear = c => fit && !hitsAvoid(padded(c.box), avoid) && clearPanels(c);
       const chosen = candidates.find(clear);
       // Space-limited fallback retains full-contrast text over a light translucent card. It does not claim clearance.
-      const use = chosen || candidates.find(clearPanels) || candidates[0];
+      // (17 December 2026, section 246: the open key with no place clear of the status card stands at the top, on that
+      // card and clear of the touch buttons and the information card: at 360x640 from 59 to 362 px. It stood there
+      // only because the frame it opened in had placed it there, and the next pick starts from the last one.)
+      const use = chosen || candidates.find(clearPanels) || (i === 1 && Number.isFinite(legendOpenH) ? at(left, top) : candidates[0]);
       if (!chosen) limited = true;
       panelPick[i] = { x: use.x, y: use.y };
       placed.push(use.box);
       setPanelPos(el, use.x, use.y);
+      if (i === 1) setLegendOver(Boolean(statusDrawn && size) && use.x < statusDrawn.x1 && use.x + w > statusDrawn.x0 && use.y < statusDrawn.y1 && use.y + h > statusDrawn.y0);
     });
     panelRects = placed;
     // 21 November 2026 (hunt H19): in the corner layout (small wide windows) the colour key and the status card stand
@@ -18886,7 +18921,7 @@ export function createHud(hudRoot) {
     const W = size && size.width > 0 ? size.width : 0, H = size && size.height > 0 ? size.height : 0;
     const shortWanted = W > 0 && H > 0 && W / H < HUD_LAYOUT.label.shortBelowAspect;
     const sizeKey = `${W}x${H}`;
-    if (sizeKey !== sizedFor) { sizedFor = sizeKey; measureCountdown = 0; panelSizes = null; panelPick = [null, null]; essentialHeight = 0; for (const k of ORIENTATION_KEYS) orientSize[k] = null; partSeen.clear(); levelStaleCalls = 0; } // HUD resize only (WORDS2: and the key's stored part heights)
+    if (sizeKey !== sizedFor) { sizedFor = sizeKey; measureCountdown = 0; panelSizes = null; panelPick = [null, null]; essentialHeight = 0; for (const k of ORIENTATION_KEYS) orientSize[k] = null; partSeen.clear(); levelStaleCalls = 0; portraitLegendFullPx = NaN; } // HUD resize only (WORDS2: and the key's stored part heights)
     if (ro) {
       const a = sizeOf(info), b = sizeOf(legend), e = sizeOf(essential);
       panelSizes = a && b ? [a, b] : null;

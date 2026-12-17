@@ -214,7 +214,7 @@ export function limbCuePoint(path, r) {
 /** 25 November 2026 (section 215): the hint in a window taller than wide stands gapPx above the highest card of the
  * picture's lower part (from lowerFrom of the height down); the cards are read at most every everyMs. */
 export const PORTRAIT_HINT = Object.freeze({ on: true, gapPx: 6, lowerFrom: 0.4, everyMs: 200, fastMs: 400, sidePx: 12, lostTipAt: 0.3,
-  touchGapPx: 2, wordsPx: 30, markPx: 11, sideGapPx: 6, sideLeastPx: 150, betweenLeastPx: 130 }); // (8 December 2026: the last six, portraitHintFit and portraitHintBetween)
+  touchGapPx: 2, wordsPx: 30, markPx: 11, sideGapPx: 6, sideLeastPx: 150, betweenLeastPx: 130, onKeyPx: 2 }); // (8 December 2026: six of them, portraitHintFit and portraitHintBetween; 17 December: onKeyPx, portraitHintOnKey)
 /** The hint's spot for the shell's placeToast (pure): `top` = the top edge, in px, of the highest card of the lower
  * part, or not finite when there is none (null: the style sheet's own place). */
 export function portraitHintPlace(top, width, height, o = PORTRAIT_HINT) {
@@ -269,6 +269,20 @@ export function portraitHintBetween(key, foot, height, groups, o = PORTRAIT_HINT
   const x0 = l.x1 + o.sideGapPx, x1 = r.x0 - o.sideGapPx, y1 = Math.min(l.y1, r.y1);
   if (l === r || !(x1 - x0 >= o.betweenLeastPx) || !(y1 - Math.max(l.y0, r.y0) >= 2 * o.wordsPx)) return null;
   return { left: Math.round(x0), bottom: Math.round(height - y1), maxWidth: Math.floor(x1 - x0) };
+}
+/** 17 December 2026 (section 246): whether the hint's words would lie on the colour key's (pure). `key`: { y0, y1 }
+ * of the key's words (px: its box less its padding), or null; `foot`: where the hint's words end; `hintPx`: their
+ * height (not finite: wordsPx). With "Sources and rights" open the key does not dock: it stands over the band, at
+ * 390x844 from 250 to 522 px, and the hint, 482 to 522, lay on the list's last lines for as long as the list was open
+ * (40 px of it; 25 px at 412x915 and 414x896, 34 px at 360x640). The key is now noted docked or not
+ * (portraitHintSpot), so the hint goes between the two groups of buttons as it does for the docked key
+ * (portraitHintBetween); where there is no such strip (360x640) the hint is not drawn while its words would lie on
+ * the key's by more than onKeyPx. Boxes that share only their padding are left as they were: at 375x667 in the
+ * tutorial the docked key's box ends 4 px inside the hint's, and no word of one lies on a word of the other. */
+export function portraitHintOnKey(key, foot, hintPx, o = PORTRAIT_HINT) {
+  if (!key || !Number.isFinite(key.y0) || !Number.isFinite(key.y1) || !Number.isFinite(foot)) return false;
+  const h = Number.isFinite(hintPx) && hintPx > 0 ? hintPx : o.wordsPx;
+  return Math.min(key.y1, foot) - Math.max(key.y0, foot - h) > o.onKeyPx;
 }
 
 /** 2 December 2026 (PILL_PRESS): a press on an area label. The labels sit over the strip and let the pointer through, so
@@ -6910,8 +6924,12 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
   // R4-text (D7): the optional "Try this" guide: Hide / Show and Restart (a click here never resumes the game).
   const grpGuide = el('div', 'ns-shell-setgroup', form);
   const guideRow = el('div', 'ns-shell-setting ns-shell-guide', grpGuide);
-  el('span', 'ns-shell-setting-label', guideRow, guideText.escTitle);
+  const guideLabel = el('span', 'ns-shell-setting-label', guideRow, guideText.escTitle);
   const guideToggle = button('ns-shell-secondary ns-shell-guide-toggle', guideRow, guideText.hide, 'guide-toggle');
+  // (17 December 2026, section 246: the row's word is a span, not a label, so a screen reader heard the button as
+  // "Show" or "Hide" alone. Its name now holds the row's word too, "Tutorial Show", and follows the button's word.)
+  guideLabel.id = `${uid}-guide-label`; guideToggle.id = `${uid}-guide-toggle`;
+  guideToggle.setAttribute('aria-labelledby', `${guideLabel.id} ${guideToggle.id}`);
   let guideActions = null;
   if (visualGuide) guideActions = mountGuideActions(grpGuide, { onShow: () => onGuide?.('show'), onRestart: () => onGuide?.('restart'), onSkip: () => onGuide?.('skip'),
     features: { ...GUIDE_FEATURES, jointAim: true } });
@@ -7271,10 +7289,13 @@ export function createShell({ doc, root, text = SHELL_TEXT, settings = SETTINGS_
      * against the page's foot line and stands above it where they share a column (hintOverFoot). Measured only when
      * the spot, the hint's words, whether it shows, or `key` change. */
     placeToast: (spot, key = '', wide = false) => {
-      const k = `${spot ? `${spot.left},${spot.right},${spot.centre},${spot.bottom},${spot.maxWidth},${spot.align}` : ''}|${key}|${wide ? 1 : 0}|${toast.hidden ? '' : toast.textContent}`;
+      const k = `${spot ? `${spot.left},${spot.right},${spot.centre},${spot.bottom},${spot.maxWidth},${spot.align},${spot.hide === true ? 1 : 0}` : ''}|${key}|${wide ? 1 : 0}|${toast.hidden ? '' : toast.textContent}`;
       if (k === toastSpotKey) return;
       toastSpotKey = k;
       const st = toast.style, px = v => `${Math.round(v)}px`;
+      // (17 December 2026, section 246: a spot with `hide` keeps the hint's place and box and draws nothing, as the
+      // style sheet's own rule does while .ns-keys.ns-ctl shows; the hint stays in the page for a screen reader)
+      st.opacity = spot && spot.hide === true ? '0' : '';
       if (!spot) { st.left = ''; st.right = ''; st.top = ''; st.bottom = ''; st.maxWidth = ''; st.transform = ''; st.textAlign = ''; st.removeProperty('text-wrap'); }
       else {
         st.top = 'auto'; // (section 215: in a tall window the style sheet places the hint by its top edge)
@@ -10249,7 +10270,7 @@ export function start(params = {}) {
         if (hintWatchDirty) { hintWatchDirty = false; hintPortFastUntil = nowMs + PORTRAIT_HINT.fastMs; }
         if (forKey === hintPortFor && nowMs - hintPortAt < PORTRAIT_HINT.everyMs && nowMs >= hintPortFastUntil) return hintPortSpot;
         hintPortFor = forKey; hintPortAt = nowMs;
-        let top = Infinity, upperFoot = 0, fit = null, dockedKey = null, between = null;
+        let top = Infinity, upperFoot = 0, fit = null, upperKey = null, upperKeyEl = null, infoBox = null, between = null, hide = false;
         try {
           const o = canvas.getBoundingClientRect();
           for (const e of doc.querySelectorAll('.ns-infopanel, .ns-hud .ns-panel')) {
@@ -10258,12 +10279,14 @@ export function start(params = {}) {
             if (doc.defaultView && typeof doc.defaultView.getComputedStyle === 'function' && doc.defaultView.getComputedStyle(e).visibility === 'hidden') continue;
             const r = e.getBoundingClientRect(), y0 = r.top - o.top;
             if (!(r.width > 0 && r.height > 0)) continue;
+            if (e.classList && typeof e.classList.contains === 'function' && e.classList.contains('ns-infopanel')) infoBox = { x0: r.left - o.left, x1: r.right - o.left, y0, y1: r.bottom - o.top };
             if (y0 > H * PORTRAIT_HINT.lowerFrom) { if (y0 < top) top = y0; }
             else if (r.bottom - o.top > upperFoot) upperFoot = r.bottom - o.top; // (the status panel at the top)
             // (8 December 2026: the colour key docked at the information band and lifted past the line by the limb
             // buttons, at 390x844 to 0.37 of the height, is noted for portraitHintBetween. The foot measured for the
-            // map's card is as it was.)
-            if (y0 <= H * PORTRAIT_HINT.lowerFrom && typeof e.getAttribute === 'function' && e.getAttribute('data-ns-docked') === 'band') dockedKey = { y0, y1: r.bottom - o.top };
+            // map's card is as it was. 17 December 2026, section 246: the key is noted docked or not; with "Sources and
+            // rights" open it does not dock and stood under the hint just the same.)
+            if (y0 <= H * PORTRAIT_HINT.lowerFrom && e.classList && typeof e.classList.contains === 'function' && e.classList.contains('ns-panel-legend')) { upperKey = { y0, y1: r.bottom - o.top }; upperKeyEl = e; }
           }
           // (8 December 2026: and the hint keeps clear of the touch set's buttons, portraitHintFit)
           const groups = [];
@@ -10274,14 +10297,28 @@ export function start(params = {}) {
           const band = infoPanelRect({ width: W, height: H });
           fit = portraitHintFit(top, band ? band.y0 : NaN, W, H, groups);
           top = fit.top;
-          between = portraitHintBetween(dockedKey, (Number.isFinite(top) ? top : band ? band.y0 : NaN) - PORTRAIT_HINT.gapPx, H, groups);
+          const hintFoot = (Number.isFinite(top) ? top : band ? band.y0 : NaN) - PORTRAIT_HINT.gapPx;
+          between = portraitHintBetween(upperKey, hintFoot, H, groups);
+          // (17 December 2026, section 246: not where the information card stands. On a phone up to 375 px wide the card
+          // stands between the two groups of buttons, and at 375x667, where that strip is wide enough for the hint, the
+          // hint sent there would lie on the card: 133x70 px with the key open and lower than it is now.)
+          if (between && infoBox && between.left < infoBox.x1 - 2 && between.left + between.maxWidth > infoBox.x0 + 2 && H - between.bottom > infoBox.y0 + 2 && H - between.bottom - PORTRAIT_HINT.wordsPx < infoBox.y1 - 2) between = null;
+          // (17 December 2026, section 246: with no strip between the buttons the hint is not drawn while its words would lie
+          // on the key's: each box less its padding)
+          if (!between && upperKey) {
+            const hintEl = doc.querySelector('.ns-shell-toast'), view = doc.defaultView;
+            const pad = (el, side) => { const v = el && view && typeof view.getComputedStyle === 'function' ? parseFloat(view.getComputedStyle(el)[side]) : NaN; return Number.isFinite(v) ? v : 0; };
+            const ht = pad(hintEl, 'paddingTop'), hb = pad(hintEl, 'paddingBottom');
+            hide = portraitHintOnKey({ y0: upperKey.y0 + pad(upperKeyEl, 'paddingTop'), y1: upperKey.y1 - pad(upperKeyEl, 'paddingBottom') }, hintFoot - hb, hintEl && hintEl.offsetHeight > 0 ? hintEl.offsetHeight - ht - hb : NaN);
+          }
           // (the map's card starts under the panel at the top: quiet.css reads --ns-top-panel-foot in a tall window)
           const rootEl = doc.querySelector('.ns-app'), foot = Math.round(upperFoot);
           if (rootEl && rootEl.style && foot !== hintPortFoot) { hintPortFoot = foot; if (foot > 0) rootEl.style.setProperty('--ns-top-panel-foot', `${foot}px`); else rootEl.style.removeProperty('--ns-top-panel-foot'); }
-        } catch { top = Infinity; fit = null; between = null; }
+        } catch { top = Infinity; fit = null; between = null; hide = false; }
         hintPortSpot = portraitHintPlace(top, W, H);
         if (hintPortSpot && fit && Number.isFinite(fit.left) && Number.isFinite(fit.maxWidth)) hintPortSpot = { ...hintPortSpot, left: fit.left, maxWidth: fit.maxWidth }; // (beside the buttons)
         if (between) hintPortSpot = { left: between.left, bottom: between.bottom, maxWidth: between.maxWidth, align: 'left' }; // (between the buttons)
+        else if (hide && hintPortSpot) hintPortSpot = { ...hintPortSpot, hide: true }; // (on the key: not drawn)
         return hintPortSpot;
       }
       /** 25 November 2026 (FIX76; a hunt of update 74, finding 9; ns-rows-place ROWS_OUTSIDE): the strip beside your head

@@ -11937,6 +11937,108 @@ of the stack file, the records and the private-reference checks pass, and the ga
 
 **Still open, or left as it is.** Everything sections 226 to 244 list as open stays open, with the two cases of point 2.
 
+## 246. The pause page's touch row and tutorial button; the colour key with "Sources and rights" open (17 December)
+
+This update makes seven changes, each with a check that fails on update 108, by the same hand that wrote sections 226 to
+245; no second reader went through it before publication. Main has not changed since update 108.
+
+**1. The row of View, Info and Pause.** In the pause page's pictures a wide key cap keeps 18 px clear of the letter caps
+before it (E, R, then Esc). The touch set's page has a row of wide caps only, View, Info and Pause, and the first one's
+18 px pushed the whole row 9 px right of the middle of its card: at 320x568 "Pause" ended 7 px from the card's edge with
+25 px free at the left (360x640: 27 and 45 px; 390x844: 36 and 54 px). A wide cap that starts its row now has no such
+gap (`quiet.css`), and the row stands in the middle (16 px each side at 320x568). The keyboard's rows are as they were.
+
+**2. The tutorial's button for a screen reader.** The pause page's tutorial row is the word "Tutorial" and a button that
+says "Show" or "Hide". The word was a span, not a label, so the button's name was "Show" alone. The button is now named
+by the row's word and its own (`aria-labelledby` in ns-app's shell): "Tutorial Show", "Tutorial Hide", following the
+button's word.
+
+**3. The hint and the open colour key on a phone held upright.** With "Sources and rights" open the key does not dock
+(its list, at least 60 px tall, would leave the information card less than its least height): it stands over the band,
+at 390x844 from 250 to 522 px (section 227). The hint, placed 6 px over the information card, then lay on the list's
+last lines for as long as the list stayed open: 40 px of the hint at 390x844, 25 px at 412x915 and 414x896, 34 px at
+360x640. `portraitHintSpot` noted the key for `portraitHintBetween` only while it was docked. It now notes the key
+docked or not, so with the list open the hint goes between the two groups of touch buttons, where it already stands for
+the closed key at 390x844 and 414x896 (at 412x915 it goes there from over the key, to 730-785 px). Where the strip
+between the groups is too narrow for words (360x640: 118 px) there is no place off the key, and the hint is not drawn
+while its words would lie on the key's by more than 2 px, each box taken less its padding (`portraitHintOnKey`; the
+spot's `hide`, which the shell's `placeToast` draws with opacity 0, as the style sheet's own rule does while
+`.ns-keys.ns-ctl` shows: the hint keeps its box, so the limb buttons do not move, and stays in the page for a screen
+reader). It is drawn again when the list closes. The hint is sent between the buttons only where the information card
+does not stand there (on a phone up to 375 px wide it does). At 375x667 and 430x932 the hint was clear of the open key
+and stands where it did, and so it does in the tutorial at 375x667, where the docked key's box and the hint's share 4 px
+of padding and no words; so do tablets held upright and upright windows without the touch set (640x960, 800x1000,
+960x1080, 600x800 and 480x800 measured), where nothing lay on the open key.
+
+**4. The open colour key on the status card.** On the smallest phones (360x640, 375x667) the open key, kept whole, finds
+no room under the status card and stands at the top of the picture, on the whole card (72 px of height). The card's
+words showed through the key's see-through ground, under the key's scale and its colour names. The key is now marked
+while its place meets the status card's box as drawn (`data-ns-over="status"`; `setLegendOver` in ns-scene-three), and
+has a solid ground there (`quiet.css`). The card stays in the page and shows again when the list closes.
+
+**5. The frame in which the list opens.** In that frame the key was still measured whole, its list at the style sheet's
+45 % of the window's height; it found no room under the status card and was placed at the top, while the cap written in
+the same pass already made it short. For a frame or two the key was drawn on the status card (390x844: from 59 to 331
+px), then where it belongs (250 to 522). The key is now placed by its height with the list at its cap (`legendOpenH`).
+Where no place is clear of the status card (360x640, 375x667) the open key stood at the top only because that first
+frame had put it there and the next pick starts from the last one; it now stands there by rule (59 to 362 px at 360x640,
+clear of the touch buttons and of the information card).
+
+**6. The list's cap after a turn.** The cap of section 227 is written on the list in an upright window. It stayed when
+the window became a wide one: on a tablet turned sideways with the list open, the list stood 60 px tall in a key with
+room for the style sheet's 45 % of the height (346 px at 1024x768, 369 px at 1180x820), until it was closed and opened
+again upright. The cap is now taken off wherever the window is not an upright one.
+
+**7. Closed again, the key docks at once.** When the list was closed the key, short again, stood where it had stood open
+for 14 more frames before it docked (390x844: from 250 px, then from 312). Two causes: the list's toggle marked the
+key's measured height stale for all 12 passes of `LEGEND_FIT.settleCalls`, whatever height was reported in between; and
+while the list was open its height replaced the closed key's in what the dock is reckoned from. The toggle now marks the
+measure stale only until a new height is reported, and the closed key's height is no longer replaced while the list is
+open, so the key docks by it in the pass the list closes in: at 390x844, 412x915, 414x896 and on a tablet (768x1024) no
+frame has the closed key anywhere but at its dock; at 360x640 and 375x667, where the closed key drops parts to dock,
+three frames do.
+
+**8. Looked at and left.** On the smallest phones the open key still covers the status card for as long as the list is
+open: under the card there is room for the key's own lines but not for a list as well (at 360x640 in the tutorial the
+key is not shown at the full level, section 226; at 375x667 it is, and opened there it covers the tutorial's step with
+the rest of the card until the list is closed). When the list opens, the hint's place is read again a frame or two later
+(section 244): for up to two frames the hint is still where it was, at 412x915 and on a tablet held upright on the open
+key's lines.
+
+**9. Further checks, nothing changed.** The pause page at fourteen window sizes (six desktops from 640x480 to 1920x1080,
+eight phones and tablets with the touch set): no text reaches past its own box. With the keys on the pause page (Tab 45
+times at 1280x720): the focus starts on Resume, goes round the page's 12 controls and back, never to the page behind,
+every stop with its ring; Resume gives the focus back to the picture. In play, at 1280x720 and on phones of 390x844 and
+844x390, a limb chosen, an area looked at, the full level and the electrical map on: each of the 16 to 30 controls has a
+name of its own, none a bare "Show", "On" or the like, none twice. The Command box with thirty texts (movements it
+knows, ones it does not, nothing, spaces, 720 letters, markup, other scripts): a known movement plays, every other text
+gets the box's own line ("Enter one named movement ..."), no page error or console message. Through twelve changes of
+the window's size in play (between 720x450 and 1920x1080, wide and upright, with keys between them), the game's boxes
+read every frame: after a change boxes lie on each other for up to 11 frames while the layout follows, then on nothing.
+In the Lite edition the pause page (three phone sizes) and a run of keys and looks at 600x900 and 1280x720 give the same
+as Full.
+
+**Tests.** `browser-menu-word-keys` now also checks that every row of key caps stands in the middle of its card, within
+1 px (on update 108 the touch page's row of View, Info and Pause stands 9 px off). `browser-pause-names` is new (at
+1280x720 and on a 390x844 phone, paused: every control of the pause page that can take the focus has a name, none a bare
+"Show", "Hide", "On" or "Off", and the tutorial's button is named with its row's word and its own, before and after it
+is pressed). `browser-open-key-hint` is new (at 390x844, 412x915, 414x896, 360x640 and 375x667, free play at the full
+level, "Sources and rights" closed, open and closed again: the hint, where it is drawn, lies on no button and no card
+and its words on none of the key's; the key lies on no button and not on the information card; where the key lies on the
+status card its ground is solid, elsewhere see-through; at the three larger sizes no place the opening key is given lies
+on the status card; closed again, the key is at its place within 6 frames, and the hint and the key are back where they
+were). `browser-open-key-turn` is new (at 768x1024 and 820x1180, the list opened upright, the tablet turned sideways and
+back: sideways the list has no cap left and is as tall as the style sheet gives it, upright it has its cap and the key
+is docked, and the key lies on no card and no button). The unit test file `open-key-hint` is new (two tests: the rule's
+answers, and the wiring). Each of the four browser tests fails on update 108 and passes here. All 1207 unit tests pass
+(1205 on update 108). Of the 81 browser tests, 77 pass in the full run; the four that fail also fail on update 108 at
+the same checks, every time: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and
+`browser-read-moves`. The build check, the check of the stack file, the records and the private-reference checks pass,
+and the game starts and reaches play on a phone (3.3 s), on a phone at the published address (3.0 s) and in Lite (4.8
+s).
+
+**Still open, or left as it is.** Everything sections 226 to 245 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
