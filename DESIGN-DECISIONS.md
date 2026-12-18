@@ -12083,6 +12083,37 @@ of the stack file, the records and the private-reference checks pass, and the ga
 
 **Still open, or left as it is.** Everything sections 226 to 246 list as open stays open.
 
+## 248. The orientation labels keep off the information card as drawn (18 December)
+
+This update makes one change, written on 17 December (the date its code and checks carry), with a check that fails on
+update 110, by the same hand that wrote sections 226 to 247; no second reader went through it before publication. Main
+has not changed since update 110.
+
+**1. The orientation labels and the card.** The orientation labels ("Brain's left half", "Front (anterior)" and their
+like) are placed by the HUD where they lie on no card, not on the hint, the limb buttons or the touch buttons, each as
+drawn (`placeOrientation`). Of the information card they knew only its planned box, 48 % of the window's height in a
+wide window. At the full reading level with "More detail" open the card stands taller, up to 66 %: at 1024x768 in the
+view from behind, with the left leg's areas walked, "Brain's left half" ran 25x18 px under the card's edge, its last
+letters cut, in 3 of the walk's 28 states. The scene now hands the card as drawn to the labels' placing with the other
+boxes (`overlayObstacles` in ns-scene-three, `cards`; ns-app adds them to `labelRects`): the same walk gives no state
+with a label on the card, and the two side labels, which show or hide together, are left out in those three states (446
+labels counted through the walk for 452). The same kind of walk on this update at more sizes, in the view from behind at
+the full level, each limb's areas in turn (112 states a size): at 1366x768, 1600x900, 1920x1080, 900x600 and 1152x864,
+and with the touch set at 844x390, 390x844, 768x1024, 1024x768 and 667x375, no label, an area's or an orientation's,
+lies on a card, a button or the foot line in any state.
+
+**Tests.** `browser-orient-off-card` is new (at 1024x768: the view from behind, the full level, the left leg's areas
+walked there and back, 28 states: no orientation label lies on the information card, the card stands taller than half
+the window in some state, and two labels or more show in most states); it fails on update 110 and passes here. The unit
+test `orient-off-card` checks the wiring, and `orient-touch-keepout` reads the changed line. All 1209 unit tests pass
+(1208 on update 110). Of the 83 browser tests, 79 pass in the full run; the four that fail also fail on update 110
+at the same checks, every time: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and
+`browser-read-moves`. The build check, the check of the stack file, the records and the private-reference checks pass,
+and the game starts and reaches play on a phone (3.0 s), on a phone at the published address (3.0 s) and in Lite
+(4.8 s).
+
+**Still open, or left as it is.** Everything sections 226 to 247 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

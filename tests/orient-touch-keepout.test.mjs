@@ -13,7 +13,8 @@ const app = readFileSync(new URL('../scene/src/ns-app.mjs', import.meta.url), 'u
 
 test('the scene hands over the touch buttons as boxes, apart from the hint and the limb buttons', () => {
   const i = scene.indexOf('function overlayObstacles() {'), body = scene.slice(i, scene.indexOf('\n  }\n', i));
-  assert.match(body, /if \(r\.toast \|\| r\.limbs \|\| r\.touch\) \(r\.toast \? toasts : r\.limbs \? limbs : touch\)\.push\(/);
+  // (17 December 2026, section 248: the same line now also sorts out the information card as drawn, into `cards`)
+  assert.match(body, /if \(r\.toast \|\| r\.limbs \|\| r\.touch \|\| r\.info\) \(r\.toast \? toasts : r\.limbs \? limbs : r\.touch \? touch : cards\)\.push\(/);
   assert.match(body, /return \{[^}]*\btoasts, limbs, touch,/);
   // the touch groups are measured into the cache with that mark
   assert.match(scene, /#ns-device-touch:not\(\[hidden\]\) \.ns-touch-motion, #ns-device-touch:not\(\[hidden\]\) \.ns-touch-actions/);

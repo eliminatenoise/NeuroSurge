@@ -17000,7 +17000,8 @@ export function start(params = {}) {
         // R4-polish: the shown toast is an obstacle for the orientation labels only (not for the card placement).
         // (25 November 2026, hunt of update 78, finding 9: and the limb buttons, wherever they stand; also in legacy mode)
         const labelRects = obstacles ? [...(Array.isArray(obstacles.toasts) ? obstacles.toasts : []), ...(Array.isArray(obstacles.limbs) ? obstacles.limbs : []),
-          ...(Array.isArray(obstacles.touch) ? obstacles.touch : [])] : []; // (16 December 2026: and the touch buttons)
+          ...(Array.isArray(obstacles.touch) ? obstacles.touch : []), // (16 December 2026: and the touch buttons)
+          ...(Array.isArray(obstacles.cards) ? obstacles.cards : [])] : []; // (17 December 2026, section 248: and the information card as drawn)
         const ra = sim.regionMode && sceneFn('brainOrientationAnchors') ? callScene('brainOrientationAnchors') : null;
         let orientBoxes = null;
         const handRects = avoid.rects; // the hand only (orientAvoid adds the orbit-arrow boxes)

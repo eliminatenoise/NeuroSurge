@@ -12949,8 +12949,11 @@ export function createScene({
     // buttons' bar as drawn (viewport fractions), for the orientation labels as well.
     // (16 December 2026; the hunt of update 93: on a phone held sideways at 844x390, "Front (anterior)" lay under the In
     // button for as long as the view put it there) and the two groups of on-screen touch buttons while they show
-    const toasts = [], limbs = [], touch = [];
-    if (cssW > 0 && cssH > 0) for (const r of hudRectCache || []) if (r.toast || r.limbs || r.touch) (r.toast ? toasts : r.limbs ? limbs : touch).push({ x0: r.x0 / cssW, y0: r.y0 / cssH, x1: r.x1 / cssW, y1: r.y1 / cssH });
+    // (17 December 2026, section 248: and the information card as drawn. The HUD keeps the orientation labels off the
+    // card's planned box, but at the full reading level with "More detail" open the card stands taller than that: at
+    // 1024x768 in the view from behind "Brain's left half" ran 25 px under the card's edge, its last letters cut.)
+    const toasts = [], limbs = [], touch = [], cards = [];
+    if (cssW > 0 && cssH > 0) for (const r of hudRectCache || []) if (r.toast || r.limbs || r.touch || r.info) (r.toast ? toasts : r.limbs ? limbs : r.touch ? touch : cards).push({ x0: r.x0 / cssW, y0: r.y0 / cssH, x1: r.x1 / cssW, y1: r.y1 / cssH });
     // R4-fix (review RP8): the region labels drawn this frame (CSS px), so the guide chip keeps clear of them.
     const labelsPx = [];
     for (let i = 0; i < labelEls.length; i++) { const L = labelEls[i], b = labelBoxes[i]; if (L.shownNow && b && !b.skip) labelsPx.push({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w / 2, y1: b.y + b.h / 2 }); }
@@ -12958,7 +12961,7 @@ export function createScene({
     // view; look-independent), so the guide chip can sit centred just below it.
     const bp = arrowSets.brain.plan && arrowSets.brain.plan.spots && arrowSets.brain.plan.spots.forward;
     const brainTopPlanPx = arrowSets.brain.shown && bp && bp.box ? { ...bp.box } : null;
-    return { brainInView: brainInViewAttr === 'true', brainSeenShare, brainBoundsMeet, arrows: arrowsOut, infoBottom, toasts, limbs, touch, labelsPx, brainTopPlanPx };
+    return { brainInView: brainInViewAttr === 'true', brainSeenShare, brainBoundsMeet, arrows: arrowsOut, infoBottom, toasts, limbs, touch, cards, labelsPx, brainTopPlanPx };
   }
   /** R558 (issue hunt 2: the "Try this" chip covered your shin, forearm; "Front (anterior)" was printed across the mirror
    * body's belly): the on-screen boxes (CSS px, clipped to the view) of your own body and of the mirror body, for the
