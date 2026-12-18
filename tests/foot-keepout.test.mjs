@@ -39,6 +39,6 @@ test('the information card stands over the line where the line reaches its colum
   assert.match(fn, /\|\$\{shown \? 1 : 0\}`;/);
   assert.match(fn, /if \(!FOOT_LINE\.on \|\| touch \|\| !shown \|\| !\(sz\.width >= sz\.height\)\) return;/);
   assert.match(app, /if \(shell\) cardOverFoot\(size, footH\);/);
-  assert.match(app, /shell\.placeToast\([^;]*`\$\{size\.width\}x\$\{size\.height\}\|\$\{footH\}`/);
+  assert.match(app, /shell\.placeToast\([^;]*`\$\{size\.width\}x\$\{size\.height\}\|\$\{footH\}\|\$\{touchKey\}`/);
   assert.match(quiet, /\.ns-app\[data-ns-card-over-foot\] \.ns-infopanel \{ bottom: var\(--ns-card-over-foot\); \}/);
 });

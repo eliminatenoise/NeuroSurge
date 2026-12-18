@@ -10389,6 +10389,11 @@ export function start(params = {}) {
       function footLineHeight() {
         try { const f = doc && typeof doc.querySelector === 'function' ? doc.querySelector(FOOT_LINE.selector) : null; return f && Number.isFinite(f.offsetHeight) ? f.offsetHeight : 0; } catch { return 0; }
       }
+      /** 18 December 2026 (section 249): whether the on-screen touch set shows, for the keys that place the hint and the
+       * limb buttons (the style sheet places both otherwise with it). */
+      function touchSetShown() {
+        try { return Boolean(doc && typeof doc.querySelector === 'function' && doc.querySelector('#ns-device-touch:not([hidden])')); } catch { return false; }
+      }
       function cardOverFoot(sz, footH = footLineHeight()) {
         try {
           const root = doc && typeof doc.querySelector === 'function' ? doc.querySelector('.ns-app') : null;
@@ -10417,19 +10422,28 @@ export function start(params = {}) {
        * wide the line takes two rows (with the cards off also wider), and the limb buttons, 34 px over the foot, lay on
        * its first row (600x900: 3 to 8 px of "Game editions" ... "Command box"); quiet.css lifts them over it there.
        * Written when the window's size or the line's height changes. */
-      let footTopKey = '';
+      /* (18 December 2026, section 249: measured from the app's own foot as laid out, not from the size the game last
+       * heard of. In the frame a window changes size the page is already laid out anew while that size is still the
+       * old one: from 1280x720 to 600x400 the top was written as 364 px for a frame, 720 less the line's new top. In
+       * a window wider than tall the style sheet now stands the limb buttons over the line too, so the value is
+       * returned, for the key that measures them against the hint: they are measured again when it changes.) */
+      let footTopKey = '', footTopPx = NaN;
       function footLineTop(sz, footH) {
         try {
           const root = doc && typeof doc.querySelector === 'function' ? doc.querySelector('.ns-app') : null;
           const foot = root ? doc.querySelector(FOOT_LINE.selector) : null;
-          if (!root || !root.style || !foot || typeof foot.getBoundingClientRect !== 'function') return;
+          if (!root || !root.style || !foot || typeof foot.getBoundingClientRect !== 'function') return footTopPx;
           const key = `${sz.width}x${sz.height}|${footH}`;
-          if (key === footTopKey) return;
+          if (key === footTopKey) return footTopPx;
           const f = foot.getBoundingClientRect();
-          if (!(f.width > 0 && f.height > 0)) return; // (the line not laid out yet: asked again)
+          if (!(f.width > 0 && f.height > 0)) return footTopPx; // (the line not laid out yet: asked again)
           footTopKey = key;
-          root.style.setProperty('--ns-foot-line-top', `${Math.max(0, Math.ceil(sz.height - f.top))}px`);
+          const r = typeof root.getBoundingClientRect === 'function' ? root.getBoundingClientRect() : null;
+          const floor = r && Number.isFinite(r.bottom) && r.height > 0 ? r.bottom : sz.height;
+          footTopPx = Math.max(0, Math.ceil(floor - f.top));
+          root.style.setProperty('--ns-foot-line-top', `${footTopPx}px`);
         } catch { /* no line: the style sheet's place */ }
+        return footTopPx;
       }
       /** ROWS_OUTSIDE: the limb buttons' bar put in that strip (its side and the two-line form), or back at its own place.
        * Returns what it did as a word for clearHint's key, so the bar is measured against the hint again when it moved. */
@@ -16951,13 +16965,21 @@ export function start(params = {}) {
         // (16 December 2026: the key holds the bottom line's height too, so the hint is raised over the line again when it
         // takes another row, as with the cards off: at 683x384 and 720x450 the hint lay 4 to 9 px on the line's second row)
         const footH = footLineHeight();
-        if (shell && typeof shell.placeToast === 'function') shell.placeToast(rowsOut ? rowsOut.hint : size.width < size.height ? portraitHintSpot(size, now) : toastSpotFor(size), `${size.width}x${size.height}|${footH}`, size.width >= size.height); // (FOOT_LINE: above the page's foot line)
+        // (18 December 2026, section 249: and whether the touch set shows. The style sheet gives the hint and the limb
+        // buttons other places with it, and on a phone the hint's words stay the same when the set is switched off, so
+        // nothing asked for the two to be measured again: at 568x320 the hint, back at the foot, stayed on the foot line
+        // and the limb buttons on the hint.)
+        const touchKey = touchSetShown() ? 't' : '';
+        // (the foot line's top first: the limb buttons' own place in the style sheet stands on it, and clearHint measures
+        // them from that place. Written after it, a window made smaller left them on the hint: the lift was worked out
+        // against the old value and never again.)
+        const footTop = footLineTop(size, `${footH}|${touchKey}`);
+        if (shell && typeof shell.placeToast === 'function') shell.placeToast(rowsOut ? rowsOut.hint : size.width < size.height ? portraitHintSpot(size, now) : toastSpotFor(size), `${size.width}x${size.height}|${footH}|${touchKey}`, size.width >= size.height); // (FOOT_LINE: above the page's foot line)
         // (24 November 2026, HINT_ROW: the limb buttons stand clear of the hint while it shows)
-        if (shell && typeof shell.clearHint === 'function' && limbHud && limbHud.box) shell.clearHint(limbHud.box, `${size.width}x${size.height}|${placeLimbBar(limbHud.box, rowsOut)}`);
+        if (shell && typeof shell.clearHint === 'function' && limbHud && limbHud.box) shell.clearHint(limbHud.box, `${size.width}x${size.height}|${placeLimbBar(limbHud.box, rowsOut)}|${touchKey}|${footTop}`);
         // (16 December 2026, CARD_OVER_FOOT: the information card in the bottom right corner stands above the page's bottom line
         // of links where the line reaches its column)
         if (shell) cardOverFoot(size, footH);
-        footLineTop(size, footH);
         // (section 211: nor while the pointer is parked on a card or outside the window, aimStep `away`: the card keeps the
         // area that moved last, not the one that happens to lie under the mark in the middle)
         updateInfo(inputs.binding, out, { travelling: (aimNow.pointer === true && aimNow.travelling === true) || aimNow.away === true });

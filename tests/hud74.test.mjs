@@ -61,7 +61,7 @@ test('the shell measures the hint as placed against the foot line, and the limb 
   // (25 November 2026, section 215: in a tall window the hint's spot is above the lower cards, portraitHintSpot)
   // (16 December 2026, section 236: the key also holds the foot line's height, so the hint is raised again when the line
   // takes another row)
-  assert.match(app, /shell\.placeToast\(rowsOut \? rowsOut\.hint : size\.width < size\.height \? portraitHintSpot\(size, now\) : toastSpotFor\(size\), `\$\{size\.width\}x\$\{size\.height\}\|\$\{footH\}`, size\.width >= size\.height\);/);
+  assert.match(app, /shell\.placeToast\(rowsOut \? rowsOut\.hint : size\.width < size\.height \? portraitHintSpot\(size, now\) : toastSpotFor\(size\), `\$\{size\.width\}x\$\{size\.height\}\|\$\{footH\}\|\$\{touchKey\}`, size\.width >= size\.height\);/);
   assert.match(app, /const k = `\$\{key\}\|\$\{toast\.hidden \? '' : toast\.textContent\}\|\$\{toastSpotKey\}\|\$\{toastRaisePx\}\|\$\{bar \? 1 : 0\}`;/, 'clearHint measures again after a raise');
   assert.match(read('scene/example/quiet.css'), /\.preview-note, \.preview-note\[class\] \{\n\s*position: fixed; left: 10px; bottom: 6px;/, 'the foot line the selector names');
 });

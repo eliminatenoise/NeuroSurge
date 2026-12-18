@@ -37,5 +37,8 @@ test('rowsOutside hands the touch groups over as taken', () => {
 
 test('held sideways at 600 px or less with the touch set, the hint stands between the two groups of buttons', () => {
   assert.match(quiet, /@media \(min-aspect-ratio: 1\/1\) and \(max-width: 600px\) \{\n  body:has\(#ns-device-touch:not\(\[hidden\]\)\) \.ns-shell-root \.ns-shell-toast \{ left: calc\(var\(--ns-touch-right, 136px\) \+ env\(safe-area-inset-left\)\); right: calc\(var\(--ns-touch-right, 136px\) \+ env\(safe-area-inset-right\)\); bottom: calc\(116px \+ env\(safe-area-inset-bottom\)\); \}/);
-  assert.doesNotMatch(quiet, /\.ns-shell-root \.ns-shell-toast \{ left: 50%; right: auto;/, 'not at the foot: the limb buttons, lifted over it, reached the lost-graphics box');
+  // (with the touch set; 18 December 2026, section 249: without it, a small desktop window, the hint does stand at the foot)
+  assert.doesNotMatch(quiet, /body:has\(#ns-device-touch:not\(\[hidden\]\)\) \.ns-shell-root \.ns-shell-toast \{ left: 50%; right: auto;/, 'not at the foot: the limb buttons, lifted over it, reached the lost-graphics box');
+  assert.equal((quiet.match(/\.ns-shell-root \.ns-shell-toast \{ left: 50%; right: auto;/g) || []).length, 1);
+  assert.match(quiet, /body:not\(:has\(#ns-device-touch:not\(\[hidden\]\)\)\) \.ns-shell-root \.ns-shell-toast \{ left: 50%; right: auto;/);
 });

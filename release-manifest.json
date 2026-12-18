@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-18-body-update-111",
+  "version": "experimental-2026-12-18-body-update-112",
   "experimental": true,
-  "source": "Body update 111: the orientation labels keep off the information card as drawn (DESIGN-DECISIONS.md section 248). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 112: in small windows wider than tall the hint keeps off the cards and the limb buttons off the foot line (DESIGN-DECISIONS.md section 249). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1372452,
-      "sha256": "cc21515944c3763eebad633739ee472c0b5b38acb796a059e2ff5cf54f8861dd"
+      "bytes": 1380902,
+      "sha256": "f15582ddb6d93e7484baf7478393a597ef387495cad3f8af2f4e5d0775e0dbb6"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 81951,
-      "sha256": "ff8d3803e9baa6fbd50852e0316ac5d255040753564ba98bf20e0ac40d6e07b7"
+      "bytes": 82079,
+      "sha256": "9f7e79953e7b4abef70e6c7bed6247ab1680f691a8a6bf81c34bcb2aa0416236"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "7867e0a77c1aad8a867c02e4e8645c5fc04ec5662fd31ed4f27bf0e81ea9092b"
+      "sha256": "63eb82130a223940d64bd4e1d1c85425189de7c5ccf3709159681f1b4d84b1ff"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-2b6b864d325670143207095c76a3e69f50250d619929aff195b2d5abe20680e7.mjs",
-      "bytes": 3612858,
-      "sha256": "2b6b864d325670143207095c76a3e69f50250d619929aff195b2d5abe20680e7"
+      "path": "scene/example/play-ea1e3d5e598fe86254157f1fbb2d128c09f52400a22a44f9f0dc0dc7082085dc.mjs",
+      "bytes": 3613280,
+      "sha256": "ea1e3d5e598fe86254157f1fbb2d128c09f52400a22a44f9f0dc0dc7082085dc"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,12 +4068,12 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "1122e839bf55f56fee8fe7c9735fcaa1d5ce4060fff592e8d2339d1324e89fe8"
+      "sha256": "a4810299c73a847116781410bb93ed422c302b1ae5cc1e6f4555d0aa8247a6c4"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 81282,
-      "sha256": "10c71f85e0a874b5dc0b1efdb713cff2438984d0b62bfeedf9f4c096a90958fd"
+      "bytes": 83019,
+      "sha256": "a3d75f6688e5aabfd957e5205cedecc0b1ffc018a42f3949c7cd9d81b2780d5e"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1448546,
-      "sha256": "ea6c47a1b0cdd707fa613b4e0a95869300dad5c69ffd80381947077125b89232"
+      "bytes": 1450650,
+      "sha256": "ee8de377a2018d0211df77025603a7bc36c4bf7f69101d8de9b7cf86faa5f26e"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4986,6 +4986,11 @@
       "sha256": "4afcae594efa7d527794436fc7367cea91ffbbd5e821f8efc04befdcb1637045"
     },
     {
+      "path": "tests/browser-small-wide-windows.mjs",
+      "bytes": 13507,
+      "sha256": "a544882e67d55f73d16ca3bfa20e9340582a3d14113a2544062270eba54af1d8"
+    },
+    {
       "path": "tests/browser-space-aim.mjs",
       "bytes": 13075,
       "sha256": "e3fd69447d8e4adceafb413af45f772f3a97d3640e11cc8bdb2229be2cb50267"
@@ -5202,8 +5207,8 @@
     },
     {
       "path": "tests/fix76-rows.test.mjs",
-      "bytes": 5019,
-      "sha256": "f434b0fd2275b0da68841c7d769b7e1647c684c840a18b789bec5277a50765f4"
+      "bytes": 5050,
+      "sha256": "bccb550cdf0256725d424a09236e44ffe7782ee8fe2fbaa5dbc489eb8ac41ae3"
     },
     {
       "path": "tests/flat-view.test.mjs",
@@ -5217,8 +5222,8 @@
     },
     {
       "path": "tests/foot-keepout.test.mjs",
-      "bytes": 3396,
-      "sha256": "709166482e44816d9fa280235d73b91aea69a7063a54e2b3a3ce83783c3117a0"
+      "bytes": 3412,
+      "sha256": "8943826e3b11f39d203ed35a5e313608110737a72c60bc94ff71b0c186d0e14d"
     },
     {
       "path": "tests/free-aim.test.mjs",
@@ -5282,8 +5287,8 @@
     },
     {
       "path": "tests/hud74.test.mjs",
-      "bytes": 27346,
-      "sha256": "110d91dc8a1a9003114ba3249d74be1794e9bcc5c53b10426c6c1fa51fcefc23"
+      "bytes": 27362,
+      "sha256": "6aa722f8ce503c9353a6490f1bba13f5a33fb3a856386f019f8245f2b14ea74d"
     },
     {
       "path": "tests/info-settle.test.mjs",
@@ -5657,8 +5662,8 @@
     },
     {
       "path": "tests/rows-touch-keepout.test.mjs",
-      "bytes": 3287,
-      "sha256": "4ffc6c0d210f01c0043708441865d3b55d2ab0ac686f1da0906dbed76c7d4da6"
+      "bytes": 3712,
+      "sha256": "1c7c6327ab7bbe21d3f138a4b77da7bd5d512d06c500be712103ba46affb9ffc"
     },
     {
       "path": "tests/see-pass.test.mjs",
@@ -5704,6 +5709,11 @@
       "path": "tests/small-fixes.test.mjs",
       "bytes": 15923,
       "sha256": "c7643a42d02ae22871dcbf7288354fa84c76d962f0d269d1873f5780066cb150"
+    },
+    {
+      "path": "tests/small-wide-windows.test.mjs",
+      "bytes": 5978,
+      "sha256": "4e08854b029bf7882898d27a1c04e0acd414c1a3733d1a9bdf888b2cb46dffde"
     },
     {
       "path": "tests/soft-straighten.test.mjs",
@@ -5858,7 +5868,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "05f8d26a1df2387636e7ed72a2eacbbe2d818e2d96042f799b211cb201ca99c6"
+      "sha256": "c85f74d3e8aed11931dbeb577cb8a09d710892e53a152f924a8d6c0557cfc2cc"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5963,6 +5973,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-18-body-update-111",
+  "runtime_version": "experimental-2026-12-18-body-update-112",
   "documentation_version": "repository-method-guides-20261202"
 }

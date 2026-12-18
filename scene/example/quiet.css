@@ -456,6 +456,14 @@ body:has(.ns-shell[data-mode="paused"]) .ns-move-chooser { visibility: hidden; }
   .ns-app:not(:has(#ns-device-touch:not([hidden]))) { --ns-limbs-lift: max(0px, calc(var(--ns-foot-line-top, 0px) + 4px - 34px)); }
   .ns-app:not(:has(#ns-device-touch:not([hidden]))) .ns-limbs { bottom: calc(34px + var(--ns-limbs-lift)); }
 }
+/* 18 December 2026 (section 249): and in a window wider than tall, where the line takes two rows under about 690 px
+   wide as well. There the hint stands over the line and the limb buttons over the hint, so they were clear of it while
+   the hint showed; with the hint away (the mouse captured) they stood 34 px over the foot, on the line's first row.
+   They stand 4 px over the line's top there too. Nothing is kept for them above (the cards stand beside them here),
+   and where the line has one row nothing changes. */
+@media (min-aspect-ratio: 1/1) {
+  .ns-app:not(:has(#ns-device-touch:not([hidden]))) .ns-limbs { bottom: calc(34px + max(0px, calc(var(--ns-foot-line-top, 0px) + 4px - 34px))); }
+}
 @media (max-aspect-ratio: 999/1000) {
   .ns-app:has(.ns-limbs) .ns-infopanel { transform: translateY(calc(var(--ns-gap, 12px) - var(--ns-limbs-reserve)));
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); }
@@ -732,6 +740,16 @@ body:has(#ns-app[data-ns-touch="true"]) .ns-shell[data-mode="paused"]:not([hidde
    at the top of the window.) A place the game gives it (inline) still wins. */
 @media (min-aspect-ratio: 1/1) and (max-width: 600px) {
   body:has(#ns-device-touch:not([hidden])) .ns-shell-root .ns-shell-toast { left: calc(var(--ns-touch-right, 136px) + env(safe-area-inset-left)); right: calc(var(--ns-touch-right, 136px) + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
+}
+/* 18 December 2026 (section 249): the same windows without the touch set (a small desktop window: 600x400, 568x320).
+   There the one line across the whole width lay on both cards, which stand at the sides in a window wider than tall:
+   at 600x400 at the full reading level 113x25 px of the status card and as much of the information card, a line of
+   each unreadable under it, and it crossed the middle of the brain. The limb buttons, which the hint lifts over the
+   foot line in wider windows, stood on the line's first row (3 to 8 px of four links). The hint keeps the place it
+   has from 601 px: in the middle of the foot, half the window wide (two lines), where the game stands it over the
+   foot line and the limb buttons over it. A place the game gives it (inline) still wins. */
+@media (min-aspect-ratio: 1/1) and (max-width: 600px) {
+  body:not(:has(#ns-device-touch:not([hidden]))) .ns-shell-root .ns-shell-toast { left: 50%; right: auto; max-width: min(92vw, 640px); transform: translateX(-50%); bottom: 14px; }
 }
 
 /* ==== 8 December 2026 (a play-test on phones): the status card under the hold buttons. In a wide window the status

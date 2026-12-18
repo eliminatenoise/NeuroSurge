@@ -12114,6 +12114,91 @@ and the game starts and reaches play on a phone (3.0 s), on a phone at the publi
 
 **Still open, or left as it is.** Everything sections 226 to 247 list as open stays open.
 
+## 249. Small windows wider than tall: the hint off the cards, the limb buttons off the foot line (18 December)
+
+This update makes four changes that belong together, with a check that fails on update 111, by the same hand that wrote
+sections 226 to 248; no second reader went through it before publication. Main has not changed since update 111.
+
+**1. The hint in a window wider than tall and up to 600 px wide.** For windows up to 600 px wide the base style sheet
+sets the look-around hint as one line across the whole width, just above the upright window's information band
+(neurosurge.css, the narrow windows' block; it is meant for an upright phone). In a window wider than tall the cards
+stand at the sides, not in a band, and the line lay across both and across the middle of the brain: at 600x400 at the
+full reading level on 113x25 px of the status card and as much of the information card, a line of each unreadable
+under it (568x320: 107x25 px; 500x400: 94x25 px; 480x360: 90x25 px), and at the short level on the information card
+once an area is looked at. With the touch set this was settled on 16 December (the hint between the two groups of
+buttons); without it, a small desktop window, it was not looked at. There the hint now keeps the place it has from
+601 px wide: in the middle of the foot, half the window wide, in two lines, where the game stands it over the page's
+foot line and the limb buttons over it (quiet.css).
+
+**2. The limb buttons and the foot line in a window wider than tall.** Under about 680 px wide the foot line takes two
+rows. In an upright window the limb buttons stand 4 px over its top by the style sheet (section 238); in a window wider
+than tall they were clear of it only because the hint, standing over the line, lifts them over itself. Up to 600 px wide
+the hint was not at the foot (point 1), and the row stood on the line's first row: 3 to 8 px of four links ("Game
+editions", "Lightweight graphics", "Software drawing", "Touch controls") at 480x360, 500x400, 568x320, 590x420, 600x340
+and 600x400, at every reading level. And from 601 px the same happened whenever the hint is away, as it is while the
+mouse is captured: at 620x420 and 640x480 the row then stood on three or four links of the first row (3 to 4 px). The
+style sheet now stands the row 4 px over the line's top in every window wider than tall without the touch set; nothing
+is kept for it above, since the cards stand beside it there. Where the line has one row (29 px over the foot) nothing
+changes.
+
+**3. The touch set switched off on a phone held sideways.** The hint's place and the row's lift over it are measured
+only when something they depend on changes: the window's size, the hint's words, the foot line's height. On a phone the
+hint's words stay the same when the touch set is switched off with "Touch controls", so nothing asked for the two to be
+measured again: with point 1 alone the hint, back at the foot, stayed on the foot line and the row on the hint (measured
+before the keys were changed, at 568x320: 6 px of the row, 12 px of five links). The keys now hold whether the touch set
+shows (`touchSetShown` in ns-app, in the keys of `placeToast`, `clearHint` and `footLineTop`): at 568x320 and 600x340
+the hint then stands over the line and the row over the hint, and with the set on again both are back where they were.
+
+**4. A window made smaller during play.** With point 2 the limb buttons' own place stands on the foot line's measured
+top (`--ns-foot-line-top`), and their lift over the hint is measured from that place. The top was written after that
+measurement, and from the size the game last heard of: in the frame a window changes size the page is already laid out
+anew while that size is still the old one. From 1280x720 to 600x400 the top was written as 364 px for one frame (720
+less the line's new top), the lift was then worked out against it and never again, and the limb buttons were left on the
+hint, 40 px of it; from 800x600 to 500x400 the same. This was found before the update was published, by walking one
+window through sizes. The top is now measured from the app's own foot as laid out, written first in the frame, and held
+in the key of the limb buttons' lift (`footLineTop` in ns-app). A window walked through 23 sizes by resizing, in the eye
+view and the view from behind at the short and at the full reading level and with the tutorial showing (five walks, 115
+states), ends with nothing on anything at each, and the hint and the limb buttons stand where they stand in a window
+opened at that size (the 17 steps of the eye view's full-level walk with such a reading); on update 111 that walk ends
+with a box on another at 8 of the 23, the sizes of point 1.
+
+**Measured.** Eight states a size (a limb chosen, an area stepped to, the three reading levels, both views), every box
+against every other (the hint, the limb buttons, the cards, the limits line, each link of the foot line, the labels on
+the picture): at 480x360, 500x400, 568x320, 590x420, 600x340 and 600x400 a box lay on another in all 48 states on update
+111 and in none here; with the tutorial showing, in 32 of 32 at four of those sizes and in none here. From 601 px wide
+(601x400, 620x420, 640x400, 640x480, 683x384, 720x450, 800x600, 1024x768, 1280x720) the same reading gives the same
+boxes as update 111 line for line (72 states), and so does the reading with the touch set at eight sizes (72 states).
+With the hint taken away at 620x420, 640x480, 600x400 and 800x600: the row on no link (at 800x600 it keeps its 34 px).
+The same reading in upright desktop windows without the touch set, ten sizes from 360x640 to 768x1024 (80 states), and
+in short wide ones, eight sizes from 720x360 to 1600x500 (64 states): nothing on anything. In desktop windows with the
+touch set switched on with "Touch controls", twelve sizes from 568x320 to 1280x720 through eight states each (96
+states): nothing on anything. Phones and tablets turned between upright and sideways during play, six devices from
+320x568 to 768x1024 at the short and the full level and in the view from behind (63 readings): nothing on anything. The
+Lite edition has the same page: at 600x400 and 568x320 all 16 states had a box on another on update 111, and none of 48
+states at six sizes has here. Random play with keys at 600x400, 568x320, 620x420 and 500x400 (40 steps, two seeds each,
+every box read every frame): no script or console error and no overlap that lasts; on update 111 at 600x400 the row lay
+on the links and the hint on both cards through the run.
+
+**Left as it is.** On a phone held sideways up to 600 px wide with the touch set switched off, the box that follows lost
+graphics ("WebGL stopped working") covers the top of the limb buttons, which now stand over the hint there: 22 px of
+their 59 at 568x320, 5 px at 600x340. On update 111 the same box lay on the hint's line (500x25 px) and the row on the
+foot line. With the touch set on, the usual case on a phone, nothing changes: the box and the limb buttons are clear of
+each other there, as on update 111 (568x320, 600x340).
+
+**Tests.** `browser-small-wide-windows` is new (at 600x400 and 568x320 through seven states: the hint on no card, the
+row on no link and not on the hint, the hint at most half the window wide and in the lower half; with the hint away at
+620x420, 640x480, 600x400 and 800x600: the row on no link, 34 px over the foot at 800x600; on a 568x320 phone with the
+touch set switched off and on again; and a window resized during play from 1280x720 to 600x400, 800x600, 500x400,
+1280x720 and 568x320: the limb buttons over the hint, nothing on anything); it fails on update 111 at 600x400 and passes
+here. The unit test `small-wide-windows` checks the rules' wiring, the keys and the order in the frame, and `rows-touch-
+keepout`, `fix76-rows`, `foot-keepout` and `hud74` read the changed lines. All 1213 unit tests pass (1209 on update
+111). Of the 84 browser tests, 80 pass in the full run; the four that fail also fail on update 111 at the same
+checks, every time: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The
+build check, the check of the stack file, the records and the private-reference checks pass, and the game starts and
+reaches play on a phone (2.8 s), on a phone at the published address (2.8 s) and in Lite (4.9 s).
+
+**Still open, or left as it is.** Everything sections 226 to 248 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

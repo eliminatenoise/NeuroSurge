@@ -58,7 +58,7 @@ test('the app moves the rows only in the outside view at rest, and the eye view 
   assert.match(app, /if \(!ROWS_OUTSIDE\.on \|\| !cam \|\| cam\.view === 'first' \|\| !\(sz\.width >= sz\.height\)\) \{ rowsOutNow = null; rowsOutBody = null; rowsOutFor = ''; return null; \}/);
   assert.match(app, /if \(cam\.progress !== 1 \|\| [^\n]*\) return rowsOutNow;/, 'on the way between the views the rows stay where they were');
   assert.match(app, /if \(!rows\) \{ st\.left = ''; st\.right = ''; st\.transform = ''; \}/, 'back at its own place');
-  assert.match(app, /shell\.clearHint\(limbHud\.box, `\$\{size\.width\}x\$\{size\.height\}\|\$\{placeLimbBar\(limbHud\.box, rowsOut\)\}`\);/, 'the bar is measured against the hint again when it moved (section 207)');
+  assert.match(app, /shell\.clearHint\(limbHud\.box, `\$\{size\.width\}x\$\{size\.height\}\|\$\{placeLimbBar\(limbHud\.box, rowsOut\)\}\|\$\{touchKey\}\|\$\{footTop\}`\);/, 'the bar is measured against the hint again when it moved (section 207)');
   const css = read('scene/example/quiet.css');
   assert.ok(css.includes('.ns-limbs-tight .ns-limbs-chip { flex-direction: column; gap: 2px; padding: 3px 5px; }'), 'two lines a button in a narrow strip');
 });
