@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-18-body-update-112",
+  "version": "experimental-2026-12-19-body-update-113",
   "experimental": true,
-  "source": "Body update 112: in small windows wider than tall the hint keeps off the cards and the limb buttons off the foot line (DESIGN-DECISIONS.md section 249). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 113: the Esc page ends over a foot line of two rows (DESIGN-DECISIONS.md section 250). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1380902,
-      "sha256": "f15582ddb6d93e7484baf7478393a597ef387495cad3f8af2f4e5d0775e0dbb6"
+      "bytes": 1383576,
+      "sha256": "49e4ae60e3d4ee878143cc7cb3b3f65f5c63b30669ec4d49b7fb5a6df5753d63"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 82079,
-      "sha256": "9f7e79953e7b4abef70e6c7bed6247ab1680f691a8a6bf81c34bcb2aa0416236"
+      "bytes": 82180,
+      "sha256": "a72554aa469ebcc375da620fc1ae89f492f42bed2b4df2284e847ade23d5eaff"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "63eb82130a223940d64bd4e1d1c85425189de7c5ccf3709159681f1b4d84b1ff"
+      "sha256": "3a321b0d74aaff693826e9eac922bb136b6f321af9071a0043f8ece12a0d9caf"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4072,8 +4072,8 @@
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 83019,
-      "sha256": "a3d75f6688e5aabfd957e5205cedecc0b1ffc018a42f3949c7cd9d81b2780d5e"
+      "bytes": 83622,
+      "sha256": "a40b30d764d92ccc6cc0d5f0acc905a34738265f4b8bca49fb30007488eebf11"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4906,6 +4906,11 @@
       "sha256": "c077866e0e1ab4b0daaa3f173b1500981d56c2b0363231bfdd202c1b793d728c"
     },
     {
+      "path": "tests/browser-pause-foot.mjs",
+      "bytes": 6088,
+      "sha256": "e16f3eb0074c0f596b0814736e8e4c0552ecef449d37735ec7fa29e1b9855c27"
+    },
+    {
       "path": "tests/browser-pause-names.mjs",
       "bytes": 6391,
       "sha256": "5dbb63518a3396b774755dfcccb87343a6a423373ba70ba8bc09d2b43d80465f"
@@ -5551,6 +5556,11 @@
       "sha256": "2cee417f5c5c4e9191bab598aa10d32e5ff9e342daf801977078ca4f6beebdcd"
     },
     {
+      "path": "tests/pause-foot.test.mjs",
+      "bytes": 2350,
+      "sha256": "a438b1d6a73b61a7db9cec2b890855d2d63ba1c5e18709a156189ddfc3920727"
+    },
+    {
       "path": "tests/perf.test.mjs",
       "bytes": 2192,
       "sha256": "6c0a6542091caed78a33a5ff5a44229fae884c6d1615ec0a85a7c7f152245143"
@@ -5973,6 +5983,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-18-body-update-112",
+  "runtime_version": "experimental-2026-12-19-body-update-113",
   "documentation_version": "repository-method-guides-20261202"
 }

@@ -12199,6 +12199,36 @@ reaches play on a phone (2.8 s), on a phone at the published address (2.8 s) and
 
 **Still open, or left as it is.** Everything sections 226 to 248 list as open stays open.
 
+## 250. The Esc page's card ends over a foot line of two rows (19 December)
+
+This update makes one change, written on 18 December (the date its code and checks carry), with a check that fails on
+update 112, by the same hand that wrote sections 226 to 249; no second reader went through it before publication. Main
+has not changed since update 112.
+
+**1. The Esc page and the foot line.** In a window wider than tall the shell's card (the Esc page) ends 28 px over the
+foot: the room of a one-row foot line (21 November). Under about 680 px wide the line takes two rows, its top 44 px over
+the foot, and its first row lay on the card's last 9 to 14 px: at 620x420 "Simulated activity", "Game editions",
+"Lightweight graphics", "Software drawing", "Touch controls", "Command box" and "Notes and credits" across the card's
+last line of words, unreadable under them (600x400, 640x480 and 568x320 the same). The card now ends over the line's top
+as measured (`--ns-foot-line-top`, which ns-app writes on the app root; one px less, so that a one-row line, 29 px over
+the foot, leaves the 28 px as they were). In upright windows the card already ends 76 px over the foot, and with the
+touch set the Esc page keeps its own room; neither changes. Read at 14 sizes (620x420, 568x320, 600x400, 640x480,
+683x384, 700x500, 800x600, 1280x720, 600x900, 400x800 and four with the touch set): a link on the card at four on update
+112, at none here, and the card's box the same as before at the other ten. Eight upright desktop windows from 300x500 to
+700x900, which the rule does not reach: none. The Command box stands whole inside the window at eight sizes from 360x640
+to 800x600 (nothing changed there).
+
+**Tests.** `browser-pause-foot` is new (paused with Esc at 620x420, 600x400, 640x480 and 568x320: no link of the foot
+line on the card, and the card scrolls to its last words; at 683x384, 800x600 and 1280x720, where the line has one row,
+the card ends 28 px over the foot); it fails on update 112 at 620x420 and passes here. The unit test `pause-foot` checks
+the rule and that the value reaches the shell. All 1215 unit tests pass (1213 on update 112). Of the 85 browser tests,
+81 pass in the full run; the four that fail also fail on update 112 at the same checks, every time:
+`browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(2.8 s), on a phone at the published address (2.8 s) and in Lite (4.8 s).
+
+**Still open, or left as it is.** Everything sections 226 to 249 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

@@ -14,6 +14,11 @@
    wide window too (preview.css already does so in an upright one, with more room). At 800 by 600 the card ran to 16 px
    from the bottom and the line lay across its Space key. */
 @media (min-aspect-ratio: 1/1) { .ns-shell:not([hidden]) { padding-bottom: 28px; } }
+/* 18 December 2026 (section 250): the 28 px are a one-row line's. In a window wider than tall and under about 680 px
+   wide the line takes two rows, its top 44 px over the foot, and its first row lay on the Esc page's last 9 to 14 px:
+   at 620x420 "Game editions" ... "Notes and credits" across the card's last line of words. The card ends over the
+   line's top as measured (ns-app writes --ns-foot-line-top; one px less, so a one-row line, 29 px, leaves the 28). */
+@media (min-aspect-ratio: 1/1) { .ns-shell:not([hidden]) { padding-bottom: max(28px, calc(var(--ns-foot-line-top, 0px) - 1px)); } }
 
 /* Cards off: also the long limits line, the left / right words and the second line of the brain's part names. */
 .ns-app[data-ns-read="off"] .ns-essential,
