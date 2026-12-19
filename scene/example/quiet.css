@@ -183,6 +183,10 @@ body:has(.ns-shell[data-mode="paused"]) :is(.ns-keys.ns-ctl, .ns-load.ns-load-ou
    at 800x600 the buttons showed faintly through its foot, under the settings. */
 body:has(.ns-shell[data-mode="paused"]) .ns-limbs { visibility: hidden; }
 body:has(.ns-keys.ns-ctl) .ns-shell-root .ns-shell-toast { opacity: 0; }
+/* 19 December 2026 (section 251): and while a touch screen's list of movements is open over it, where the list has no
+   place clear of both the touch buttons and the hint (ns-app overHint: a phone held sideways at 600 px or less, the full
+   reading level). The list is what the player is using; the hint stays in the page for a screen reader. */
+body:has(.ns-move-chooser[data-ns-over-hint]:not([hidden])) .ns-shell-root .ns-shell-toast { opacity: 0; }
 
 /* The tip beside the crosshair (ns-quiet.mjs), in chunks: the NAME; then the CHOICES, each a key cap with its movement
    (opposite movements one under the other as a small group with one rule down its side; the groups apart); the row a

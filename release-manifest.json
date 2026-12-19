@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-19-body-update-113",
+  "version": "experimental-2026-12-20-body-update-114",
   "experimental": true,
-  "source": "Body update 113: the Esc page ends over a foot line of two rows (DESIGN-DECISIONS.md section 250). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 114: the hint steps aside while the touch list of movements stands over it (DESIGN-DECISIONS.md section 251). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1383576,
-      "sha256": "49e4ae60e3d4ee878143cc7cb3b3f65f5c63b30669ec4d49b7fb5a6df5753d63"
+      "bytes": 1387270,
+      "sha256": "51eb922945dda839a37e5b2142a4dc8d8f5930b9b25feb1570e805bae14f1874"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 82180,
-      "sha256": "a72554aa469ebcc375da620fc1ae89f492f42bed2b4df2284e847ade23d5eaff"
+      "bytes": 82314,
+      "sha256": "ba3b6d3bb03863b3f9ffe9ed363b48d7da494214ca61e11e9e65ed5acc7f7a11"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "3a321b0d74aaff693826e9eac922bb136b6f321af9071a0043f8ece12a0d9caf"
+      "sha256": "a828941c5f4c2b114655c6041a85b86005f4f4d7ac386e990bd78072c9405f35"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-ea1e3d5e598fe86254157f1fbb2d128c09f52400a22a44f9f0dc0dc7082085dc.mjs",
-      "bytes": 3613280,
-      "sha256": "ea1e3d5e598fe86254157f1fbb2d128c09f52400a22a44f9f0dc0dc7082085dc"
+      "path": "scene/example/play-2589476a0bcf83a0a29305fb934613dff511415db52034bdcafca746276d1b75.mjs",
+      "bytes": 3613848,
+      "sha256": "2589476a0bcf83a0a29305fb934613dff511415db52034bdcafca746276d1b75"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,12 +4068,12 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "a4810299c73a847116781410bb93ed422c302b1ae5cc1e6f4555d0aa8247a6c4"
+      "sha256": "30cab041ede3e7de1d93b1cdc7b099c94f3e1075f6cef17bf486df249817cbcc"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 83622,
-      "sha256": "a40b30d764d92ccc6cc0d5f0acc905a34738265f4b8bca49fb30007488eebf11"
+      "bytes": 84078,
+      "sha256": "baa8d78705fff9c87b7138652f0fd4f5dd80ca5d909dee07a78073e0764dab50"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1450650,
-      "sha256": "ee8de377a2018d0211df77025603a7bc36c4bf7f69101d8de9b7cf86faa5f26e"
+      "bytes": 1453029,
+      "sha256": "c6cfe1be2732e9f8fcc89f8c91758edc308fc45d0a3e886f188e34110e0f6ee8"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4691,6 +4691,11 @@
       "sha256": "b7edadbbba5617444e5ef65c8da32cf1ab2e49f3b83d605ef43b010c454dbc07"
     },
     {
+      "path": "tests/browser-chooser-hint.mjs",
+      "bytes": 8092,
+      "sha256": "977397caa35c57e7a69aae32095ee3366f5a40d5cd4710ba821b98f2dab1b854"
+    },
+    {
       "path": "tests/browser-command-box.mjs",
       "bytes": 6102,
       "sha256": "9cb9c2c358da2d8e766746ba40340f88ef65a64db9957fd0d77a1e8b3fdc0964"
@@ -5104,6 +5109,11 @@
       "path": "tests/carry-release.test.mjs",
       "bytes": 17273,
       "sha256": "7a1a968e8498472bbe646574aa92afdf79a03e552e0c3b87020c6989edda338c"
+    },
+    {
+      "path": "tests/chooser-hint.test.mjs",
+      "bytes": 2157,
+      "sha256": "29a55398871269d3e07524e1d1182dcf225c0928c0cd2a8318a3a9ce30f1ba59"
     },
     {
       "path": "tests/chunking.test.mjs",
@@ -5878,7 +5888,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "c85f74d3e8aed11931dbeb577cb8a09d710892e53a152f924a8d6c0557cfc2cc"
+      "sha256": "85e0c9016994f362ecaa2c72b11dc5e45d73601ff844cd2860cdfb0ce0ba0679"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5983,6 +5993,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-19-body-update-113",
+  "runtime_version": "experimental-2026-12-20-body-update-114",
   "documentation_version": "repository-method-guides-20261202"
 }

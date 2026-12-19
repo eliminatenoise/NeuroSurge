@@ -12229,6 +12229,44 @@ of the stack file, the records and the private-reference checks pass, and the ga
 
 **Still open, or left as it is.** Everything sections 226 to 249 list as open stays open.
 
+## 251. The touch list of movements and the hint on small phones held sideways (20 December)
+
+This update makes one change, written on 19 December (the date its code and checks carry), with a check that fails on
+update 113, by the same hand that wrote sections 226 to 250; no second reader went through it before publication. Main
+has not changed since update 113.
+
+**1. The list and the hint.** On a touch screen the motor area the aim is on lists its movements by name at the top
+right of the picture (TOUCH_CHOOSER, section 245 for its arrangement). On a phone held sideways at 600 px or less, with
+the touch set, the look-around hint stands between the two groups of touch buttons (16 December). At the full reading
+level, where the list starts under the limits line, a list of six names (the right hip, the left shoulder) lay on all of
+the hint: 200x40 px at 568x320, 200x33 and 200x40 px at 600x340, the hint's words under the list; four names (the right
+wrist) 200x6 px at 568x320. Found by random play with touch (the 2 s at 568x320 after a tap on the brain and Info). The
+list's arrangement now counts the hint as in the way (`chooserCost`'s `hint`), so it takes a place clear of the hint
+where there is one. At those sizes there is none: every arrangement on the right lies on View, Pause, Grip or Info, the
+one beside them on the hint. There the list, which the player is using, stays, and the hint is drawn with nothing while
+the list stands over it (`overHint` in ns-app marks the list `data-ns-over-hint`; quiet.css). The hint stays in the page
+for a screen reader, as with its other hiding, and is drawn again once the list no longer stands over it. Read at
+568x320, 600x340, 640x360 and 667x375, the full level, three areas (six, four and six names), the list opened before and
+after Info (24 lists): on update 113 the list lay on the drawn hint in 10; here the hint under a list is drawn with
+nothing in all 10, the list lies on no touch button in any, and at 640x360 and 667x375 nothing changes. Random play with
+touch at 568x320 and 600x340 (40 steps, two seeds each): no script or console error, and no overlap that lasts (on
+update 113 the seed that found this one kept the list on the hint for 2 s).
+
+**Tests.** `browser-chooser-hint` is new (at 568x320 and 600x340, the full level, a tap on the right hip: the list over
+the hint, on no touch button, every name the top thing at its own middle, the hint drawn with nothing but keeping its
+words; with the touch set switched off the list no longer stands over the hint and the hint is drawn again; at 640x360
+the list lies clear of the hint and the hint is drawn); it fails on update 113 at 568x320 and passes here. The unit test
+`chooser-hint` checks the cost and the wiring. All 1217 unit tests pass (1215 on update 113). Of the 86 browser tests,
+81 pass in the full run; the four that fail on update 113 at the same checks, every time, fail here too: `browser-
+brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and `browser-read-moves`. And `browser-limb-stuck` failed once
+in the full run, after 92 s where it usually takes about 280: the right arm's hand ended 77 mm from where S left it
+after A and D, where under 40 is asked (a check of key holds counted in game frames). Run again alone it passed twice
+here and twice on update 113, about 277 s each; the change touches nothing a key hold reads. The build check, the check
+of the stack file, the records and the private-reference checks pass, and the game starts and reaches play on a phone
+(2.8 s), on a phone at the published address (2.8 s) and in Lite (4.6 s).
+
+**Still open, or left as it is.** Everything sections 226 to 250 list as open stays open.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

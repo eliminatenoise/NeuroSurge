@@ -432,8 +432,8 @@ export function chooserRoom({ cols = 1, width = 0, card = null, brain = null, be
 }
 /** How much an arrangement is in the way where it was drawn (pure): { hard, soft } in square px, both 0 when clear.
  * box: the list as drawn; buttons: the touch buttons shown; card: the tutorial's card; brain: the brain's box on
- * screen; height: the window's; line: the limits line (a window wider than tall). */
-export function chooserCost(box, { buttons = [], card = null, brain = null, height = Infinity, line = null, F = CHOOSER_FIT } = {}) {
+ * screen; height: the window's; line: the limits line (a window wider than tall); hint: the look-around hint as drawn. */
+export function chooserCost(box, { buttons = [], card = null, brain = null, height = Infinity, line = null, hint = null, F = CHOOSER_FIT } = {}) {
   if (!boxOk(box)) return { hard: Infinity, soft: Infinity };
   let hard = 0, soft = 0;
   for (const b of Array.isArray(buttons) ? buttons : []) if (boxOk(b)) { const on = boxMeet(box, b); hard += on; soft += boxMeet(box, b, F.gapPx) - on; }
@@ -441,6 +441,9 @@ export function chooserCost(box, { buttons = [], card = null, brain = null, heig
   if (boxOk(card)) hard += boxMeet(box, card);
   // (section 245. line: the limits line across the top of a window wider than tall; a list on it is in the way)
   if (boxOk(line)) hard += boxMeet(box, line);
+  // (19 December 2026, section 251. hint: the look-around hint, which a phone held sideways at 600 px or less stands
+  // between the two groups of touch buttons; a list on its words is in the way)
+  if (boxOk(hint)) hard += boxMeet(box, hint);
   if (boxOk(brain)) soft += boxMeet(box, brain, -F.brainEdgePx);
   return { hard, soft };
 }
@@ -11110,6 +11113,15 @@ export function start(params = {}) {
         const win = doc.defaultView;
         const shown = e => { if (!e) return null; try { const cs = win && typeof win.getComputedStyle === 'function' ? win.getComputedStyle(e) : null; if (cs && (cs.visibility === 'hidden' || cs.display === 'none')) return null; } catch { /* as drawn */ } return drawn(e); };
         const lineBox = shown(hudRoot.querySelector('.ns-essential')), statusBox = shown(hudRoot.querySelector('.ns-panel-info'));
+        // (19 December 2026, section 251: the look-around hint as drawn, unless it is drawn with nothing (opacity 0). On a
+        // phone held sideways at 600 px or less with the touch set it stands between the two groups of buttons, and at the
+        // full reading level, where the list starts under the limits line, a list of six names lay on all of it: 200x40 px
+        // at 568x320 and 600x340, the hint's words under the list.)
+        const hintEl = doc.querySelector ? doc.querySelector('.ns-shell-toast') : null;
+        // (read past the style sheet's own hiding of it for the list, data-ns-over-hint below, which would otherwise take the
+        // hint away from the next fit and bring it back the fit after)
+        let hint = shown(hintEl);
+        if (hint && hintEl.style && hintEl.style.opacity === '0') hint = null;
         const column = view0.width - CHOOSER_FIT.edgePx - CHOOSER_FIT.minWidthPx[1];
         const across = b => Boolean(b) && b[1] < view0.height / 3 && b[0] < column && b[2] > column;
         const wide = view0.width > view0.height;
@@ -11125,7 +11137,7 @@ export function start(params = {}) {
           return room;
         };
         // (kept as drawn, unless a list put under the status card now lies on that card, which has grown since)
-        if (keep) { const now = rel(box.getBoundingClientRect()); if (chooserCost(now, { buttons, card, brain, height: view0.height, line }).hard === 0 && !(chooser.fit && chooser.fit.under === 'card' && chooserOnBoxes(now, [statusBox]) > 0)) { if (chooser.fit) chooser.fit.kept = (chooser.fit.kept || 0) + 1; return; } }
+        if (keep) { const now = rel(box.getBoundingClientRect()); if (chooserCost(now, { buttons, card, brain, height: view0.height, line, hint }).hard === 0 && !(chooser.fit && chooser.fit.under === 'card' && chooserOnBoxes(now, [statusBox]) > 0)) { if (chooser.fit) chooser.fit.kept = (chooser.fit.kept || 0) + 1; return; } }
         // (a window taller than wide: under the status card first, where an arrangement there lies on no card)
         if (underCard !== null) {
           const others = [statusBox, lineBox, shown(hudRoot.querySelector('.ns-panel-legend')), shown(doc.querySelector ? doc.querySelector('.ns-infopanel') : null)];
@@ -11133,25 +11145,39 @@ export function start(params = {}) {
           for (const t of CHOOSER_FIT.tries) {
             if (t.beside && beside === null) { costs1.push(null); continue; }
             const room = put(t, underCard), at = rel(box.getBoundingClientRect());
-            const cost = chooserCost(at, { buttons, card, brain, height: view0.height }), on = chooserOnBoxes(at, others);
+            const cost = chooserCost(at, { buttons, card, brain, height: view0.height, hint }), on = chooserOnBoxes(at, others);
             costs1.push(on === 0 && cost.hard === 0 ? cost : null);
             seen1.push({ cols: t.cols, rows: t.rows, ...room, under: 'card', box: at.map(Math.round), hard: Math.round(cost.hard), soft: Math.round(cost.soft), onCards: Math.round(on) });
             if (on === 0 && cost.hard === 0 && cost.soft === 0) break;
           }
           const pick1 = chooserPick(costs1);
-          if (pick1 >= 0) { if (pick1 !== costs1.length - 1) put(CHOOSER_FIT.tries[pick1], underCard); chooser.fit = { pick: pick1, under: 'card', tried: seen1, buttons: buttons.length, card: card ? card.map(Math.round) : null, brain: brain ? brain.map(Math.round) : null }; return; }
+          if (pick1 >= 0) { if (pick1 !== costs1.length - 1) put(CHOOSER_FIT.tries[pick1], underCard); chooser.fit = { pick: pick1, under: 'card', tried: seen1, buttons: buttons.length, card: card ? card.map(Math.round) : null, brain: brain ? brain.map(Math.round) : null }; overHint(box, hint); return; }
         }
         const costs = [], seen = [];
         for (const t of CHOOSER_FIT.tries) {
           if (t.beside && beside === null) { costs.push(null); seen.push({ cols: t.cols, rows: t.rows, beside: true, skipped: true }); continue; }
           const room = put(t), at = rel(box.getBoundingClientRect());
-          const cost = chooserCost(at, { buttons, card, brain, height: view0.height, line });
+          const cost = chooserCost(at, { buttons, card, brain, height: view0.height, line, hint });
           costs.push(cost); seen.push({ cols: t.cols, rows: t.rows, ...room, box: at.map(Math.round), hard: Math.round(cost.hard), soft: Math.round(cost.soft) });
           if (cost.hard === 0 && cost.soft === 0) break;
         }
         const pick = chooserPick(costs);
         if (pick >= 0 && pick !== costs.length - 1) put(CHOOSER_FIT.tries[pick]);
         chooser.fit = { pick, tried: seen, buttons: buttons.length, card: card ? card.map(Math.round) : null, brain: brain ? brain.map(Math.round) : null };
+        overHint(box, hint);
+      }
+      /* 19 December 2026 (section 251): where no arrangement of the list lies clear of both the touch buttons and the
+       * look-around hint (a phone held sideways at 600 px or less, the full reading level, six names: at 568x320 every
+       * place on the right lies on View, Pause, Grip or Info, and the one beside them on the hint), the list, which the
+       * player is using, stays where it is and the hint is drawn with nothing while the list is open over it
+       * (data-ns-over-hint, quiet.css). The hint stays in the page for a screen reader, as with the hint's other hiding. */
+      function overHint(box, hint) {
+        try {
+          const now = box.getBoundingClientRect(), view0 = hudRoot.getBoundingClientRect();
+          const at = [now.left - view0.left, now.top - view0.top, now.right - view0.left, now.bottom - view0.top];
+          const on = Array.isArray(hint) && Math.min(at[2], hint[2]) - Math.max(at[0], hint[0]) > 2 && Math.min(at[3], hint[3]) - Math.max(at[1], hint[1]) > 2;
+          if (on) box.setAttribute('data-ns-over-hint', ''); else box.removeAttribute('data-ns-over-hint');
+        } catch { /* the hint as before */ }
       }
       /** The HUD selects the same limbs as the number keys. */
       function drawLimbHud() {
