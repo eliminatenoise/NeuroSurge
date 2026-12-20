@@ -399,10 +399,22 @@ export function chooserListStep(prev, { touch = false, gazeId = null, tap = fals
  * low for the list: at 844x390 only the small names were clear, and at 667x375 even they lay 1278 square px on the
  * buttons. In a window wider than tall one more arrangement is tried before the small names (`beside`): two columns
  * of finger-high names left of that column of buttons, gapPx from it, from the top down. It lies over part of the
- * brain's box (`soft`), so it is taken only where the top right has no clear arrangement. */
+ * brain's box (`soft`), so it is taken only where the top right has no clear arrangement.
+ * 20 December 2026 (section 252): on a phone held sideways at 568x320 with the tutorial's card shown, every
+ * arrangement lay on something, and the list went under the touch buttons (View, Pause, Grip and Turn drawn over two of
+ * a thumb's four names, 122x55 px) rather than beside them over the look-around hint, which the list hides while it
+ * stands over it; and beside them, five names lay on the limb row and the foot line's links (190x58 px), which the
+ * fitting did not count. Now the limb row's buttons and the links count as `hard` (chooserCost `controls`); the hint counts
+ * apart (chooserCost `hint`), and in the pick only whether the list stands over it (more than 2 px each way, as
+ * data-ns-over-hint), after `hard` and before the small names; and beside the buttons two columns of 30 px names,
+ * then one column of them, are tried too, and with the small names two columns, then one, there: one column fits
+ * between the tutorial's card and the buttons where two do not, and 30 px names fit above the limb row where
+ * finger-high ones do not. */
 export const CHOOSER_FIT = Object.freeze({ gapPx: 6, edgePx: 8, brainEdgePx: 8, softKeep: 0.8, minWidthPx: Object.freeze({ 1: 112, 2: 200 }), infoFrames: 4,
   tries: Object.freeze([Object.freeze({ cols: 1, rows: 'tall' }), Object.freeze({ cols: 2, rows: 'tall' }), Object.freeze({ cols: 1, rows: 'short' }), Object.freeze({ cols: 2, rows: 'short' }),
-    Object.freeze({ cols: 2, rows: 'tall', beside: true }), Object.freeze({ cols: 2, rows: 'tight', lastResort: true })]) });
+    Object.freeze({ cols: 2, rows: 'tall', beside: true }), Object.freeze({ cols: 2, rows: 'short', beside: true }), Object.freeze({ cols: 1, rows: 'short', beside: true }),
+    Object.freeze({ cols: 2, rows: 'tight', lastResort: true }), Object.freeze({ cols: 2, rows: 'tight', beside: true, lastResort: true }),
+    Object.freeze({ cols: 1, rows: 'tight', beside: true, lastResort: true })]) });
 const boxOk = b => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) && b[2] > b[0] && b[3] > b[1];
 // (the area in which box `a`, grown by `grow` px on every side, meets box `b`, itself grown by `-grow` when `grow` is
 // under 0: a negative `grow` leaves a rim of `b` free)
@@ -430,22 +442,27 @@ export function chooserRoom({ cols = 1, width = 0, card = null, brain = null, be
   const out = { topPx: Math.round(topPx), roomPx: roomPx === null ? null : Math.floor(roomPx) };
   return Number.isFinite(beside) ? { ...out, rightPx: Math.round(right) } : out;
 }
-/** How much an arrangement is in the way where it was drawn (pure): { hard, soft } in square px, both 0 when clear.
+/** How much an arrangement is in the way where it was drawn (pure): { hard, soft, hint } in square px, all 0 when clear.
  * box: the list as drawn; buttons: the touch buttons shown; card: the tutorial's card; brain: the brain's box on
- * screen; height: the window's; line: the limits line (a window wider than tall); hint: the look-around hint as drawn. */
-export function chooserCost(box, { buttons = [], card = null, brain = null, height = Infinity, line = null, hint = null, F = CHOOSER_FIT } = {}) {
-  if (!boxOk(box)) return { hard: Infinity, soft: Infinity };
-  let hard = 0, soft = 0;
+ * screen; height: the window's; line: the limits line (a window wider than tall); hint: the look-around hint as drawn;
+ * controls: the limb row's buttons and the foot line's links as drawn. */
+export function chooserCost(box, { buttons = [], card = null, brain = null, height = Infinity, line = null, hint = null, controls = [], F = CHOOSER_FIT } = {}) {
+  if (!boxOk(box)) return { hard: Infinity, soft: Infinity, hint: Infinity };
+  let hard = 0, soft = 0, over = 0;
   for (const b of Array.isArray(buttons) ? buttons : []) if (boxOk(b)) { const on = boxMeet(box, b); hard += on; soft += boxMeet(box, b, F.gapPx) - on; }
   if (Number.isFinite(height)) hard += Math.max(0, box[3] - (height - F.edgePx)) * (box[2] - box[0]);
   if (boxOk(card)) hard += boxMeet(box, card);
   // (section 245. line: the limits line across the top of a window wider than tall; a list on it is in the way)
   if (boxOk(line)) hard += boxMeet(box, line);
+  // (20 December 2026, section 252. controls: the limb row's buttons and the links of the foot line; a list on them
+  // hides buttons the player may want while the list is open)
+  for (const b of Array.isArray(controls) ? controls : []) if (boxOk(b)) hard += boxMeet(box, b);
   // (19 December 2026, section 251. hint: the look-around hint, which a phone held sideways at 600 px or less stands
-  // between the two groups of touch buttons; a list on its words is in the way)
-  if (boxOk(hint)) hard += boxMeet(box, hint);
+  // between the two groups of touch buttons; a list on its words is in the way. Section 252: counted apart from the rest,
+  // since a list over the hint hides it (data-ns-over-hint) and nothing hides the buttons a list lies on)
+  if (boxOk(hint)) { const w = Math.min(box[2], hint[2]) - Math.max(box[0], hint[0]), h = Math.min(box[3], hint[3]) - Math.max(box[1], hint[1]); over = w > 2 && h > 2 ? w * h : 0; }
   if (boxOk(brain)) soft += boxMeet(box, brain, -F.brainEdgePx);
-  return { hard, soft };
+  return { hard, soft, hint: over };
 }
 /** Section 245 (pure): the area (square px) of a drawn list that lies on any of `boxes` (the status card, the colour
  * key, the information card, the limits line); 0: on none. */
@@ -459,7 +476,9 @@ export function chooserOnBoxes(box, boxes = []) {
  * costs: chooserCost of each arrangement drawn so far, in the order of `tries`. */
 export function chooserPick(costs, tries = CHOOSER_FIT.tries, softKeep = CHOOSER_FIT.softKeep) {
   let at = -1;
-  const rank = i => [costs[i].hard, tries[i] && tries[i].lastResort ? 1 : 0];
+  // (section 252: the area on the touch buttons, cards, lines and controls first, then whether the list stands over the
+  // look-around hint, which is then hidden whole, however little of it the list covers; then the small names)
+  const rank = i => [costs[i].hard, costs[i].hint > 0 ? 1 : 0, tries[i] && tries[i].lastResort ? 1 : 0];
   (Array.isArray(costs) ? costs : []).forEach((c, i) => {
     if (!c || !Number.isFinite(c.hard) || !Number.isFinite(c.soft)) return;
     if (at < 0) { at = i; return; }
@@ -5808,6 +5827,9 @@ export const GUIDE_CARD_SHORT = Object.freeze({ on: true });
 /** R558 (issue hunt 2): the floating "Try this" chip stays in the top band of the usable view: its bottom edge at most
  * `frac` of the usable height below the usable top (display choice); with no clear spot there it shows in the card. */
 export const GUIDE_TOP_BAND = Object.freeze({ frac: 0.3 });
+/** 20 December 2026 (section 252): besides the status card and the colour key, the floating "Try this" chip keeps off
+ * these, as drawn: the touch buttons and the touch list of movements. */
+export const GUIDE_KEEP_OFF = Object.freeze({ selector: '#ns-device-touch:not([hidden]) button, .ns-move-chooser:not([hidden])' });
 /** R4-fix (review RP10): an opened More detail keeps this much of the card above it in view (CSS px). Display choice. */
 export const INFO_DETAIL_CONTEXT_PX = 24;
 /** 22 November 2026 (WORDS2, hunt H12: "R opens the full right card already scrolled past its own title: the area's name
@@ -11122,6 +11144,11 @@ export function start(params = {}) {
         // hint away from the next fit and bring it back the fit after)
         let hint = shown(hintEl);
         if (hint && hintEl.style && hintEl.style.opacity === '0') hint = null;
+        // (20 December 2026, section 252: the limb row's buttons and the foot line's links as drawn; the row's frame, its
+        // 7 px of padding round the buttons, may lie under a list)
+        const controls = [];
+        if (hudRoot.querySelectorAll) for (const e of hudRoot.querySelectorAll('.ns-limbs button')) controls.push(shown(e));
+        if (doc.querySelectorAll) for (const e of doc.querySelectorAll(`${FOOT_LINE.selector} > a, ${FOOT_LINE.selector} > button, ${FOOT_LINE.selector} > span`)) controls.push(shown(e));
         const column = view0.width - CHOOSER_FIT.edgePx - CHOOSER_FIT.minWidthPx[1];
         const across = b => Boolean(b) && b[1] < view0.height / 3 && b[0] < column && b[2] > column;
         const wide = view0.width > view0.height;
@@ -11137,7 +11164,7 @@ export function start(params = {}) {
           return room;
         };
         // (kept as drawn, unless a list put under the status card now lies on that card, which has grown since)
-        if (keep) { const now = rel(box.getBoundingClientRect()); if (chooserCost(now, { buttons, card, brain, height: view0.height, line, hint }).hard === 0 && !(chooser.fit && chooser.fit.under === 'card' && chooserOnBoxes(now, [statusBox]) > 0)) { if (chooser.fit) chooser.fit.kept = (chooser.fit.kept || 0) + 1; return; } }
+        if (keep) { const now = rel(box.getBoundingClientRect()); const kept = chooserCost(now, { buttons, card, brain, height: view0.height, line, hint, controls }); if (kept.hard === 0 && kept.hint === 0 && !(chooser.fit && chooser.fit.under === 'card' && chooserOnBoxes(now, [statusBox]) > 0)) { if (chooser.fit) chooser.fit.kept = (chooser.fit.kept || 0) + 1; return; } }
         // (a window taller than wide: under the status card first, where an arrangement there lies on no card)
         if (underCard !== null) {
           const others = [statusBox, lineBox, shown(hudRoot.querySelector('.ns-panel-legend')), shown(doc.querySelector ? doc.querySelector('.ns-infopanel') : null)];
@@ -11145,10 +11172,10 @@ export function start(params = {}) {
           for (const t of CHOOSER_FIT.tries) {
             if (t.beside && beside === null) { costs1.push(null); continue; }
             const room = put(t, underCard), at = rel(box.getBoundingClientRect());
-            const cost = chooserCost(at, { buttons, card, brain, height: view0.height, hint }), on = chooserOnBoxes(at, others);
-            costs1.push(on === 0 && cost.hard === 0 ? cost : null);
-            seen1.push({ cols: t.cols, rows: t.rows, ...room, under: 'card', box: at.map(Math.round), hard: Math.round(cost.hard), soft: Math.round(cost.soft), onCards: Math.round(on) });
-            if (on === 0 && cost.hard === 0 && cost.soft === 0) break;
+            const cost = chooserCost(at, { buttons, card, brain, height: view0.height, hint, controls }), on = chooserOnBoxes(at, others);
+            costs1.push(on === 0 && cost.hard === 0 && cost.hint === 0 ? cost : null);
+            seen1.push({ cols: t.cols, rows: t.rows, ...room, under: 'card', box: at.map(Math.round), hard: Math.round(cost.hard), hint: Math.round(cost.hint), soft: Math.round(cost.soft), onCards: Math.round(on) });
+            if (on === 0 && cost.hard === 0 && cost.hint === 0 && cost.soft === 0) break;
           }
           const pick1 = chooserPick(costs1);
           if (pick1 >= 0) { if (pick1 !== costs1.length - 1) put(CHOOSER_FIT.tries[pick1], underCard); chooser.fit = { pick: pick1, under: 'card', tried: seen1, buttons: buttons.length, card: card ? card.map(Math.round) : null, brain: brain ? brain.map(Math.round) : null }; overHint(box, hint); return; }
@@ -11157,9 +11184,9 @@ export function start(params = {}) {
         for (const t of CHOOSER_FIT.tries) {
           if (t.beside && beside === null) { costs.push(null); seen.push({ cols: t.cols, rows: t.rows, beside: true, skipped: true }); continue; }
           const room = put(t), at = rel(box.getBoundingClientRect());
-          const cost = chooserCost(at, { buttons, card, brain, height: view0.height, line, hint });
-          costs.push(cost); seen.push({ cols: t.cols, rows: t.rows, ...room, box: at.map(Math.round), hard: Math.round(cost.hard), soft: Math.round(cost.soft) });
-          if (cost.hard === 0 && cost.soft === 0) break;
+          const cost = chooserCost(at, { buttons, card, brain, height: view0.height, line, hint, controls });
+          costs.push(cost); seen.push({ cols: t.cols, rows: t.rows, ...(t.beside ? { beside: true } : {}), ...room, box: at.map(Math.round), hard: Math.round(cost.hard), hint: Math.round(cost.hint), soft: Math.round(cost.soft) });
+          if (cost.hard === 0 && cost.hint === 0 && cost.soft === 0) break;
         }
         const pick = chooserPick(costs);
         if (pick >= 0 && pick !== costs.length - 1) put(CHOOSER_FIT.tries[pick]);
@@ -16656,6 +16683,15 @@ export function start(params = {}) {
             // R5-integrate-core: and off the HUD cards themselves (the legend card's credit line was covered at 1280x720).
             if (!guideCardsPx || frames - guideCardsAt >= GUIDE_COVER.rectEveryFrames) {
               try { guideCardsPx = typeof hud.cardRectsPx === 'function' ? hud.cardRectsPx() : []; } catch { guideCardsPx = []; }
+              // (20 December 2026, section 252: and off the touch buttons and the touch list of movements as drawn. On a
+              // phone held sideways at 568x320 at the full level the chip stood at the top right under View and Pause,
+              // which are drawn over it: the tutorial's first step lost the end of its words. With no clear place the
+              // step's short words go into the status card, as before)
+              try {
+                if (doc && typeof doc.querySelectorAll === 'function') for (const e of doc.querySelectorAll(GUIDE_KEEP_OFF.selector)) {
+                  const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && !e.closest('[hidden]')) guideCardsPx.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
+                }
+              } catch { /* the cards alone, as before */ }
               guideCardsAt = frames;
             }
             const cardsPx = guideCardsPx || [];

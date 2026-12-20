@@ -8,7 +8,9 @@
 // full level, a tap on the right hip: the list is open, meets no touch button, every name is the top thing at its own
 // middle, and the hint under it is drawn with nothing but keeps its words; once the list no longer stands over it (the
 // touch set switched off) the hint is drawn again. At 640x360 the list lies clear of the hint and the hint is drawn. No page
-// error. On update 113 it fails at 568x320 (the hint drawn under the list).
+// error. On update 113 it fails at 568x320 (the hint drawn under the list). 20 December 2026 (section 252): two
+// columns of small names beside the touch buttons are tried too, and at 600x340, where the hint stands lower (from
+// y = 184), they lie clear of it: there the list now takes them and the hint is drawn; at 568x320 no place is clear.
 // Run with Node and Playwright (NS_PLAYWRIGHT_MODULE, NS_CHROMIUM, NS_ANGLE as for the other browser tests; NS_TEST_ROOT
 // for another tree).
 import assert from 'node:assert/strict';
@@ -75,7 +77,7 @@ for (const { W, H, withList: m, closed } of rows) {
   assert.equal(m.covered, 0, `${where}: every name is the top thing at its own middle`);
   assert.ok(m.hint, `${where}: the hint is laid out`);
   assert.ok(m.hintWords > 10, `${where}: the hint keeps its words for a screen reader`);
-  if (W <= 600) {
+  if (W <= 568) {
     assert.ok(m.onHint, `${where}: the list stands over the hint (there is no clear place: the case this is about)`);
     assert.ok(m.hintOpacity < 0.05, `${where}: the hint under the list is drawn with nothing (opacity ${m.hintOpacity})`);
   } else {

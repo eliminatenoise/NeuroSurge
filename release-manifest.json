@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-20-body-update-114",
+  "version": "experimental-2026-12-20-body-update-115",
   "experimental": true,
-  "source": "Body update 114: the hint steps aside while the touch list of movements stands over it (DESIGN-DECISIONS.md section 251). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 115: the touch list of movements keeps off the touch buttons and the limb row on the smallest phones held sideways (DESIGN-DECISIONS.md section 252). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1387270,
-      "sha256": "51eb922945dda839a37e5b2142a4dc8d8f5930b9b25feb1570e805bae14f1874"
+      "bytes": 1395737,
+      "sha256": "feedfd3c5450c8500858eaa481f0f7b915f9660b766f8c9f3b5a4b1a498ba1a3"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 82314,
-      "sha256": "ba3b6d3bb03863b3f9ffe9ed363b48d7da494214ca61e11e9e65ed5acc7f7a11"
+      "bytes": 82461,
+      "sha256": "d90ee0448a942aea81c70019b26cd5ca7fc07ba976df4f69312346d551bfbd22"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "a828941c5f4c2b114655c6041a85b86005f4f4d7ac386e990bd78072c9405f35"
+      "sha256": "72a9e16e1b14d66f25989243d0aa2e961698432ce7dcd1c7c4c100aa18c670e7"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-2589476a0bcf83a0a29305fb934613dff511415db52034bdcafca746276d1b75.mjs",
-      "bytes": 3613848,
-      "sha256": "2589476a0bcf83a0a29305fb934613dff511415db52034bdcafca746276d1b75"
+      "path": "scene/example/play-34757043180d65931baf64b7e44817f9b3c07d81b5ed102d72138326b02021b5.mjs",
+      "bytes": 3615057,
+      "sha256": "34757043180d65931baf64b7e44817f9b3c07d81b5ed102d72138326b02021b5"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,7 +4068,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "30cab041ede3e7de1d93b1cdc7b099c94f3e1075f6cef17bf486df249817cbcc"
+      "sha256": "0f5abc70d9b91e44d2d569ff5547456e0152021bc5f89b3fc3faf52f1ab5225a"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1453029,
-      "sha256": "c6cfe1be2732e9f8fcc89f8c91758edc308fc45d0a3e886f188e34110e0f6ee8"
+      "bytes": 1457253,
+      "sha256": "1aecae263db5458d65affd2fcccab927de78e0051796334be7a548487c5fa4eb"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4692,8 +4692,13 @@
     },
     {
       "path": "tests/browser-chooser-hint.mjs",
-      "bytes": 8092,
-      "sha256": "977397caa35c57e7a69aae32095ee3366f5a40d5cd4710ba821b98f2dab1b854"
+      "bytes": 8362,
+      "sha256": "f179742c8176944f7d4d84b19b56135059dd78390242b2d0227551832ac0a47a"
+    },
+    {
+      "path": "tests/browser-chooser-small-phone.mjs",
+      "bytes": 8511,
+      "sha256": "7f598f4289b6fc4ae68f56c6a9118bee73975999d1275a151d7ae661861c60d3"
     },
     {
       "path": "tests/browser-command-box.mjs",
@@ -4734,6 +4739,11 @@
       "path": "tests/browser-free-aim.mjs",
       "bytes": 19093,
       "sha256": "5cf1c6a5815002280918cce9b253f2c10c998709590faefb887f78d39bb651c0"
+    },
+    {
+      "path": "tests/browser-guide-chip-touch.mjs",
+      "bytes": 7246,
+      "sha256": "bedd65c65b20dceeda4b57e5c243bc0d81782ae60985c2a28f21c4b5333f8020"
     },
     {
       "path": "tests/browser-hint-after-look.mjs",
@@ -5112,8 +5122,13 @@
     },
     {
       "path": "tests/chooser-hint.test.mjs",
-      "bytes": 2157,
-      "sha256": "29a55398871269d3e07524e1d1182dcf225c0928c0cd2a8318a3a9ce30f1ba59"
+      "bytes": 2590,
+      "sha256": "e83026e82c07c224f8d7721943d8eb8415bb815a6a3f3ce726fc39226f92e8d8"
+    },
+    {
+      "path": "tests/chooser-small-phone.test.mjs",
+      "bytes": 5589,
+      "sha256": "6fa2360bac6cc579ad75b27e8aa447ada57c666b3bc6b46cc9c9efc11c1ae0e8"
     },
     {
       "path": "tests/chunking.test.mjs",
@@ -5259,6 +5274,11 @@
       "path": "tests/gamepad.test.mjs",
       "bytes": 5951,
       "sha256": "f9f877b92af92d4e92a29d641ac7dd717abef549df1cc1f4f95aa075eb7d3b18"
+    },
+    {
+      "path": "tests/guide-keep-off.test.mjs",
+      "bytes": 1652,
+      "sha256": "5d8bdd0bd9623c1dd70fe480b740dfc6adc3533dd33b35955c3ba80357781102"
     },
     {
       "path": "tests/guide-key-replay.test.mjs",
@@ -5792,8 +5812,8 @@
     },
     {
       "path": "tests/touch-chooser.test.mjs",
-      "bytes": 19752,
-      "sha256": "1b2af33b5b34ba174ede6b2da43d0215056dafa03a4c7eb785fa924344e2bdfa"
+      "bytes": 20313,
+      "sha256": "0b859a5cc2fccabd8c2f0e775a1dcd0da58b92d86c7f8eab1216f7b9caf73000"
     },
     {
       "path": "tests/touch-holds.test.mjs",
@@ -5888,7 +5908,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "85e0c9016994f362ecaa2c72b11dc5e45d73601ff844cd2860cdfb0ce0ba0679"
+      "sha256": "10ebc6777e8c0be8b2a6292f14557504131d852ac4b7fd3f02c3daf794c5d94a"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -5993,6 +6013,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-20-body-update-114",
+  "runtime_version": "experimental-2026-12-20-body-update-115",
   "documentation_version": "repository-method-guides-20261202"
 }

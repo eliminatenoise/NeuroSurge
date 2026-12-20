@@ -12267,6 +12267,90 @@ of the stack file, the records and the private-reference checks pass, and the ga
 
 **Still open, or left as it is.** Everything sections 226 to 250 list as open stays open.
 
+## 252. The touch list of movements and the tutorial's chip beside the touch buttons on the smallest phones held sideways (20 December)
+
+This update makes two changes, each with a check that fails on update 114, by the same hand that wrote sections 226 to
+251; no second reader went through it before publication. Main has not changed since update 114.
+
+**1. The list, the touch buttons and the limb row.** On a touch screen the motor area the aim is on lists its movements
+by name (TOUCH_CHOOSER; its arrangement, sections 245 and 251). On a phone held sideways at 568x320 with the touch set,
+every arrangement of the list lay on something, and two things went wrong. With the tutorial's card shown (the short
+reading level), the arrangement beside the touch buttons, below the card, lay on the look-around hint, which section 251
+counted as heavily as a touch button; so the list took the small names at the top right instead, under View, Pause, Grip
+and Turn, which are drawn over it: two of the left thumb's four names under them (122x55 px of the list), and each of
+the right wrist's four covered at its middle or a corner, so none could be read whole. And beside the buttons, below the
+card, five or six names (the lips, the right hip) lay 44 px down three of the limb row's buttons (190x58 px of the row),
+and below a taller card also on two links of the foot line, which the fitting did not count; at the full level they lay
+on 7 px of the row's frame. Found by random play with touch and the tutorial showing (one seed: 1.3 to 1.9 s at a time
+under the buttons, 6.3 s on the limb row).
+
+Now (ns-app `CHOOSER_FIT`, `chooserCost`, `chooserPick`, `fitMoveChooser`): the limb row's buttons and the foot line's
+links count as in the way (`controls`); the row's frame, the 7 px round its buttons, does not, so a list may end on it.
+The hint counts apart (`hint`), and in the pick only whether the list stands over it (more than 2 px each way, as the
+mark of section 251), after what else it lies on and before the small names: a list over any of the hint hides all of
+it, and nothing hides the buttons a list lies on. As before, where an arrangement lies clear of the hint the list takes
+it, and a list kept as drawn or put under the status card must lie off the hint. And beside the buttons two columns of
+30 px names, then one column, and with the small names two columns, then one, are tried as well (ten arrangements where
+there were six): one column fits between the tutorial's card and the buttons where two do not, and 30 px names fit above
+the limb row where finger-high ones do not.
+
+At 568x320 with the tutorial's card, the right wrist's four names now stand in two columns of finger-high names beside
+the buttons, below the card; the lips' five in one column of 30 px names beside the card; the hip's six in one column of
+small names there. At the full level the lips and the hip stand in two columns of 30 px names beside the buttons, above
+the limb row. Each over the hint, which is drawn with nothing while they are (section 251). Read with a sweep of the
+list at ten sizes (phones held sideways from 568x320 to 915x412, a phone held upright, tablets both ways), the touch set
+on and switched off, the short and the full level, with and without the tutorial, four areas each: with the touch set,
+the lists on another box fall from 9 of 77 to 7 without the tutorial and from 26 of 80 to 10 with it. At 568x320 and
+600x340 none now lies on a touch button (on update 114 four did, each with names covered), and at 568x320 and 640x360
+none on a button of the limb row (on update 114 five); two (the lips and the hip at 568x320) end on 5 px of the row's
+frame. The others are the same on update 114: the phone held upright at the full level (section 245); at 915x412 and on
+a tablet held sideways at 1024x768 the list on the right end of the limits line (11 px), and at 915x412 the neck's list
+6 px on the touch buttons (a place left for a later update). With the touch set switched off the lists lie on the
+information card as on update 114 (section 245).
+
+The look tip (the words that name what is under the aim) keeps off the list where it can; where no place is clear it
+takes the one where least of it is covered. With the list beside the buttons that place can lie partly under the list:
+with the right wrist's list at 568x320 and the tutorial's card, the last 48 px of the tip's words (it names the movement
+the list marks). In random play with the tutorial showing at five sizes (568x320 to 844x390 held sideways, 390x844
+upright; the same seeds on update 114 and here), with the tip and the chip read: no script or console error, the chip on
+nothing, and nothing under the touch buttons (on update 114 the list twice at 568x320). The tip's edge lies 11 px under
+something for about 2 s at 568x320 on both (on update 114 the tutorial's card, here the hint and the move pad), and its
+corner 15 px on the move pad at 740x360 on both, after the same steps.
+
+**2. The tutorial's chip and the touch buttons.** At the full reading level, while the tutorial runs, the step's line
+leaves the status card for a small floating chip at the top of the picture where one is clear (sections 50 and 165). The
+chip kept off the status card and the colour key, not the touch buttons. On a phone held sideways at 568x320 and 600x340
+it stood at the top right under View and Pause (44x29 and 70x29 px at 568x320), which are drawn over it: the first step,
+"Tap a coloured area on the brain. Lift your finger to move its body part.", lost the end of its words. Found by a check
+of the chip at five sizes after the list's change above. Now the chip also keeps off the touch buttons and the touch
+list of movements as drawn (`GUIDE_KEEP_OFF`); where no place is clear the step's short words go into the status card,
+as they did before wherever the chip had no clear place. At 568x320 and 600x340 the first step now stands whole in the
+status card; at 667x375, 740x360 and 915x412 the chip stands where it stood, clear of the buttons. On a screen without
+the touch set nothing changes.
+
+**Tests.** `browser-chooser-small-phone` is new (at 568x320, with the tutorial's card, taps on the right wrist, the lips
+and the right hip; at the full level without it, the lips and the hip: each list meets no touch button, not the
+tutorial's card, a button of the limb row or a link of the foot line, and every name is the top thing at its middle and
+near its four corners); on update 114 it fails (the wrist's four names under the touch buttons; the lips' and the hip's
+lists on three of the limb row's buttons, 44 px down them). The unit test `chooser-small-phone` is new (the cost of the
+controls, one column beside the card, the pick with the costs measured at 568x320). `touch-chooser` and `chooser-hint`
+now read the arrangements, the hint apart from the rest, and the wiring; the picks of 3 December are checked on the six
+arrangements of that time. `browser-guide-chip-touch` is new (at 568x320 and 600x340, the full level, the first step
+after a look to the right and back: its words are shown whole, in the chip or the status card, and the chip meets no
+touch button; at 667x375 the chip floats as before); on update 114 it fails at 568x320 and 600x340 (the chip under View
+and Pause). The unit test `guide-keep-off` checks the wiring. `browser-chooser-hint` (section 251) now expects the list
+over the hint at 568x320 only: at 600x340, where the hint stands lower, two columns of small names beside the buttons
+lie clear of it, and the list takes them and leaves the hint drawn. All 1222 unit tests pass (1217 on update 114). Of
+the 88 browser tests, 83 pass in the full run; the four that fail on updates 113 and 114 at the same checks, every time,
+fail here too, at those checks: `browser-brain-eyes`, `browser-move-mark`, `browser-muscle-shades` and
+`browser-read-moves`. `browser-chooser-hint` failed in the full run, which used it before the change above (at 600x340
+it asked for the list over the hint); changed, it passes. The build check, the check of the stack file, the records and
+the private-reference checks pass, and the game starts and reaches play on a phone (2.8 s), on a phone at the published
+address (2.8 s) and in Lite (4.6 s).
+
+**Still open, or left as it is.** Everything sections 226 to 251 list as open stays open. As in section 245, with the
+touch set switched off on a phone held sideways the list stands on the information card at the right.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**

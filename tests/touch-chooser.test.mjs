@@ -87,7 +87,7 @@ test('the list keeps clear of the touch buttons, the tutorial card and the brain
   const old = [648, 8, 836, 234]; // one column of six 30 px names, as it was drawn
   assert.ok(chooserCost(old, { buttons, brain, height: 390 }).hard > 4000, 'it lay on View and Pause');
   const two = [611, 8, 836, 177]; // two columns of 44 px names, as drawn now
-  assert.deepEqual(chooserCost(two, { buttons, brain, height: 390 }), { hard: 0, soft: 0 });
+  assert.deepEqual(chooserCost(two, { buttons, brain, height: 390 }), { hard: 0, soft: 0, hint: 0 });
   // within gapPx of a button is not clear, but is only `soft` in the way
   const near = chooserCost([611, 8, 836, 185], { buttons, brain, height: 390 });
   assert.equal(near.hard, 0);
@@ -100,11 +100,11 @@ test('the list keeps clear of the touch buttons, the tutorial card and the brain
   assert.ok(chooserCost([459, 8, 659, 170], { brain: [160, -96, 509, 299], height: 375 }).soft > 0);
   // its outermost px hold no place: a list 3 px into it is clear (390x844: two columns of finger-high names end at
   // y = 184 over a brain that begins at 181)
-  assert.deepEqual(chooserCost([182, 8, 382, 184], { brain: [76, 181, 316, 460], height: 844 }), { hard: 0, soft: 0 });
+  assert.deepEqual(chooserCost([182, 8, 382, 184], { brain: [76, 181, 316, 460], height: 844 }), { hard: 0, soft: 0, hint: 0 });
   assert.ok(chooserCost([182, 8, 382, 184 + CHOOSER_FIT.brainEdgePx], { brain: [76, 181, 316, 460], height: 844 }).soft > 0);
   assert.ok(CHOOSER_FIT.brainEdgePx > 0 && CHOOSER_FIT.brainEdgePx <= 12);
-  assert.deepEqual(chooserCost(null), { hard: Infinity, soft: Infinity });
-  assert.deepEqual(chooserCost([5, 5, 5, 9]), { hard: Infinity, soft: Infinity }, 'an empty box is no arrangement');
+  assert.deepEqual(chooserCost(null), { hard: Infinity, soft: Infinity, hint: Infinity });
+  assert.deepEqual(chooserCost([5, 5, 5, 9]), { hard: Infinity, soft: Infinity, hint: Infinity }, 'an empty box is no arrangement');
 });
 
 test('beside the tutorial card the list is as narrow as the room, and below it when there is none', () => {
@@ -141,8 +141,8 @@ test('the list starts under the limits line of a wide window, and under the stat
   // a list on the limits line is in the way like one on a touch button
   const line = [86, 0, 758, 19];
   assert.equal(chooserCost([508, 8, 708, 184], { line, height: 390 }).hard, 200 * 11, 'as it was drawn: 200x11 px on the line');
-  assert.deepEqual(chooserCost([508, 25, 708, 201], { line, height: 390 }), { hard: 0, soft: 0 });
-  assert.deepEqual(chooserCost([508, 8, 708, 184], { line: null, height: 390 }), { hard: 0, soft: 0 }, 'no line given (a tall window): as before');
+  assert.deepEqual(chooserCost([508, 25, 708, 201], { line, height: 390 }), { hard: 0, soft: 0, hint: 0 });
+  assert.deepEqual(chooserCost([508, 8, 708, 184], { line: null, height: 390 }), { hard: 0, soft: 0, hint: 0 }, 'no line given (a tall window): as before');
   // a tall window: the place under the status card is taken only where the list there lies on no card
   const tablet = [[12, 28, 756, 119], [48, 0, 720, 19], [12, 552, 756, 709], [12, 717, 632, 818]];
   assert.equal(chooserOnBoxes([560, 125, 760, 301], tablet), 0, 'a tablet: under the status card the list lies on nothing');
@@ -156,8 +156,8 @@ test('the list starts under the limits line of a wide window, and under the stat
 
 test('the arrangement taken is the one least in the way, taller names first', () => {
   const tries = CHOOSER_FIT.tries;
-  assert.deepEqual(tries.map(t => `${t.cols}${t.rows}${t.beside ? '-beside' : ''}`), ['1tall', '2tall', '1short', '2short', '2tall-beside', '2tight']);
-  assert.equal(tries.filter(t => t.lastResort).length, 1);
+  assert.deepEqual(tries.map(t => `${t.cols}${t.rows}${t.beside ? '-beside' : ''}`), ['1tall', '2tall', '1short', '2short', '2tall-beside', '2short-beside', '1short-beside', '2tight', '2tight-beside', '1tight-beside']);
+  assert.deepEqual(tries.filter(t => t.lastResort).map(t => `${t.cols}${t.rows}`), ['2tight', '2tight', '1tight'], 'the small names, and only they, are a last resort');
   assert.equal(tries[tries.length - 1].lastResort, true);
   // (the rule of the pick, on the five arrangements at the top right; the one beside the buttons is checked below)
   const top = tries.filter(t => !t.beside), pick = costs => chooserPick(costs, top);
@@ -175,11 +175,13 @@ test('the arrangement taken is the one least in the way, taller names first', ()
   // (3 December 2026) with main's touch buttons, as drawn at 844x390 and 667x375 with the hip's six names: nothing at
   // the top right is clear but the small names (at 667x375 not even they), and the finger-high names beside the
   // buttons are taken over them, though they lie on part of the brain's box; a window with no buttons to stand beside
-  // skips that arrangement (null)
-  assert.equal(chooserPick([c(10060, 176), c(4062, 293), c(8124, 352), c(2745, 625), c(0, 13000), c(0, 0)]), 4);
-  assert.equal(chooserPick([c(10060, 12529), c(5093, 10052), c(8696, 9756), c(4062, 8953), c(0, 27000), c(1278, 7557)]), 4);
-  assert.equal(chooserPick([c(10060, 176), c(4062, 293), c(8124, 352), c(2745, 625), null, c(0, 0)]), 5);
-  assert.equal(chooserPick([c(0, 0), c(0, 0), c(0, 0), c(0, 0), c(0, 13000), c(0, 0)]), 0, 'a clear arrangement at the top right comes first');
+  // skips that arrangement (null). (The six arrangements of that time, section 252 added four.)
+  const six = tries.filter(t => !t.beside || (t.cols === 2 && t.rows === 'tall'));
+  assert.deepEqual(six.map(t => `${t.cols}${t.rows}${t.beside ? '-beside' : ''}`), ['1tall', '2tall', '1short', '2short', '2tall-beside', '2tight']);
+  assert.equal(chooserPick([c(10060, 176), c(4062, 293), c(8124, 352), c(2745, 625), c(0, 13000), c(0, 0)], six), 4);
+  assert.equal(chooserPick([c(10060, 12529), c(5093, 10052), c(8696, 9756), c(4062, 8953), c(0, 27000), c(1278, 7557)], six), 4);
+  assert.equal(chooserPick([c(10060, 176), c(4062, 293), c(8124, 352), c(2745, 625), null, c(0, 0)], six), 5);
+  assert.equal(chooserPick([c(0, 0), c(0, 0), c(0, 0), c(0, 0), c(0, 13000), c(0, 0)], six), 0, 'a clear arrangement at the top right comes first');
   assert.ok(CHOOSER_FIT.softKeep > 0.5 && CHOOSER_FIT.softKeep < 1);
 });
 
