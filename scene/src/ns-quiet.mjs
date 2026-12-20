@@ -417,7 +417,7 @@ export function createQuietUi({ doc, root, onSkip }) {
     promptSkip.addEventListener('click', onSkip);
   } else promptSkip.setAttribute('aria-hidden', 'true');
   promptSkip.hidden = true;
-  let tipKey = null, promptText = '', countText = '', skipText = '', placeKey = '', shown = true;
+  let tipKey = null, promptText = '', countText = '', skipText = '', placeKey = '', shown = true, lostMark = false;
   let keysText = ''; // (9 December 2026: the keys under the words as last drawn)
   let kept = null, covering = false; // (hunt of update 78, finding 9: the tip's place and what it was chosen for, tipStays; and whether it lies on a box)
   // 22 November 2026 (LOOK2 second pass; a check's profile: reading the tip's offsetWidth / offsetHeight on every frame
@@ -438,7 +438,12 @@ export function createQuietUi({ doc, root, onSkip }) {
     } catch { promptRect = null; }
     return promptRect;
   }
-  function update({ tip: model = null, prompt: words = '', count = '', skip = '', keys = '', x = 0, y = 0, width = 0, height = 0, show = true, side = null, avoid = null, cards = null, moving = false } = {}) {
+  function update({ tip: model = null, prompt: words = '', count = '', skip = '', keys = '', x = 0, y = 0, width = 0, height = 0, show = true, side = null, avoid = null, cards = null, moving = false, lost = false } = {}) {
+    // (20 December 2026, section 254: the words of a lost view are a card of their own, drawn whole over whatever they
+    // stand on (quiet.css data-ns-lost): the picture is empty then, and at the full level on a phone held sideways they
+    // stood on the status card, whose words showed through theirs)
+    const lostNow = Boolean(show && lost && model);
+    if (lostNow !== lostMark) { lostMark = lostNow; if (lostNow) tip.setAttribute('data-ns-lost', ''); else tip.removeAttribute('data-ns-lost'); }
     if (show !== shown) { shown = show; layer.hidden = !show; }
     if (!show) return;
     const key = model ? model.key : null;

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-20-body-update-116",
+  "version": "experimental-2026-12-20-body-update-117",
   "experimental": true,
-  "source": "Body update 116: the touch list of movements starts under the limits line wherever it would lie on its end (DESIGN-DECISIONS.md section 253). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 117: the words of a lost view are an opaque card of their own (DESIGN-DECISIONS.md section 254). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1399703,
-      "sha256": "f67d1d498028b298d925a44b628042e5a1a34b18ee4a2a6f2d032561a904665e"
+      "bytes": 1403905,
+      "sha256": "f3f62146db1a095ad1b5318b445f4a8c46a570e26680ccaa114fb44e0a68cfa8"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 82595,
-      "sha256": "a321016abfa7bf8472c0dac0732a1f161fc077707739d386a3fda97c20a83626"
+      "bytes": 82740,
+      "sha256": "73f772b0f88785b85c635ffd065c3587d4e5fb6496255e7f318f222aaff0b67c"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "dd166a85ac10281980ba6fcf3389e1b71b61d72e7befa1caac4c9b9c13a6433e"
+      "sha256": "e32c1485a837947f93e4ef1fe8cca3e9f7f70c02072425f64e29d86e3a95de80"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-a9a8a67d605f3691b5d042daa3c5b9cca9c8b509d417b8c8019e41dd2430f31d.mjs",
-      "bytes": 3615269,
-      "sha256": "a9a8a67d605f3691b5d042daa3c5b9cca9c8b509d417b8c8019e41dd2430f31d"
+      "path": "scene/example/play-67f19b61f645b9ca5fc30c8a7970c0bd6ef4671dd0415d9f45bd597aa55bc5bd.mjs",
+      "bytes": 3615411,
+      "sha256": "67f19b61f645b9ca5fc30c8a7970c0bd6ef4671dd0415d9f45bd597aa55bc5bd"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,12 +4068,12 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "e27fa618d2a9112c90a7315a9579b318176225b998fcac7eba614320f6a2a821"
+      "sha256": "ec7e80028609040136d71600cca61d9046e37fd56c1e8447e0b03b62defdd060"
     },
     {
       "path": "scene/example/quiet.css",
-      "bytes": 84078,
-      "sha256": "baa8d78705fff9c87b7138652f0fd4f5dd80ca5d909dee07a78073e0764dab50"
+      "bytes": 84434,
+      "sha256": "0aa0d8b9a6f06fbc52a20054bfb67a78db73b298fa7f2e485f8028df86241bd5"
     },
     {
       "path": "scene/src/ns-actions.mjs",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1458034,
-      "sha256": "89901350e104275a5411977642535dbc0b36f958944ed865a40e8ef5643c1451"
+      "bytes": 1458051,
+      "sha256": "92b3513a83ac9505fde58649fe97bf1db1ee6d1fd6179835800403be0dcd0806"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4422,8 +4422,8 @@
     },
     {
       "path": "scene/src/ns-quiet.mjs",
-      "bytes": 44034,
-      "sha256": "ce43bbe3812af4b85eeb5fcff86c0633a4a0916e58704606d1e8609f11e57351"
+      "bytes": 44574,
+      "sha256": "0b51e11c38b7efd731bfbeb7113a9aefd8f00738ef3ff214c6f3bf53a1fc9aef"
     },
     {
       "path": "scene/src/ns-raw-look.mjs",
@@ -4839,6 +4839,11 @@
       "path": "tests/browser-lost-graphics.mjs",
       "bytes": 8515,
       "sha256": "460699bd3350fb3f0dedd2f0ab15f4e15ef9c7dc9905008467a7bb813b9d489a"
+    },
+    {
+      "path": "tests/browser-lost-words-card.mjs",
+      "bytes": 7116,
+      "sha256": "c2ddf8451fc8464583d4cb42044ded518cf766c2b894d49c02564ffeb35aca30"
     },
     {
       "path": "tests/browser-menu-word-keys.mjs",
@@ -5501,6 +5506,11 @@
       "sha256": "909cd2cc90a73762a01256fad8c175877e684ce214e23a256c39c170d92e7aee"
     },
     {
+      "path": "tests/lost-words-card.test.mjs",
+      "bytes": 1811,
+      "sha256": "279950f221644592243998bf3b85408fbc895b32fc19188e2f9d1f092e62ba78"
+    },
+    {
       "path": "tests/mirror-orbit.test.mjs",
       "bytes": 17962,
       "sha256": "668a60bdbcfefc44c1202c59737691904f1b45c4c51a37625db309433b9ac506"
@@ -5918,7 +5928,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "7c60ade8ef1ff31d0296040e3f5378eb264e980c06f86a4a5fc37b55730d8128"
+      "sha256": "200d7631712372cd345471a0c1f060b07cec52b8d50ef374d2b35a79876dba69"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -6023,6 +6033,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-20-body-update-116",
+  "runtime_version": "experimental-2026-12-20-body-update-117",
   "documentation_version": "repository-method-guides-20261202"
 }

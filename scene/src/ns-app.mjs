@@ -16886,7 +16886,7 @@ export function start(params = {}) {
             // (25 November 2026, section 217: in a window taller than wide the words of a lost view stand a third of the
             // way down: in the middle they lay on the hint and on the colour key, which fill the lower half there)
             x: tipAtPointer ? free.x : size.width / 2, y: tipAtPointer ? free.y : tipCentre && size.width < size.height ? size.height * PORTRAIT_HINT.lostTipAt : size.height / 2,
-            width: size.width, height: size.height });
+            width: size.width, height: size.height, lost: tipCentre });
         }
         if (guideCues) {
           if (!live) guideCues.update(null);

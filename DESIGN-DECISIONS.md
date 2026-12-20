@@ -12392,6 +12392,48 @@ is opaque and its list scrolls inside it (section 246), so the status card is hi
 under a popover; at 390x844, 600x800 and 768x1024 the key docks under the status card as before. Found by random play at
 480x640 with the tutorial showing.
 
+## 254. The words of a lost view as a card of their own (20 December)
+
+This update makes one change, with a check that fails on update 116, by the same hand that wrote sections 226 to 253; no
+second reader went through it before publication. Main has not changed since update 116.
+
+**1. The lost view's words.** When the look turns away from everything (the picture empty), the tip says "You have
+turned away from the brain" and how to turn back, at every reading level (sections 211 and 213), in a place the tip's
+rules give it round the middle of the picture. At the full level on a phone no place round the middle is clear, and the
+words stood on the status card: 187x81 px at 667x375, 176x98 at 568x320, 124x76 at 844x390, 105x47 at 667x375 with the
+touch set switched off, 161x4 on a phone held upright at 390x844. The tip's background lets 6 % through, and the status
+card's words showed through the tip's (found by random play with touch at 667x375: up to 8 s at a time). Keeping the tip
+off the status card and the limits line was tried: it moved the words onto the touch buttons (117x92 px at 568x320,
+99x16 at 667x375) or onto the information card (106x47 with the touch set switched off), since the tip slides at most 64
+px from its place and those small screens have no clear place for it. Now, while the tip says them, it is a card of its
+own (ns-quiet `update`'s `lost`, set by the game for the lost view's words alone; data-ns-lost) with an opaque
+background (quiet.css), drawn whole over the card it may stand on: the picture is empty then, and the status card's
+first line says the look is on empty space. Its place is as before. On a tablet and on desktop windows, where the words
+stood clear, only the background changes. Every other tip keeps its see-through background.
+
+**Tests.** `browser-lost-words-card` is new (at 667x375 and 568x320 at the full level, and at 1280x720 at the start
+level, the look turned up until the words show: the tip is marked and its background opaque; turned back, the words go
+and the mark with them; an area's tip read before is not marked and keeps its see-through background); on update 116 it
+fails (not marked, the background 0.94). The unit test `lost-words-card` checks the wiring. All 1224 unit tests pass
+(1223 on update 116). Of the 90 browser tests, 85 pass in the full run; the four that fail on updates 113 to 116 at the
+same checks, every time, fail here too, at those checks: `browser-brain-eyes`, `browser-move-mark`,
+`browser-muscle-shades` and `browser-read-moves`. And `browser-limb-stuck` failed once in the full run, after 91 s where
+it usually takes about 270: the right hand ended 76 mm from where S left it after A and D (a check of key holds counted
+in game frames, which failed the same way once in the full run of section 251). Run again alone it passed twice here,
+and on update 116 it passed once and failed once at the same check (92 s); the change touches nothing a key hold reads.
+The build check, the check of the stack file, the records and the private-reference checks pass, and the game starts and
+reaches play on a phone (2.8 s), on a phone at the published address (2.8 s) and in Lite (4.6 s).
+
+**Still open, or left as it is.** Everything sections 226 to 253 list as open stays open. The words still stand on the
+status card on those phones, now whole over it. Looked at and left: at 568x320 with the tutorial's card shown, the tip
+that names a limb after a tap on its button has no clear place round the middle (the card, the look-around hint, the
+touch buttons, the limb row and the foot line fill the picture) and lies 27 px down two limb buttons and 12 px on a link
+of the foot line, as on update 116. Read with taps on the left leg, the right leg and the right arm at six sizes of a
+phone held sideways from 568x320 to 844x390, with and without the card (36 taps): it stands clear in the other 33.
+Random play with touch at seven sizes and with keys at three (other seeds), and again with the tutorial showing: no
+script or console error; what lasts is that tip at 568x320 with the card, and there the edge of the tip of an area, 11
+px, on the hint and on the move pad (its least covered place, as before).
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
