@@ -11180,16 +11180,22 @@ export function start(params = {}) {
           const pick1 = chooserPick(costs1);
           if (pick1 >= 0) { if (pick1 !== costs1.length - 1) put(CHOOSER_FIT.tries[pick1], underCard); chooser.fit = { pick: pick1, under: 'card', tried: seen1, buttons: buttons.length, card: card ? card.map(Math.round) : null, brain: brain ? brain.map(Math.round) : null }; overHint(box, hint); return; }
         }
-        const costs = [], seen = [];
+        // (20 December 2026, section 253: in a window wider than tall where the limits line stops short of the column at
+        // the right edge, so that the list is not started under it (915x412: the line ends at x = 793, the column begins
+        // at 795), an arrangement that, started at the top, still lies on the line is started under it instead)
+        const lineFoot = wide && underLine === null && boxOk(lineBox) && lineBox[1] < view0.height / 3 ? lineBox[3] : null;
+        const costs = [], seen = [], unders = [];
         for (const t of CHOOSER_FIT.tries) {
-          if (t.beside && beside === null) { costs.push(null); seen.push({ cols: t.cols, rows: t.rows, beside: true, skipped: true }); continue; }
-          const room = put(t), at = rel(box.getBoundingClientRect());
+          if (t.beside && beside === null) { costs.push(null); unders.push(underLine); seen.push({ cols: t.cols, rows: t.rows, beside: true, skipped: true }); continue; }
+          let under = underLine, room = put(t, under), at = rel(box.getBoundingClientRect());
+          if (lineFoot !== null && boxMeet(at, lineBox) > 0) { under = lineFoot; room = put(t, under); at = rel(box.getBoundingClientRect()); }
+          unders.push(under);
           const cost = chooserCost(at, { buttons, card, brain, height: view0.height, line, hint, controls });
-          costs.push(cost); seen.push({ cols: t.cols, rows: t.rows, ...(t.beside ? { beside: true } : {}), ...room, box: at.map(Math.round), hard: Math.round(cost.hard), hint: Math.round(cost.hint), soft: Math.round(cost.soft) });
+          costs.push(cost); seen.push({ cols: t.cols, rows: t.rows, ...(t.beside ? { beside: true } : {}), ...(under !== underLine ? { under: 'line' } : {}), ...room, box: at.map(Math.round), hard: Math.round(cost.hard), hint: Math.round(cost.hint), soft: Math.round(cost.soft) });
           if (cost.hard === 0 && cost.hint === 0 && cost.soft === 0) break;
         }
         const pick = chooserPick(costs);
-        if (pick >= 0 && pick !== costs.length - 1) put(CHOOSER_FIT.tries[pick]);
+        if (pick >= 0 && pick !== costs.length - 1) put(CHOOSER_FIT.tries[pick], unders[pick]);
         chooser.fit = { pick, tried: seen, buttons: buttons.length, card: card ? card.map(Math.round) : null, brain: brain ? brain.map(Math.round) : null };
         overHint(box, hint);
       }

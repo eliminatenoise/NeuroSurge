@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "experimental-2026-12-20-body-update-115",
+  "version": "experimental-2026-12-20-body-update-116",
   "experimental": true,
-  "source": "Body update 115: the touch list of movements keeps off the touch buttons and the limb row on the smallest phones held sideways (DESIGN-DECISIONS.md section 252). Classic Full and Lite share a motor map and a typed Command box.",
+  "source": "Body update 116: the touch list of movements starts under the limits line wherever it would lie on its end (DESIGN-DECISIONS.md section 253). Classic Full and Lite share a motor map and a typed Command box.",
   "incomplete_acceptance": true,
   "files": [
     {
@@ -32,8 +32,8 @@
     },
     {
       "path": "DESIGN-DECISIONS.md",
-      "bytes": 1395737,
-      "sha256": "feedfd3c5450c8500858eaa481f0f7b915f9660b766f8c9f3b5a4b1a498ba1a3"
+      "bytes": 1399703,
+      "sha256": "f67d1d498028b298d925a44b628042e5a1a34b18ee4a2a6f2d032561a904665e"
     },
     {
       "path": "LAUNCHERS.md",
@@ -62,8 +62,8 @@
     },
     {
       "path": "PROJECT-CONTEXT.json",
-      "bytes": 82461,
-      "sha256": "d90ee0448a942aea81c70019b26cd5ca7fc07ba976df4f69312346d551bfbd22"
+      "bytes": 82595,
+      "sha256": "a321016abfa7bf8472c0dac0732a1f161fc077707739d386a3fda97c20a83626"
     },
     {
       "path": "README.md",
@@ -83,7 +83,7 @@
     {
       "path": "index.html",
       "bytes": 4760,
-      "sha256": "72a9e16e1b14d66f25989243d0aa2e961698432ce7dcd1c7c4c100aa18c670e7"
+      "sha256": "dd166a85ac10281980ba6fcf3389e1b71b61d72e7befa1caac4c9b9c13a6433e"
     },
     {
       "path": "inputs/FULLBODY-MESH-MANIFEST.json",
@@ -4056,9 +4056,9 @@
       "sha256": "be5c27f911c84e159613871b3d15ebe93df7a6d2b38e5a6540bdf19ee0b7a38c"
     },
     {
-      "path": "scene/example/play-34757043180d65931baf64b7e44817f9b3c07d81b5ed102d72138326b02021b5.mjs",
-      "bytes": 3615057,
-      "sha256": "34757043180d65931baf64b7e44817f9b3c07d81b5ed102d72138326b02021b5"
+      "path": "scene/example/play-a9a8a67d605f3691b5d042daa3c5b9cca9c8b509d417b8c8019e41dd2430f31d.mjs",
+      "bytes": 3615269,
+      "sha256": "a9a8a67d605f3691b5d042daa3c5b9cca9c8b509d417b8c8019e41dd2430f31d"
     },
     {
       "path": "scene/example/preview.css",
@@ -4068,7 +4068,7 @@
     {
       "path": "scene/example/preview.html",
       "bytes": 93403,
-      "sha256": "0f5abc70d9b91e44d2d569ff5547456e0152021bc5f89b3fc3faf52f1ab5225a"
+      "sha256": "e27fa618d2a9112c90a7315a9579b318176225b998fcac7eba614320f6a2a821"
     },
     {
       "path": "scene/example/quiet.css",
@@ -4087,8 +4087,8 @@
     },
     {
       "path": "scene/src/ns-app.mjs",
-      "bytes": 1457253,
-      "sha256": "1aecae263db5458d65affd2fcccab927de78e0051796334be7a548487c5fa4eb"
+      "bytes": 1458034,
+      "sha256": "89901350e104275a5411977642535dbc0b36f958944ed865a40e8ef5643c1451"
     },
     {
       "path": "scene/src/ns-area-halo.mjs",
@@ -4696,6 +4696,11 @@
       "sha256": "f179742c8176944f7d4d84b19b56135059dd78390242b2d0227551832ac0a47a"
     },
     {
+      "path": "tests/browser-chooser-line-end.mjs",
+      "bytes": 7286,
+      "sha256": "fdca66cfb91942b1a232093e1f7decf1ab0ec5c2526b1f4bab0f4053841bdd1b"
+    },
+    {
       "path": "tests/browser-chooser-small-phone.mjs",
       "bytes": 8511,
       "sha256": "7f598f4289b6fc4ae68f56c6a9118bee73975999d1275a151d7ae661861c60d3"
@@ -5124,6 +5129,11 @@
       "path": "tests/chooser-hint.test.mjs",
       "bytes": 2590,
       "sha256": "e83026e82c07c224f8d7721943d8eb8415bb815a6a3f3ce726fc39226f92e8d8"
+    },
+    {
+      "path": "tests/chooser-line-end.test.mjs",
+      "bytes": 2112,
+      "sha256": "1d69694c3f1c933fc31b3b189eda68e41eb6b528b51b2115700ac6f5dcb779e1"
     },
     {
       "path": "tests/chooser-small-phone.test.mjs",
@@ -5908,7 +5918,7 @@
     {
       "path": "tools/browser-startup/sources.json",
       "bytes": 9736,
-      "sha256": "10ebc6777e8c0be8b2a6292f14557504131d852ac4b7fd3f02c3daf794c5d94a"
+      "sha256": "7c60ade8ef1ff31d0296040e3f5378eb264e980c06f86a4a5fc37b55730d8128"
     },
     {
       "path": "tools/browser-startup/test.mjs",
@@ -6013,6 +6023,6 @@
   ],
   "self_and_root_checksum_excluded": true,
   "root_checksum_includes_this_manifest": true,
-  "runtime_version": "experimental-2026-12-20-body-update-115",
+  "runtime_version": "experimental-2026-12-20-body-update-116",
   "documentation_version": "repository-method-guides-20261202"
 }

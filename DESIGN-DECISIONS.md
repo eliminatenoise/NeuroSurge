@@ -12351,6 +12351,47 @@ address (2.8 s) and in Lite (4.6 s).
 **Still open, or left as it is.** Everything sections 226 to 251 list as open stays open. As in section 245, with the
 touch set switched off on a phone held sideways the list stands on the information card at the right.
 
+## 253. The touch list of movements under the end of the limits line (20 December)
+
+This update makes one change, with a check that fails on update 115, by the same hand that wrote sections 226 to 252; no
+second reader went through it before publication. Main has not changed since update 115.
+
+**1. The list and the end of the limits line.** At the full reading level, in a window wider than tall, the touch
+screen's list of an area's movements starts under the limits line where the line runs into the column at the right edge
+in which the list stands (section 245: the line starts in the window's top third and reaches past the window's width
+less 8 px and the narrowest list, 112 px). At 915x412 the line ends at x = 793, 2 px short of that column, and on a
+tablet held sideways at 1024x768 at x = 848, 56 px short of it; the lists there are wider than the narrowest, so they
+started at the top and lay on the line's right end, 11 px down it: the neck's four names 40x11 px, the right hip's six
+122x11 px at 915x412, 20x11 px at 1024x768; and at 915x412 the neck's list also came 6 px onto two touch buttons. Found
+by the sweep of section 252, where the same was so on update 114. Now (ns-app `fitMoveChooser`) an arrangement that,
+started at the top, still lies on the line is started under it, gapPx below its foot, and the one taken is drawn where
+it was measured. Where the line runs into the column every arrangement starts under it as before, and where it does not
+reach the list nothing changes. At 915x412 the neck's four names now stand in two columns of finger-high names under the
+line at the top right, the hip's six in two columns of finger-high names beside the touch buttons, under it; at 1024x768
+the hip's six in one column of 30 px names under it. Read with the sweep of section 252 at 740x360, 844x390, 915x412 and
+1024x768 (with and without the tutorial, the touch set on and switched off, both levels, four areas each): the lists on
+the limits line fall from 24 to none, and with the touch set the lists on another box from 14 of 65 to none. With the
+touch set switched off the lists left on another box lie on the information card (section 245), at 915x412 now 17 px
+further down it, since they start under the line.
+
+**Tests.** `browser-chooser-line-end` is new (at the full level with the touch set: at 915x412 taps on the neck and the
+right hip, at 1024x768 on the right hip: each list lies off the limits line, meets no touch button, stays inside the
+window, and every name is the top thing at its middle and near its four corners); on update 115 it fails (the lists on
+the line's end, the neck's on two touch buttons). The unit test `chooser-line-end` checks the wiring. All 1223 unit
+tests pass (1222 on update 115). Of the 89 browser tests, 85 pass in the full run; the four that fail on updates 113 to
+115 at the same checks, every time, fail here too, at those checks: `browser-brain-eyes`, `browser-move-mark`,
+`browser-muscle-shades` and `browser-read-moves`. The build check, the check of the stack file, the records and the
+private-reference checks pass, and the game starts and reaches play on a phone (2.9 s), on a phone at the published
+address (2.8 s) and in Lite (4.6 s).
+
+**Still open, or left as it is.** Everything sections 226 to 252 list as open stays open. Looked at and left: in an
+upright window too short for the open key under the status card (a phone at 375x667, a desktop window at 480x640, at the
+full level), opening "Sources and rights" puts the key at the top over the status card (351x72 and 456x72 px) until the
+list is closed: the key needs about 220 px before its list and the room under the status card is about 211 px. The key
+is opaque and its list scrolls inside it (section 246), so the status card is hidden while the credits are read, as
+under a popover; at 390x844, 600x800 and 768x1024 the key docks under the status card as before. Found by random play at
+480x640 with the tutorial showing.
+
 ## What is left, and whose it is
 
 **For the project's independent review and release, not for the author of these changes.**
