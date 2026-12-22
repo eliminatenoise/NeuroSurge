@@ -2,6 +2,10 @@
 
 [Play Full](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html)　·　[Play Lite](https://eliminatenoise.github.io/NeuroTranslation/previews/neurosurge/scene/example/preview.html?edition=lite)
 
+NeuroSurge is a free browser game that shows which part of the brain moves which part of the body. In most games you press a button and a character moves. Here you click an area of a model brain and the matching body part moves.
+
+Anatomy books often put the brain’s movement map and the muscles on separate pages. The game joins them: you can follow a simulated signal from brain to muscle to movement.
+
 You start in first person, looking over the backs of your hands toward a mirror body. Click the shoulder area on the brain above the mirror. Watch the arm move on your body and on its reflection. Press **E**, or tap **View**, to see the movement from outside.
 
 Full and Lite share the same controls. Lite loads lighter anatomy. Both Play links use lighter graphics on phones.
